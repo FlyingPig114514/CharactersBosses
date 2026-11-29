@@ -4,6 +4,19 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+### 打包（2026-11-29 · v0.2.1005，**未上传**）
+
+用户：「打包。」（修完「亡灵契约师 Boss 把灾厄砸到队友」之后）。
+
+- `.dist\CharacterBosses-v0.2.1005.zip` = **19,058,787 B**（18.18 MB，zip 内顶层 `CharacterBosses\`），
+  sha256 `DB03FA85AB0CECDF288DA0648557536067BCAB122B4656C2622CA9467053F773`；
+- 游戏 `mods` / `workshop\content` / `.dist` 三份的 5 个二进制 SHA256 **逐一一致**
+  （dll `207775E26E2C` / Impl111 `43A96AC58701` / Impl113 `04FE7BD8ACD6` / pck `44DCFB405C50`（未变）/ json `0982B1918310`），
+  清单与 113 版 Impl 的版本串都实测 `0.2.1005`；
+- `workshop\changenote.txt` 已改成 0.2.1005 版，`workshop.json` 已重新生成 ⇒ 下次说上传时直接可用；
+- **没有**上传创意工坊（条目 3830639796 仍是 **v0.2.1003**）、**没有**推 GitHub（本地提交到 `5eea43a` 之后），
+  手机仍是 **v0.2.1002**。
+
 ### 打包（2026-11-29 · v0.2.1004，**未上传**）
 
 用户：「打包。」（修完多人不同步的 `HittableEnemies` 翻侧判据之后）。
