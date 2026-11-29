@@ -1678,6 +1678,13 @@
       "fix": "v0.2.1003：① 每行回合快照加 `支配=<entry>`（DominionEntry），两份 mod_log 并排就能排除「本幕支配不一致」这一类；② CharDominions.ApplyOneAsync 改成以状态为准（正常挂→校验→silent 重试→ModelDb 兜底 ApplyInternal→再校验），因为 `恶魔形态失败: This creature has no form holder` 其实是半成功（power 已在，只是特效挂点缺失），而半成功可能两端不一致。给玩家的处置：全员统一本模组版本 + 统一 SpeedX 这类改速度的 mod，再复测。",
       "file": "src/Hooks/Core/CharDominions.cs、src/Hooks/Patches/DivergenceStateProbe.cs",
       "at": "2026-11-29T00:30:34.422Z"
+    },
+    {
+      "id": "bug-257-mx1lja0a",
+      "error_message": "4 人恐惧模式联机不同步（v0.2.1003，房主 godot(3)+mod_log(3)、客人 godot(2)+mod_log(2)）。两份 LOCAL STATE DUMP 逐块对比：分叉点只有一个 —— **`CRUSH_UNDER_POWER`（储君「下砸」的临时减力量，TemporaryStrengthPower）在所有生物上差正好 1 层，力量也差 1**；房主那份挂在 4 名玩家身上，客人那份挂在 4 只 Boss 身上。mod_log 实证同一手牌两边解析出了不同的目标集：客人 `群攻牌 CRUSH_UNDER：HittableEnemies 解析到 4 个目标 [静默猎手(Enemy) | 故障机器人(Enemy) | 亡灵契约师(Enemy) | 储君(Enemy)]`（16:29:51），房主同一时刻是 `[…P#57bd8c(Player) | P#d45244…]`（16:29:52）。即：`CombatState.HittableEnemies` 的「翻侧」在客人那端没生效（或晚了一步），群攻打到了自己人。翻侧由本地记账决定（BossActingDepth",
+      "fix": "待修（v0.2.1004）：把 `HittableEnemies` 翻侧从「本地嵌套计数 + 时间窗」改成「按当前正在结算的这张牌的 owner/side 判定」（两端都由同步数据决定）。在此之前先给玩家结论：这次不是 SpeedX，是本模组的 AoE 目标侧翻转在不同客户端不一致。",
+      "file": "src/Hooks/Patches/CombatSidePatches.cs",
+      "at": "2026-11-29T08:47:44.746Z"
     }
   ]
 }

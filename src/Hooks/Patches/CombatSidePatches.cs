@@ -231,6 +231,9 @@ public static class HittableEnemiesSidePatch
     {
         try
         {
+            // ★ v0.2.1004：她开始出牌时把「正在结算的牌」也清一遍 —— 上一次出牌若中途抛异常漏了 pop，
+            //   残留的「敌方侧」会让**下一张牌**（哪怕是她自己的）多翻一次；清掉最保守。
+            try { _activePlays.Clear(); } catch { /* 忽略 */ }
             if (_realPlayerAutoPlays.Count == 0) return;
             int n = _realPlayerAutoPlays.Count;
             _realPlayerAutoPlays.Clear();
@@ -245,9 +248,98 @@ public static class HittableEnemiesSidePatch
 
     private static int _clearedLogged;
 
-    /// <summary>这张牌是不是**真人玩家**打出的（不是她/影子玩家的）。</summary>
-    internal static bool IsRealPlayerCard(MegaCrit.Sts2.Core.Entities.Cards.CardPlay? cardPlay)
+    // ─────────────────────────────────────────────────────────────
+    // ★★ v0.2.1004（用户 2026-11-29：「改成『这张牌谁在打』会更一劳永逸」）：
+    //     **正在结算的这张牌是谁的** —— 用它当 HittableEnemies 翻不翻侧的**首要判据**。
+    //
+    // 为什么（两份玩家日志的实证）：4 人恐惧模式里，我们的储君 Boss 打「下砸」（`CrushUnder`，
+    // `TargetType.AllEnemies` ⇒ `PowerCmd.Apply<CrushUnderPower>(ctx, CombatState.HittableEnemies, …)`）
+    // 这**一手牌**，两端解析出了不同的目标集：
+    //   · 客人 `群攻牌 CRUSH_UNDER：HittableEnemies 解析到 4 个目标 [静默猎手(Enemy) | 故障机器人(Enemy) | …]`
+    //   · 房主 `… 解析到 4 个目标 [P#57bd8c(Player) | P#d91244(Player) | …]`
+    // ⇒ 临时减力量那一层一端挂在 4 只 Boss 身上、另一端挂在 4 名玩家身上 ⇒ 力量差 1 ⇒ 校验和分叉 ⇒ 踢人。
+    // 根因是「翻不翻侧」由**本地嵌套计数 + 时间窗**（BossActingDepth / MultiTargetCardDepth /
+    // ForceRelativeHold / 真人出牌登记…）决定，而这些都是各客户端自己的记账，跨 await 后必然可能不同步。
+    //
+    // 「这张牌是谁在打」则完全来自**联机同步的数据**（`CardPlay` 由双方各自执行同一份动作），
+    // 所以两端必然算出同一个答案：牌的拥有者在敌方侧 ⇒ 翻成玩家侧；在玩家侧 ⇒ 原版语义。
+    // 计数那一套降级成**兜底**（覆盖非卡牌效果：充能球、被动、延迟结算的状态机…）。
+    // ─────────────────────────────────────────────────────────────
+
+    /// <summary>正在结算的牌（`Hook.BeforeCardPlayed` 进、`Hook.AfterCardPlayed` 出；最后一条 = 最内层）。</summary>
+    private static readonly List<(MegaCrit.Sts2.Core.Entities.Cards.CardPlay play, double at)> _activePlays = new();
+
+    private static int _cardOwnerLogs;
+
+    /// <summary>登记「这张牌开始结算」（由 `Hook.BeforeCardPlayed` 前缀调，**所有**牌都登记）。</summary>
+    internal static void NoteActiveCardPlay(MegaCrit.Sts2.Core.Entities.Cards.CardPlay? cardPlay)
     {
+        try
+        {
+            if (cardPlay == null) return;
+            PruneActivePlays();
+            if (_activePlays.Count > 16) _activePlays.Clear();      // 兜底：明显卡住了就重来
+            _activePlays.Add((cardPlay, NowSeconds()));
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>「这张牌结算完了」（由 `Hook.AfterCardPlayed` 后缀调）。按引用摘掉，嵌套时内层先出。</summary>
+    internal static void ForgetActiveCardPlay(MegaCrit.Sts2.Core.Entities.Cards.CardPlay? cardPlay)
+    {
+        try
+        {
+            if (cardPlay == null) return;
+            for (int i = _activePlays.Count - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(_activePlays[i].play, cardPlay)) { _activePlays.RemoveAt(i); break; }
+            }
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>当前有没有「正在结算的牌」；有的话顺便给出**牌主的阵营**（最内层优先）。</summary>
+    internal static bool TryActiveCardSide(out CombatSide side)
+    {
+        side = CombatSide.Player;
+        try
+        {
+            PruneActivePlays();
+            double now = NowSeconds();
+            CombatSide current;
+            try { current = CombatManager.Instance?.DebugOnlyGetState()?.CurrentSide ?? CombatSide.Enemy; }
+            catch { current = CombatSide.Enemy; }
+
+            for (int i = _activePlays.Count - 1; i >= 0; i--)
+            {
+                var creature = CharacterBosses.Core.GameCompat.ActorOf(_activePlays[i].play)?.Creature;
+                if (creature == null) continue;
+                // ★ v0.2.1004 安全阀：**敌方侧的登记在玩家回合里最多只算 2.5 秒**。
+                //   正常情况下一张牌的结算远短于这个窗口（超时说明漏了 pop）；不设这道闸的话，
+                //   一条残留的「敌方侧」会让玩家回合里的非卡牌效果（充能球/被动）误翻成玩家侧。
+                if (creature.Side == CombatSide.Enemy && current == CombatSide.Player
+                    && now - _activePlays[i].at > 2.5) continue;
+                side = creature.Side;
+                return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    /// <summary>超过 30 秒还没被摘掉 ⇒ 认作漏了 pop（多半是那条 await 链抛异常），直接作废。</summary>
+    private static void PruneActivePlays()
+    {
+        try
+        {
+            double now = NowSeconds();
+            _activePlays.RemoveAll(e => now - e.at > 30.0);
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>这张牌是不是**真人玩家**打出的（不是她/影子玩家的）。</summary>
+    internal static bool IsRealPlayerCard(MegaCrit.Sts2.Core.Entities.Cards.CardPlay? cardPlay)    {
         try
         {
             var creature = CharacterBosses.Core.GameCompat.ActorOf(cardPlay)?.Creature;
@@ -559,6 +651,29 @@ public static class HittableEnemiesSidePatch
             //     `HittableEnemies` 的原版语义（`Enemies` = 对面蓝队）已经是正确的，
             //     再翻成「玩家侧」就等于让她打自己和队友。⇒ 这段窗口里一律走原版。
             if (PlayerSideBossDepth > 0) return true;
+
+            // ①d ★★ v0.2.1004（用户 2026-11-29「改成这张牌谁在打会更一劳永逸」）：
+            //     **正在结算的这张牌是谁的** —— 这是判据里唯一完全由**联机同步数据**决定的东西。
+            //       · 牌主在**敌方侧**（我们的影子玩家 Boss）⇒ 翻成真人玩家侧；
+            //       · 牌主在**玩家侧**（真人玩家 / 玩家侧 Boss / 玩家的延迟自动出牌）⇒ 原版语义。
+            //     放在「回合判定」之前，是因为旧逻辑靠 `CurrentSide == Enemy` + 本地计数，
+            //     一旦两端计数差一拍就会一端翻、一端不翻（就是这次的 CRUSH_UNDER 分叉）。
+            if (TryActiveCardSide(out var cardSide))
+            {
+                if (cardSide != CombatSide.Enemy) return true;      // 玩家的牌：原版
+
+                var targets = PlayerCharacters(__instance);
+                if (targets.Count == 0) targets = PlayerCharacters(__instance, requireHittable: false);
+                if (targets.Count == 0) return true;                // 玩家侧一个都打不到 ⇒ 交原版，别打死结
+
+                __result = targets;
+                if (_cardOwnerLogs++ < 40)
+                {
+                    Logger.Log("[CharBoss] 可命中敌人按「这张牌谁在打」解析：" +
+                               $"{SafeEntry(__instance)} → 玩家侧 {targets.Count} 名（牌主在敌方侧 ⇒ 翻侧）");
+                }
+                return false;
+            }
 
             // ② 敌方回合（她出牌的时段）才翻；玩家回合一律走原版
             // ★ v0.2.308：除了「敌方回合」，**她在出手的窗口内**（`BossActingDepth > 0`，覆盖

@@ -102,6 +102,58 @@
   （`.../releases/download/v0.2.968/CharacterBosses-v0.2.968.zip`，18,517,467 B，实测直链可下载），
   `releases/latest` 已指向 v0.2.968（全站现在共 2 个 Release：v0.2.967 / v0.2.968）。
 
+## v0.2.1004（2026-11-29）：不同步根治第一步 —— `HittableEnemies` 翻侧改按「这张牌谁在打」
+
+玩家给了**两端**的日志（房主 `godot (3).log` / `mod_log (3).txt`，客人 `godot (2).log` / `mod_log (2).txt`，都是 v0.2.1003）。
+
+### 证据链（三步锁定）
+
+1. **两份 `LOCAL STATE DUMP` 逐块比对**（同一 checksum ID **683**、同一 `After enemy turn end`，房主 104833 / 客人 191918）：
+   26 个块里所有差异都长一个样 ——
+
+   | | 4 名玩家 | 4 只 Boss |
+   |---|---|---|
+   | 房主 | `STRENGTH=2` + **`CRUSH_UNDER_POWER=1`** | `STRENGTH=-6` |
+   | 客人 | `STRENGTH=3` | `STRENGTH=-7` + **`CRUSH_UNDER_POWER=1`** |
+
+   `CrushUnderPower : TemporaryStrengthPower`（储君「下砸」的临时减力量）。**同一层 buff 一端挂在玩家身上、另一端挂在 Boss 身上**，
+   力量差 1 ⇒ 校验和分叉 ⇒ 房主以 `StateDivergence` 踢人。
+
+2. **`mod_log` 现场**（同一手牌、同一秒）：
+   ```
+   客人 16:29:51 群攻牌 CRUSH_UNDER：HittableEnemies 解析到 4 个目标 [静默猎手(Enemy) | 故障机器人(Enemy) | 亡灵契约师(Enemy) | 储君(Enemy)]
+   房主 16:29:52 群攻牌 CRUSH_UNDER：HittableEnemies 解析到 4 个目标 [P#57bd8c(Player) | P#d91244(Player) | P#e522e3(Player) | P#bc2d76(Player)]
+   ```
+   ⇒ 客人那端「下砸」的群攻**打到队友身上**（同时也是个玩法 bug）。
+
+3. **排除项**：两边都是 v0.2.1003、`支配=无`、我们自己记的 Boss/玩家/牌堆快照前两轮**逐字一致**；
+   与上一轮怀疑的 SpeedX 无关（这次两端 mod 清单只有非玩法差异，且分叉点精确落在这一层 power 上）。
+
+### 根因
+
+`src/Hooks/Patches/CombatSidePatches.cs` 的 `HittableEnemiesSidePatch` 靠**本地**嵌套计数 + 时间窗决定「把敌人解释成哪一边」：
+`BossActingDepth` / `MultiTargetCardDepth` / `NarrowToTargetDepth` / `ForceRelativeHold` / 「真人出牌登记 / 自动 最近登记 Xs 前」。
+这些是各客户端自己的记账，跨 `await` 后两端必然可能差一拍（那份文件第 371 行的注释早就写着「一旦两端记账不同就会不同步」）。
+
+### 改法（用户口径：「改成这张牌谁在打会更一劳永逸」）
+
+新增**首要判据**：`Hook.BeforeCardPlayed` 进、`Hook.AfterCardPlayed` 出，登记「正在结算的 `CardPlay` + 牌主阵营」
+（`_activePlays`，最内层优先、30 秒 TTL、她出牌前整表清空）：
+
+- 牌主在**敌方侧**（＝我们的影子玩家 Boss）⇒ `HittableEnemies` 翻成真人玩家侧；
+- 牌主在**玩家侧**（真人玩家 / 玩家侧 Boss / 玩家的延迟自动出牌）⇒ 一律原版语义；
+- 没有「正在结算的牌」（充能球、被动、群蛇形态那条延迟状态机…）⇒ 回落到原来的计数逻辑兜底。
+
+因为 `CardPlay` 是**两端各自执行同一份动作**，这条判据天然两端一致；同时也把「真人玩家的牌在敌方回合自动打出」
+那条旧豁免（`RealPlayerCardDepth`）覆盖进去，不再依赖「最近登记 Xs 前」的时间窗。
+新增诊断行：`可命中敌人按「这张牌谁在打」解析：CRUSH_UNDER → 玩家侧 4 名（牌主在敌方侧 ⇒ 翻侧）`。
+
+### 未验证（等玩家复测）
+
+- 4 人恐惧模式再打一场：日志里 `群攻牌 XXX：HittableEnemies 解析到 N 个目标` 两端**必须同名同序**；
+- 「下砸」应当只砸玩家，不再砸队友；
+- 别的群攻/随机选靶（尖啸、群蛇形态、随机点穴、药水…）不要出现「打自己」的回退。
+
 ## v0.2.1003（2026-11-28）：玩家 4 人恐惧模式「联机不同步」报告 —— 快照加「本幕支配」+ 恶魔形态改成以状态为准
 
 玩家（v0.2.1002，4 人 + 崩坠角色 Hexaghost / SlimeBoss / Hermit / Champ / Awakened，恐惧模式）给了两份日志：

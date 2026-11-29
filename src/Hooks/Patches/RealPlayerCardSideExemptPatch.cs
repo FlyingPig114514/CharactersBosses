@@ -69,6 +69,10 @@ internal static class RealPlayerCardPlayedStartPatch
     [HarmonyPrefix]
     public static void Prefix(ICombatState combatState, CardPlay cardPlay)
     {
+        // ★ v0.2.1004：**所有**牌都登记「正在结算的这张牌是谁的」（不只是真人玩家的）——
+        //   这是 HittableEnemies 翻不翻侧的首要判据（见 HittableEnemiesSidePatch 的 ①d）。
+        try { HittableEnemiesSidePatch.NoteActiveCardPlay(cardPlay); }
+        catch { /* 忽略 */ }
         try { HittableEnemiesSidePatch.PushRealPlayerCard(combatState, cardPlay); }
         catch { /* 忽略：登记失败就按原规则（翻侧） */ }
     }
@@ -81,6 +85,8 @@ internal static class RealPlayerCardPlayedEndPatch
     [HarmonyPostfix]
     public static void Postfix(ICombatState combatState, PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        try { HittableEnemiesSidePatch.ForgetActiveCardPlay(cardPlay); }
+        catch { /* 忽略 */ }
         try { HittableEnemiesSidePatch.PopRealPlayerCard(cardPlay); }
         catch { /* 忽略：过期由 RealPlayerCardStale 兜底 */ }
     }
