@@ -4,6 +4,18 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+### 打包（2026-11-29 · v0.2.1004，**未上传**）
+
+用户：「打包。」（修完多人不同步的 `HittableEnemies` 翻侧判据之后）。
+
+- `.dist\CharacterBosses-v0.2.1004.zip` = **19,037,911 B**（18.16 MB，zip 内顶层 `CharacterBosses\`），
+  sha256 `8CB355425A64514E789E5A3018F5F948088748CC98A7E7010583A9C342822A56`；
+- 游戏 `mods` / `workshop\content` / `.dist` 三份的 5 个二进制 SHA256 **逐一一致**
+  （dll `002D3C874093` / Impl111 `56D0C65D73CB` / Impl113 `A7466A3A7712` / pck `44DCFB405C50` / json `60C408651DE9`），
+  两份 Impl 的版本串都是 `v0.2.1004`；
+- `workshop\changenote.txt` 已改成 0.2.1004 版，`workshop.json` 已用 `tools\mk-workshop-json.ps1` 重新生成 ⇒ 下次说上传时直接可用；
+- **没有**上传创意工坊（条目 3830639796 仍是 **v0.2.1003**）、**没有**推 GitHub（本地提交 `6b3e6b4`，`origin/main` 仍是 `331e851`+docs）。
+
 ### 发布（2026-11-29 · v0.2.1003）
 
 用户：「打包，上传创意工坊和github」（起因：玩家反馈多人联机不同步）。

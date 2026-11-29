@@ -7699,3 +7699,4 @@ Chronological action log.
 | 2026-11-29 16:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/RealPlayerCardSideExemptPatch.cs` | ok | 0 |
 | 2026-11-29 16:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-11-29 16:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/CombatSidePatches.cs` | ok | 0 |
+| 2026-11-29 16:59 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
