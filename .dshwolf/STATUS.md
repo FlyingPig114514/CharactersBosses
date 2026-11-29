@@ -1,16 +1,13 @@
 # CharacterBosses — 交接状态
 
-> 更新：2026-11-29（**v0.2.1003 已发布**：打包 / 工坊 / GitHub 全齐；手机仍是 v0.2.1002，未更新）。
-> · 创意工坊条目 **3830639796** 已更新（上传器输出 `Successfully uploaded` + `UPLOAD OK`）；
-> · GitHub `main` = `dab089b`，tag **`v0.2.1002`**，Release 挂 zip **19,026,153 B**，`releases/latest` 实测 = v0.2.1002；
+> 更新：2026-11-29（**v0.2.1003 已发布**：打包 / 工坊 / GitHub 全齐；手机仍是 v0.2.1002）。
+> · 创意工坊条目 **3830639796** 已更新到 v0.2.1003（上传器输出 `Successfully uploaded` + `UPLOAD OK`）；
+> · GitHub `main` = `6e7cbc5`（发布记录）/ `331e851`（发布提交），tag **`v0.2.1003`**，
+>   Release 挂 zip **19,031,715 B**，`releases/latest` 实测 = v0.2.1003；
 > · 给玩家的下载页：https://github.com/FlyingPig114514/CharactersBosses/releases/latest
-> · 手机：**已装 v0.2.1002**（USB + adb，serial `A3TE026721000487`，设备 BKQ-AN90 / 包名 `com.megacrit.sts2re`）。
->   落点 `files/mods/CharacterBosses/`（注意：手机上是**子目录**，不是散装在 `mods/` 根），5 个文件 md5 与本地构建逐一相同，
->   `CharacterBosses.json` 里 version=`0.2.1002`。装法：`adb push` 到 `/data/local/tmp/cb` → `run-as … cp` + `chmod 666`
->   （⚠ `adb shell "cat > file"` 流式传输实测只写进 4 字节，别再用那招；`/data/local/tmp` 反而是通的）。
->   暂存包留在 `.tools\phone-stage-mods.tar.gz`（`mods/CharacterBosses/` 布局）。
+> · 手机：仍是 **v0.2.1002**（要装说一声，装法见本文末尾「环境与硬规矩」第 16 条）；
 >
-> 版本号口径：`0.2.999` 之后一律 `0.2.NNNN`（下一版 `0.2.1003`），不再进 0.3.x。
+> 版本号口径：`0.2.999` 之后一律 `0.2.NNNN`（下一版 `0.2.1004`），不再进 0.3.x。
 
 ## 🚀 Next phase
 
@@ -67,3 +64,8 @@
 
 - 工坊介绍里的观者 mod 名字按用户原文写成 **Boninall / Lamall**（实际作者 `Boninall` / `lamali`）。
 - 更早遗留待实机验证：蛇眼猎整场、养手骨无界命匣召唤、事件机谋杀加伤、情感芯片球被动翻倍。
+16. **装手机**（2026-11-28 实做）：adb 在 `.tools\platform-tools\adb.exe`，serial `A3TE026721000487`（先 `adb kill-server` + `start-server`，
+    否则刚重启过的 server 会枚举不到设备）。mod 落在 `files/mods/CharacterBosses/`（**子目录**，不是散装在 `mods/` 根）；
+    正确姿势：`adb push` 到 `/data/local/tmp/cb` → `adb shell "run-as com.megacrit.sts2re sh -c 'cp … files/mods/CharacterBosses/… && chmod 666 …'"`。
+    ⚠ `adb shell "run-as … cat > file"` 那种流式传输实测只写进 4 字节，别再试。手机装的是 **net9** ⇒
+    `CharacterBosses.Impl111.dll.bin` 必须来自 `src\bin\Release-111-phone\`；`Impl113.dll.bin` 取 `src\bin\Release-113\`。
