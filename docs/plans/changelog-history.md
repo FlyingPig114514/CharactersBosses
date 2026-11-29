@@ -4,6 +4,17 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+### 发布（2026-11-29 · v0.2.1003）
+
+用户：「打包，上传创意工坊和github」（起因：玩家反馈多人联机不同步）。
+
+- 打包：`.dist\CharacterBosses-v0.2.1003.zip` = **19,031,715 B**；`CharacterBosses.pck` = 18,866,404 B（本版只改 C#，pck 内容未变）；
+  `workshop\content` / `.dist` 各 6 个文件同源，清单 `version` 与 113 版 Impl 的版本串都实测 `0.2.1003`；
+- 创意工坊：上传成功（`Successfully uploaded … id 3830639796` + `UPLOAD OK`）；
+- GitHub：`main` → `331e851`，tag **`v0.2.1003`**；新建 Release 并挂 zip（19,031,715 B），
+  `releases/latest` 实测 = **v0.2.1003**；
+- 手机：**仍是 v0.2.1002**（这次用户只要了打包/工坊/GitHub），要装说一声。
+
 ### 发布（2026-11-28 20:06 · v0.2.1002）
 
 用户：「打包，装手机，上传创意工坊和github」。

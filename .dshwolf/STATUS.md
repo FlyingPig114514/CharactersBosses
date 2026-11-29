@@ -1,6 +1,6 @@
 # CharacterBosses — 交接状态
 
-> 更新：2026-11-28 20:09（**v0.2.1002 已发布并已装手机**：打包 / 工坊 / GitHub / 手机四项全齐）。
+> 更新：2026-11-29（**v0.2.1003 已发布**：打包 / 工坊 / GitHub 全齐；手机仍是 v0.2.1002，未更新）。
 > · 创意工坊条目 **3830639796** 已更新（上传器输出 `Successfully uploaded` + `UPLOAD OK`）；
 > · GitHub `main` = `dab089b`，tag **`v0.2.1002`**，Release 挂 zip **19,026,153 B**，`releases/latest` 实测 = v0.2.1002；
 > · 给玩家的下载页：https://github.com/FlyingPig114514/CharactersBosses/releases/latest
