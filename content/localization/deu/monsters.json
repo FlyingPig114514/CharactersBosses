@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "Synthese\nDas Defekte erhält zu Beginn des Kampfes 3 [gold]Artefakt[/gold].",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "Aufgebrachte Menge (global)\nJedes Mal, wenn Der Eiserne [gold]Zorn[/gold] spielt, wird zusätzlich eine Kopie von [gold]Zorn[/gold] in den [gold]Abwurfstapel[/gold] jedes Spielers gelegt.\nJedes Mal, wenn ein Spieler [gold]Zorn[/gold] spielt, verliert Der Eiserne in diesem Zug {Loss} [gold]Stärke[/gold].",
-    "IRONCLAD_BOSS.anger_dread":  "Aufgebrachte Me\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "Dominieren\nJedes Mal, wenn Der Eiserne [gold]Verwundbar[/gold] anwendet, wendet er zusätzlich 1 [gold]Schwach[/gold] an.",
     "IRONCLAD_BOSS.dominate_dread":  "Domi\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "Trick im Ärmel\nJedes Mal, wenn du in einem Zug zum ersten Mal eine Karte mit Kosten von mindestens 2 spielst, kommen 3 [gold]Messer[/gold] auf die [gold]Hand[/gold] der Stillen.",

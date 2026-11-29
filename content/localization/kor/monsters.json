@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "합성\n디펙트는 전투 시작 시 인공물을 3 얻습니다.",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "분노의 군중(전체)\n아이언클래드가 \u0027분노\u0027를 사용할 때마다 모든 플레이어의 버린 카드 더미에도 \u0027분노\u0027의 복사본 1장을 추가합니다.\n플레이어가 \u0027분노\u0027를 사용할 때마다 아이언클래드는 이번 턴 힘을 {Loss} 잃습니다.",
-    "IRONCLAD_BOSS.anger_dread":  "분노의 군중(전체)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "지배\n아이언클래드가 취약을 부여할 때마다 약화도 1 부여합니다.",
     "IRONCLAD_BOSS.dominate_dread":  "지배\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "소매 속의 건곤\n매 턴 처음으로 비용이 2 이상인 카드를 사용할 때, 사일런트의 손에 단도 3장을 추가합니다.",

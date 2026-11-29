@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "Sentez\nArıza savaşın başında 3 [gold]Yapıt[/gold] elde eder.",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "Öfkeli Kalabalık (Genel)\nDemirkaplı [gold]Sinir[/gold] oynadığında, tüm oyuncuların [gold]Atık Deste[/gold]\u0027ne de bir [gold]Sinir[/gold] kopyası eklenir.\nBir oyuncu [gold]Sinir[/gold] oynadığında, Demirkaplı bu tur {Loss} [gold]Kuvvet[/gold] kaybeder.",
-    "IRONCLAD_BOSS.anger_dread":  "Öfkeli Kalabalık (Ge\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "Hükmet\nDemirkaplı [gold]Savunmasız[/gold] uyguladığında, ayrıca 1 [gold]Zayıf[/gold] uygular.",
     "IRONCLAD_BOSS.dominate_dread":  "Hükmet\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "Kol Hilesi\nHer turda maliyeti 2 veya daha fazla olan bir kartı ilk kez oynadığında, Sessiz\u0027in [gold]El[/gold]\u0027ine 3 [gold]Kama[/gold] ekle.",

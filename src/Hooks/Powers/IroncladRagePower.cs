@@ -139,10 +139,19 @@ public sealed class IroncladRagePower : PowerModel
 
             // ② 真人玩家打出「愤怒」→ 她本回合按人数分摊的临时力量
             //
-            // ★ v0.2.1006：判据放宽成「三选一」——只要**任何**一条说明这张牌属于真人玩家就算：
-            //   ① 牌的 owner 是真人玩家；② `cardPlay.Player` 是真人玩家；
-            //   ③ `GameCompat.ActorOf(cardPlay)` 解析出的生物是真人玩家。
-            //   以前只认 ①③，而某些模组/印牌路径里 `card.Owner` 可能指向别的东西 ⇒ 静默不减力量。
+            // ★★ v0.2.1007（用户 2026-11-29，口气很重地纠正过一次）：
+            //   **恐惧模式里这条特殊效果本身是被换掉的** ——
+            //     · 保留：「每当铁甲战士打出『愤怒』时，也向所有玩家的弃牌堆加入 1 张愤怒的复制品」
+            //     · 新增：装备遗物「奥利哈钢」
+            //     · **去掉**：「每当有玩家打出『愤怒』时，铁甲战士本回合失去 {Loss} 点力量」
+            //   也就是说恐惧版**不再因为玩家打愤怒掉力量**。这条不是我该「修」的 bug，
+            //   是设计本身；v0.2.1006 我误判成「效果失效」还擅自加了人工制品抵消后重试 —— 已全部撤回。
+            if (Core.DreadMode.IsActive)
+            {
+                LogDiag("恐惧模式：这一版特殊效果已换成「塞愤怒复制品 + 奥利哈钢」⇒ 玩家打愤怒不再让他掉力量");
+                return;
+            }
+
             var actor = owner ?? CharacterBosses.Core.GameCompat.ActorOf(cardPlay);
             bool byOwner = IsRealPlayer(owner?.Creature);
             bool byPlay = false;
@@ -334,13 +343,6 @@ public sealed class IroncladRagePower : PowerModel
         int before = 0;
         try { before = me.GetPowerAmount<StrengthPower>(); } catch { /* 忽略 */ }
 
-        // ★ v0.2.1006 诊断：**人工制品（Artifact）会把这条 debuff 吃掉** ——
-        //   恐惧模式下「本幕支配 = 故障机器人的支配」时，所有敌人（含这只 Boss）都会带 N 层人工制品，
-        //   于是 `DarkShacklesPower` 被抵消、力量一点没掉，表现就是「玩家打愤怒他也不掉力量」。
-        int artifactBefore = 0;
-        try { artifactBefore = me.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.ArtifactPower>(); }
-        catch { /* 忽略 */ }
-
         // BeforeCardPlayed 没有 PlayerChoiceContext → 用原版那个"不需要玩家输入"的上下文
         var ctx = new ThrowingPlayerChoiceContext();
         var applied = await PowerCmd.Apply<DarkShacklesPower>(
@@ -348,35 +350,9 @@ public sealed class IroncladRagePower : PowerModel
 
         int after = 0;
         try { after = me.GetPowerAmount<StrengthPower>(); } catch { /* 忽略 */ }
-        int artifactAfter = 0;
-        try { artifactAfter = me.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.ArtifactPower>(); }
-        catch { /* 忽略 */ }
-
-        // ★★ v0.2.1006（用户 2026-11-29：「恐惧模式下他不再因为玩家打出愤怒失去力量」）：
-        //   `DarkShacklesPower` 是 **debuff**，会被**人工制品（Artifact）**吃掉一层。
-        //   恐惧模式下「本幕支配 = 故障机器人的支配」时，所有敌人（含这只 Boss）都带 N 层人工制品 ⇒
-        //   第一次施加被静默抵消，力量一点没掉 ⇒ 看起来就是「这条效果没实现」。
-        //   修法：**被抵消就再施加一次** —— 第一次已经把那一层人工制品吃掉了，第二次必然落地；
-        //   而且仍是 `TemporaryStrengthPower`（她回合结束自动归还），「本回合」的语义不变。
-        if (after == before && artifactBefore > 0)
-        {
-            try
-            {
-                var again = await PowerCmd.Apply<DarkShacklesPower>(
-                    ctx, me, loss, CharacterBosses.Core.GameCompat.ActorOf(cardPlay)?.Creature, cardPlay.Card, false);
-                try { after = me.GetPowerAmount<StrengthPower>(); } catch { /* 忽略 */ }
-                Logger.Log($"[CharBoss] 群情激奋：第一次被人工制品抵消 ⇒ 再施加一次" +
-                           $"（现在力量 {before} → {after}，黑暗镣铐层数={again?.Amount ?? 0}）");
-            }
-            catch (Exception e) { Logger.Log("[CharBoss] 群情激奋：人工制品抵消后的重试失败: " + e.Message); }
-        }
-
         Logger.Log($"[CharBoss] 群情激奋：玩家打出 {cardPlay.Card?.Id.Entry} → " +
                    $"铁甲战士本回合失去 {loss} 力量（{players} 人局；{before} → {after}，" +
-                   $"黑暗镣铐层数={applied?.Amount ?? 0}，人工制品 {artifactBefore} → {artifactAfter}）" +
-                   (after == before && artifactBefore > 0
-                        ? " ⚠ 力量没变且他身上有人工制品 ⇒ 这条 debuff 被人工制品抵消了（不是没触发）"
-                        : (after == before ? " ⚠ 力量没变（黑暗镣铐可能没落地，见层数）" : string.Empty)));
+                   $"黑暗镣铐层数={applied?.Amount ?? 0}）");
 
         // 力量变了 → 意图要重算（她的攻击预览要立刻反映这 −1）
         try

@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "Síntesis\nEl Defectuoso gana 3 de [gold]Artefacto[/gold] al comienzo del combate.",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "Multitud enfurecida (global)\nCada vez que El Blindado juegue [gold]Ira[/gold], también añades una copia de [gold]Ira[/gold] a la [gold]Pila de Descarte[/gold] de todos los jugadores.\nCada vez que un jugador juegue [gold]Ira[/gold], El Blindado pierde {Loss} de [gold]Fuerza[/gold] este turno.",
-    "IRONCLAD_BOSS.anger_dread":  "Multitud e\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "Dominio\nCada vez que El Blindado aplique [gold]Vulnerabilidad[/gold], también aplica 1 de [gold]Debilidad[/gold].",
     "IRONCLAD_BOSS.dominate_dread":  "Domi\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "Truco de manga\nCada turno, la primera vez que juegues una carta de coste 2 o más, añades 3 [gold]Navaja[/gold] a la [gold]Mano[/gold] de La Silenciosa.",

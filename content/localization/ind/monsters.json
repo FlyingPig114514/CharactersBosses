@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "Sintesis\nSi Defect mendapatkan 3 [gold]Artefak[/gold] pada awal perlawanan.",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "Massa Murka (Global)\nSetiap kali Si Ironclad memainkan [gold]Kemarahan[/gold], sebuah salinan [gold]Kemarahan[/gold] juga ditambahkan ke [gold]Tumpukan Singkir[/gold] semua pemain.\nSetiap kali seorang pemain memainkan [gold]Kemarahan[/gold], Si Ironclad kehilangan {Loss} [gold]Kekuatan[/gold] giliran ini.",
-    "IRONCLAD_BOSS.anger_dread":  "Massa Murka (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "Dominasi\nSetiap kali Si Ironclad memberikan [gold]Rentan[/gold], dia juga memberikan 1 [gold]Lemah[/gold].",
     "IRONCLAD_BOSS.dominate_dread":  "Domi\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "Trik Lengan\nSetiap giliran, saat pertama kali kamu memainkan kartu berbiaya 2 atau lebih, tambahkan 3 [gold]Belati[/gold] ke [gold]Tangan[/gold] Si Silent.",

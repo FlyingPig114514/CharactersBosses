@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "Synthèse\nLe Défectueux gagne 3 [gold]Artéfact[/gold] au début du combat.",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "Foule déchaînée (globale)\nChaque fois que Le Soldat de Fer joue [gold]Colère[/gold], une copie de [gold]Colère[/gold] est aussi ajoutée à la [gold]Défausse[/gold] de chaque joueur.\nChaque fois qu\u0027un joueur joue [gold]Colère[/gold], Le Soldat de Fer perd {Loss} [gold]Force[/gold] ce tour-ci.",
-    "IRONCLAD_BOSS.anger_dread":  "Foule déchaî\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "Domination\nChaque fois que Le Soldat de Fer applique [gold]Vulnérable[/gold], il applique aussi 1 [gold]Affaibli[/gold].",
     "IRONCLAD_BOSS.dominate_dread":  "Domi\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "Tour de manche\nChaque tour, la première fois que vous jouez une carte coûtant 2 ou plus, ajoutez 3 [gold]Surins[/gold] à la [gold]Main[/gold] de la Silencieuse.",

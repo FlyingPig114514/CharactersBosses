@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "Synthesis\nนักเวทแปรพักตร์ได้รับ[gold]อาคม[/gold] 3 ตอนเริ่มต้นการต่อสู้",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "ฝูงชนเดือดดาล (ทั้งหมด)\nทุกครั้งที่นักรบเกราะเหล็กเล่น[gold]ความโกรธ[/gold] จะเพิ่มสำเนาของ[gold]ความโกรธ[/gold]ลงใน[gold]กองทิ้ง[/gold]ของผู้เล่นทุกคนด้วย\nทุกครั้งที่มีผู้เล่นเล่น[gold]ความโกรธ[/gold] นักรบเกราะเหล็กจะสูญเสีย[gold]ความแข็งแรง[/gold] {Loss} ในเทิร์นนี้",
-    "IRONCLAD_BOSS.anger_dread":  "ฝูงชนเดือดดาล (ทั้งหมด)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "ครอบงำ\nทุกครั้งที่นักรบเกราะเหล็กมอบ[gold]จุดอ่อน[/gold] จะมอบ[gold]ความอ่อนแอ[/gold] 1 ด้วย",
     "IRONCLAD_BOSS.dominate_dread":  "ครอบงำ\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "กลในแขนเสื้อ\nทุกเทิร์น ครั้งแรกที่คุณเล่นการ์ดที่มีค่าใช้จ่าย 2 ขึ้นไป เพิ่ม[gold]มีดสั้น[/gold] 3 ใบลงใน[gold]มือ[/gold]ของนักฆ่าแห่งความเงียบ",

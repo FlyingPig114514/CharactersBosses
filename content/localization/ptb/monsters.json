@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "Síntese\nO Defeituoso recebe 3 de [gold]Artefato[/gold] no início do combate.",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "Multidão Inflamada (global)\nSempre que O Rígido jogar [gold]Ira[/gold], você também adiciona uma cópia de [gold]Ira[/gold] na [gold]Pilha de Descarte[/gold] de todos os jogadores.\nSempre que um jogador jogar [gold]Ira[/gold], O Rígido perde {Loss} de [gold]Força[/gold] neste turno.",
-    "IRONCLAD_BOSS.anger_dread":  "Multidão I\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "Dominar\nSempre que O Rígido aplicar [gold]Vulnerável[/gold], ele também aplica 1 de [gold]Fraqueza[/gold].",
     "IRONCLAD_BOSS.dominate_dread":  "Domi\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "Truque de Manga\nA cada turno, na primeira vez que você jogar uma carta de custo 2 ou mais, adicione 3 [gold]Lâmina[/gold] na [gold]Mão[/gold] de A Sorrateira.",

@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "Synteza\nDefekt zyskuje 3 pkt. Ochrony na początku walki.",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "Rozzłoszczony tłum (globalnie)\nKiedykolwiek Pancernik zagra „Złość”, do stosu kart odrzuconych każdego gracza trafia też kopia „Złości”.\nKiedykolwiek gracz zagra „Złość”, Pancernik traci w tej turze {Loss} pkt. Siły.",
-    "IRONCLAD_BOSS.anger_dread":  "Rozzłoszczo\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "Dominacja\nKiedykolwiek Pancernik nałoży Wrażliwość, nałóż też 1 pkt. Słabości.",
     "IRONCLAD_BOSS.dominate_dread":  "Domi\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "Sztuczka w rękawie\nW każdej turze, gdy po raz pierwszy zagrasz kartę o koszcie 2 lub wyższym, dodaj 3 karty „Nóż” do ręki Zjawy.",

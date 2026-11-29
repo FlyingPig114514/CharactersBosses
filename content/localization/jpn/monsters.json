@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "シンセシス\nディフェクトは戦闘開始時に[gold]アーティファクト[/gold]を3得る。",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "怒りの群衆（全体）\nアイアンクラッドが[gold]怒り[/gold]をプレイするたび、全プレイヤーの捨て札に[gold]怒り[/gold]のコピーを1枚加える。\nいずれかのプレイヤーが[gold]怒り[/gold]をプレイするたび、アイアンクラッドはこのターン[gold]筋力[/gold]を{Loss}失う。",
-    "IRONCLAD_BOSS.anger_dread":  "怒りの群衆（全体）\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "威圧\nアイアンクラッドが[gold]弱体[/gold]を付与するたび、さらに[gold]脱力[/gold]を1付与する。",
     "IRONCLAD_BOSS.dominate_dread":  "威圧\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "袖裏乾坤\n各ターン、あなたがコスト2以上のカードを初めてプレイした時、サイレントの手札に[gold]ナイフ[/gold]を3枚加える。",

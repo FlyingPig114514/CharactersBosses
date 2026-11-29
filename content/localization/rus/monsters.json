@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "Синтез\nВ начале боя Дефект получает 3 артефакта.",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "Разъяренная толпа (глобально)\nКаждый раз, когда Латоносец разыгрывает «Злобу», в стопку сброса каждого игрока также добавляется копия «Злобы».\nКаждый раз, когда игрок разыгрывает «Злобу», Латоносец теряет {Loss} силы в этот ход.",
-    "IRONCLAD_BOSS.anger_dread":  "Разъяренная толпа (глобально)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "Господство\nКаждый раз, когда Латоносец накладывает уязвимость, он также накладывает 1 слабости.",
     "IRONCLAD_BOSS.dominate_dread":  "Господство\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "Фокус в рукаве\nКаждый ход, когда вы впервые разыгрываете карту стоимостью 2 и выше, добавьте 3 «Заточки» в руку Безмолвной.",

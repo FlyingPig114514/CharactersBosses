@@ -23,7 +23,7 @@
     "DEFECT_BOSS.synthesis":  "Sintesi\nIl Defect ottiene 3 di [gold]Artefatto[/gold] all\u0027inizio del combattimento.",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "Folla Inferocita (globale)\nOgni volta che l\u0027Ironclad gioca [gold]Rabbia[/gold], una copia di [gold]Rabbia[/gold] viene aggiunta anche alla [gold]pila degli scarti[/gold] di ogni giocatore.\nOgni volta che un giocatore gioca [gold]Rabbia[/gold], l\u0027Ironclad perde {Loss} di [gold]Forza[/gold] in questo turno.",
-    "IRONCLAD_BOSS.anger_dread":  "Folla I\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.\nHe also carries Orichalcum: when he ends his turn with no Block, he gains 6 Block.",
+    "IRONCLAD_BOSS.anger_dread":  "Rage (Global)\nWhenever the Ironclad plays Anger, also add a copy of Anger to every player discard pile.\nHe is now equipped with the relic Orichalcum.",
     "IRONCLAD_BOSS.dominate":  "Supremazia\nOgni volta che l\u0027Ironclad applica [gold]Vulnerabilità[/gold], applica anche 1 di [gold]Debolezza[/gold].",
     "IRONCLAD_BOSS.dominate_dread":  "Supremazia\nWhenever the Ironclad applies Vulnerable, he also applies 2 Weak and 2 Frail.",
     "SILENT_BOSS.special":  "Trucco di Manica\nOgni turno, la prima volta che giochi una carta che costa 2 o più, aggiungi 3 [gold]Pugnali[/gold] alla [gold]mano[/gold] del Silent.",
