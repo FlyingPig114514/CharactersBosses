@@ -298,10 +298,11 @@ public static class HittableEnemiesSidePatch
         catch { /* 忽略 */ }
     }
 
-    /// <summary>当前有没有「正在结算的牌」；有的话顺便给出**牌主的阵营**（最内层优先）。</summary>
-    internal static bool TryActiveCardSide(out CombatSide side)
+    /// <summary>当前有没有「正在结算的牌」；有的话顺便给出**牌主的阵营**与牌名（最内层优先）。</summary>
+    internal static bool TryActiveCardSide(out CombatSide side, out string entry)
     {
         side = CombatSide.Player;
+        entry = "?";
         try
         {
             PruneActivePlays();
@@ -312,7 +313,8 @@ public static class HittableEnemiesSidePatch
 
             for (int i = _activePlays.Count - 1; i >= 0; i--)
             {
-                var creature = CharacterBosses.Core.GameCompat.ActorOf(_activePlays[i].play)?.Creature;
+                var play = _activePlays[i].play;
+                var creature = CharacterBosses.Core.GameCompat.ActorOf(play)?.Creature;
                 if (creature == null) continue;
                 // ★ v0.2.1004 安全阀：**敌方侧的登记在玩家回合里最多只算 2.5 秒**。
                 //   正常情况下一张牌的结算远短于这个窗口（超时说明漏了 pop）；不设这道闸的话，
@@ -320,12 +322,16 @@ public static class HittableEnemiesSidePatch
                 if (creature.Side == CombatSide.Enemy && current == CombatSide.Player
                     && now - _activePlays[i].at > 2.5) continue;
                 side = creature.Side;
+                try { entry = play?.Card?.Id?.Entry ?? "?"; } catch { entry = "?"; }
                 return true;
             }
         }
         catch { /* 忽略 */ }
         return false;
     }
+
+    /// <summary>只关心阵营的简化版（旧的调用点）。</summary>
+    internal static bool TryActiveCardSide(out CombatSide side) => TryActiveCardSide(out side, out _);
 
     /// <summary>超过 30 秒还没被摘掉 ⇒ 认作漏了 pop（多半是那条 await 链抛异常），直接作废。</summary>
     private static void PruneActivePlays()
@@ -641,39 +647,53 @@ public static class HittableEnemiesSidePatch
             if (PlayerEffectDepth > 0) return true;
             if (ConsumeVanillaOnce()) return true;
 
-            // ①b ★ v0.2.293：**真人玩家自己的牌正在结算** ⇒ 一律走原版，不翻。
-            //     （玩家被打 →「百年积木」在敌方回合抽牌 →「地狱狂徒」自动打出那几张打击，
-            //      若不豁免就会在「玩家侧」里选靶 ⇒ 玩家自己的打击打自己；
-            //      详见 RealPlayerCardDepth 的注释）
-            if (RealPlayerCardDepth > 0 && !RealPlayerCardStale()) return true;
-
-            // ①c ★ 2026-11-08（斗蛐蛐红队实测「打自己」）：出手的 Boss 本身在**玩家侧**时，
-            //     `HittableEnemies` 的原版语义（`Enemies` = 对面蓝队）已经是正确的，
-            //     再翻成「玩家侧」就等于让她打自己和队友。⇒ 这段窗口里一律走原版。
-            if (PlayerSideBossDepth > 0) return true;
-
-            // ①d ★★ v0.2.1004（用户 2026-11-29「改成这张牌谁在打会更一劳永逸」）：
-            //     **正在结算的这张牌是谁的** —— 这是判据里唯一完全由**联机同步数据**决定的东西。
-            //       · 牌主在**敌方侧**（我们的影子玩家 Boss）⇒ 翻成真人玩家侧；
-            //       · 牌主在**玩家侧**（真人玩家 / 玩家侧 Boss / 玩家的延迟自动出牌）⇒ 原版语义。
-            //     放在「回合判定」之前，是因为旧逻辑靠 `CurrentSide == Enemy` + 本地计数，
-            //     一旦两端计数差一拍就会一端翻、一端不翻（就是这次的 CRUSH_UNDER 分叉）。
-            if (TryActiveCardSide(out var cardSide))
+            // ①a ★★ v0.2.1005（玩家 2026-11-29 实测「亡灵契约师给队友上了灾厄」）：
+            //     **正在结算的这张牌是谁的** —— 唯一完全由**联机同步数据**决定的判据，放在**所有豁免之前**。
+            //
+            // 为什么必须这么靠前（活日志 L25612/L25613，v0.2.1004 那一版）：
+            //   `PLAY DEATHBRINGER (cost 2) self=NecrobinderBoss(side=Enemy) -> …`
+            //   `群攻牌 DEATHBRINGER：HittableEnemies 解析到 4 个目标 [故障机器人(Enemy) | 亡灵契约师(Enemy) | …]`
+            //   `翻侧状态（出牌前 DEATHBRINGER）：BossActingDepth=1 MultiTargetCardDepth=1 … 真人出牌登记=1 … 最近登记=2.3s前`
+            //   ⇒ 「真人出牌登记」里残留着 2.3 秒前那局**玩家**的牌（它的 pop 漏了），
+            //     ①b 的 `RealPlayerCardDepth > 0 && !RealPlayerCardStale()` 于是成立 ⇒ 走原版语义
+            //     ⇒ 死亡使者的 21 层灾厄砸在**队友 Boss**身上（玩家看到的就是「给队友上了灾厄」）。
+            //   牌主的阵营不会残留：`CardPlay` 一结算完就 pop，且由两端各自执行同一份动作 ⇒ 天然一致。
+            if (TryActiveCardSide(out var cardSide, out var cardEntry))
             {
-                if (cardSide != CombatSide.Enemy) return true;      // 玩家的牌：原版
+                if (cardSide != CombatSide.Enemy)
+                {
+                    if (_cardOwnerLogs++ < 200)
+                        Logger.Log($"可命中敌人按「这张牌谁在打」解析：{cardEntry} 是玩家侧的牌 ⇒ 原版语义");
+                    return true;
+                }
 
                 var targets = PlayerCharacters(__instance);
                 if (targets.Count == 0) targets = PlayerCharacters(__instance, requireHittable: false);
                 if (targets.Count == 0) return true;                // 玩家侧一个都打不到 ⇒ 交原版，别打死结
 
                 __result = targets;
-                if (_cardOwnerLogs++ < 40)
+                if (_cardOwnerLogs++ < 200)
                 {
-                    Logger.Log("[CharBoss] 可命中敌人按「这张牌谁在打」解析：" +
-                               $"{SafeEntry(__instance)} → 玩家侧 {targets.Count} 名（牌主在敌方侧 ⇒ 翻侧）");
+                    string overrideNote = (RealPlayerCardDepth > 0 && !RealPlayerCardStale())
+                        ? "，**并覆盖了残留的「真人出牌登记」**" : string.Empty;
+                    Logger.Log($"[CharBoss] 可命中敌人按「这张牌谁在打」解析：{cardEntry} 的牌主在敌方侧 ⇒ 翻成玩家侧" +
+                               $" {targets.Count} 名{overrideNote}");
                 }
                 return false;
             }
+
+            // ①b ★ v0.2.293：**真人玩家自己的牌正在结算** ⇒ 一律走原版，不翻。
+            //     （玩家被打 →「百年积木」在敌方回合抽牌 →「地狱狂徒」自动打出那几张打击，
+            //      若不豁免就会在「玩家侧」里选靶 ⇒ 玩家自己的打击打自己；
+            //      详见 RealPlayerCardDepth 的注释）
+            //     ⚠ v0.2.1005：这条只是「没有正在结算的牌」时的兜底 —— 上面的 ①a 已经用牌主阵营
+            //       覆盖了「确实是玩家的牌」的情形；这里剩下的意义是**玩家侧的非卡牌效果**。
+            if (RealPlayerCardDepth > 0 && !RealPlayerCardStale()) return true;
+
+            // ①c ★ 2026-11-08（斗蛐蛐红队实测「打自己」）：出手的 Boss 本身在**玩家侧**时，
+            //     `HittableEnemies` 的原版语义（`Enemies` = 对面蓝队）已经是正确的，
+            //     再翻成「玩家侧」就等于让她打自己和队友。⇒ 这段窗口里一律走原版。
+            if (PlayerSideBossDepth > 0) return true;
 
             // ② 敌方回合（她出牌的时段）才翻；玩家回合一律走原版
             // ★ v0.2.308：除了「敌方回合」，**她在出手的窗口内**（`BossActingDepth > 0`，覆盖

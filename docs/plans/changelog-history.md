@@ -114,6 +114,47 @@
   （`.../releases/download/v0.2.968/CharacterBosses-v0.2.968.zip`，18,517,467 B，实测直链可下载），
   `releases/latest` 已指向 v0.2.968（全站现在共 2 个 Release：v0.2.967 / v0.2.968）。
 
+## v0.2.1005（2026-11-29）：Boss 的群攻把灾厄砸到队友身上 —— 残留的「真人出牌登记」挡住了翻侧
+
+玩家（v0.2.1004）：「玩家亡灵契约师给队友上了灾厄」+ `godot (4).log` / `mod_log (4).txt` / F8 导出 zip。
+
+### 活日志（F8 导出的 `characterbosses_recent.txt` 第 25611-25613 行）
+
+```
+[18:23:58] PLAY DEATHBRINGER (cost 2) self=NecrobinderBoss(side=Enemy) -> P#61511f/Regent（hp=41 side=Player）
+[18:23:58] 群攻牌 DEATHBRINGER：HittableEnemies 解析到 4 个目标
+           [故障机器人(Enemy) | 亡灵契约师(Enemy) | 铁甲战士(Enemy) | 储君(Enemy)]
+[18:23:58] 翻侧状态（出牌前 DEATHBRINGER）：BossActingDepth=1 MultiTargetCardDepth=1 NarrowToTargetDepth=0
+           真人出牌登记=1/自动=0 玩家效果深度=0 最近登记=2.3s前
+```
+
+⇒ 她的「死亡使者」（群体 21 层灾厄）把**可命中敌人**解析成了 4 只 Boss（她自己的队友），
+同一时刻 `死亡诊断` 里 3 只 Boss 身上都带着 `DOOM_POWER`，玩家看到的就是「给队友上了灾厄」。
+
+### 根因（v0.2.1004 的判据放错了位置）
+
+v0.2.1004 新加的「这张牌谁在打」判据写在 ①d，**排在 ①b 之后**：
+
+```csharp
+if (RealPlayerCardDepth > 0 && !RealPlayerCardStale()) return true;   // ①b：残留登记 ⇒ 走原版（不翻）
+```
+
+而 `真人出牌登记=1 … 最近登记=2.3s前` 说明**2.3 秒前那局玩家的牌 pop 漏了**，登记还挂在表里且没过期
+⇒ ①b 先命中 ⇒ 直接按原版语义返回「敌方侧」⇒ 她的群体灾厄砸到自己人。
+
+### 改法
+
+- 把「这张牌谁在打」从 ①d 提成 **①a**，排在 `PlayerEffectDepth` / `ConsumeVanillaOnce` 之后、**所有「豁免」之前**：
+  牌主阵营不会残留（`CardPlay` 一结算完就 pop），残留的「真人出牌登记」再也挡不住翻侧；
+- ①b 降级为「没有正在结算的牌」时的兜底（仍然覆盖「玩家侧的非卡牌效果」）；
+- 诊断行补上牌名、并标出「**并覆盖了残留的「真人出牌登记」**」，上限 40 → 200 行，下次一眼能看出是不是这条路。
+
+### 未验证（等玩家复测）
+
+- 亡灵契约师 Boss 的「死亡使者」只给玩家上灾厄（`HittableEnemies 解析到 4 个目标 [P#…(Player) ×4]`）；
+- 现场日志里 `群攻牌 XXX` 那行仍然可能显示「敌方侧」——它是**出牌前的探测读数**（那时 `CardPlay` 还没登记），
+  真正生效的判定以新增的 `可命中敌人按「这张牌谁在打」解析：<牌名> …` 行为准。
+
 ## v0.2.1004（2026-11-29）：不同步根治第一步 —— `HittableEnemies` 翻侧改按「这张牌谁在打」
 
 玩家给了**两端**的日志（房主 `godot (3).log` / `mod_log (3).txt`，客人 `godot (2).log` / `mod_log (2).txt`，都是 v0.2.1003）。
