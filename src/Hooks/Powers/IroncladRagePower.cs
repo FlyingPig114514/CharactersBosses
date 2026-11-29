@@ -107,9 +107,17 @@ public sealed class IroncladRagePower : PowerModel
             var card = cardPlay.Card;
             if (card is not Anger) return;
 
+            // ★ v0.2.1006（用户 2026-11-29：「恐惧模式下他不再因为玩家打出愤怒失去力量」）：
+            //   这一整段以前**每一步都静默 return**，出问题时日志里一条都没有。现在每个出口都留一行，
+            //   下次一眼能看出是「没收到钩子」「牌主判成她自己」「判不出是真人玩家」还是「减力量被人工制品吃了」。
+            _seen++;
             var shadow = Owner?.Player;                 // 铁甲战士的影子 Player
             var combat = Owner?.CombatState ?? card.CombatState;
-            if (combat == null || shadow == null) return;
+            if (combat == null || shadow == null)
+            {
+                LogDiag($"跳过：拿不到战斗/影子玩家（combat={(combat != null)}, shadow={(shadow != null)}）");
+                return;
+            }
 
             // 描述/图标上的数字保持最新（人数不会中途变，这里只是幂等地重画一次）
             try { InvokeDisplayAmountChanged(); } catch { /* 忽略 */ }
@@ -123,20 +131,63 @@ public sealed class IroncladRagePower : PowerModel
 
             if (playedByHer)
             {
+                LogDiag("她自己打出愤怒 ⇒ 给每个真人玩家塞一张复制品（不扣自己的力量）");
                 // ① 她自己打出「愤怒」→ 给每个真人玩家的弃牌堆也塞一张复制品（**不扣自己的力量**）
                 await GiveAngerCopiesToPlayers(combat, card);
                 return;
             }
 
             // ② 真人玩家打出「愤怒」→ 她本回合按人数分摊的临时力量
+            //
+            // ★ v0.2.1006：判据放宽成「三选一」——只要**任何**一条说明这张牌属于真人玩家就算：
+            //   ① 牌的 owner 是真人玩家；② `cardPlay.Player` 是真人玩家；
+            //   ③ `GameCompat.ActorOf(cardPlay)` 解析出的生物是真人玩家。
+            //   以前只认 ①③，而某些模组/印牌路径里 `card.Owner` 可能指向别的东西 ⇒ 静默不减力量。
             var actor = owner ?? CharacterBosses.Core.GameCompat.ActorOf(cardPlay);
-            bool actorIsRealPlayer = actor != null && actor.Creature != null && actor.Creature.Monster == null;
+            bool byOwner = IsRealPlayer(owner?.Creature);
+            bool byPlay = false;
+            try { byPlay = IsRealPlayer(cardPlay.Player?.Creature); } catch { byPlay = false; }
+            bool byActor = IsRealPlayer(actor?.Creature);
+            bool actorIsRealPlayer = byOwner || byPlay || byActor;
+
+            LogDiag($"玩家打出愤怒判定：owner={NameOf(owner?.Creature)} 判={byOwner}；" +
+                    $"cardPlay.Player={NameOf(cardPlay.Player?.Creature)} 判={byPlay}；" +
+                    $"actor={NameOf(actor?.Creature)} 判={byActor} ⇒ 真人玩家={actorIsRealPlayer}");
+
             if (actorIsRealPlayer) await LoseStrengthThisTurn(cardPlay, combat);
+            else LogDiag("跳过：判不出这张愤怒属于哪位真人玩家（见上一行的三个判据）");
         }
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 群情激奋触发失败: " + e.Message);
         }
+    }
+
+    /// <summary>这一场「群情激奋」看到过几张愤怒（诊断节流用）。</summary>
+    private static int _seen;
+
+    /// <summary>诊断行：前 60 条全打（一张牌一两条，不会刷屏）。</summary>
+    private static void LogDiag(string text)
+    {
+        try
+        {
+            if (_seen > 60) return;
+            Logger.Log("[CharBoss] 群情激奋诊断：" + text);
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>这只生物是不是**真人玩家**（不是我们的影子玩家 Boss、也不是召唤物）。</summary>
+    private static bool IsRealPlayer(Creature? creature)
+    {
+        try { return creature != null && creature.Monster == null && creature.Player != null; }
+        catch { return false; }
+    }
+
+    private static string NameOf(Creature? creature)
+    {
+        try { return creature == null ? "(无)" : $"{creature.Name}(side={creature.Side})"; }
+        catch { return "?"; }
     }
 
     /// <summary>给**每个真人玩家**的弃牌堆各加一张「愤怒」的复制品（升级状态照抄她打出的那张）。</summary>
@@ -283,6 +334,13 @@ public sealed class IroncladRagePower : PowerModel
         int before = 0;
         try { before = me.GetPowerAmount<StrengthPower>(); } catch { /* 忽略 */ }
 
+        // ★ v0.2.1006 诊断：**人工制品（Artifact）会把这条 debuff 吃掉** ——
+        //   恐惧模式下「本幕支配 = 故障机器人的支配」时，所有敌人（含这只 Boss）都会带 N 层人工制品，
+        //   于是 `DarkShacklesPower` 被抵消、力量一点没掉，表现就是「玩家打愤怒他也不掉力量」。
+        int artifactBefore = 0;
+        try { artifactBefore = me.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.ArtifactPower>(); }
+        catch { /* 忽略 */ }
+
         // BeforeCardPlayed 没有 PlayerChoiceContext → 用原版那个"不需要玩家输入"的上下文
         var ctx = new ThrowingPlayerChoiceContext();
         var applied = await PowerCmd.Apply<DarkShacklesPower>(
@@ -290,9 +348,35 @@ public sealed class IroncladRagePower : PowerModel
 
         int after = 0;
         try { after = me.GetPowerAmount<StrengthPower>(); } catch { /* 忽略 */ }
+        int artifactAfter = 0;
+        try { artifactAfter = me.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.ArtifactPower>(); }
+        catch { /* 忽略 */ }
+
+        // ★★ v0.2.1006（用户 2026-11-29：「恐惧模式下他不再因为玩家打出愤怒失去力量」）：
+        //   `DarkShacklesPower` 是 **debuff**，会被**人工制品（Artifact）**吃掉一层。
+        //   恐惧模式下「本幕支配 = 故障机器人的支配」时，所有敌人（含这只 Boss）都带 N 层人工制品 ⇒
+        //   第一次施加被静默抵消，力量一点没掉 ⇒ 看起来就是「这条效果没实现」。
+        //   修法：**被抵消就再施加一次** —— 第一次已经把那一层人工制品吃掉了，第二次必然落地；
+        //   而且仍是 `TemporaryStrengthPower`（她回合结束自动归还），「本回合」的语义不变。
+        if (after == before && artifactBefore > 0)
+        {
+            try
+            {
+                var again = await PowerCmd.Apply<DarkShacklesPower>(
+                    ctx, me, loss, CharacterBosses.Core.GameCompat.ActorOf(cardPlay)?.Creature, cardPlay.Card, false);
+                try { after = me.GetPowerAmount<StrengthPower>(); } catch { /* 忽略 */ }
+                Logger.Log($"[CharBoss] 群情激奋：第一次被人工制品抵消 ⇒ 再施加一次" +
+                           $"（现在力量 {before} → {after}，黑暗镣铐层数={again?.Amount ?? 0}）");
+            }
+            catch (Exception e) { Logger.Log("[CharBoss] 群情激奋：人工制品抵消后的重试失败: " + e.Message); }
+        }
+
         Logger.Log($"[CharBoss] 群情激奋：玩家打出 {cardPlay.Card?.Id.Entry} → " +
                    $"铁甲战士本回合失去 {loss} 力量（{players} 人局；{before} → {after}，" +
-                   $"黑暗镣铐层数={applied?.Amount ?? 0}）");
+                   $"黑暗镣铐层数={applied?.Amount ?? 0}，人工制品 {artifactBefore} → {artifactAfter}）" +
+                   (after == before && artifactBefore > 0
+                        ? " ⚠ 力量没变且他身上有人工制品 ⇒ 这条 debuff 被人工制品抵消了（不是没触发）"
+                        : (after == before ? " ⚠ 力量没变（黑暗镣铐可能没落地，见层数）" : string.Empty)));
 
         // 力量变了 → 意图要重算（她的攻击预览要立刻反映这 −1）
         try
