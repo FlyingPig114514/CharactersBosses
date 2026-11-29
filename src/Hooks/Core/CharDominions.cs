@@ -358,7 +358,23 @@ public sealed class IroncladDominion : MegaCrit.Sts2.Core.Models.Dread.DominionM
         catch (Exception e) { Logger.Log("[CharBoss] 铁甲战士的支配（施放恶魔形态）失败: " + e.Message); }
     }
 
-    /// <summary>给**一只**敌人挂 1 层恶魔形态（幂等）。返回是否成功。</summary>
+    /// <summary>给**一只**敌人挂 1 层恶魔形态（幂等）。返回「这一只身上最终有没有」。</summary>
+    ///
+    /// ★★ v0.2.1003（玩家 2026-11-28 的 4 人恐惧模式不同步报告）：
+    ///   日志里这一行是本会话**唯一**的异常，出现了 40 次：
+    ///   <code>
+    ///   铁甲战士的支配：给一只敌人挂恶魔形态失败: This creature has no form holder to put this form vfx
+    ///   恐惧模式·铁甲战士的支配（进房时）：0 个敌人各获得 1 层恶魔形态（3 个失败）
+    ///   </code>
+    ///   而紧接着同一批骑士又都打出了
+    ///   `铁甲战士的支配：连枷骑士 的恶魔形态在**玩家回合开始**加力量（1 层）`
+    ///   ⇒ 说明 **power 其实挂上了**，抛异常的只是 `DemonFormPower.AfterApplied` 里的
+    ///   `NDemonFormVfx.Create(owner)`（这只生物没有「形态特效挂点」）。也就是说：
+    ///     · 返回值按「异常 = 失败」算 ⇒ 日志上的「0 个成功 / 3 个失败」**是假的**；
+    ///     · 更麻烦的是「半成功」本身两端可能不一致（能不能建出特效节点取决于该端此刻有没有这个生物的视觉节点）
+    ///       ⇒ 一端有恶魔形态、另一端没有 ⇒ **每回合的力量都不同 ⇒ 整场分叉**。
+    ///   所以现在改成「以状态为准，不以异常为准」：正常挂 → 校验 → `silent` 重试 → 直接落 state（`ApplyInternal`）
+    ///   → 再校验；每一步都按**真实结果**打日志。做到「要么两端都有、要么两端都没有」。
     private static async Task<bool> ApplyOneAsync(Creature? c)
     {
         try
@@ -369,17 +385,76 @@ public sealed class IroncladDominion : MegaCrit.Sts2.Core.Models.Dread.DominionM
             // ★★ v0.2.948：爪牙不挂（原版形态特效找不到挂点会抛异常，而且可能「半成功」）
             try { if (c.GetPower<MegaCrit.Sts2.Core.Models.Powers.MinionPower>() != null) return false; }
             catch { /* 按老路 */ }
-            if (c.GetPower<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>() != null) return true;
+            if (HasDemonForm(c)) return true;
 
-            await MegaCrit.Sts2.Core.Commands.PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>(
-                new ThrowingPlayerChoiceContext(), c, 1m, null, null);
-            return c.GetPower<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>() != null;
+            // ① 正常路径（有特效、有 VFX）
+            string? firstError = null;
+            try
+            {
+                await MegaCrit.Sts2.Core.Commands.PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>(
+                    new ThrowingPlayerChoiceContext(), c, 1m, null, null);
+            }
+            catch (Exception e) { firstError = e.Message; }
+            if (HasDemonForm(c))
+            {
+                if (firstError != null && _halfSuccessLogged < 20)
+                {
+                    _halfSuccessLogged++;
+                    Logger.Log($"[CharBoss] 铁甲战士的支配：{c.Name} 的恶魔形态**半成功**（power 已在，只有形态特效挂不上：" +
+                               firstError + "）⇒ 状态一致，不影响同步");
+                }
+                return true;
+            }
+
+            // ② 静默重试（跳过应用时的表现层）
+            try
+            {
+                await MegaCrit.Sts2.Core.Commands.PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>(
+                    new ThrowingPlayerChoiceContext(), c, 1m, null, null, true);
+            }
+            catch (Exception e) { firstError = e.Message; }
+            if (HasDemonForm(c))
+            {
+                Logger.Log($"[CharBoss] 铁甲战士的支配：{c.Name} 的恶魔形态静默重试成功（第一次：{firstError ?? "无"}）");
+                return true;
+            }
+
+            // ③ 兜底：直接把能力落到状态上（没有 power = 一定不同步，观感次要）
+            try
+            {
+                var proto = MegaCrit.Sts2.Core.Models.ModelDb.Power<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>();
+                if (proto != null)
+                {
+                    var mutable = proto.ToMutable(1);
+                    mutable.ApplyInternal(c, 1m, true);
+                }
+            }
+            catch (Exception e) { Logger.Log("[CharBoss] 铁甲战士的支配：恶魔形态兜底落地失败: " + e.Message); }
+
+            bool ok = HasDemonForm(c);
+            if (ok) Logger.Log($"[CharBoss] 铁甲战士的支配：{c.Name} 的恶魔形态兜底落地成功（避免两端状态不一致）");
+            else if (_hardFailLogged < 20)
+            {
+                _hardFailLogged++;
+                Logger.Log($"[CharBoss] ⚠ 铁甲战士的支配：{c.Name} 的恶魔形态**三种方式都没挂上**" +
+                           $"（最后错误：{firstError ?? "无"}）⇒ 这一只两端可能不同步，请把这份日志发出来");
+            }
+            return ok;
         }
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 铁甲战士的支配：给一只敌人挂恶魔形态失败: " + e.Message);
-            return false;
+            return HasDemonForm(c);
         }
+    }
+
+    private static int _halfSuccessLogged;
+    private static int _hardFailLogged;
+
+    private static bool HasDemonForm(Creature? c)
+    {
+        try { return c != null && c.GetPower<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>() != null; }
+        catch { return false; }
     }
 
     /// <summary>

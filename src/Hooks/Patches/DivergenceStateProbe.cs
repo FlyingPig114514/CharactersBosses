@@ -133,7 +133,14 @@ internal static class DivergenceStateProbe
             catch { /* 忽略 */ }
 
             var sb = new StringBuilder();
-            sb.Append($"轮次 {combatState.RoundNumber} 侧={side} |");
+            sb.Append($"轮次 {combatState.RoundNumber} 侧={side}");
+            // ★ v0.2.1003（玩家 2026-11-28 的 4 人恐惧模式不同步报告）：把**本幕支配**也写进每一行快照。
+            //   原因：普通战斗里敌人身上的 power 全由「本幕支配」决定（战士=恶魔形态 / 猎人=−1力量+1虚弱 /
+            //   观者=虔信真言 / 骨=费用+1 / 机=人工制品…）。两端只要对「本幕该是哪个支配」有一丝分歧，
+            //   **整幕每一场普通战斗**的第一个校验和就分叉 —— 而以前的快照只有生物 + power，
+            //   看不出到底是支配不一样还是别的不一样。现在两份日志对齐到同一行就能一眼看出。
+            sb.Append($" 支配={DominionEntry()}");
+            sb.Append(" |");
 
             // ── 怪物（含我们的 Boss）──
             foreach (var creature in combatState.Enemies)
@@ -173,9 +180,33 @@ internal static class DivergenceStateProbe
         }
     }
 
-    /// <summary>把这只生物身上的 power 都写进快照（`名称:层数`，**按名字排序**保证两端逐字一致）。</summary>
-    private static void AppendPowers(Creature creature, StringBuilder sb)
+    /// <summary>
+    /// 本幕的**恐惧模式支配**（`RunState.Dominion`）条目名；没有就写 `无`。
+    ///
+    /// 为什么快照里必须带它（v0.2.1003）：普通战斗里敌人身上的 power 全由支配决定
+    /// （战士=恶魔形态 / 猎人=−1 力量+1 虚弱 / 观者=虔信真言 / 骨=费用+1 / 机=人工制品…）。
+    /// 两端只要对「本幕该是哪个支配」有分歧，**整幕每一场普通战斗**的第一个校验和就会分叉
+    /// （v0.2.780 / v0.2.783 / v0.2.803 一路都在治这个）。带上它以后，把两份 `mod_log.txt` 的快照行
+    /// 并排一放，就能一眼排除或锁定这一类。
+    /// </summary>
+    private static string DominionEntry()
     {
+#if STS2_113
+        try
+        {
+            var run = MegaCrit.Sts2.Core.Runs.RunManager.Instance?.DebugOnlyGetState();
+            var dominion = run?.Dominion;
+            if (dominion == null) return "无";
+            return SafeEntry(dominion) ?? dominion.GetType().Name;
+        }
+        catch { return "?"; }
+#else
+        return "无（该版本没有恐惧模式）";   // 0.111 没有 Dread/Dominion ⇒ 快照里恒为这一串
+#endif
+    }
+
+    /// <summary>把这只生物身上的 power 都写进快照（`名称:层数`，**按名字排序**保证两端逐字一致）。</summary>
+    private static void AppendPowers(Creature creature, StringBuilder sb)    {
         try
         {
             var parts = new List<string>();

@@ -1671,6 +1671,13 @@
       "fix": "v0.2.981：BossOrbTargeting.BossOf 的 v0.2.969 兜底「Owner 认不出就问 BossHandUi.CurrentBoss」没有先排除真人玩家（真人 Player 的 Creature.Monster 为 null ⇒ 掉进兜底）⇒ 玩家的球被当成那只 Boss 的球并改写成它锁定的玩家。现在只有「Owner.Creature.Monster 就是我们的 Boss」或「这颗球在它影子玩家的 OrbQueue 里（对象身份比对）」才认领，主人是真人玩家一律放弃；另外给玩家自己的黑暗球加了一道与机制无关的兜底：目标只从 GetOpponentsOf(主人) 里按血最少取，永远打不到玩家侧。",
       "file": "src/Hooks/Core/BossOrbTargeting.cs",
       "at": "2026-11-27T14:41:18.982Z"
+    },
+    {
+      "id": "bug-256-mx13rws6",
+      "error_message": "玩家 4 人联机「不同步」→ 房主把客人踢下线（reason: StateDivergence）。godot.log 实证根因不是 Boss 打牌：两端的「非玩法相关」mod 清单不一致 —— 房主独有 SpeedX-0.11.12（改流程速度），客人独有 ironcladSkin/regentSkin/silentSkin/ATA_Merchant/necrobinderHpWear/RegentCardsAnimeRework，另一客人还有 MintySpire2/FullMapPreview/STS2-RitsuLib/RandomForeseer；游戏只打一条 [WARN] 照常开局。5 处分叉的上下文是 NEOWS_FURY / SLIMEBOSS-SPLIT_SPECIALIST / APOTHEOSIS（崩坠角色的牌）与一次 After player turn start，其中两场场上 0 只我们的 Boss。另有 CharacterBosses 0.2.981 vs 0.2.1002 的组合被直接以 ModMismatch 踢掉（本模组是玩法相关）。",
+      "fix": "v0.2.1003：① 每行回合快照加 `支配=<entry>`（DominionEntry），两份 mod_log 并排就能排除「本幕支配不一致」这一类；② CharDominions.ApplyOneAsync 改成以状态为准（正常挂→校验→silent 重试→ModelDb 兜底 ApplyInternal→再校验），因为 `恶魔形态失败: This creature has no form holder` 其实是半成功（power 已在，只是特效挂点缺失），而半成功可能两端不一致。给玩家的处置：全员统一本模组版本 + 统一 SpeedX 这类改速度的 mod，再复测。",
+      "file": "src/Hooks/Core/CharDominions.cs、src/Hooks/Patches/DivergenceStateProbe.cs",
+      "at": "2026-11-29T00:30:34.422Z"
     }
   ]
 }

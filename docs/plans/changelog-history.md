@@ -91,6 +91,107 @@
   （`.../releases/download/v0.2.968/CharacterBosses-v0.2.968.zip`，18,517,467 B，实测直链可下载），
   `releases/latest` 已指向 v0.2.968（全站现在共 2 个 Release：v0.2.967 / v0.2.968）。
 
+## v0.2.1003（2026-11-28）：玩家 4 人恐惧模式「联机不同步」报告 —— 快照加「本幕支配」+ 恶魔形态改成以状态为准
+
+玩家（v0.2.1002，4 人 + 崩坠角色 Hexaghost / SlimeBoss / Hermit / Champ / Awakened，恐惧模式）给了两份日志：
+`godot (1).log` + `mod_log (1).txt`（954,866 行）。
+
+### 日志能证明什么
+
+本会话（`构建：v0.2.1002` 之后）一共 4 场战斗报了不同步：
+
+| 时间 | 遭遇 | 场上我方 Boss | 报告者 |
+|---|---|---|---|
+| 23:00:05 | `MECHA_KNIGHT_ELITE`（崩坠精英） | **0 只** | P#2a47c0（Hexaghost） |
+| 23:02:57 | `THE_LOST_AND_FORGOTTEN_NORMAL` | **0 只** | P#2a47c0 |
+| 23:32:26 | `SILENT_SNAKEBITE_BOSS_ENCOUNTER` | 2 只 | P#f5d6c2（SlimeBoss） |
+| 00:00:54 / 00:01:30 | `REGENT_STAR_BOSS_ENCOUNTER` | 4 只 | P#2a47c0 |
+
+⇒ **前两场场上根本没有我们的 Boss**，所以分叉不是「Boss 打牌 / 意图 / 剧本」造成的，
+而是**幕级状态**（恐惧模式的「支配」）：普通战斗里敌人身上的 power 全由本幕支配决定
+（战士=恶魔形态 / 猎人=−1 力量+1 虚弱 / 观者=虔信真言 / 骨=费用+1 / 机=人工制品），
+两端对「本幕是哪个支配」有分歧 ⇒ 整幕每一场普通战斗第一个校验和就分叉 —— 正是 v0.2.780 / 0.2.783 / 0.2.803 一路在治的那一类。
+
+另外：全日志 158 次不同步里，**38 次发生在「场上我方 Boss=0」的战斗**、97 次发生在有 Boss 的战斗（其余 19 次未能归类）。
+
+### ① 快照加上「本幕支配」（`DivergenceStateProbe`）
+
+以前每行回合快照是 `轮次 N 侧=X | E:… P:…`，只有生物 + power，看不出两端对支配有没有分歧。现在：
+
+```
+轮次 3 侧=Player 支配=REGENT_DOMINION | E:… P:…
+```
+
+（`DominionEntry()`：`RunState.Dominion` 的条目名，拿不到写 `无`；0.111 没有 Dread ⇒ 写固定串。）
+两端 `mod_log.txt` 并排一比就能立刻排除/锁定这一类。
+
+### ② 恶魔形态：以状态为准，不以异常为准（`CharDominions.ApplyOneAsync`）
+
+本会话**唯一**的异常就是这一条（40 次）：
+
+```
+铁甲战士的支配：给一只敌人挂恶魔形态失败: This creature has no form holder to put this form vfx
+恐惧模式·铁甲战士的支配（进房时）：0 个敌人各获得 1 层恶魔形态（3 个失败）
+```
+
+而紧接着同一批骑士又都打出 `铁甲战士的支配：连枷骑士 的恶魔形态在**玩家回合开始**加力量（1 层）`
+⇒ **power 其实挂上了**；抛异常的是 `DemonFormPower.AfterApplied` 里的 `NDemonFormVfx.Create(owner)`
+（这只生物没有「形态特效挂点」）。于是：
+
+- 旧返回值把「异常」当「失败」⇒ 日志上的「0 个成功 / 3 个失败」是**假的**；
+- 更麻烦的是「半成功」本身**两端可能不一致**——能不能建出特效节点取决于该端此刻有没有这只生物的视觉节点，
+  ⇒ 一端有恶魔形态、另一端没有 ⇒ 每回合力量都不同 ⇒ 整场分叉。
+
+现在：正常挂 → **校验 power 在不在** → `silent` 重试 → `ModelDb.Power<T>().ToMutable(1).ApplyInternal(...)` 兜底落地 → 再校验，
+每步按真实结果打日志：`半成功（power 已在，只有形态特效挂不上）` / `静默重试成功` / `兜底落地成功` /
+`⚠ 三种方式都没挂上 ⇒ 这一只两端可能不同步，请把这份日志发出来`。
+
+### ③ `godot.log` 里的真正线索：**两端的 mod 清单不一致**（而且本模组的版本也不一致过）
+
+`godot (1).log` 里原版自己记了每次握手的 mod 对比：
+
+```
+1018 : Mods that remote has that local does not: CharacterBosses-0.2.981.
+1019 : Mods that local has that remote does not: CharacterBosses-0.2.1002.
+1021 : [DEBUG] [SteamHost] Disconnecting peer 76561199011761789, reason: ModMismatch
+
+1125 : [WARN] [HandshakeManager] Mismatch in non-gameplay relevant mods. This is allowed,
+       but it's up to the mod authors to guarantee that it doesn't break anything.
+1126 : Non-gameplay relevant mods that remote has that local does not:
+       ironcladSkin-0.0.1, regentSkin-0.8.0, silentSkin-0.0.1, ATA_Merchant-0.1.8,
+       necrobinderHpWear-1.0.86, RegentCardsAnimeRework-v1.1.4.
+1127 : Non-gameplay relevant mods that local has that remote does not: **SpeedX-0.11.12**.
+1213-1215 : （另一个客人）remote 有 MintySpire2-v1.3.1 / FullMapPreview-1.0.0 /
+           STS2-RitsuLib-0.6.16 / RandomForeseer-0.17.0，local（房主）没有。
+```
+
+也就是：
+
+· **本模组是「玩法相关」的**，版本不一致会直接被踢（`reason: ModMismatch`，日志实证 0.2.981 vs 0.2.1002）；
+· 而真正在打的那一局，两端的 `CharacterBosses` 版本是一致的（0.2.1002），但**「非玩法相关」的 mod 清单不一致**：
+  房主独有 **SpeedX（皮皮极速，改动画/流程速度）**；客人独有 ironcladSkin / regentSkin / silentSkin /
+  ATA_Merchant / necrobinderHpWear / RegentCardsAnimeRework / MintySpire2 / FullMapPreview / STS2-RitsuLib / RandomForeseer。
+  游戏对这种不一致只打一条 `[WARN] ... This is allowed, but it's up to the mod authors to guarantee that it doesn't break anything`
+  **然后照常开局** —— 于是「一端快、一端慢」或「一端多改了点东西」时，校验和就在某次 `finished action execution` 分叉，
+  房主以 `reason: StateDivergence` 把客人踢下线（本日志 5 次全都是这个结局）。
+
+这与五处分叉的上下文完全吻合：`NEOWS_FURY` / `SLIMEBOSS-SPLIT_SPECIALIST` / `APOTHEOSIS`（都是**崩坠角色的牌**）
+以及一次 `After player turn start`；其中两场**场上根本没有我们的 Boss**（`MECHA_KNIGHT_ELITE`、`THE_LOST_AND_FORGOTTEN_NORMAL`）。
+
+⇒ 给玩家的结论（先做这一步，再谈是不是模组 bug）：
+
+1. **所有人把本模组更新到同一版**（玩法相关，版本不同直接被踢）；
+2. **SpeedX 这类「改速度」的 mod 要么全员都装、要么全员都不装**（它被归为「非玩法相关」，但实际改的是流程速度）；
+3. 皮肤 / 美术 / 地图预览 / 抽卡预测这类也建议统一，至少先把 SpeedX 统一后再复测一轮。
+
+### 还需要玩家提供的（一份日志定位不了）
+
+- **另一端（P#2a47c0 / P#f5d6c2）的 `mod_log.txt`**；
+- 两台机器上的 `%APPDATA%\SlayTheSpire2\logs\characterbosses_desync.txt`；
+- 客人的 `godot.log`（原版 `State divergence detected!` 的 `Local:` / `Remote:` 两个数在那里）。
+
+有了两端日志，`tools\compare-mp-logs.ps1 -LogA 房主 -LogB 客人` + 新加的 `支配=` 字段就能直接定位第一处不同。
+
 ## v0.2.1002（2026-11-28）：节制力量延后到玩家回合开始 / 时间扭曲不再给力量 / 意图预览吃「前面 Boss 先挂的易伤」
 
 用户三条：

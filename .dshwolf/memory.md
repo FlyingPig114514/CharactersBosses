@@ -7684,3 +7684,10 @@ Chronological action log.
 | 2026-11-28 19:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-11-28 20:01 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
 | 2026-11-28 20:04 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/release-notes-0.2.1002.md` | ok | 0 |
+| 2026-11-29 08:24 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/DivergenceStateProbe.cs` | ok | 0 |
+| 2026-11-29 08:24 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/DivergenceStateProbe.cs` | ok | 0 |
+| 2026-11-29 08:24 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/DivergenceStateProbe.cs` | ok | 0 |
+| 2026-11-29 08:24 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/CharDominions.cs` | ok | 0 |
+| 2026-11-29 08:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/DivergenceStateProbe.cs` | ok | 0 |
+| 2026-11-29 08:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-11-29 08:41 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
