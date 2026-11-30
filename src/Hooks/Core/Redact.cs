@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace CharacterBosses.Core;
 
@@ -70,6 +71,52 @@ internal static class Redact
     private static readonly Regex NetIdEq = new(@"NetId=(\d{5,})", RegexOptions.Compiled);
 
     /// <summary>
+    /// 「真人玩家昵称 → 局内代号」的缓存，**只允许在主线程填**（<see cref="NoteLiveNames"/>），
+    /// 后台线程（停摆看门狗 / 日志线程）只读它。
+    ///
+    /// 为什么要这么绕：`Creature.Name` 会走本地化格式化（`LocString.GetFormattedText` →
+    /// `LocManager.SmartFormat`），而那正是 2026-11-30 三次卡死卡住的地方 ——
+    /// 后台线程去读它，就等于把自己也挂到那条链上（v0.2.1013 的现场栈里看得一清二楚）。
+    /// </summary>
+    private static readonly List<(string Name, string Token)> KnownNames = new();
+
+    private static long _namesStamp;
+
+    /// <summary>
+    /// **在主线程**把「所有真人玩家的昵称 → 局内代号」抄进缓存（最多 1 秒一次，代价可以忽略）。
+    /// 由 <c>StallWatchdog.Beat</c>（挂在 `SceneTree.process_frame`，每帧一次）调用。
+    /// </summary>
+    internal static void NoteLiveNames()
+    {
+        try
+        {
+            long now = Environment.TickCount64;
+            if (now - Interlocked.Read(ref _namesStamp) < 1000) return;   // 1 秒最多一次
+            Interlocked.Exchange(ref _namesStamp, now);
+
+            var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (combat == null) return;
+
+            var fresh = new List<(string, string)>();
+            foreach (var p in BossLockOn.RealPlayers(combat))
+            {
+                string? name = null;
+                try { name = p?.Creature?.Name; } catch { continue; }
+                if (string.IsNullOrEmpty(name) || name!.Length < 2) continue;
+                fresh.Add((name!, Id(p!.NetId)));
+            }
+
+            lock (KnownNames)
+            {
+                if (fresh.Count == 0 && KnownNames.Count == 0) return;
+                KnownNames.Clear();
+                KnownNames.AddRange(fresh);
+            }
+        }
+        catch { /* 抄不到就保持上一份缓存 */ }
+    }
+
+    /// <summary>
     /// 路径里的 Windows 用户名。
     ///
     /// ★★ v0.2.980（用户 2026-11-27：「检查一下，目前本模组有没有什么其它地方写了隐私信息？」）：
@@ -119,21 +166,24 @@ internal static class Redact
             s = UserPath.Replace(s, "<userdir>");
 
             // ④ 已知真人玩家的昵称 → 同一个代号（昵称也是个人信息）
+            //
+            // ★★ v0.2.1013（2026-11-30 三次卡死的现场栈）：这里以前**直接**读
+            //   `CombatManager...Players[i].Creature.Name`。而 `Creature.get_Name` 是被补丁包着的
+            //   （栈里是 `Creature.get_Name_Patch1 → LocString.GetFormattedText → LocManager.SmartFormat`），
+            //   于是**停摆看门狗这个后台线程**也挤进了本地化格式化 —— 主线程卡在 SmartFormat 里时，
+            //   看门狗跟着卡死在同一处 ⇒ 三次卡死一份 `characterbosses_stall.txt` 都没落下。
+            //   现在改成只用**主线程提前抄好的缓存**（`NoteLiveNames`），后台线程一个游戏对象都不碰。
             try
             {
-                var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
-                if (combat != null)
+                (string Name, string Token)[] snapshot;
+                lock (KnownNames) { snapshot = KnownNames.ToArray(); }
+                foreach (var entry in snapshot)
                 {
-                    foreach (var p in BossLockOn.RealPlayers(combat))
-                    {
-                        var name = p?.Creature?.Name;
-                        if (string.IsNullOrEmpty(name) || name.Length < 2) continue;
-                        string token = Id(p!.NetId);
-                        if (s.Contains(name!, StringComparison.Ordinal)) s = s.Replace(name!, token);
-                    }
+                    if (string.IsNullOrEmpty(entry.Name)) continue;
+                    if (s.Contains(entry.Name, StringComparison.Ordinal)) s = s.Replace(entry.Name, entry.Token);
                 }
             }
-            catch { /* 拿不到名单就不替换昵称 */ }
+            catch { /* 缓存读不到就不替换昵称 */ }
 
             return s;
         }

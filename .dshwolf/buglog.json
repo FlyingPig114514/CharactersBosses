@@ -1685,6 +1685,20 @@
       "fix": "待修（v0.2.1004）：把 `HittableEnemies` 翻侧从「本地嵌套计数 + 时间窗」改成「按当前正在结算的这张牌的 owner/side 判定」（两端都由同步数据决定）。在此之前先给玩家结论：这次不是 SpeedX，是本模组的 AoE 目标侧翻转在不同客户端不一致。",
       "file": "src/Hooks/Patches/CombatSidePatches.cs",
       "at": "2026-11-29T08:47:44.746Z"
+    },
+    {
+      "id": "bug-258-mx301mdt",
+      "error_message": "install-mod.bat 报 [verify] ✗ 部署版本不一致，且 Godot 报 Can't open file to write '...\\mods\\CharacterBosses\\CharacterBosses.pck'；手工 Copy-Item 到游戏 mods 目录报 Access to the path is denied（连新建 _probe.txt 都 denied），但文件 ACL 正常、游戏进程没开",
+      "fix": "不是游戏占用文件，而是 DSH 的 workspace-write 沙箱：游戏目录 D:\\SteamLibrary\\... 在会话工作区之外。用 sandbox_permissions=danger-full-access 重跑同一条 install-mod.bat 即成功（[verify] 两份实现的版本串都是 vX OK）。注意 install-mod.bat 的 copy 带 >nul，所以沙箱拒绝时表现为静默的版本不一致，不要误判成游戏占用。",
+      "file": "install-mod.bat",
+      "at": "2026-11-30T08:21:41.393Z"
+    },
+    {
+      "id": "bug-259-mx340yy2",
+      "error_message": "SlayTheSpire2 卡死（AppHangB1，非崩溃）：主线程 NPlayerHand.OnCombatStateChanged → NCard.UpdateVisuals → CardModel.GetDescriptionForPile(6 个 Harmony 补丁) → LocString.GetFormattedText → LocManager.SmartFormat → Parser.ParseFormat 无限循环，2 核满载；同一时刻 characterbosses_stall.txt 一份都没落下",
+      "fix": "现场诊断方法：进程挂起时 `dotnet-stack report -p <pid>`（需 danger-full-access，诊断命名管道被沙箱拦；工具装法 `dotnet tool install -g dotnet-stack` 也需联网提权）。两次采样栈一致即是死循环。本项目自身问题：StallWatchdog.WriteReport → Redact.Text 里读了 Creature.Name（会走本地化格式化），看门狗跟着卡死在同一处 ⇒ 改为 Redact.NoteLiveNames 在主线程（StallWatchdog.Beat）每秒抄一次「昵称→代号」缓存，后台线程只读缓存；并新增 Core/LocFormatWatch + Patches/LocFormatWatchPatch 在 LocManager.SmartFormat 前缀登记正在格式化的 LocString（table:key），写进停摆报告以定位元凶文本。",
+      "file": "src/Hooks/Core/StallWatchdog.cs",
+      "at": "2026-11-30T10:13:09.482Z"
     }
   ]
 }

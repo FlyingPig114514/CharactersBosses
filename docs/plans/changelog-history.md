@@ -127,6 +127,256 @@
   （`.../releases/download/v0.2.968/CharacterBosses-v0.2.968.zip`，18,517,467 B，实测直链可下载），
   `releases/latest` 已指向 v0.2.968（全站现在共 2 个 Release：v0.2.967 / v0.2.968）。
 
+## v0.2.1017（2026-11-30）：削弱添柴战 —— 灰烬之灵只认非衍生牌（恐惧版衍生牌只 +1）
+
+**用户**：
+
+> 特殊效果：灰烬之灵：你消耗堆中的非衍生牌也会增加铁甲战士的灰烬打击的伤害，但每一张只会增加 1 点伤害。
+> 恐惧增强：修改特殊效果：你消耗堆中的牌也会增加铁甲战士的灰烬打击的伤害，但其中的衍生牌每一张只会增加 1 点伤害。
+
+`EmberSpiritPower` 原来只有一句「各真人玩家消耗堆张数 × `PerCard`（普通 1 / 恐惧 3）」。现在按稀有度分开数：
+
+| 模式 | 计入的牌 | 每张加成 |
+|---|---|---|
+| 普通 | **只有非衍生牌** | +1 |
+| 普通 | 衍生牌（`CardRarity.Token`：小刀/灰烬/奇迹…） | **0（完全不计入）** |
+| 恐惧 | 非衍生牌 | +3 |
+| 恐惧 | 衍生牌 | **+1** |
+
+- 判据与原版/本模组一致：`card.Rarity == CardRarity.Token` 即「衍生牌」
+  （同 `DeviationPower` / `BossMasterRealityPower` 的写法）；
+- 新增 `RealPlayersExhaustCounts` / `ExhaustCountsOf`（返回「非衍生 / 衍生」两个计数）与
+  `PerTokenCard`（普通 0 / 恐惧 1）；`BonusFor` = 非衍生 × `PerCard` + 衍生 × `PerTokenCard`；
+  日志改成分开打印：「非衍生 N 张 × 3 + 衍生 M 张 × 1 = +X」；
+- **她自己**消耗堆那一半仍由原版公式（每张 +3）算，一个字节没动；
+- 16 语言文案同步：`monsters` 的 `IRONCLAD_BOSS.ember` / `ember_dread`、`powers` 的
+  `EMBER_SPIRIT_POWER.description` / `description_dread`（zhs/zht 照用户原话，其余 14 种英文，
+  「衍生牌」统一写成 token card）。
+
+---
+
+## v0.2.1016（2026-11-30）：遗忘之魂的伤害也画进意图（和卡戎之灰同一种画法）
+
+**用户**：「遗忘之魂的伤害应该像卡戎之灰那样显示在会烧牌的牌的下方」。
+
+`BossIntentBuilder` 里原来那两条私有工具拆成通用的一对：
+
+- `RelicDamagePerHit(card, 遗物 entry, 兜底值)`：读遗物自己的 `DynamicVars.Damage`
+  （卡戎之灰 3 / 遗忘之魂 1），**没有这件遗物就返回 0**（不画行）；
+- `ExhaustCountOfThisPlay(card)`：这一次出牌会消耗几张牌（自己带 `CardKeyword.Exhaust`、
+  腐化在场时的技能牌、烙印/坚毅 +1、添柴按剧本点名张数、袖里乾坤 +3）。
+
+于是「添柴 / 袖里乾坤 / 带消耗关键字的牌 / 腐化之后的技能牌」下面会按张数各补一条 **Raw 意图**：
+
+| 遗物 | 意图行 | 例 |
+|---|---|---|
+| 卡戎之灰 | 3 × 张数（群伤） | 添柴烧 2 张 ⇒ 6 |
+| 遗忘之魂 | 1 × 张数（随机单体） | 添柴烧 2 张 ⇒ 2 |
+
+随机目标没法在意图里指定是谁，所以**所有客户端都显示遗忘之魂那一条**（和卡戎之灰同一套画法）；
+两条都是 `Unpowered`（不吃力量/易伤），用 Raw 意图显示原样数字。没有对应遗物就一条都不画。
+
+---
+
+## v0.2.1015（2026-11-30）：削弱添柴战 —— 进阶 9 的「卡戎之灰」换成「遗忘之魂」
+
+**用户**：「削弱添柴战，进阶9改为获得遗忘之魂而非卡戎之灰」。
+
+- **数值上的削弱**：卡戎之灰 = 每消耗一张牌 → **对所有**敌人 3 点；遗忘之魂 = 每消耗一张牌 →
+  **随机一名**敌人 **1** 点（`DamageVar(1, ValueProp.Unpowered)`）。她的「添柴」每回合烧 2 张、
+  灰烬打击/小刀也带消耗 ⇒ 这条差距会持续累积。
+- `BossDefs` 里 `IRONCLAD_EMBER` 的 `AscensionRelics`：`CharonsAshes` → **`ForgottenSoul`**。
+- **光换类型不够，必须接桥**：反编译 `ForgottenSoul.AfterCardExhausted` 是
+  `Rng.CombatTargets.NextItem(HittableEnemies)` 随机挑一个再 `CreatureCmd.Damage(...)`；
+  而影子玩家的遗物钩子在本模组里一律走「**先压掉原版、再由我们登记 + 在同步点结算**」
+  （卡戎之灰踩过的 fire-and-forget 跨过回合结束校验和 ⇒ 联机分叉的坑）。所以：
+  - 新增 `BossRelicSuppressForgottenSoulPatch`（前缀压掉原版那条）；
+  - `BossRelicHookBridge` 新增 `PendingSoul` 队列 + `RunForgottenSoulAsync`（照抄原版：
+    同一 RNG `Rng.CombatTargets.NextItem` 随机挑目标、伤害取遗物 `DynamicVars.Damage`），
+    与卡戎之灰共用 `FlushPendingAsync` 的同一个同步点（她这一张牌打完 / 回合收尾）。
+- 卡戎之灰那套代码一行都没删（别的 Boss、真人玩家仍可能用到），只是添柴战进阶 9 不再发它。
+
+---
+
+## v0.2.1014（2026-11-30）：削弱神格观 / 削弱灵魂骨 / 添柴战 3、4 回合调整
+
+**用户原话**：
+
+> 削弱神格观，进阶9改为升级虔信（不再会获得手摇鼓），恐惧增强把特殊效果改为：你每打出一张牌，观者获得 1 层真言。
+> 在观者的回合开始时，她失去 4 层真言（最多失去全部）。每当她获得 10 层真言时，她会先退出当前姿态、获得 3 点力量，
+> 然后进入神格，而且她不再会在回合开始时退出神格。神格：进入这一姿态时，获得3能量。处于这一姿态时，你的攻击造成三倍伤害。
+> PS：即每回合开始时比之前多失去1真言
+> 削弱灵魂骨，进阶9改为升级切断和灵魂风暴
+> 调整添柴战，修改3、4回合的意图（没提到的不改）：
+> 3.打击、双重打击、袖里乾坤、灰烬打击、
+> 4.全身撞击、腐化+、无惧疼痛+
+
+### ① 神格观（`WATCHER_DIVINITY`）
+
+- **进阶 9：手摇鼓 → 升级「虔信」**。`BossDefs.Watcher` 的
+  `AscensionDisplay` 改成 `8: 警惕, 8: 旋身, 8: 欺瞒现实, 9: 虔信`，
+  `AscensionUpgradesByAct` 增加 `(9, 3, WatcherCards.Devotion)`，`AscensionRelicsByAct` 清空；
+  运行期补手摇鼓的 `RefreshWatcherExtras()` **整条删空**（只留一行日志）。
+- **恐惧版「虔诚」的回合开始扣真言 3 → 4**：`BossDevotionPower.LossPerTurn()`（普通仍是 5）。
+- **16 语言文案**：`monsters` 表的 `WATCHER_BOSS.devotion_dread` 与 `powers` 表的
+  `BOSS_DEVOTION_POWER.description_dread` 里那个层数一起改成 4
+  （用户给的新文案与旧文案逐字一致，只差这一个数字，所以只换了数字，没重写整句）。
+
+### ② 灵魂骨（`NECROBINDER_SOUL`）
+
+进阶 9 由「死亡行军 + 切断」改成「**切断 + 灵魂风暴**」：
+`AscensionUpgradesByAct` 里 `(9, 2, typeof(DeathMarch))` → `(9, 2, typeof(SoulStorm))`。
+
+### ③ 添柴战（`IRONCLAD_EMBER`）
+
+| 回合 | 改前 | 改后 |
+|---|---|---|
+| 3 | 打击、双重打击、**全身撞击**、袖里乾坤 | 打击、双重打击、袖里乾坤、**灰烬打击** |
+| 4 | **灰烬打击**、腐化+、无惧疼痛+ | **全身撞击**、腐化+、无惧疼痛+ |
+
+能量两回合都还够：第 3 回合 1+1+2+1 = 5 ≤ 3+3（吊灯），第 4 回合 1+2+0 = 3。
+其余回合、卡组、遗物、剧本结构一个字节都没动。
+
+---
+
+## v0.2.1013（2026-11-30）：三次「卡死」的现场栈 + 看门狗与本地化解耦 + 恶魔形态静默挂载
+
+**用户**：「刚刚我打缩小甲虫（原版普通怪）的时候崩溃了，是本模组的问题吗」→「怎么到雕像那又崩了？」
+
+### 现场（`dotnet-stack report -p <pid>`，进程挂起时抓的）
+
+不是崩溃，是**卡死**：进程仍在、`Responding=False`、2 个线程各烧满 1 个核、工作集 3.3 GB 不增长；
+Windows 事件日志是 `AppHangB1`（不是 `APPCRASH`）。两次采样的托管栈完全一致：
+
+```
+主线程：NPlayerHand.OnCombatStateChanged
+      → NHandCardHolder.UpdateCard_Patch3 → NCard.UpdateVisuals_Patch2
+      → CardModel.GetDescriptionForPile_Patch6 → _Patch3
+      → LocString.GetFormattedText_Patch2 → LocManager.SmartFormat
+      → SmartFormatter.Format → Parser.ParseFormat      ← 一直转
+
+后台：CharacterBosses.Core.StallWatchdog.Loop → WriteReport → Redact.Text
+      → Creature.get_Name_Patch1 → LocString.GetFormattedText_Patch2 → …同一个 SmartFormat
+```
+
+`GetDescriptionForPile` 上叠了 **6 个** Harmony 补丁、`GetFormattedText` 上 **2 个** ⇒
+某处的文本让 SmartFormat 的解析器转不出来。而我们的**停摆看门狗自己也卡在同一处**，
+这就是三次卡死一份 `characterbosses_stall.txt` 都没落下的原因。
+
+### 改法
+
+1. **`Redact` 不再在后台线程碰游戏对象**：新增 `Redact.NoteLiveNames()`（**只允许主线程**调用，
+   由 `StallWatchdog.Beat`（`SceneTree.process_frame`）每秒最多抄一次「真人玩家昵称 → 局内代号」缓存），
+   `Redact.Text` 里的昵称替换只读这份缓存 ⇒ 停摆报告线程不再走 `Creature.Name` → 本地化格式化那条路。
+2. **新增 `Core/LocFormatWatch` + `Patches/LocFormatWatchPatch`**：在 `LocManager.SmartFormat`
+   的**前缀**里记下「刚在格式化哪个 LocString」——只存对象引用、只做一次 Interlocked 递增 + 一次数组写
+   （不拼字符串、不分配、不碰游戏状态，异常一律吞）。停摆报告新增一节
+   「最近的本地化格式化（LocFormatWatch）」，列出环形缓冲里各条的 `table:key`
+   ⇒ 下次同样卡死时能直接定位是哪一条文本（进而定位是哪个 mod 的补丁）。
+3. **`CharDominions.ApplyOneAsync` 改成静默优先**：普通怪 / 别的 mod 的怪没有「形态特效挂点」，
+   带特效那条路每次都会抛 `InvalidOperationException: This creature has no form holder to put this form vfx`
+   （2026-11-30 一次会话 **96 条**）。现在先 `Apply(..., silent: true)`，挂上了就不再走带特效那条；
+   带特效只在静默失败时再试一次，日志只留前 5 条。
+
+---
+
+## v0.2.1012（2026-11-30）：添柴战三处 —— 卡戎之灰按张数、袖里乾坤 3×3、全身撞击算壁垒
+
+**用户**：「他的收藏家藏品：添柴。进阶 9 及以上时会消耗牌的牌（指添柴）和消耗牌底下没有写 3 点卡戎之灰的群伤；
+袖里乾坤也应该要额外有 3×3（因为小刀是消耗牌）；全身撞击没有考虑他的格挡 —— 是不是只算了他本回合的格挡？
+但是他还有壁垒，会保留上回合的格挡」。
+
+### ① 卡戎之灰（`CharonsAshes`）的意图以前只认「烙印 / 坚毅各 1 张」
+
+旧 `BossIntentBuilder.CharonsAshesDamageOf` 写死了 `entry != "BRAND" && entry != "TRUE_GRIT" → 0`，
+所以添柴（一次烧 2 张）、袖里乾坤（3 把小刀各消耗一次）、以及「自己带消耗关键字的牌」全都没有群伤行。
+
+现在拆成两半：
+
+- `CharonsAshesPerHit(card)`：读遗物 `Damage` 变量（基础 3），**没这件遗物就是 0**；
+- `CharonsAshesExhaustCountOf(card)`：这一次出牌会消耗几张牌 —
+
+| 来源 | 张数 |
+|---|---|
+| 牌自己带 `CardKeyword.Exhaust`（小刀 / 灰烬打击…） | 1 |
+| 腐化在场时的**技能牌**（反编译 `CorruptionPower`：技能打进 `PileType.Exhaust`） | 1 |
+| 烙印 `Brand` / 坚毅 `TrueGrit` | +1（选 1 张手牌消耗） |
+| 添柴 `Stoke` | 剧本点名的 `ScriptCard.ExhaustWith` 张数 |
+| 袖里乾坤 `UpMySleeve` | +3（3 把小刀各消耗一次） |
+
+意图里补的是**一条**「3 × 张数」的群伤行（添柴 ⇒ 6，袖里乾坤 ⇒ 9），
+并打日志 `卡戎之灰意图：<牌> 这一次会消耗 N 张牌 ⇒ 群伤 M（3×N）`。
+
+### ② 全身撞击（`BodySlam`）没算壁垒留下的格挡
+
+`BossScriptPlanner.TurnStartBlockOf` 以前只加绛红披风 / 自成粘土那两种「回合开始给格挡」的 power，
+默认「格挡在回合开始清零」。但反编译 `BarricadePower` 重写了 `ShouldClearBlock(Creature)` ——
+她的格挡在**自己回合开始时不清空**，上回合攒的会一直留到出全身撞击那一刻。
+
+现在带壁垒时：回合开始格挡 = 此刻身上的格挡 + 那几层 power 给的格挡（`creature.Block`）。
+
+---
+
+## v0.2.1011（2026-11-30）：一心化万 —— 玩家身上那层要撤干净（多轮验证 + 收尾诊断）
+
+**玩家反馈**：「物理机的一心化万这个牌似乎对所有玩家都生效了，我记得应该是对所有玩家生效后立刻移除的」。
+
+机制本来就是这样两条腿（2026-10-24 就已实现，`CharBossMonster.RetargetOneForAll`）：
+
+1. 原版 `OneForAll.OnPlay` 给 `CombatState.Players` 里的**每一位玩家**挂 `OneForAllPower`
+   （卡面 `TargetType.AllAllies`，0 费攻击牌 +3 伤害）；
+2. 我们把这层从真人玩家身上**撤掉**，改挂给**她自己 + 同侧队友 Boss**
+   （反编译确认 `OneForAllPower.ModifyDamageAdditive` 要求 `cardSource.Owner.Creature == Owner`）。
+
+问题在**撤的那一步只做一轮**：原版是在它自己的 await 链里逐个 `PowerCmd.Apply`，
+我们的 `RetargetOneForAll` 与它是两条链，先后差一拍就撤不干净 ⇒ 玩家看到「所有玩家都吃到加成」。
+
+**改法**：
+
+- 新增 `StripOneForAllFromPlayersAsync`：最多撤 **4 轮**，每轮之间 `await Task.Delay(1)` 让出一拍，
+  某轮一张都没撤到就提前停；每撤一次打一行 `一心化万：第 N 轮从玩家 X 身上撤掉那层`；
+- 收尾诊断：`一心化万收尾：真人玩家身上一层都没有 OK` 或
+  `⚠ 仍有 N 名玩家身上挂着那层 [名字…]` ⇒ 下一份玩家日志能直接判定这条修得对不对；
+- 撤的手感/伤害数值一个字都没改（`amount` 仍取卡面 `OneForAllPower`）。
+
+---
+
+## v0.2.1010（2026-11-30）：疯狂科学给的好奇**只给 1 层**，永不叠加
+
+**用户**：「疯狂科学是有9种的，让这张打出后 boss 获得好奇 buff，而且它还会让壁垒+、无惧疼痛+、腐化+
+这些能力牌的费用也减少，**注意别和原版重复计算，别给壁垒+减成 0 费了**」。
+
+反编译实证（`.refs\sts2_111.dll` / `sts2_113.dll` 两版一致）：
+
+```csharp
+// MadScience.OnPlay → switch (TinkerTimeType) { … Power 分支 → ExecutePower() }
+// MadScience.ExecutePower:
+case TinkerTime.RiderEffect.Curious:
+    await PowerCmd.Apply<CuriousPower>(ctx, Owner.Creature,
+                                       DynamicVars["CuriousReduction"].BaseValue /* curiousReductionValue = 1 */,
+                                       Owner.Creature, this);
+
+// CuriousPower:
+public override PowerStackType StackType => PowerStackType.Counter;   // ⇐ 每打一次 +1 层
+public bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, ref decimal modifiedCost)
+{   …：只看 CardType.Power；modifiedCost = originalCost - base.Amount; return true; }
+```
+
+⇒ 原版**会叠加**：她连打两张疯狂科学就是 2 层好奇，能力牌费用 -2，
+壁垒+ / 无惧疼痛+ / 腐化+ 这些会被直接减到 **0 费**。这就是用户点名要防的那件事。
+
+**改法**：新增 `Patches/EmberMadSciencePatch.cs`（前缀接管 `MadScience.OnPlay`）：
+
+- 只接管**我们自己 Boss**（`Owner.Creature.Monster is CharBossMonster` 且 `EmberIroncladScript.IsEmberMadScience`）
+  并且**这张是 Power 型**（`TinkerTimeType == CardType.Power`）的那张；两个判据任一不满足 ⇒ `return true` 走原版
+  （真人玩家在补丁工坊事件里拿到的疯狂科学、以及配置没落到位的牌，一个字节都没动）；
+- 她身上**没有**好奇 ⇒ `PowerCmd.Apply<CuriousPower>(…, 1m, …)` 给 1 层；
+- 她身上**已有**好奇（≥1）⇒ 什么都不做，只打一行 `已有好奇 N 层，不叠加（保持 1 层）`；
+- **费用减免本身完全交给原版** `CuriousPower.TryModifyEnergyCostInCombat`，我们一行都不碰
+  ⇒ 「好奇 1 层 = 能力牌费用 -1」与原版完全一致，不存在重复计算，也永远减不到 0。
+
+---
+
 ## v0.2.1009（2026-11-29）：新 Boss 三层 3 号铁甲战士「添柴战」
 
 **设计来源**：粉丝投稿，用户 2026-11-29 转述并明确「**先按这个实现，后面我再给修改方案**」⇒

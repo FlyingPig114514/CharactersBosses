@@ -265,8 +265,7 @@ public static class BossDefs
                     SpecialLoc = "IRONCLAD_BOSS.ember",              // 特殊效果「灰烬之灵」
                     SpecialLocDread = "IRONCLAD_BOSS.ember_dread",   // 恐惧版（每张 +3）
                     SpecialPower = typeof(Powers.EmberSpiritPower),
-                    // 用户原话：「进阶8：升级所有岩石铠甲。进阶9：获得卡戎之灰。」
-                    //   进阶 8 的两条是**同一张牌写两次** —— 与「升级所有岩石铠甲（2 张）」等价；
+                    // 进阶 8 的两条是**同一张牌写两次** —— 与「升级所有岩石铠甲（2 张）」等价；
                     //   按类型升级本来就会把卡组/剧本里所有岩石铠甲一起升级，写两遍是为了让
                     //   wiki / 能力面板的进阶名单如实显示两条（用户风格：一条一张）。
                     AscensionUpgrades = new List<(int, Type)>
@@ -274,11 +273,13 @@ public static class BossDefs
                         (8, typeof(StoneArmor)),
                         (8, typeof(StoneArmor)),
                     },
-                    // 进阶 9 的「卡戎之灰」（`CharonsAshes`）：「消耗一张牌 → 对所有敌人 3 点」那条钩子
-                    //   走 `Patches/BossRelicHookBridge`（本定义的 `FireBossRelicHooks = true` 已经开着）。
+                    // 进阶 9 的遗物：**遗忘之魂**（`ForgottenSoul`）。
+                    // ★ v0.2.1015（用户 2026-11-30：「削弱添柴战，进阶 9 改为获得遗忘之魂而非卡戎之灰」）
+                    //   ⇒ 以前是「卡戎之灰」（`CharonsAshes`：每消耗一张牌 → 对所有敌人 3 点）。
+                    //   遗物钩子仍走 `Patches/BossRelicHookBridge`（本定义的 `FireBossRelicHooks = true` 已开着）。
                     AscensionRelics = new List<(int, Type)>
                     {
-                        (9, typeof(CharonsAshes)),
+                        (9, typeof(ForgottenSoul)),
                     },
                 },
             },
@@ -753,7 +754,9 @@ public static class BossDefs
         },
         // 进阶加成（用户设计，2026-10-24 用户要求：**原来"所有幕都吃"的四条只对第一幕生效**）：
         //   · 第一幕灾厄骨：进阶 8 厄运之衣+；进阶 9 友谊+、无处可逃+、荒疫打击+
-        //   · 进阶 8（第二幕）：升级「死亡之舞」「违逆」；进阶 9（第二幕）：升级「死亡行军」「切断」
+        //   · 进阶 8（第二幕）：升级「死亡之舞」「违逆」；进阶 9（第二幕）：升级「切断」「灵魂风暴」
+        //     ★ v0.2.1014（用户 2026-11-30：「削弱灵魂骨，进阶 9 改为升级切断和灵魂风暴」）：
+        //       原来进阶 9 升的是「死亡行军」+「切断」，死亡行军那半改成**灵魂风暴**。
         //   · 进阶 8（第三幕）：升级「死亡之舞」（根除骨自己也带这张）
         //   · 进阶 9（第三幕）：升级「友谊」「钙化」
         AscensionUpgradesByAct = new List<(int, int, Type)>
@@ -764,8 +767,8 @@ public static class BossDefs
             (9, 1, typeof(BlightStrike)),
             (8, 2, typeof(DanseMacabre)),
             (8, 2, typeof(Defy)),
-            (9, 2, typeof(DeathMarch)),
             (9, 2, typeof(Severance)),
+            (9, 2, typeof(SoulStorm)),
             (8, 3, typeof(DanseMacabre)),
             (9, 3, typeof(Friendship)),
             (9, 3, typeof(Calcify)),
@@ -1202,13 +1205,15 @@ public static class BossDefs
     public static readonly BossDefinition Watcher = new()
     {
         Key = "WATCHER_DIVINITY",
-                AscensionDisplay = new List<string> { "8: 警惕, 8: 旋身, 8: 欺瞒现实, 9: 手摇鼓" },
+                // ★ v0.2.1014（用户 2026-11-30：「削弱神格观，进阶 9 改为升级虔信（不再会获得手摇鼓）」）：
+                //   进阶 9 的遗物「手摇鼓」删掉，改成升级她的「虔信」（`WatcherCards.Devotion`）。
+                AscensionDisplay = new List<string> { "8: 警惕, 8: 旋身, 8: 欺瞒现实, 9: 虔信" },
                 // ★ v0.2.875（用户：「欧米伽错误的获得了神格观进阶增强的手摇鼓」）：这里必须用**按幕**的表 ——
                 //   红蓝观 / Ω观 是挂在 Watcher 主定义底下的变体，而**不带幕的** AscensionUpgrades/Relics`r
                 //   在 VariantTakesOver 时照旧生效 ⇒ 神格观的进阶 8 升级与进阶 9 手摇鼓会漏给那两只。
                 //   按幕的表在 ShadowPlayerFactory 里带 if (def.VariantTakesOver(act)) continue; 闸门，正好。
-                AscensionUpgradesByAct = new List<(int, int, Type)> { (8, 3, WatcherCards.Vigilance), (8, 3, WatcherCards.Swivel), (8, 3, WatcherCards.DeceiveReality) },
-                AscensionRelicsByAct = new List<(int, int, Type, Type?)> { (9, 3, WatcherCards.Damaru, null) },
+                AscensionUpgradesByAct = new List<(int, int, Type)> { (8, 3, WatcherCards.Vigilance), (8, 3, WatcherCards.Swivel), (8, 3, WatcherCards.DeceiveReality), (9, 3, WatcherCards.Devotion) },
+                AscensionRelicsByAct = new List<(int, int, Type, Type?)>(),
         VisualScene = "watcher",
         CharacterType = PlaceholderCharacterType,   // 占位，运行期会被替换
         // ⚠ 72 = 观者模组初始生命；再 +31 = **布质果实**（`LoomingFruit`，反编译 `CanonicalVars` = MaxHpVar(31)，
@@ -1227,7 +1232,7 @@ public static class BossDefs
         BlocksVanillaDraw = true,
         // 「进神格 +3 能量」记在 `NextTurnEnergyBonus` 里，要靠这条通道才真的进预算（三层 = act 索引 2）
         HonorsNextTurnEnergyActs = new[] { 2 },
-        // 特殊效果「虔信」：玩家每打一张牌 +1 真言 / 她回合开始 −5（恐惧 −3）/ 满 10 层退姿态 +力量进神格
+        // 特殊效果「虔信」：玩家每打一张牌 +1 真言 / 她回合开始 −5（恐惧 −4，v0.2.1014 起）/ 满 10 层退姿态 +力量进神格
         SpecialLocByAct = new string?[] { null, null, "WATCHER_BOSS.devotion", null },
         SpecialLocDreadByAct = new string?[] { null, null, "WATCHER_BOSS.devotion_dread", null },
         SpecialPowerByAct = new Type?[] { null, null, typeof(Powers.BossDevotionPower), null },
@@ -1394,23 +1399,19 @@ public static class BossDefs
     };
 
     /// <summary>
-    /// 运行期补「进阶 9 = 手摇鼓」：`Damaru` 是**观者模组**的遗物，静态初始化那会儿模组可能还没加载完
-    /// ⇒ 不能写进 `AscensionRelicsByAct` 的初始化列表，只能等解析得到类型后追加（幂等）。
+    /// **★ v0.2.1014（用户 2026-11-30：「削弱神格观，进阶 9 改为升级虔信（不再会获得手摇鼓）」）**：
+    /// 这里以前在运行期给神格观追加「进阶 9 = 手摇鼓（`Damaru`）」—— 现在**整条删掉**，
+    /// 进阶 9 改成在 `AscensionUpgradesByAct` 里升级她的「虔信」（`WatcherCards.Devotion`）。
+    ///
+    /// 保留这个方法名只是为了让调用点不用改（现在它什么都不做，只打一行日志便于核对日志）。
     /// </summary>
     internal static void RefreshWatcherExtras()
     {
         try
         {
-            var damaru = WatcherCards.T("Damaru");
-            if (damaru == null) return;
-            foreach (var (minAsc, act, relic, _) in Watcher.AscensionRelicsByAct)
-            {
-                if (relic == damaru) return;                  // 已经加过
-            }
-            Watcher.AscensionRelicsByAct.Add((9, 3, damaru, null));
-            Logger.Log("[CharBoss] 观者 Boss：进阶 9 的手摇鼓（Damaru）已挂上");
+            Logger.Log("[CharBoss] 观者 Boss：进阶 9 现在升级「虔信」（v0.2.1014 起不再发手摇鼓）");
         }
-        catch (Exception e) { Logger.Log("[CharBoss] 观者 Boss 进阶遗物接线失败: " + e.Message); }
+        catch { /* 忽略 */ }
     }
 
     /// <summary>

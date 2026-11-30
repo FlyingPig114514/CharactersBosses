@@ -87,18 +87,22 @@ public static class EmberIroncladScript
             },
             new()
             {
-                Note = "3. 打击、双重打击、全身撞击、袖里乾坤（3 小刀）",
-                // 能量账：1 + 1 + 1 + 袖里乾坤 2 = 5 ≤ 3（剧本）+ 3（吊灯）= 6 ✔
+                // ★ v0.2.1014（用户 2026-11-30）：「修改 3、4 回合的意图（没提到的不改）：
+                //   3. 打击、双重打击、袖里乾坤、灰烬打击；4. 全身撞击、腐化+、无惧疼痛+」
+                Note = "3. 打击、双重打击、袖里乾坤（3 小刀）、灰烬打击（吃她消耗堆 + 你消耗堆的加成）",
+                // 能量账：打击 1 + 双重打击 1 + 袖里乾坤 2 + 灰烬打击 1 = 5 ≤ 3（剧本）+ 3（吊灯）= 6 ✔
                 Energy = Energy,
                 Cards = Cards(
-                    C<StrikeIronclad>(), C<TwinStrike>(), C<BodySlam>(), C<UpMySleeve>()),
+                    C<StrikeIronclad>(), C<TwinStrike>(), C<UpMySleeve>(), C<AshenStrike>()),
             },
             new()
             {
-                Note = "4. 灰烬打击（吃她消耗堆 + 你消耗堆的加成）、腐化+、无惧疼痛+",
-                // 能量账：灰烬打击 1 + 腐化 2（能力 3 − 1）+ 无惧疼痛 0（能力 1 − 1）= 3 ✔
+                Note = "4. 全身撞击、腐化+、无惧疼痛+",
+                // 能量账：全身撞击 1 + 腐化 2（能力 3 − 1）+ 无惧疼痛 0（能力 1 − 1）= 3 ✔
+                // ⚠ 全身撞击的伤害 = 她**出手那一刻**身上的格挡；第 2 回合的壁垒+ 会把它留到这里
+                //   （`BossScriptPlanner.TurnStartBlockOf` 里带壁垒就按当前格挡算）。
                 Energy = Energy,
-                Cards = Cards(C<AshenStrike>(), C<Corruption>(true), C<FeelNoPain>(true)),
+                Cards = Cards(C<BodySlam>(), C<Corruption>(true), C<FeelNoPain>(true)),
             },
             new()
             {

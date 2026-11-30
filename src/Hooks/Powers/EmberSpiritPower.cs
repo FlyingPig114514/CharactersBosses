@@ -18,9 +18,16 @@ namespace CharacterBosses.Powers;
 /// > PS：即与灰烬打击原本相同，每张 **+3**。
 ///
 /// 也就是说「灰烬打击」原本就有的那一份（**她自己的**消耗堆，每张 +3）**不变**，
-/// 我们另外把**每位真人玩家**的消耗堆也折算进去：
-///   · 普通模式：每张 **+1**；
-///   · 恐惧模式：每张 **+3**（与原本一致）。
+/// 我们另外把**每位真人玩家**的消耗堆也折算进去。
+///
+/// ## ★ v0.2.1017（用户 2026-11-30）：「削弱添柴战」
+/// > 特殊效果：灰烬之灵：你消耗堆中的**非衍生牌**也会增加铁甲战士的灰烬打击的伤害，但每一张只会增加 1 点伤害。
+/// > 恐惧增强：修改特殊效果：你消耗堆中的牌也会增加铁甲战士的灰烬打击的伤害，
+/// > 但其中的**衍生牌**每一张只会增加 1 点伤害。
+///
+/// ⇒
+///   · **普通模式**：只有**非衍生牌**（`CardRarity.Token` 之外）计入，每张 **+1**；衍生牌（小刀/灰烬/奇迹…）**一张都不算**；
+///   · **恐惧模式**：所有牌都计入，但**非衍生**每张 **+3**、**衍生**每张 **+1**。
 ///
 /// ## 怎么落地的（为什么这个 Power 里没有 `AfterCardPlayed`）
 /// 反编译 `AshenStrike`（0.111 / 0.113 一致）：
@@ -78,8 +85,17 @@ public sealed class EmberSpiritPower : PowerModel
         }
     }
 
-    /// <summary>每张「你消耗掉的牌」给她灰烬打击加多少伤害：普通 **1** / 恐惧 **3**。</summary>
+    /// <summary>
+    /// 每张「你消耗掉的牌」给她灰烬打击加多少伤害：**非衍生牌** 普通 **1** / 恐惧 **3**。
+    /// （★ v0.2.1017：普通模式只算非衍生牌；恐惧模式非衍生 3、衍生 1，见 <see cref="PerTokenCard"/>。）
+    /// </summary>
     internal static int PerCard => Core.DreadMode.IsActive ? 3 : 1;
+
+    /// <summary>
+    /// 每张「**衍生牌**」（`CardRarity.Token`：小刀 / 灰烬 / 奇迹这类）加多少：
+    /// 普通 **0**（根本不计入）/ 恐惧 **1**（用户 2026-11-30：「其中的衍生牌每一张只会增加 1 点伤害」）。
+    /// </summary>
+    internal static int PerTokenCard => Core.DreadMode.IsActive ? 1 : 0;
 
     /// <summary>
     /// 这一场是不是「添柴战」的特殊效果（变体经由 `SpecialPowerForAct` 解析，控台点名 / 读档都对）。
@@ -95,11 +111,21 @@ public sealed class EmberSpiritPower : PowerModel
     /// </summary>
     internal static int RealPlayersExhaustCount(Creature? her)
     {
+        var (nonToken, token) = RealPlayersExhaustCounts(her);
+        return nonToken + token;
+    }
+
+    /// <summary>
+    /// **各真人玩家**消耗堆里的牌，按「非衍生 / 衍生」分开数（★ v0.2.1017：
+    /// 普通模式只算非衍生牌；恐惧模式非衍生每张 +3、衍生每张 +1）。
+    /// </summary>
+    internal static (int NonToken, int Token) RealPlayersExhaustCounts(Creature? her)
+    {
         try
         {
             var combat = her?.CombatState;
-            if (combat == null) return 0;
-            int total = 0;
+            if (combat == null) return (0, 0);
+            int nonToken = 0, token = 0;
             foreach (var creature in combat.PlayerCreatures)
             {
                 var player = creature?.Player;
@@ -108,35 +134,50 @@ public sealed class EmberSpiritPower : PowerModel
                 bool pet = false;
                 try { pet = creature.IsPet; } catch { /* 读不到就按不是宠物 */ }
                 if (pet) continue;
-                total += ExhaustCountOf(player);
+                ExhaustCountsOf(player, out int nt, out int tk);
+                nonToken += nt;
+                token += tk;
             }
-            return total;
+            return (nonToken, token);
         }
-        catch { return 0; }
+        catch { return (0, 0); }
     }
 
-    /// <summary>某个玩家的消耗堆张数（拿不到就是 0）。</summary>
-    private static int ExhaustCountOf(Player player)
+    /// <summary>某个玩家的消耗堆：非衍生张数 / 衍生张数（拿不到就是 0 / 0）。</summary>
+    private static void ExhaustCountsOf(Player player, out int nonToken, out int token)
     {
+        nonToken = 0;
+        token = 0;
         try
         {
             var pile = player.PlayerCombatState?.ExhaustPile?.Cards;
-            if (pile == null) return 0;
-            int n = 0;
-            foreach (var card in pile) if (card != null) n++;
-            return n;
+            if (pile == null) return;
+            foreach (var card in pile)
+            {
+                if (card == null) continue;
+                bool isToken = false;
+                try { isToken = card.Rarity == MegaCrit.Sts2.Core.Entities.Cards.CardRarity.Token; }
+                catch { /* 读不到稀有度就按非衍生算 */ }
+                if (isToken) token++;
+                else nonToken++;
+            }
         }
-        catch { return 0; }
+        catch { /* 忽略 */ }
     }
 
-    /// <summary>这一手她该额外拿到多少伤害（= 各真人玩家消耗堆张数 × <see cref="PerCard"/>）。</summary>
+    /// <summary>
+    /// 这一手她该额外拿到多少伤害：
+    /// 普通 = **非衍生牌**张数 × 1（衍生牌一张都不算）；
+    /// 恐惧 = 非衍生张数 × 3 + 衍生张数 × 1。
+    /// </summary>
     internal static int BonusFor(Monsters.CharBossMonster? boss)
     {
         try
         {
             if (!IsEmberFight(boss)) return 0;
-            int cards = RealPlayersExhaustCount(boss!.Creature);
-            return Math.Max(0, cards) * Math.Max(1, PerCard);
+            var (nonToken, token) = RealPlayersExhaustCounts(boss!.Creature);
+            return Math.Max(0, nonToken) * Math.Max(0, PerCard)
+                 + Math.Max(0, token) * Math.Max(0, PerTokenCard);
         }
         catch { return 0; }
     }
@@ -162,9 +203,10 @@ public sealed class EmberSpiritPower : PowerModel
             if (bonus <= 0) return;
 
             card.DynamicVars["CalculationBase"].BaseValue += bonus;
-            int playersCards = RealPlayersExhaustCount(boss.Creature);
+            var (nonToken, token) = RealPlayersExhaustCounts(boss.Creature);
             int calcNow = (int)Math.Round((double)card.DynamicVars["CalculationBase"].BaseValue);
-            Logger.Log($"[CharBoss] 灰烬之灵：各真人玩家消耗堆共 {playersCards} 张 × {PerCard} = +{bonus} 点" +
+            Logger.Log($"[CharBoss] 灰烬之灵：各真人玩家消耗堆 非衍生 {nonToken} 张 × {PerCard}" +
+                       $" + 衍生 {token} 张 × {PerTokenCard} = +{bonus} 点" +
                        $"⇒ 这张灰烬打击的 CalculationBase 现在是 {calcNow}" +
                        "（她自己消耗堆那部分仍由原版公式按「每张 +3」算）");
         }

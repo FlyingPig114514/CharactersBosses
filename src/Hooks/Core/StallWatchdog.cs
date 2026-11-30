@@ -96,6 +96,10 @@ internal static class StallWatchdog
         if (!_hooked) EnsureHooked();
         _lastBeat = Environment.TickCount64;
         _beats++;
+        // ★ v0.2.1013：顺手在主线程把「真人玩家昵称 → 代号」抄进 Redact 的缓存
+        //   （每秒最多一次）。这样后台线程写停摆报告时**不必再去碰 Creature.Name** ——
+        //   那条路会走本地化格式化，正是 2026-11-30 三次卡死卡住的地方。
+        try { Core.Redact.NoteLiveNames(); } catch { /* 忽略 */ }
         // ⚠ 只有「心跳挂在 process_frame 上」时才起后台线程：
         //   否则心跳不可靠（Tick 只在战斗里有节点时被调到），会把菜单挂机误报成停摆。
         if (_threadStarted || !_hooked) return;
@@ -191,6 +195,16 @@ internal static class StallWatchdog
             sb.AppendLine("  · 本次运行还没命中过「手牌重复插入」。");
         }
         sb.AppendLine("  提示：卡住期间后台线程仍在跑，所以这份报告能落盘；把整份文件发给作者即可。");
+
+        // ★★ v0.2.1013（2026-11-30 三次卡死）：现场栈显示主线程卡在
+        //   `LocManager.SmartFormat → SmartFormatter.Format → Parser.ParseFormat` 里无限转。
+        //   这里把「最近在格式化哪些 LocString」也写进报告 ⇒ 下次一眼看出是哪条文本 / 哪个 key。
+        try
+        {
+            sb.AppendLine("  · 最近的本地化格式化（LocFormatWatch）：");
+            foreach (var line in Core.LocFormatWatch.Describe()) sb.AppendLine("      " + line);
+        }
+        catch { /* 忽略 */ }
 
         // ★★ v0.2.980（用户 2026-11-27 让我查隐私信息）：这份报告以前是**原样落盘**的，
         //   里面既有各处的步骤路标（可能带玩家/路径），也有 `LastHandDuplicate` 的**完整调用栈**，

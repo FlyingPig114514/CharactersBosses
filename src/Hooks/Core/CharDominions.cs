@@ -387,26 +387,12 @@ public sealed class IroncladDominion : MegaCrit.Sts2.Core.Models.Dread.DominionM
             catch { /* 按老路 */ }
             if (HasDemonForm(c)) return true;
 
-            // ① 正常路径（有特效、有 VFX）
+            // ① ★ v0.2.1013（用户 2026-11-30 的两次卡死现场日志里，这一条一次会话刷了 96 遍）：
+            //   **先走静默路径**（跳过应用时的表现层）。普通怪 / 别的 mod 的怪没有「形态特效挂点」，
+            //   带特效那条路每次都会抛 `InvalidOperationException: This creature has no form holder
+            //   to put this form vfx`（栈：`DemonFormPower.AfterApplied → NDemonFormVfx.Create
+            //   → NCreatureVisuals.AddFormVfx_Patch2`）。静默路径照样把 power 挂上，也不产生噪音。
             string? firstError = null;
-            try
-            {
-                await MegaCrit.Sts2.Core.Commands.PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>(
-                    new ThrowingPlayerChoiceContext(), c, 1m, null, null);
-            }
-            catch (Exception e) { firstError = e.Message; }
-            if (HasDemonForm(c))
-            {
-                if (firstError != null && _halfSuccessLogged < 20)
-                {
-                    _halfSuccessLogged++;
-                    Logger.Log($"[CharBoss] 铁甲战士的支配：{c.Name} 的恶魔形态**半成功**（power 已在，只有形态特效挂不上：" +
-                               firstError + "）⇒ 状态一致，不影响同步");
-                }
-                return true;
-            }
-
-            // ② 静默重试（跳过应用时的表现层）
             try
             {
                 await MegaCrit.Sts2.Core.Commands.PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>(
@@ -415,7 +401,25 @@ public sealed class IroncladDominion : MegaCrit.Sts2.Core.Models.Dread.DominionM
             catch (Exception e) { firstError = e.Message; }
             if (HasDemonForm(c))
             {
-                Logger.Log($"[CharBoss] 铁甲战士的支配：{c.Name} 的恶魔形态静默重试成功（第一次：{firstError ?? "无"}）");
+                if (_halfSuccessLogged < 5)
+                {
+                    _halfSuccessLogged++;
+                    Logger.Log($"[CharBoss] 铁甲战士的支配：{c.Name} 的恶魔形态走静默路径挂上（无形态特效）" +
+                               (firstError != null ? $"：{firstError}" : string.Empty));
+                }
+                return true;
+            }
+
+            // ② 再试一次带特效的（少数生物确实有挂点，成功了观感更好）
+            try
+            {
+                await MegaCrit.Sts2.Core.Commands.PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>(
+                    new ThrowingPlayerChoiceContext(), c, 1m, null, null);
+            }
+            catch (Exception e) { firstError = e.Message; }
+            if (HasDemonForm(c))
+            {
+                Logger.Log($"[CharBoss] 铁甲战士的支配：{c.Name} 的恶魔形态带特效挂上（静默路径当时：{firstError ?? "无"}）");
                 return true;
             }
 

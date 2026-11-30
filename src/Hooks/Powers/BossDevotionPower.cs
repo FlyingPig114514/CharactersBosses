@@ -29,7 +29,7 @@ namespace CharacterBosses.Powers;
 /// >   应该让她真的获得真言。」
 /// 所以现在：
 ///   · 玩家出牌 ⇒ `WatcherCards.GainMantraAsync`（观者自己的 `WatcherMod.Mantra` power，界面上就是真言图标）；
-///   · 她的回合开始 ⇒ 把那个 power 的层数 −5（恐惧 −3），**钳到 0、绝不为负**；
+///   · 她的回合开始 ⇒ 把那个 power 的层数 −5（恐惧 −4，v0.2.1014 起；以前是 −3），**钳到 0、绝不为负**；
 ///   · 满 10 层 ⇒ **我们自己结算**（v0.2.681，用户 2026-11-16 第 3 条）：
 ///     扣 10 层 → **先退出当前姿态** → 给力量（普通 2 / 恐惧 3）→ 进入神格（原版自己 +3 能量）。
 ///     ⚠ 以前是观者模组的 `Mantra` 自己触发 `EnterDivinity`，而她已经在神格里时
@@ -51,10 +51,13 @@ public sealed class BossDevotionPower : PowerModel
     /// <summary>满多少层触发（用户：10 层）。</summary>
     internal const int Threshold = 10;
 
-    /// <summary>她自己的回合开始时失去多少层：普通 5 / 恐惧 3。</summary>
+    /// <summary>她自己的回合开始时失去多少层：普通 5 / 恐惧 4。
+    /// ★ v0.2.1014（用户 2026-11-30：「削弱神格观……恐惧增强把特殊效果改为……
+    ///   在观者的回合开始时，她失去 4 层真言……PS：即每回合开始时比之前多失去 1 真言」）
+    ///   ⇒ 恐惧从 3 提到 **4**（普通模式仍是 5）。</summary>
     internal static int LossPerTurn()
     {
-        try { return DreadMode.IsActive ? 3 : 5; }
+        try { return DreadMode.IsActive ? 4 : 5; }
         catch { return 5; }
     }
 

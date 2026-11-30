@@ -2950,25 +2950,10 @@ public abstract partial class CharBossMonster : MonsterModel
         if (amount <= 0m) return;
 
         // ① 撤掉原版挂在真人玩家身上的那一层
-        var removed = 0;
-        try
-        {
-            foreach (var player in combat.Players)
-            {
-                var creature = player?.Creature;
-                if (creature == null) continue;
-#if STS2_111
-                var power = creature.GetPower<MegaCrit.Sts2.Core.Models.Powers.OneForAllPower>();
-                if (power == null) continue;
-                await PowerCmd.Remove(power);
-                removed++;
-#else
-                // 旧版（v0.107）没有 OneForAllPower ⇒ 没有「一心化万」那层可撤
-                _ = creature;
-#endif
-            }
-        }
-        catch (Exception e) { Logger.Log("[CharBoss] 一心化万：撤掉玩家身上的那层失败: " + e.Message); }
+        //    ★ v0.2.1011（玩家 2026-11-30 反馈「一心化万似乎对所有玩家生效了」）：
+        //    原版是在**它自己的 await 链**里往 `combat.Players` 挂的，我们和它先后偶尔差一拍
+        //    ⇒ 一次撤不干净 ⇒ 现在改成**多轮验证**（每轮之间让出一拍），撤完再验一遍状态。
+        var removed = await StripOneForAllFromPlayersAsync();
 
         // ② 挂给所有 Boss（她自己 + 同侧队友 Boss）
         var targets = new List<Creature> { me };
@@ -3003,6 +2988,78 @@ public abstract partial class CharBossMonster : MonsterModel
 
         Logger.Log($"[CharBoss] 一心化万改挂：从 {removed} 名玩家身上撤掉 → 挂给 {applied} 只 Boss" +
                    $"（每张 0 费攻击牌 +{amount}）");
+
+        // ③ 收尾诊断：此刻真人玩家身上还有没有那层、Boss 身上挂到了没有（下一份日志能直接看出来）
+        try
+        {
+            var playersWith = new List<string>();
+            foreach (var player in combat.Players)
+            {
+                var creature = player?.Creature;
+                if (creature == null) continue;
+#if STS2_111
+                if (creature.GetPower<MegaCrit.Sts2.Core.Models.Powers.OneForAllPower>() != null)
+                {
+                    string who;
+                    try { who = creature.Name ?? "?"; } catch { who = "?"; }
+                    playersWith.Add(who);
+                }
+#else
+                _ = creature;
+#endif
+            }
+            Logger.Log(playersWith.Count == 0
+                ? "[CharBoss] 一心化万收尾：真人玩家身上一层都没有 OK"
+                : $"[CharBoss] 一心化万收尾：⚠ 仍有 {playersWith.Count} 名玩家身上挂着那层 " +
+                  $"[{string.Join(" | ", playersWith)}]");
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 一心化万收尾诊断失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// 把原版挂在**真人玩家**身上的「一心化万」那层撤掉。
+    ///
+    /// 为什么是**多轮**：原版 `OneForAll.OnPlay` 在它自己的 await 链里对 `combat.Players`
+    /// 逐个 `PowerCmd.Apply`，我们的 `RetargetOneForAll` 与它是两条链，
+    /// 谁先谁后不保证（v0.2.1011 之前只撤一轮，玩家反馈「似乎对所有玩家生效了」）。
+    /// 现在：最多撤 4 轮，每轮之间让出一拍，撤到干净（某轮一张都没撤到就停）。
+    /// </summary>
+    private async Task<int> StripOneForAllFromPlayersAsync()
+    {
+        int total = 0;
+        for (int pass = 1; pass <= 4; pass++)
+        {
+            var combat = CombatState;
+            if (combat == null) break;
+
+            int removedThisPass = 0;
+            try
+            {
+                foreach (var player in combat.Players)
+                {
+                    var creature = player?.Creature;
+                    if (creature == null) continue;
+#if STS2_111
+                    var power = creature.GetPower<MegaCrit.Sts2.Core.Models.Powers.OneForAllPower>();
+                    if (power == null) continue;
+                    await PowerCmd.Remove(power);
+                    removedThisPass++;
+                    string who;
+                    try { who = creature.Name ?? "?"; } catch { who = "?"; }
+                    Logger.Log($"[CharBoss] 一心化万：第 {pass} 轮从玩家 {who} 身上撤掉那层");
+#else
+                    // 旧版（v0.107）没有 OneForAllPower ⇒ 没有「一心化万」那层可撤
+                    _ = creature;
+#endif
+                }
+            }
+            catch (Exception e) { Logger.Log("[CharBoss] 一心化万：撤掉玩家身上的那层失败: " + e.Message); }
+
+            total += removedThisPass;
+            if (pass < 4) await Task.Delay(1);      // 让出一拍，看原版那条链会不会再挂一次
+            if (removedThisPass == 0 && pass > 1) break;
+        }
+        return total;
     }
 
     /// <summary>

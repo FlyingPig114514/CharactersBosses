@@ -109,18 +109,37 @@ public static class BossRelicHookBridge
         {
             if (card?.Owner?.Creature?.Monster is not CharBossMonster boss) return;
             if (boss.Def == null || !boss.Def.FireBossRelicHooks || ctx == null) return;
-            if (FindRelic(boss, "CHARONS_ASHES") == null) return;      // 没这件遗物就不登记
+
+            bool hasAshes = FindRelic(boss, "CHARONS_ASHES") != null;
+            // ★ v0.2.1015（用户 2026-11-30：添柴战进阶 9 改成「遗忘之魂」）：
+            //   `ForgottenSoul.AfterCardExhausted` 也是「消耗一张牌 → 出伤」，同样必须由我们
+            //   在**同步点**上结算（原版那条已被下面的前缀压掉）。
+            bool hasSoul = FindRelic(boss, "FORGOTTEN_SOUL") != null;
+            if (!hasAshes && !hasSoul) return;                         // 没这两件遗物就不登记
 
             string entry;
-            try { entry = card.Id.Entry; } catch { entry = card.GetType().Name; }
+            try { entry = card!.Id.Entry; } catch { entry = card!.GetType().Name; }
 
-            lock (Pending)
+            if (hasAshes)
             {
-                if (Pending.Count >= 16) Pending.RemoveAt(0);          // 极端情况别撑爆
-                Pending.Add((boss, ctx, entry));
+                lock (Pending)
+                {
+                    if (Pending.Count >= 16) Pending.RemoveAt(0);      // 极端情况别撑爆
+                    Pending.Add((boss, ctx, entry));
+                }
+                Logger.Log($"[CharBoss] 卡戎之灰：{entry} 被消耗 → **登记**一次（等她这一张牌打完再结算，" +
+                           "避免 fire-and-forget 跨过回合结束的校验和）");
             }
-            Logger.Log($"[CharBoss] 卡戎之灰：{entry} 被消耗 → **登记**一次（等她这一张牌打完再结算，" +
-                       "避免 fire-and-forget 跨过回合结束的校验和）");
+
+            if (hasSoul)
+            {
+                lock (PendingSoul)
+                {
+                    if (PendingSoul.Count >= 16) PendingSoul.RemoveAt(0);
+                    PendingSoul.Add((boss, ctx, entry));
+                }
+                Logger.Log($"[CharBoss] 遗忘之魂：{entry} 被消耗 → **登记**一次（同一张牌打完再结算）");
+            }
         }
         catch (Exception e)
         {
@@ -129,23 +148,80 @@ public static class BossRelicHookBridge
     }
 
     /// <summary>
+    /// 待结算的「**遗忘之魂**」（`ForgottenSoul`，v0.2.1015）：每消耗一张牌 → 对**随机一名**敌人
+    /// `Damage`（原版 1 点、`Unpowered`）。和卡戎之灰同一套「登记 + 同步点结算」写法。
+    /// </summary>
+    private static readonly List<(CharBossMonster Boss, PlayerChoiceContext Ctx, string Card)> PendingSoul = new();
+
+    /// <summary>
     /// 把登记的「卡戎之灰」全部结算掉（**必须被 await**）。
     /// <paramref name="onlyFor"/> 非空时只结算这只 Boss 的（别把别人的抢到这个时点）。
     /// </summary>
     internal static async Task FlushPendingAsync(CharBossMonster? onlyFor = null)
     {
-        while (true)
-        {
-            (CharBossMonster Boss, PlayerChoiceContext Ctx, string Card) item;
-            lock (Pending)
-            {
-                if (Pending.Count == 0) return;
-                int idx = onlyFor == null ? 0 : Pending.FindIndex(p => ReferenceEquals(p.Boss, onlyFor));
-                if (idx < 0) return;
-                item = Pending[idx];
-                Pending.RemoveAt(idx);
-            }
+        while (TryTake(Pending, onlyFor, out var item))
             await RunCharonsAshesAsync(item.Boss, item.Card, item.Ctx);
+
+        // ★ v0.2.1015：遗忘之魂也在这里一起结清（同一条同步点）
+        while (TryTake(PendingSoul, onlyFor, out var soul))
+            await RunForgottenSoulAsync(soul.Boss, soul.Card, soul.Ctx);
+    }
+
+    /// <summary>从待结算表里取一条（同一张锁；<paramref name="onlyFor"/> 非空时只取这只 Boss 的）。</summary>
+    private static bool TryTake(List<(CharBossMonster Boss, PlayerChoiceContext Ctx, string Card)> list,
+                                CharBossMonster? onlyFor,
+                                out (CharBossMonster Boss, PlayerChoiceContext Ctx, string Card) item)
+    {
+        lock (list)
+        {
+            item = default;
+            if (list.Count == 0) return false;
+            int idx = onlyFor == null ? 0 : list.FindIndex(p => ReferenceEquals(p.Boss, onlyFor));
+            if (idx < 0) return false;
+            item = list[idx];
+            list.RemoveAt(idx);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// 结算一次「遗忘之魂」：照抄反编译的 `ForgottenSoul.AfterCardExhausted` ——
+    /// `Rng.CombatTargets.NextItem(HittableEnemies)` 随机挑一名，然后 `CreatureCmd.Damage(..., DynamicVars.Damage, ...)`
+    /// （`DamageVar(1, ValueProp.Unpowered)`：不吃力量、可被格挡）。
+    /// </summary>
+    private static async Task RunForgottenSoulAsync(CharBossMonster boss, string cardEntry, PlayerChoiceContext ctx)
+    {
+        try
+        {
+            var relic = FindRelic(boss, "FORGOTTEN_SOUL");
+            var me = boss.Creature;
+            var combat = me?.CombatState;
+            if (relic == null || me == null || combat == null || !me.IsAlive) return;
+
+            var candidates = new List<Creature>();
+            try
+            {
+                foreach (var c in combat.HittableEnemies)
+                    if (c != null && c.IsAlive && !ReferenceEquals(c, me)) candidates.Add(c);
+            }
+            catch { /* 取不到就空 */ }
+            if (candidates.Count == 0) return;
+
+            Creature? target = null;
+            try { target = boss.Shadow?.RunState?.Rng?.CombatTargets?.NextItem(candidates); }
+            catch (Exception e) { Logger.Log("[CharBoss] 遗忘之魂：随机目标失败（退回第一个）: " + e.Message); }
+            if (target == null) target = candidates[0];
+
+            decimal damage = 1m;
+            try { damage = relic.DynamicVars.Damage.BaseValue; } catch { /* 用 1 */ }
+
+            Logger.Log($"[CharBoss] 遗忘之魂：{cardEntry} 被消耗 → 随机对 {target.Name} 造成 {damage} 点伤害" +
+                       $"（候选 {candidates.Count} 名）");
+            await CreatureCmd.Damage(ctx, target, relic.DynamicVars.Damage, me);
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 遗忘之魂兜底失败: " + e.Message);
         }
     }
 
@@ -226,6 +302,31 @@ public static class BossRelicSuppressCharonsAshesPatch
         if (!BossRelicHookBridge.IsOurBossRelicPublic(__instance)) return true;
         __result = Task.CompletedTask;   // ⚠ 必须给：目标返回 Task，留 null 会让调用方 await null 崩
         return false;
+    }
+}
+
+/// <summary>
+/// 压掉原版的「**遗忘之魂**」（`ForgottenSoul`）——v0.2.1015（添柴战进阶 9 改用它）。
+/// 由 <see cref="BossRelicHookBridge"/> 自己按同一套「登记 + 同步点结算」做一次，
+/// 免得原版那条 fire-and-forget 跨过回合结束的校验和（卡戎之灰踩过的坑）。
+/// 反编译 111 / 113 一致：
+/// <code>
+/// M public override Task AfterCardExhausted(PlayerChoiceContext, CardModel card, bool _)
+/// </code>
+/// </summary>
+[HarmonyPatch(typeof(ForgottenSoul), nameof(ForgottenSoul.AfterCardExhausted))]
+public static class BossRelicSuppressForgottenSoulPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix(ForgottenSoul __instance, ref Task __result)
+    {
+        try
+        {
+            if (!BossRelicHookBridge.IsOurBossRelicPublic(__instance)) return true;
+            __result = Task.CompletedTask;   // ⚠ 必须给：目标返回 Task
+            return false;
+        }
+        catch { return true; }
     }
 }
 

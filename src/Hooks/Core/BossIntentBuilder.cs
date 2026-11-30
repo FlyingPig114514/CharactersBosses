@@ -1011,8 +1011,41 @@ public static class BossIntentBuilder
         // 卡戎之灰（CharonsAshes）：**每消耗一张牌 → 对所有敌人造成 3 点伤害**。
         // 烙印 / 坚毅 打出时会「消耗 1 张牌」⇒ 在它们下面补一条「群攻 3」的攻势意图
         //（用户 2026-10-23 要求）。伤害是 `ValueProp.Unpowered`（不吃力量）⇒ 用 Raw 意图显示原样数字。
-        int ashesDamage = CharonsAshesDamageOf(card);
-        if (ashesDamage > 0) intents.Add(new RawAttackIntent(BossDamagePredictor.ExtraRowDamage(card, ashesDamage)));
+        //
+        // ★ v0.2.1012（用户 2026-11-30）：「进阶 9 以上时，会消耗牌的牌（添柴）和消耗牌底下
+        //   没有写 3 点卡戎之灰的群伤；袖里乾坤也应该额外有 3×3（小刀是消耗牌）」。
+        //   ⇒ 以前只认「烙印 / 坚毅 各消耗 1 张」，现在按**这一次出牌到底会消耗几张牌**算总群伤：
+        //     自己带「消耗」关键字的牌（小刀 / 灰烬打击…）= 1；
+        //     腐化（`CorruptionPower`）在场时的技能牌 = 1（反编译：技能打进 `PileType.Exhaust`）；
+        //     烙印 / 坚毅 = 额外 1 张手牌；
+        //     添柴 = 剧本点名要烧的那几张（`ScriptCard.ExhaustWith`）；
+        //     袖里乾坤 = 3 把小刀各消耗一次。
+        int exhausts = ExhaustCountOfThisPlay(card);
+        if (exhausts > 0)
+        {
+            // 卡戎之灰：每张消耗 → 对所有敌人 3 点（Raw 意图：原样数字，不吃力量/易伤）
+            int ashesPerHit = RelicDamagePerHit(card, "CHARONS_ASHES", 3);
+            if (ashesPerHit > 0)
+            {
+                int ashesTotal = ashesPerHit * exhausts;
+                intents.Add(new RawAttackIntent(BossDamagePredictor.ExtraRowDamage(card, ashesTotal)));
+                Logger.Log($"[CharBoss] 卡戎之灰意图：{SafeEntry(card)} 这一次会消耗 {exhausts} 张牌" +
+                           $" ⇒ 群伤 {ashesTotal}（{ashesPerHit}×{exhausts}）");
+            }
+
+            // ★ v0.2.1016（用户 2026-11-30：「遗忘之魂的伤害应该像卡戎之灰那样显示在会烧牌的牌的下方」）：
+            //   遗忘之魂 = 每张消耗 → 对**随机一名**敌人 `Damage`（原版 1 点、Unpowered）。
+            //   随机目标没法在意图里指定是谁，所以**所有客户端都显示这条**（与卡戎之灰同一种画法：
+            //   一张消耗 N 张牌 ⇒ 显示 N 点 Raw 伤害）。
+            int soulPerHit = RelicDamagePerHit(card, "FORGOTTEN_SOUL", 1);
+            if (soulPerHit > 0)
+            {
+                int soulTotal = soulPerHit * exhausts;
+                intents.Add(new RawAttackIntent(BossDamagePredictor.ExtraRowDamage(card, soulTotal)));
+                Logger.Log($"[CharBoss] 遗忘之魂意图：{SafeEntry(card)} 这一次会消耗 {exhausts} 张牌" +
+                           $" ⇒ 随机单体 {soulTotal}（{soulPerHit}×{exhausts}，目标随机）");
+            }
+        }
 
         // ── 「黑洞」（BlackHolePower）──
         // 用户 2026-10-28：跟群蛇形态一样，**凡是会花/得辉星的牌**下面都画一条黑洞的群伤意图。
@@ -3046,33 +3079,106 @@ public static class BossIntentBuilder
     ///     —— 对所有敌人（= 玩家侧）3 点、不吃力量、可被格挡。
     /// 数值直接读遗物的 `Damage` 变量（基础 3），读不到退回 3。
     /// </summary>
-    private static int CharonsAshesDamageOf(CardModel card)
+    /// <summary>
+    /// 她身上那件遗物给的**单次伤害点数**；没有这件遗物就返回 0（调用方据此不画意图行）。
+    /// 数值一律读遗物自己的 `DynamicVars.Damage`（卡戎之灰 3 / 遗忘之魂 1），读不到用调用方给的兜底值。
+    /// </summary>
+    private static int RelicDamagePerHit(CardModel card, string relicEntry, int fallback)
     {
         try
         {
-            string entry = SafeEntry(card);
-            if (entry != "BRAND" && entry != "TRUE_GRIT") return 0;   // 目前只有这两张是「消耗 1 张牌」
-
             var relics = card.Owner?.Relics;
             for (int i = 0; i < (relics?.Count ?? 0); i++)
             {
                 var relic = relics![i];
                 if (relic == null) continue;
-                string relicEntry;
-                try { relicEntry = relic.Id.Entry; } catch { continue; }
-                if (relicEntry != "CHARONS_ASHES") continue;
+                string entry;
+                try { entry = relic.Id.Entry; } catch { continue; }
+                if (entry != relicEntry) continue;
 
                 try
                 {
                     if (relic.DynamicVars.TryGetValue("Damage", out var v) && v != null)
                         return Math.Max(0, (int)Math.Round((double)v.BaseValue));
                 }
-                catch { /* 用默认 3 */ }
-                return 3;
+                catch { /* 用兜底值 */ }
+                return Math.Max(0, fallback);
             }
         }
         catch { /* 忽略 */ }
         return 0;
+    }
+
+    /// <summary>
+    /// 这一次**出牌**会让她消耗几张牌（卡戎之灰按「每张」触发，所以张数 = 触发次数）。
+    ///
+    /// 反编译依据：
+    ///   · 卡戎之灰 <c>CharonsAshes.AfterCardExhausted</c>：
+    ///     `CreatureCmd.Damage(ctx, Owner.Creature.CombatState.HittableEnemies, DynamicVars.Damage.BaseValue, Unpowered, Owner.Creature)`
+    ///     —— **每消耗一张牌**就对所有敌人（= 玩家侧）打一次，不吃力量、可被格挡；
+    ///   · 烙印 <c>Brand</c> / 坚毅 <c>TrueGrit</c>：`CardSelectCmd.FromHand(ExhaustSelectionPrompt, 1)` ⇒ 额外 1 张；
+    ///   · 腐化 <c>CorruptionPower</c>：技能牌打出后 `location.pileType = PileType.Exhaust` ⇒ 技能本身也算一张；
+    ///   · 添柴 <c>Stoke</c>：我们接管后烧哪几张由剧本点名（`ScriptCard.ExhaustWith`）⇒ 按点名张数算；
+    ///   · 袖里乾坤 <c>UpMySleeve</c>：3 把小刀，每把打出后消耗 ⇒ 3 张。
+    /// </summary>
+    private static int ExhaustCountOfThisPlay(CardModel card)
+    {
+        int n = 0;
+        try
+        {
+            // ① 这张牌自己带「消耗」关键字（小刀 / 灰烬打击这类）
+            bool selfExhaust = false;
+            try { selfExhaust = card.Keywords?.Contains(MegaCrit.Sts2.Core.Entities.Cards.CardKeyword.Exhaust) == true; }
+            catch { /* 读不到就当没有 */ }
+
+            // ② 腐化在场时的技能牌（技能打完进消耗堆 ⇒ 也触发卡戎之灰）
+            bool corruptionSkill = false;
+            if (!selfExhaust && Core.StatusBossMath.IsSkill(card))
+            {
+                try
+                {
+                    var creature = card.Owner?.Creature;
+                    corruptionSkill = creature?.GetPower<MegaCrit.Sts2.Core.Models.Powers.CorruptionPower>() != null;
+                }
+                catch { /* 没有这层 power */ }
+            }
+            if (selfExhaust || corruptionSkill) n += 1;
+
+            // ③ 这张牌额外点名消耗的手牌
+            string entry = SafeEntry(card);
+            if (entry == "BRAND" || entry == "TRUE_GRIT")
+            {
+                n += 1;                                     // 消耗 1 张手牌
+            }
+            else if (entry == "STOKE")
+            {
+                int scripted = 0;
+                try
+                {
+                    var boss = card.Owner?.Creature?.Monster as Monsters.CharBossMonster;
+                    var sc = Core.BossScriptRunner.FindEntry(boss, card);
+                    if (sc?.ExhaustWith != null) scripted = sc.ExhaustWith.Length;
+                }
+                catch { /* 剧本里没点名就退回牌面 */ }
+                if (scripted > 0) n += scripted;
+                else
+                {
+                    // 剧本没点名（比如真人玩家版本的添柴）：退回牌面变量，读不到就不加
+                    try
+                    {
+                        if (card.DynamicVars != null && card.DynamicVars.TryGetValue("Cards", out var cv) && cv != null)
+                            n += Math.Max(0, (int)Math.Round((double)cv.BaseValue));
+                    }
+                    catch { /* 猜不到就不加 */ }
+                }
+            }
+            else if (entry == "UP_MY_SLEEVE")
+            {
+                n += 3;                                     // 3 把小刀，各消耗一次
+            }
+        }
+        catch { /* 忽略 */ }
+        return n;
     }
 
     /// <summary>

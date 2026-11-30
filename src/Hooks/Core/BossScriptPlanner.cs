@@ -1431,6 +1431,17 @@ public static class BossScriptPlanner
         catch { /* 没有这层 power */ }
         try { block += Math.Max(0, creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.SelfFormingClayPower>()); }
         catch { /* 没有这层 power */ }
+        // ★ v0.2.1012（用户 2026-11-30：「全身撞击没有考虑他的格挡，是不是只算了本回合的？
+        //   但他还有壁垒，会保留上回合的格挡」）：壁垒 <c>BarricadePower</c> 重写了
+        //   `ShouldClearBlock(Creature)` ⇒ 她的格挡在**自己回合开始时不清空**，上回合攒下的那笔
+        //   会一直留到出「全身撞击」的那一刻。所以带壁垒时，回合开始的格挡 =
+        //   她此刻身上的格挡 + 回合开始才到账的那几层（绛红披风 / 自成粘土）。
+        try
+        {
+            if (creature.GetPower<MegaCrit.Sts2.Core.Models.Powers.BarricadePower>() != null)
+                block += Math.Max(0, creature.Block);
+        }
+        catch { /* 没有壁垒这层 power */ }
         return block;
     }
 
