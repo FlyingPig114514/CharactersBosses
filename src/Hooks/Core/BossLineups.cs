@@ -1984,6 +1984,11 @@ internal static class BossLineups
             {
                 if (entry == "IRONCLAD_BOULDER_BOSS_ENCOUNTER") return (true, true);
                 if (entry == "IRONCLAD_VULN_BOSS_ENCOUNTER") return (false, true);
+                // ★ 2026-11-29（三层 3 号「添柴战」`IRONCLAD_EMBER`）：三层铁甲战士现在有**三套**设计
+                //   （易伤战 / 巨石战 / 添柴战）。添柴战的遭遇也必须是巨石的「决定性的否」——
+                //   否则会掉到下面的种子兜底 `BoulderAt3()`，一旦种子判给巨石战，
+                //   添柴战的这一场就会被"巨石战"接管（判定顺序里 `VariantsByAct[2]` 排在 `ExtraVariants[2]` 前面）。
+                if (entry == "IRONCLAD_EMBER_BOSS_ENCOUNTER") return (false, true);
             }
         }
         catch { /* 继续往下判断 */ }
@@ -1997,12 +2002,58 @@ internal static class BossLineups
                 {
                     if (k == "IRONCLAD_BOULDER") return (true, true);
                     if (k == "IRONCLAD_VULN") return (false, true);
+                    if (k == "IRONCLAD_EMBER") return (false, true);
                 }
             }
         }
         catch { /* 继续兜底 */ }
 
         return (BoulderAt3(), false);
+    }
+
+    /// <summary>
+    /// **三层 3 号「添柴战」**（设计 Key `IRONCLAD_EMBER`，用户 2026-11-29 转述的粉丝投稿；
+    /// 设计稿 <c>docs/plans/boss-ironclad-ember.md</c>）。
+    ///
+    /// 它是三层铁甲战士的**第三套**设计（易伤战 / 巨石战 / 添柴战），挂在 `ExtraVariants[2]` 上，
+    /// 判据与巨石战、状态机那几套完全一样：**以房间遭遇 / 存档主 Boss 反查出的阵容为准**，
+    /// 认不出来就明确「不是添柴战」（三套平权，不能靠种子兜底把某一套硬塞进去 ——
+    /// 否则控制台点名 `fight IRONCLAD_EMBER_BOSS_ENCOUNTER`、或者读档回到那一场时会串成巨石战）。
+    /// 联机两端读的是同一份同步数据 ⇒ 结论必然一致。
+    /// </summary>
+    internal static bool EmberActive() => Latched("IRONCLAD_EMBER", ComputeEmber);
+
+    private static (bool Value, bool Decisive) ComputeEmber()
+    {
+        try
+        {
+            string? entry = CurrentEncounterEntry();
+            if (!string.IsNullOrEmpty(entry))
+            {
+                if (entry == "IRONCLAD_EMBER_BOSS_ENCOUNTER") return (true, true);
+                // 同层另外两套铁甲设计 ⇒ 决定性的否（见 ComputeStatus 里同一套写法）
+                if (entry == "IRONCLAD_VULN_BOSS_ENCOUNTER") return (false, true);
+                if (entry == "IRONCLAD_BOULDER_BOSS_ENCOUNTER") return (false, true);
+            }
+        }
+        catch { /* 继续往下判断 */ }
+
+        try
+        {
+            var lineup = CurrentFightLineup();
+            if (lineup != null)
+            {
+                foreach (var k in lineup)
+                {
+                    if (k == "IRONCLAD_EMBER") return (true, true);
+                    if (k == "IRONCLAD_VULN" || k == "IRONCLAD_BOULDER") return (false, true);
+                }
+            }
+        }
+        catch { /* 继续兜底 */ }
+
+        // 拿不到遭遇/阵容 ⇒ 不认（三层铁甲三套设计平权，随机挑会把另外两套挤掉）
+        return (false, false);
     }
 
     /// <summary>最近一次「正在生成 BOSS」的那一场（由 <see cref="NoteCurrentFight"/> 记录）。</summary>

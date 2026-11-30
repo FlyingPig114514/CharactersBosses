@@ -254,6 +254,16 @@ public sealed class IroncladBossNormalEncounter : IroncladBossEncounter
     public override RoomType RoomType => RoomType.Monster;
 }
 
+/// <summary>
+/// 调试用的「普通战斗」版：三层 3 号「添柴战」（`IRONCLAD_EMBER`）。
+/// 照同文件里其它 `*BossNormalEncounter` 的写法：只把房间类型改成 Monster，
+/// 这样打完不会走 Boss 结算（第一/二幕的 Boss 一死就直接进下一幕），可以原地反复测。
+/// </summary>
+public sealed class IroncladEmberBossNormalEncounter : IroncladEmberBossEncounter
+{
+    public override RoomType RoomType => RoomType.Monster;
+}
+
 public sealed class SilentBossNormalEncounter : SilentBossEncounter
 {
     public override RoomType RoomType => RoomType.Monster;
@@ -632,6 +642,10 @@ public static class CharBossEncounters
         ModelDb.Encounter<IroncladStrikeBossEncounter>(),    // 一层铁甲第二套设计「打击战」（用户 2026-11-07）
         ModelDb.Encounter<IroncladVulnBossEncounter>(),
   ModelDb.Encounter<IroncladBoulderBossEncounter>(),
+        // 三层 3 号「添柴战」（Key `IRONCLAD_EMBER`，用户 2026-11-29）——
+        // ⚠ 必须登记在这张表里：`OurEncounterIconPaths.IsOurEncounter()` 就是遍历它建白名单的，
+        //   漏登记的表现不是「打不出来」，而是地图徽章 / 顶栏 / 结算图标退回原版占位图。
+        ModelDb.Encounter<IroncladEmberBossEncounter>(),
         ModelDb.Encounter<SilentEnvenomBossEncounter>(),
         // 二层静默猎手的第二套设计（涂毒猎 / 蛇眼猎，用户 2026-11-03）
         ModelDb.Encounter<SilentSneckoBossEncounter>(),

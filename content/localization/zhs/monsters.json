@@ -225,5 +225,10 @@
     "WATCHER_FLURRY_BOSS.title":  "疾风观",
     "WATCHER_FLURRY_BOSS.moves.CHARBOSS_PLAY.title":  "出牌",
     "WATCHER_FLURRY_BOSS.flurry":  "每当观者将[gold]疾风连击[/gold]返回手牌时，你也将弃牌堆中的一张随机牌返回手牌。她的「斋戒」不会使她在回合开始时失去能量。",
-    "WATCHER_FLURRY_BOSS.flurry_dread":  "每当观者将[gold]疾风连击[/gold]返回手牌时，你也将弃牌堆中的一张随机牌返回手牌。\n她的「斋戒」不会使她在回合开始时失去能量。"
+    "WATCHER_FLURRY_BOSS.flurry_dread":  "每当观者将[gold]疾风连击[/gold]返回手牌时，你也将弃牌堆中的一张随机牌返回手牌。\n她的「斋戒」不会使她在回合开始时失去能量。",
+    "IRONCLAD_BOSS.ember":  "灰烬之灵\n你消耗堆中的牌也会增加铁甲战士的[gold]灰烬打击[/gold]的伤害，但每一张只会增加[gold]1[/gold]点。",
+    "IRONCLAD_BOSS.ember_dread":  "灰烬之灵\n你消耗堆中的牌也会增加铁甲战士的[gold]灰烬打击[/gold]的伤害（每张[gold]3[/gold]点，与灰烬打击原本的加成相同）。",
+    "IRONCLAD_EMBER_BOSS.name":  "添柴战",
+    "IRONCLAD_EMBER_BOSS.title":  "添柴战",
+    "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "出牌"
 }

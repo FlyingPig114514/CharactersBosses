@@ -225,5 +225,10 @@
     "WATCHER_FLURRY_BOSS.title":  "ผู้เฝ้ามองลมกรรโชก",
     "WATCHER_FLURRY_BOSS.moves.CHARBOSS_PLAY.title":  "เล่นการ์ด",
     "WATCHER_FLURRY_BOSS.flurry":  "ทุกครั้งที่ผู้เฝ้ามองนำ[gold]Flurry of Blows[/gold]กลับขึ้นมือของเธอ คุณก็นำการ์ดสุ่ม 1 ใบจากกองทิ้งของคุณกลับขึ้นมือด้วย การอดอาหารของเธอไม่ทำให้เธอสูญเสียพลังงานเมื่อเริ่มเทิร์นของเธอ.",
-    "WATCHER_FLURRY_BOSS.flurry_dread":  "ทุกครั้งที่ผู้เฝ้ามองนำ[gold]Flurry of Blows[/gold]กลับขึ้นมือของเธอ คุณก็นำการ์ดสุ่ม 1 ใบจากกองทิ้งของคุณกลับขึ้นมือด้วย\nการอดอาหารของเธอไม่ทำให้เธอสูญเสียพลังงานเมื่อเริ่มเทิร์นของเธอ."
+    "WATCHER_FLURRY_BOSS.flurry_dread":  "ทุกครั้งที่ผู้เฝ้ามองนำ[gold]Flurry of Blows[/gold]กลับขึ้นมือของเธอ คุณก็นำการ์ดสุ่ม 1 ใบจากกองทิ้งของคุณกลับขึ้นมือด้วย\nการอดอาหารของเธอไม่ทำให้เธอสูญเสียพลังงานเมื่อเริ่มเทิร์นของเธอ.",
+    "IRONCLAD_BOSS.ember":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold], but each card only adds [gold]1[/gold] damage.",
+    "IRONCLAD_BOSS.ember_dread":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold] ([gold]3[/gold] per card - the same bonus Ashen Strike already gets).",
+    "IRONCLAD_EMBER_BOSS.name":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.title":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards"
 }

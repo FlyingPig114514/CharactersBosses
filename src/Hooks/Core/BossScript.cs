@@ -112,6 +112,31 @@ public sealed class ScriptCard
     public Type[] ExhaustWith { get; init; } = Array.Empty<Type>();
 
     /// <summary>
+    /// 这张牌打出时，**由我们接管它的「随机印牌」**，改成把这几种牌各印一张（**升级版**）进她手牌。
+    /// 目前**只有三层 3 号「添柴战」的「添柴」会用**（用户 2026-11-29 的粉丝投稿设计）。
+    ///
+    /// 为什么必须接管：反编译 `Stoke.OnPlay`（0.111 / 0.113 一致）——
+    /// <code>
+    /// exhaustCount = 手牌张数；
+    /// foreach (手牌) await CardCmd.Exhaust(...);                       // 消耗**整只手牌**
+    /// cards = CardFactory.GetForCombat(owner, 角色卡池, exhaustCount, …);  // **随机**取同样张数
+    /// if (IsUpgraded) CardCmd.Upgrade(cards);
+    /// await CardPileCmd.AddGeneratedCardsToCombat(cards, Hand, owner);
+    /// </code>
+    /// 两条要拦：
+    ///   · 「随机印」⇒ 意图不可预测，而设计写死了「添柴+ 印出壁垒+/岿然不动+」「添柴 印出 2 张欺凌」；
+    ///   · 「消耗整只手牌」⇒ 设计里那两张印出来的牌**本来就不该被这一次消耗掉**
+    ///     （用户原话：「壁垒+和岿然不动+是添柴印出来的，所以不在卡组里也不会被这张添柴+给消耗」）。
+    /// ⇒ 由 `Patches/EmberStokePatch` 直接接管整个 `OnPlay`：
+    ///   点名消耗的走 <see cref="ExhaustWith"/>（**已有** `Core/BossPurify` 那条统一管线，不重复消耗），
+    ///   印牌照本字段给的顺序造牌。
+    ///
+    /// 每个元素 = **一张**（写两次同一个类型就是两张），印出来的一律是**升级版**。
+    /// 空数组 = 不接管（走原版）。
+    /// </summary>
+    public Type[] PrintsUpgradedToHand { get; init; } = Array.Empty<Type>();
+
+    /// <summary>
     /// 这张是**被「必备工具」在她回合开始时丢掉**的那一张（不是被别的牌丢的）。
     /// 用户 2026-11-09：「第七回合必备工具弃的牌也不对，提前把要上奇巧的防御给弃掉了」
     /// ⇒ 回合开始那次「弃 1 张」要专挑这一张，不能按牌名首字母去抢别的点名牌。
@@ -1126,6 +1151,14 @@ public static class BossScriptRunner
                 // 完美打击：**不再接管数值**（用户 2026-11-02：卡面被改成「每有 1 张打击伤害 +0」）——
                 // 改成上面 PurgeStaleStrikeCards 修牌堆计数，原版公式与文案原样保留。
                 try { TakeOverPerfectedStrike(card, cardBoss); } catch { /* 忽略 */ }
+                // ★ 2026-11-29（三层 3 号「添柴战」`IRONCLAD_EMBER`）：特殊效果「灰烬之灵」——
+                //   把**各真人玩家**消耗堆的张数折算成这一张「灰烬打击」的额外伤害。
+                //   写进这张实例的 `CalculationBase` ⇒ 卡面数字、意图预览、真实结算三者一起变
+                //   （玩家侧消耗堆在她回合里不会变，所以造牌时算一次就够）。
+                //   她自己消耗堆那部分仍由原版公式（每张 +3）自己算，两边不重不漏。
+                //   ⚠「疯狂科学」的运行时配置在下面 MAD_SCIENCE 那段里分叉（与事件机共用同一张牌）。
+                try { CharacterBosses.Powers.EmberSpiritPower.ApplyToAshenStrike(card, cardBoss); }
+                catch { /* 加成失败就按原版算 */ }
                 // ★ v0.2.516（用户 2026-11-09：「轰击储的金斧把玩家出牌也算上了」）：
                 //   原版金斧的倍率是「本场战斗**所有人**打完的牌数」；这只 Boss 按设计只数她自己打的。
                 //   把这一张实例的倍率回调换掉 ⇒ 卡面、意图预览、真实伤害三处同时正确。
@@ -1348,6 +1381,15 @@ public static class BossScriptRunner
                 //   ⚠ 不能让 rider 跑 Chaos：它在 `CardFactory.GetDistinctForCombat` 返回空时会 `.First()` 抛异常。
                 if (SafeEntryOf(card) == "MAD_SCIENCE")
                 {
+                    // ★ 2026-11-29（三层 3 号「添柴战」`IRONCLAD_EMBER`）：这一只的「疯狂科学」要的是
+                    //   **能力牌 + 好奇**（`CuriousPower`：所有能力牌 −1 费，于是岩石铠甲变 0 费），
+                    //   与下面「事件机」那套「技能牌 + None」完全不同 ⇒ 必须在这里分叉，
+                    //   否则上面 `EmberIroncladScript.ConfigureMadScience` 刚配好的会被这一段覆盖回去。
+                    if (EmberIroncladScript.IsEmberMadScience(cardBoss))
+                    {
+                        EmberIroncladScript.ConfigureMadScience(card, cardBoss);
+                    }
+                    else
                     try
                     {
                         if (card is MegaCrit.Sts2.Core.Models.Cards.MadScience ms)

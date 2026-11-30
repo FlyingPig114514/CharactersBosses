@@ -2529,6 +2529,12 @@ public static class BossIntentBuilder
     public static readonly HashSet<string> ShivGeneratorCards = new(StringComparer.Ordinal)
     {
         "BLADE_DANCE", "CLOAK_AND_DAGGER", "HIDDEN_DAGGERS", "FAN_OF_KNIVES", "LEADING_STRIKE",
+        // ★ 2026-11-29（三层 3 号「添柴战」）：设计稿第 3/5 回合的「袖里乾坤」
+        //   （`UP_MY_SLEEVE`，**静默猎手**的牌，2 费技能）是「将 3 张小刀加入你的手牌」，
+        //   用户原话「3 小刀，和刀刃之舞之类的刀牌一样处理」⇒ 纳入同一套小刀管线：
+        //   意图里画出 3 把刀的伤害、出牌期由 `SilentBlades.FrontloadRealShivs` 真打出去。
+        //   它用的是 `CardsVar(3)`（反编译确认），下面 `ShivsFrom` 的 `Cards` 分支正好读到 3。
+        "UP_MY_SLEEVE",
     };
 
     /// <summary>小刀的伤害基础值（<c>Shiv</c> 的 <c>DamageVar(4)</c>；升级 +2，但我们造的都是未升级刀）。</summary>

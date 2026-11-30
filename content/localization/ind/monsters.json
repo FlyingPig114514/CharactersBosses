@@ -225,5 +225,10 @@
     "WATCHER_FLURRY_BOSS.title":  "Pengamat Pukulan",
     "WATCHER_FLURRY_BOSS.moves.CHARBOSS_PLAY.title":  "Mainkan",
     "WATCHER_FLURRY_BOSS.flurry":  "Setiap kali Pengamat mengembalikan [gold]Flurry of Blows[/gold] ke tangannya, kamu juga mengembalikan satu kartu acak dari Tumpukan Singkir-mu ke tanganmu. Puasa miliknya tidak membuatnya kehilangan Energi pada awal gilirannya.",
-    "WATCHER_FLURRY_BOSS.flurry_dread":  "Setiap kali Pengamat mengembalikan [gold]Flurry of Blows[/gold] ke tangannya, kamu juga mengembalikan satu kartu acak dari Tumpukan Singkir-mu ke tanganmu.\nPuasa miliknya tidak membuatnya kehilangan Energi pada awal gilirannya."
+    "WATCHER_FLURRY_BOSS.flurry_dread":  "Setiap kali Pengamat mengembalikan [gold]Flurry of Blows[/gold] ke tangannya, kamu juga mengembalikan satu kartu acak dari Tumpukan Singkir-mu ke tanganmu.\nPuasa miliknya tidak membuatnya kehilangan Energi pada awal gilirannya.",
+    "IRONCLAD_BOSS.ember":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold], but each card only adds [gold]1[/gold] damage.",
+    "IRONCLAD_BOSS.ember_dread":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold] ([gold]3[/gold] per card - the same bonus Ashen Strike already gets).",
+    "IRONCLAD_EMBER_BOSS.name":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.title":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards"
 }

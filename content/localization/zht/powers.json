@@ -169,5 +169,8 @@
     "FLURRY_DRAINED_POWER.title":  "力竭",
     "FLURRY_DRAINED_POWER.description":  "在下個回合，失去{Amount}[img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img]。",
     "BOSS_TIME_WARP_POWER.title": "时间扭曲",
-    "BOSS_TIME_WARP_POWER.description": "你每打出 12 张牌，观者就会强制结束你的回合。"
+    "BOSS_TIME_WARP_POWER.description": "你每打出 12 张牌，观者就会强制结束你的回合。",
+    "EMBER_SPIRIT_POWER.title":  "灰燼之靈",
+    "EMBER_SPIRIT_POWER.description":  "你消耗堆中的牌也會增加鐵甲戰士的[gold]灰燼打擊[/gold]的傷害，但每一張只會增加{Per}點。",
+    "EMBER_SPIRIT_POWER.description_dread":  "你消耗堆中的牌也會增加鐵甲戰士的[gold]灰燼打擊[/gold]的傷害。"
 }

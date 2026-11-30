@@ -225,5 +225,10 @@
     "WATCHER_FLURRY_BOSS.title":  "Hiebregen-Wächter",
     "WATCHER_FLURRY_BOSS.moves.CHARBOSS_PLAY.title":  "Ausspielen",
     "WATCHER_FLURRY_BOSS.flurry":  "Immer wenn die Seherin [gold]Hiebregen[/gold] auf ihre Hand zurückholt, nimmst du ebenfalls eine zufällige Karte aus deinem Abwurfstapel auf deine Hand. Durch ihr Fasten verliert sie zu Beginn ihres Zuges keine Energie.",
-    "WATCHER_FLURRY_BOSS.flurry_dread":  "Immer wenn die Seherin [gold]Hiebregen[/gold] auf ihre Hand zurückholt, nimmst du ebenfalls eine zufällige Karte aus deinem Abwurfstapel auf deine Hand.\nDurch ihr Fasten verliert sie zu Beginn ihres Zuges keine Energie."
+    "WATCHER_FLURRY_BOSS.flurry_dread":  "Immer wenn die Seherin [gold]Hiebregen[/gold] auf ihre Hand zurückholt, nimmst du ebenfalls eine zufällige Karte aus deinem Abwurfstapel auf deine Hand.\nDurch ihr Fasten verliert sie zu Beginn ihres Zuges keine Energie.",
+    "IRONCLAD_BOSS.ember":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold], but each card only adds [gold]1[/gold] damage.",
+    "IRONCLAD_BOSS.ember_dread":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold] ([gold]3[/gold] per card - the same bonus Ashen Strike already gets).",
+    "IRONCLAD_EMBER_BOSS.name":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.title":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards"
 }

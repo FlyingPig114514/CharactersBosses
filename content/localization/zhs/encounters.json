@@ -124,5 +124,9 @@
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "观者",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} 没能承受住[gold]观者[/gold]不停的连击。",
     "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} 成为了[gold]静默猎手[/gold]卡组中一张新的[gold]稀有牌[/gold]。",
-    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} 成为了[gold]静默猎手[/gold]卡组中一张新的[gold]稀有牌[/gold]。"
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} 成为了[gold]静默猎手[/gold]卡组中一张新的[gold]稀有牌[/gold]。",
+    "IRONCLAD_EMBER_BOSS_ENCOUNTER.title":  "铁甲战士",
+    "IRONCLAD_EMBER_BOSS_ENCOUNTER.loss":  "{character} 被[gold]铁甲战士[/gold]当成柴火添进了火堆。",
+    "IRONCLAD_EMBER_BOSS_NORMAL_ENCOUNTER.title":  "铁甲战士",
+    "IRONCLAD_EMBER_BOSS_NORMAL_ENCOUNTER.loss":  "{character} 被[gold]铁甲战士[/gold]当成柴火添进了火堆。"
 }

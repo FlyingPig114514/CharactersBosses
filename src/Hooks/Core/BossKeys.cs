@@ -81,6 +81,7 @@ internal static class BossKeys
         new("REGENT_CHOICE",        4, 2, 3, typeof(RegentBoss)),          // 储君 3 号：抉择储（用户 2026-11-10）
         new("IRONCLAD_VULN",        0, 2, 1, typeof(IroncladBoss)),        // 铁甲 1 号：易伤战
         new("IRONCLAD_BOULDER",     0, 2, 2, typeof(IroncladBoss)),        // 铁甲 2 号：巨石战
+        new("IRONCLAD_EMBER",       0, 2, 3, typeof(IroncladBoss)),        // 铁甲 3 号：添柴战（用户 2026-11-29）
 #if STS2_111
 #if STS2_113
         new("FOOL_TAROT",           5, 2, 1, typeof(FoolTarotBoss)),      // 愚者 1 号：塔罗愚（用户 2026-11-14）
@@ -141,6 +142,7 @@ internal static class BossKeys
                 "REGENT_CHOICE",        // 3 层 10 号（储君 3 号：抉择储，用户 2026-11-10）
                 "IRONCLAD_VULN",        // 3 层 10 号
                 "IRONCLAD_BOULDER",     // 3 层 11 号
+                "IRONCLAD_EMBER",       // 3 层 12 号：添柴战（铁甲战士第 3 套设计，用户 2026-11-29）
 #if STS2_111
                 "FOOL_TAROT",           // 3 层 12 号：塔罗愚（愚者，用户 2026-11-14）
 #endif
@@ -275,6 +277,7 @@ internal static class BossKeys
         ["REGENT_CHOICE"] = "抉择储",
         ["IRONCLAD_VULN"] = "易伤战",
         ["IRONCLAD_BOULDER"] = "巨石战",
+        ["IRONCLAD_EMBER"] = "添柴战",     // 三层 3 号（用户 2026-11-29 的粉丝投稿）
     };
 
     /// <summary>Key → 设计的中文短名（没登记就返回 Key 本身）。</summary>
@@ -329,7 +332,9 @@ internal static class BossKeys
             // 观者三层两只（进阶 10 两场别都取同一只）
             case "WATCHER_DIVINITY": return "WATCHER_OMEGA";
             case "WATCHER_OMEGA": return "WATCHER_DIVINITY";
-            case "IRONCLAD_BOULDER": return "IRONCLAD_VULN";
+            // 三层铁甲战士的三套设计（易伤战 / 巨石战 / 添柴战）：链式互补，保证换到的一定不是它自己
+            case "IRONCLAD_BOULDER": return "IRONCLAD_EMBER";
+            case "IRONCLAD_EMBER": return "IRONCLAD_VULN";
             case "REGENT_COLORLESS": return "REGENT_STAR";
             case "REGENT_STAR": return "REGENT_CHOICE";      // 三层储君三套设计的链式互补
             case "REGENT_CHOICE": return "REGENT_COLORLESS";
@@ -380,6 +385,7 @@ internal static class BossKeys
             case "SILENT_SNAKEBITE": return ModelDb.Encounter<SilentSnakebiteBossEncounter>();
             case "IRONCLAD_VULN": return ModelDb.Encounter<IroncladVulnBossEncounter>();
             case "IRONCLAD_BOULDER": return ModelDb.Encounter<IroncladBoulderBossEncounter>();
+            case "IRONCLAD_EMBER": return ModelDb.Encounter<IroncladEmberBossEncounter>();
             case "NECROBINDER_DOOM": return ModelDb.Encounter<NecrobinderDoomBossEncounter>();
             case "NECROBINDER_FLESH": return ModelDb.Encounter<NecrobinderFleshBossEncounter>();
             case "NECROBINDER_SOUL": return ModelDb.Encounter<NecrobinderSoulBossEncounter>();

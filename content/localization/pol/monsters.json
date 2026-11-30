@@ -225,5 +225,10 @@
     "WATCHER_FLURRY_BOSS.title":  "Obserwator Lawiny",
     "WATCHER_FLURRY_BOSS.moves.CHARBOSS_PLAY.title":  "Zagraj",
     "WATCHER_FLURRY_BOSS.flurry":  "Za każdym razem, gdy [gold]Lawina ciosów[/gold] Obserwatora wraca do jej ręki, ty również bierzesz losową kartę ze swojego stosu kart odrzuconych do ręki. Jej Post nie sprawia, że traci energię na początku swojej tury.",
-    "WATCHER_FLURRY_BOSS.flurry_dread":  "Za każdym razem, gdy [gold]Lawina ciosów[/gold] Obserwatora wraca do jej ręki, ty również bierzesz losową kartę ze swojego stosu kart odrzuconych do ręki.\nJej Post nie sprawia, że traci energię na początku swojej tury."
+    "WATCHER_FLURRY_BOSS.flurry_dread":  "Za każdym razem, gdy [gold]Lawina ciosów[/gold] Obserwatora wraca do jej ręki, ty również bierzesz losową kartę ze swojego stosu kart odrzuconych do ręki.\nJej Post nie sprawia, że traci energię na początku swojej tury.",
+    "IRONCLAD_BOSS.ember":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold], but each card only adds [gold]1[/gold] damage.",
+    "IRONCLAD_BOSS.ember_dread":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold] ([gold]3[/gold] per card - the same bonus Ashen Strike already gets).",
+    "IRONCLAD_EMBER_BOSS.name":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.title":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards"
 }

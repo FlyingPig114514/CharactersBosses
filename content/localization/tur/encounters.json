@@ -125,5 +125,9 @@
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "Gözlemci",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character}, [gold]Gözlemci[/gold]'nin bitmek bilmeyen seri vuruşlarına dayanamadı.",
     "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck.",
-    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck."
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck.",
+    "IRONCLAD_EMBER_BOSS_ENCOUNTER.title":  "The Ironclad",
+    "IRONCLAD_EMBER_BOSS_ENCOUNTER.loss":  "{character} was fed to the Ironclad's fire as kindling.",
+    "IRONCLAD_EMBER_BOSS_NORMAL_ENCOUNTER.title":  "The Ironclad",
+    "IRONCLAD_EMBER_BOSS_NORMAL_ENCOUNTER.loss":  "{character} was fed to the Ironclad's fire as kindling."
 }

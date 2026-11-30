@@ -64,6 +64,20 @@ public sealed class IroncladVulnBossEncounter : IroncladBossEncounter
 }
 
 /// <summary>
+/// 第三幕 3 号「**添柴战**」的固定档位版（用户 2026-11-29 转述的粉丝投稿；
+/// 设计稿 <c>docs/plans/boss-ironclad-ember.md</c>）。
+/// 剧本 <c>Core/EmberIroncladScript.cs</c>（9 回合，之后 7～9 循环），
+/// 特殊效果「灰烬之灵」= <c>Powers/EmberSpiritPower.cs</c>。
+/// 它挂在三层铁甲战士的 `BossDefs.Ironclad.ExtraVariants[2]` 上（同层第三套设计），
+/// 判据见 <c>BossLineups.EmberActive</c>：以**房间遭遇**为准，
+/// 控制台点名 <c>fight IRONCLAD_EMBER_BOSS_ENCOUNTER</c> 永远打这一套。
+/// </summary>
+public class IroncladEmberBossEncounter : IroncladBossEncounter
+{
+    public override int? TierAct => 2;
+}
+
+/// <summary>
 /// **第二幕铁甲战士**的固定档位版（用户 2026-10-26 补齐「二层：猎 骨 机 战 储」）。
 /// 他**还没有专属剧本**：用 `BossDefs.Ironclad.DeckByAct[1]` 那套「易伤 + 残血涨力量」
 /// （`PaperPhrog` / `RedSkull`），出牌走贪心 AI（`BossPlanner`），没有特殊效果。

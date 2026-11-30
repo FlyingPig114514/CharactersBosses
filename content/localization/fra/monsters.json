@@ -225,5 +225,10 @@
     "WATCHER_FLURRY_BOSS.title":  "Veilleur de la Rafale",
     "WATCHER_FLURRY_BOSS.moves.CHARBOSS_PLAY.title":  "Jouer",
     "WATCHER_FLURRY_BOSS.flurry":  "Chaque fois que la gardienne renvoie [gold]Rafale de coups[/gold] dans sa Main, vous renvoyez aussi une carte aléatoire de votre Défausse dans votre Main. Son Jeûne ne lui fait pas perdre d\u0027énergie au début de son tour.",
-    "WATCHER_FLURRY_BOSS.flurry_dread":  "Chaque fois que la gardienne renvoie [gold]Rafale de coups[/gold] dans sa Main, vous renvoyez aussi une carte aléatoire de votre Défausse dans votre Main.\nSon Jeûne ne lui fait pas perdre d\u0027énergie au début de son tour."
+    "WATCHER_FLURRY_BOSS.flurry_dread":  "Chaque fois que la gardienne renvoie [gold]Rafale de coups[/gold] dans sa Main, vous renvoyez aussi une carte aléatoire de votre Défausse dans votre Main.\nSon Jeûne ne lui fait pas perdre d\u0027énergie au début de son tour.",
+    "IRONCLAD_BOSS.ember":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold], but each card only adds [gold]1[/gold] damage.",
+    "IRONCLAD_BOSS.ember_dread":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold] ([gold]3[/gold] per card - the same bonus Ashen Strike already gets).",
+    "IRONCLAD_EMBER_BOSS.name":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.title":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards"
 }

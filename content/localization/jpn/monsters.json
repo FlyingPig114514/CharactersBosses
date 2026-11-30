@@ -225,5 +225,10 @@
     "WATCHER_FLURRY_BOSS.title":  "連打ウォッチャー",
     "WATCHER_FLURRY_BOSS.moves.CHARBOSS_PLAY.title":  "カードプレイ",
     "WATCHER_FLURRY_BOSS.flurry":  "ウォッチャーが[gold]連打[/gold]を手札に戻すたび、あなたも捨て札からランダムなカード1枚を手札に戻す。彼女の「断食」によって、彼女がターン開始時にエネルギーを失うことはない。",
-    "WATCHER_FLURRY_BOSS.flurry_dread":  "ウォッチャーが[gold]連打[/gold]を手札に戻すたび、あなたも捨て札からランダムなカード1枚を手札に戻す。\n彼女の「断食」によって、彼女がターン開始時にエネルギーを失うことはない。"
+    "WATCHER_FLURRY_BOSS.flurry_dread":  "ウォッチャーが[gold]連打[/gold]を手札に戻すたび、あなたも捨て札からランダムなカード1枚を手札に戻す。\n彼女の「断食」によって、彼女がターン開始時にエネルギーを失うことはない。",
+    "IRONCLAD_BOSS.ember":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold], but each card only adds [gold]1[/gold] damage.",
+    "IRONCLAD_BOSS.ember_dread":  "Ash Spirit\nThe cards in your exhaust pile also increase the damage of the Ironclad's [gold]Ashen Strike[/gold] ([gold]3[/gold] per card - the same bonus Ashen Strike already gets).",
+    "IRONCLAD_EMBER_BOSS.name":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.title":  "Stoke Ironclad",
+    "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards"
 }

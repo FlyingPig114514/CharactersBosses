@@ -242,6 +242,47 @@ public static class BossDefs
         // 玩家在自己回合打出时正好撑过玩家回合 + 整个敌方回合；但 Boss 是在自己回合末尾打出，
         // 下一秒敌方回合就结束 → 立刻到期，玩家的攻击完全没被减伤。这类「本回合」自保牌不要给 Boss 用。
         SkipCards = new List<Type> { typeof(Colossus) },
+
+        // ★ 2026-11-29（用户转述的粉丝投稿）：三层 3 号的**第三套**铁甲战士设计「**添柴战**」
+        //   （Key `IRONCLAD_EMBER`，设计原稿 docs/plans/boss-ironclad-ember.md，§1 是唯一权威）。
+        //
+        //   一幕只能挂一套 `VariantsByAct`（三层那个下标 2 已经是「巨石战」）⇒ 第三套必须挂在这里：
+        //   判定顺序 = 先 `VariantsByAct[2]`（巨石战 / 易伤战），再按本表顺序，取第一个 `Enabled()` 为真的。
+        //   特殊效果「灰烬之灵」= `Powers/EmberSpiritPower`：
+        //     你消耗堆里的每一张牌都会让她的「灰烬打击」多打（普通 +1 / 恐惧 +3，恐惧版与卡面原本的 +3 一致）；
+        //   剧本 = `Core/EmberIroncladScript.cs`（9 回合，之后 7～9 循环）。
+        ExtraVariants = new Dictionary<int, List<BossVariant>>
+        {
+            [2] = new List<BossVariant>
+            {
+                new BossVariant
+                {
+                    Key = "IRONCLAD_EMBER",
+                    Enabled = Core.BossLineups.EmberActive,
+                    Deck = Core.EmberIroncladScript.Deck(),
+                    Relics = Core.EmberIroncladScript.Relics(),
+                    Script = Core.EmberIroncladScript.Build(),
+                    SpecialLoc = "IRONCLAD_BOSS.ember",              // 特殊效果「灰烬之灵」
+                    SpecialLocDread = "IRONCLAD_BOSS.ember_dread",   // 恐惧版（每张 +3）
+                    SpecialPower = typeof(Powers.EmberSpiritPower),
+                    // 用户原话：「进阶8：升级所有岩石铠甲。进阶9：获得卡戎之灰。」
+                    //   进阶 8 的两条是**同一张牌写两次** —— 与「升级所有岩石铠甲（2 张）」等价；
+                    //   按类型升级本来就会把卡组/剧本里所有岩石铠甲一起升级，写两遍是为了让
+                    //   wiki / 能力面板的进阶名单如实显示两条（用户风格：一条一张）。
+                    AscensionUpgrades = new List<(int, Type)>
+                    {
+                        (8, typeof(StoneArmor)),
+                        (8, typeof(StoneArmor)),
+                    },
+                    // 进阶 9 的「卡戎之灰」（`CharonsAshes`）：「消耗一张牌 → 对所有敌人 3 点」那条钩子
+                    //   走 `Patches/BossRelicHookBridge`（本定义的 `FireBossRelicHooks = true` 已经开着）。
+                    AscensionRelics = new List<(int, Type)>
+                    {
+                        (9, typeof(CharonsAshes)),
+                    },
+                },
+            },
+        },
     };
 
     // ───────────────── 其余 4 个角色：框架已就位，卡组待你设计 ─────────────────
