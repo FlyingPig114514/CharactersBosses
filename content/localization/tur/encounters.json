@@ -123,5 +123,7 @@
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.title": "Watcher",
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.loss":  "{character}, [gold]Gözlemci[/gold]'nin kırmızı-mavi sonsuz döngüsünü açıkça durduramadı.",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "Gözlemci",
-    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character}, [gold]Gözlemci[/gold]'nin bitmek bilmeyen seri vuruşlarına dayanamadı."
+    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character}, [gold]Gözlemci[/gold]'nin bitmek bilmeyen seri vuruşlarına dayanamadı.",
+    "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck.",
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck."
 }

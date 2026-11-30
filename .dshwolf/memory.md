@@ -7714,3 +7714,9 @@ Chronological action log.
 | 2026-11-29 21:09 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/IroncladRagePower.cs` | ok | 0 |
 | 2026-11-29 21:10 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-rage-dread-loc.ps1` | ok | 0 |
 | 2026-11-29 21:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-11-30 10:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossKillerTracker.cs` | ok | 0 |
+| 2026-11-30 10:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossKillerTracker.cs` | ok | 0 |
+| 2026-11-30 10:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossKillerTracker.cs` | ok | 0 |
+| 2026-11-30 10:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossLossMessagePatches.cs` | ok | 0 |
+| 2026-11-30 10:54 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/add-hunt-loss-loc.ps1` | ok | 0 |
+| 2026-11-30 10:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |

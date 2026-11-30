@@ -122,5 +122,7 @@
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.title": "Watcher",
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.loss": "{character} was no match for [gold]The Watcher[/gold]'s red-and-blue infinite.",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "The Watcher",
-    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} could not withstand [gold]The Watcher[/gold]'s relentless flurry."
+    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} could not withstand [gold]The Watcher[/gold]'s relentless flurry.",
+    "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck.",
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck."
 }

@@ -122,5 +122,7 @@
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.title": "观者",
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.loss": "{character} 显然无法抵挡[gold]观者[/gold]的红蓝无限。",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "观者",
-    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} 没能承受住[gold]观者[/gold]不停的连击。"
+    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} 没能承受住[gold]观者[/gold]不停的连击。",
+    "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} 成为了[gold]静默猎手[/gold]卡组中一张新的[gold]稀有牌[/gold]。",
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} 成为了[gold]静默猎手[/gold]卡组中一张新的[gold]稀有牌[/gold]。"
 }

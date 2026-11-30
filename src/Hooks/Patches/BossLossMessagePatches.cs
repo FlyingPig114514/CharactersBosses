@@ -78,6 +78,56 @@ public static class BossLossMessageKillerPatch
             //   这里统一做一次收尾（不管上面走的是哪条分支），只对**愚者的遭遇**生效。
             try { ApplyTarotMessage(__instance, character, ref __result); }
             catch (Exception e) { Logger.Log("[CharBoss] 塔罗死亡提示失败（忽略）: " + e.Message); }
+
+            // ★ v0.2.1008（用户 2026-11-29）：「涂毒猎用『狩猎』杀死玩家时，死亡提示改成
+            //   `{character} 成为了静默猎手卡组中一张新的稀有牌。`」
+            try { ApplyHuntMessage(__instance, character, ref __result); }
+            catch (Exception e) { Logger.Log("[CharBoss] 狩猎死亡提示失败（忽略）: " + e.Message); }
+        }
+    }
+
+    /// <summary>
+    /// 把「**死于涂毒猎的『狩猎』**」的提示换成「成为了静默猎手卡组中一张新的稀有牌」。
+    ///
+    /// 判据（三条都要满足）：
+    ///   1. 这一格提示对应的就是**死亡那一场**（<see cref="BossKillerTracker.IsDeathCombat"/>，
+    ///      否则结算/历史界面会把本局每一场都改写）；
+    ///   2. 遭遇是**涂毒猎**的（`SILENT_ENVENOM_BOSS_*`，含普通槽位那套 `_NORMAL_`）；
+    ///   3. 最后那次伤害来自 **`THE_HUNT`（狩猎）** —— 由 <see cref="BossKillerTracker.KillerCardOf"/> 提供。
+    ///
+    /// 文案 key 是同表的 `.loss_hunt`（16 语言），`{character}` 由 `character.AddDetailsTo(loc)` 填。
+    /// 没写这个键的遭遇一律跳过 ⇒ 其余 Boss 一个字节都不动。
+    /// </summary>
+    private static void ApplyHuntMessage(EncounterModel? encounter, CharacterModel character, ref LocString result)
+    {
+        try
+        {
+            if (encounter == null) return;
+
+            // ①② 遭遇必须是涂毒猎的，而且是死亡那一场
+            string? entry = null;
+            try { entry = encounter.Id?.Entry; } catch { entry = null; }
+            if (string.IsNullOrEmpty(entry)) return;
+            if (!entry!.StartsWith("SILENT_ENVENOM_BOSS", StringComparison.Ordinal)) return;
+            if (!BossKillerTracker.IsDeathCombat(encounter.Id)) return;
+
+            // ③ 凶器必须是「狩猎」
+            string? card = BossKillerTracker.KillerCardOf(character);
+            if (!string.Equals(card, "THE_HUNT", StringComparison.Ordinal)) return;
+
+            string key = entry + ".loss_hunt";
+            if (!LocString.Exists("encounters", key)) return;
+
+            var message = new LocString("encounters", key);
+            try { character?.AddDetailsTo(message); } catch { /* 忽略 */ }
+            try { message.Add("encounter", encounter.Title); } catch { /* 忽略 */ }
+
+            result = message;
+            Logger.Log($"[CharBoss] 狩猎死亡提示：{entry}（凶器 THE_HUNT，角色 {character?.Id.Entry}）");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 狩猎死亡提示失败（忽略）: " + e.Message);
         }
     }
 

@@ -123,5 +123,7 @@
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.title": "Watcher",
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.loss":  "{character} no tuvo ninguna opción contra el infinito rojo y azul de [gold]La Vigilante[/gold].",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "La Vigilante",
-    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} no pudo resistir la andanada incesante de [gold]La Vigilante[/gold]."
+    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} no pudo resistir la andanada incesante de [gold]La Vigilante[/gold].",
+    "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck.",
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck."
 }

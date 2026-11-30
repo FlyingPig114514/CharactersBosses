@@ -27,6 +27,15 @@ namespace CharacterBosses.Core;
 public static class BossKillerTracker
 {
     private static readonly Dictionary<Creature, CharBossMonster> LastKiller = new();
+
+    /// <summary>
+    /// ★ v0.2.1008（用户 2026-11-29）：「涂毒猎用『狩猎』杀死玩家时，死亡提示改成
+    /// `{character} 成为了静默猎手卡组中一张新的稀有牌。`」
+    /// ⇒ 除了凶手，还要记下**最后那次伤害是哪张牌打出来的**（`cardSource`）。
+    ///   死亡是由最后一次伤害造成的，所以「最后一张牌」就是凶器；拿不到牌（中毒/持续伤害这类
+    ///   `cardSource == null`）就写 null ⇒ 死亡提示保持原本那句（不算被狩猎杀死，符合口径）。
+    /// </summary>
+    private static readonly Dictionary<Creature, string?> LastKillerCard = new();
     private static object? _combatKey;
 
     /// <summary>记录凶手那一场战斗的**遭遇 id**（原版 `<encounter>.loss` 的键）。</summary>
@@ -52,6 +61,7 @@ public static class BossKillerTracker
             {
                 _combatKey = key;
                 LastKiller.Clear();
+                LastKillerCard.Clear();
 
                 // ★ v0.2.788：顺手记下这一场战斗的「遭遇」与「这一局」——
                 //   死亡提示只允许在**这一场**用凶手改写（见 IsDeathCombat）。
@@ -68,8 +78,42 @@ public static class BossKillerTracker
             if (ReferenceEquals(boss.Shadow, target.Player)) return;   // 影子玩家自己掉血不算
 
             LastKiller[target] = boss;
+
+            // 顺手记下「这一刀是哪张牌打出来的」（见 LastKillerCard 的注释）
+            try
+            {
+                string? entry = null;
+                try { entry = cardSource?.Id?.Entry; } catch { entry = null; }
+                LastKillerCard[target] = entry;
+            }
+            catch { /* 绝不影响战斗 */ }
         }
         catch { /* 绝不影响战斗 */ }
+    }
+
+    /// <summary>
+    /// 这个角色**最后是被哪张牌打死的**（拿不到就 null）。
+    /// 键与 <see cref="KillerOf"/> 同一套「先找已经不在世的、角色对得上的玩家生物，再退回任意一条记录」。
+    /// </summary>
+    internal static string? KillerCardOf(CharacterModel? character)
+    {
+        if (character == null) return null;
+        try
+        {
+            string? fallback = null;
+            bool fallbackSet = false;
+            foreach (var pair in LastKiller)
+            {
+                var victim = pair.Key;
+                if (victim == null || pair.Value == null) continue;
+                if (!SameCharacter(victim.Player, character)) continue;
+                bool has = LastKillerCard.TryGetValue(victim, out var card);
+                if (!victim.IsAlive) return has ? card : null;
+                if (!fallbackSet) { fallback = has ? card : null; fallbackSet = true; }
+            }
+            return fallback;
+        }
+        catch { return null; }
     }
 
     /// <summary>

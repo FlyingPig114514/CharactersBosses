@@ -127,6 +127,43 @@
   （`.../releases/download/v0.2.968/CharacterBosses-v0.2.968.zip`，18,517,467 B，实测直链可下载），
   `releases/latest` 已指向 v0.2.968（全站现在共 2 个 Release：v0.2.967 / v0.2.968）。
 
+## v0.2.1008（2026-11-29）：新功能 —— 涂毒猎用「狩猎」杀死你时的专属死亡提示
+
+用户：「给涂毒猎添加特殊死亡提示，当玩家被她使用狩猎杀死时，死亡提示变为：
+`{character} 成为了静默猎手卡组中一张新的稀有牌。`」
+
+### 做法（沿用「死于塔罗愚」那套死亡提示的写法）
+
+1. **记「凶器」**：<code>BossKillerTracker</code> 本来就在 <code>Hook.AfterDamageGiven</code> 里记「谁打死的」，
+   现在再记一笔「最后那一刀是哪张牌」（参数里的 <code>cardSource</code>）。
+   中毒/持续伤害这类 <code>cardSource == null</code> ⇒ 写 null ⇒ **不算被狩猎杀死**，保持原本那句。
+   新增 <code>KillerCardOf(character)</code>，键与 <code>KillerOf</code> 同一套（先找已阵亡的角色，再退回任意记录）。
+2. **换文案**：<code>BossLossMessageKillerPatch</code> 的收尾里加 <code>ApplyHuntMessage</code>，四条判据全满足才替换：
+   · 遭遇是涂毒猎的（<code>SILENT_ENVENOM_BOSS*</code>，含普通槽位那套 <code>_NORMAL_</code>）；
+   · 这一格提示对应的就是**死亡那一场**（<code>IsDeathCombat</code>，否则结算/历史界面会把本局每场都改写）；
+   · 凶器是 <code>THE_HUNT</code>（狩猎）；
+   · <code>encounters</code> 表里存在该遭遇的 <code>.loss_hunt</code> 键。
+3. **文案**：16 语言的 <code>encounters.json</code> 各加两条（Boss 槽位 + 普通槽位）：
+
+   ```
+   "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":        "{character} 成为了[gold]静默猎手[/gold]卡组中一张新的[gold]稀有牌[/gold]。",
+   "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt": "{character} 成为了[gold]静默猎手[/gold]卡组中一张新的[gold]稀有牌[/gold]。",
+   ```
+
+   （zhs/zht 用上面这句，其余 14 种按项目一贯做法用英文；<code>{character}</code> 由 <code>character.AddDetailsTo</code> 填。）
+
+### 没动的东西
+
+- 其它 Boss / 其它遭遇的死亡提示**一个字节都没改**（没有 <code>.loss_hunt</code> 键的遭遇直接跳过）；
+- 塔罗愚的 <code>loss_tarot</code>、两个彩蛋（<code>loss_egg</code>）的优先级与行为不变；
+- 只有「致命一击来自狩猎」才换；被毒死、被别的牌打死都还是原来那句。
+
+### 未验证（等实机）
+
+- 让涂毒猎用「狩猎」斩杀玩家：死亡界面应显示 `XX 成为了静默猎手卡组中一张新的稀有牌。`，
+  日志里有 `狩猎死亡提示：SILENT_ENVENOM_BOSS_ENCOUNTER（凶器 THE_HUNT，角色 …）`；
+- 同样的死法但最后一击是毒/别的牌 ⇒ 应当还是原本那句（日志里没有上面那行）。
+
 ## v0.2.1007（2026-11-29）：撤回 v0.2.1006 的误判 —— 恐惧版「群情激奋」是**故意换掉效果**，不是失效
 
 用户纠正（口气很重，原话）：「我当时设计的时候恐惧模式是改了特殊效果的，就是改成我说的那样。你这乱加人工制品干什么？！」

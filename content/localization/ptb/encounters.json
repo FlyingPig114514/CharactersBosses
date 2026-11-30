@@ -123,5 +123,7 @@
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.title": "Watcher",
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.loss":  "{character} claramente não tinha como deter o infinito vermelho e azul de [gold]A Observadora[/gold].",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "A Observadora",
-    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} não suportou a sucessão incessante de golpes de [gold]A Observadora[/gold]."
+    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} não suportou a sucessão incessante de golpes de [gold]A Observadora[/gold].",
+    "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck.",
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck."
 }

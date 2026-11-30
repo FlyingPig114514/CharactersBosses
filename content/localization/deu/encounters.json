@@ -123,5 +123,7 @@
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.title": "Watcher",
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.loss":  "{character} hatte dem rot-blauen Infinite der [gold]Seherin[/gold] offensichtlich nichts entgegenzusetzen.",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "Die Seherin",
-    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} konnte dem unablässigen Hiebregen der [gold]Seherin[/gold] nicht standhalten."
+    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} konnte dem unablässigen Hiebregen der [gold]Seherin[/gold] nicht standhalten.",
+    "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck.",
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck."
 }

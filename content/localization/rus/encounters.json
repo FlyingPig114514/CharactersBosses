@@ -123,5 +123,7 @@
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.title": "Watcher",
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.loss":  "{character}, очевидно, не мог сдержать красно-синий бесконечный цикл [gold]Созерцающей[/gold].",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "Созерцающая",
-    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} не выдержал непрерывного натиска [gold]Созерцающей[/gold]."
+    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} не выдержал непрерывного натиска [gold]Созерцающей[/gold].",
+    "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck.",
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck."
 }

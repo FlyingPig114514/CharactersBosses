@@ -123,5 +123,7 @@
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.title": "Watcher",
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.loss":  "{character} หยุด[gold]ลูปแดงน้ำเงินไม่สิ้นสุด[/gold]ของ[gold]นักพรตเฝ้าการณ์[/gold]ไม่ได้เลย",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "นักพรตเฝ้าการณ์",
-    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} ทน[gold]การโจมตีต่อเนื่อง[/gold]ของ[gold]นักพรตเฝ้าการณ์[/gold]ไม่ไหว"
+    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character} ทน[gold]การโจมตีต่อเนื่อง[/gold]ของ[gold]นักพรตเฝ้าการณ์[/gold]ไม่ไหว",
+    "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck.",
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck."
 }

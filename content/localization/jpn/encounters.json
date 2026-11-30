@@ -123,5 +123,7 @@
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.title": "Watcher",
 "WATCHER_RUSHDOWN_BOSS_ENCOUNTER.loss":  "{character}は[gold]ウォッチャー[/gold]の赤青無限を到底止められなかった。",
     "WATCHER_FLURRY_BOSS_ENCOUNTER.title":  "ウォッチャー",
-    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character}は[gold]ウォッチャー[/gold]の絶え間ない連撃に耐えきれなかった。"
+    "WATCHER_FLURRY_BOSS_ENCOUNTER.loss":  "{character}は[gold]ウォッチャー[/gold]の絶え間ない連撃に耐えきれなかった。",
+    "SILENT_ENVENOM_BOSS_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck.",
+    "SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER.loss_hunt":  "{character} became a new Rare card in the Silent's deck."
 }
