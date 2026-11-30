@@ -4,6 +4,24 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+### 发布（2026-11-30 · v0.2.1017，**打包 / 装手机 / 上传工坊 / GitHub 全部完成**）
+
+用户：「打包，装手机，上传创意工坊和github」。
+
+- 打包：`.dist\CharacterBosses-v0.2.1017.zip` = **19,135,213 B**（18.25 MB，zip 内顶层 `CharacterBosses\`，
+  6 个文件：`CharacterBosses.dll` 16384 / `Impl111.dll.bin` 1,852,928 / `Impl113.dll.bin` 1,934,336 /
+  `CharacterBosses.json` 994 / `CharacterBosses.pck` 18,888,132 / `安装说明.txt`）；
+  `workshop\content\CharacterBosses` 与 `.dist\CharacterBosses` 同时镜像同一批文件；
+  `workshop\workshop.json` 由 `tools\mk-workshop-json.ps1` 从新的 `changenote.txt`（v0.2.1017 玩家向摘要）重建。
+- 手机（`A3TE026721000487`，包名 `com.megacrit.sts2re`）：推 `/data/local/tmp/cb` → `run-as … cp` 到
+  `files/mods/CharacterBosses/` + `chmod 666`，5 个文件全部更新（21:56），
+  `Impl111` 用的是 **net9 的 `Release-111-phone` 产物**，清单实测 `"version": "0.2.1017"`。
+- 创意工坊：上传成功（条目 **3830639796**），上传器末行 `Successfully uploaded …` + `UPLOAD OK`。
+- GitHub：`main` → `6304f03`，tag `v0.2.1017`；
+  新建 **Release**（公开）并挂上 zip，`releases/latest` 实测指向 v0.2.1017
+  （`.../releases/download/v0.2.1017/CharacterBosses-v0.2.1017.zip`，19,135,213 B）。
+- 凭据：`GH_TOKEN` 由 `.tmp\get-token.ps1` 从凭据管理器读出后用完即删（`gh-token.txt` 已确认不存在）。
+
 ### 打包（2026-11-29 · v0.2.1005，**未上传**）
 
 用户：「打包。」（修完「亡灵契约师 Boss 把灾厄砸到队友」之后）。
