@@ -669,7 +669,17 @@ public static class HittableEnemiesSidePatch
 
                 var targets = PlayerCharacters(__instance);
                 if (targets.Count == 0) targets = PlayerCharacters(__instance, requireHittable: false);
-                if (targets.Count == 0) return true;                // 玩家侧一个都打不到 ⇒ 交原版，别打死结
+                if (targets.Count == 0)
+                {
+                    // ★ v0.2.1042（用户 2026-12-02）：「所有地精都被斩死后，回响斩击的最后一段伤害会斩到
+                    //   涂毒猎自己。应该直接打空」——玩家侧**一个活人都没有**了（崩坠地精小队被杀光 /
+                    //   玩家全灭）时，交回原版就会把「敌人」解释成她自己那一侧 ⇒ 那一段打她自己。
+                    //   这种情况一律返回空表（真的打空），不再交原版。
+                    __result = Array.Empty<Creature>();
+                    if (_cardOwnerLogs++ < 200)
+                        Logger.Log($"[CharBoss] 可命中敌人：{cardEntry} 结算时玩家侧**已无活人** ⇒ 返回空表（打空，不打她自己）");
+                    return false;
+                }
 
                 __result = targets;
                 if (_cardOwnerLogs++ < 200)
@@ -738,8 +748,15 @@ public static class HittableEnemiesSidePatch
             if (players.Count == 0)
                 players = PlayerCharacters(__instance, requireHittable: false);
 
-            // 玩家侧一个都不可命中（全在无敌/隐身）时也别拦：交给原版，免得出现「谁都打不到」的死结
-            if (players.Count == 0) return true;
+            // 玩家侧**一个活人都没有了**（崩坠地精小队被杀光 / 玩家全灭）⇒ 打空，绝不交原版
+            //（交原版就会把「敌人」解释成她自己那一侧，最后一段变成打她自己 —— 用户 2026-12-02）。
+            if (players.Count == 0)
+            {
+                __result = Array.Empty<Creature>();
+                if (_noBossSkipLogged++ < 3)
+                    Logger.Log("[CharBoss] 可命中敌人：玩家侧已无活人 ⇒ 返回空表（打空）");
+                return false;
+            }
 
             __result = players;
             return false;
@@ -1196,11 +1213,29 @@ public static class AoeAttackNotNarrowedPatch
             }
             if (full == null || full.Count <= have) return;
 
-            __result = full;
+            // ★ v0.2.1046（多人不同步：WUPPY 替伤链）：
+            //   恢复出来的列表以前直接就是 `GetOpponentsOf` 的原始顺序、而且还**带着宠物**
+            //   （3 玩家 + 3 只 WUPPY = 6 项），可另一条路径 `BossAttackRealPlayersOnlyPatch`
+            //   只留真人玩家 ⇒ 同一个「多目标攻击」在两端可能是 6 项 vs 3 项、顺序也不同
+            //   ⇒ 随机选靶落点不同、`Rng.CombatTargets` 抽取次数也不同（用户 2026-12-01 报告：
+            //   WUPPY 6/30 vs 0/30、CombatTargets 2 vs 1、两人血量分叉）。
+            //   现在两条路径统一成**同一份确定性列表**：只留真人玩家 + 按固定键排序。
+            var unified = new List<Creature>(full.Count);
+            foreach (var c in full)
+            {
+                if (c == null) continue;
+                if (c.Monster != null) continue;      // 宠物/召唤物（含 WUPPY、地精替身、佩尔的士兵）
+                if (c.Player == null) continue;
+                unified.Add(c);
+            }
+            if (unified.Count == 0) return;
+            unified.Sort(DeterministicTargets.Compare);
+
+            __result = unified;
             if (_fixed++ < 30)
             {
                 Logger.Log($"[CharBoss] 群攻豁免：{boss.Id.Entry} 的多目标攻击被收窄成 {have} 个目标" +
-                           $"⇒ 恢复成全部 {full.Count} 名对手（原来的豁免只覆盖我们自己打出的牌）");
+                           $"⇒ 恢复成 {unified.Count} 名真人玩家（统一列表 {DeterministicTargets.Describe(unified)}）");
             }
         }
         catch { /* 出错就用原结果 */ }

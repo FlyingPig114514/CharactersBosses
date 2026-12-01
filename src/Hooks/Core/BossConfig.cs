@@ -126,6 +126,15 @@ public static class BossConfig
 
         /// <summary>B1：斗蛐蛐里要不要播放 Boss 出牌动画。</summary>
         [JsonPropertyName("cricketFxEnabled")] public bool CricketFxEnabled { get; set; } = true;
+
+    /// <summary>★ v0.2.1022：「涅奥的祝福」出现在涅奥第三个先古选项（玩家版，默认关）。</summary>
+    [JsonPropertyName("neowBlessingPlayer")] public bool NeowBlessingPlayer { get; set; }
+
+    /// <summary>★ v0.2.1022：子开关 —— 第三个先古遗物必定是「涅奥的祝福」（默认关）。</summary>
+    [JsonPropertyName("neowBlessingPlayerAlways")] public bool NeowBlessingPlayerAlways { get; set; }
+
+    /// <summary>★ v0.2.1043（用户 2026-12-03）：角色 Boss **一定不替换**原本的 Boss（默认关）。</summary>
+    [JsonPropertyName("neverReplace")] public bool NeverReplace { get; set; }
         /// <summary>
         /// B1（用户 2026-11-08）：**把奥斯提立绘再翻一次**。
         /// 自动朝向是按「敌人在哪边」算的，如果某只 Boss 的召唤物画反了，勾上这个就能单独纠回来。
@@ -644,6 +653,40 @@ public static class BossConfig
             _dirty = true;
             Save();
             Logger.Log($"[CharBoss] 配置：斗蛐蛐出牌动画 = {(value ? "开" : "关")}");
+        }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1022（用户 2026-11-30）：**「涅奥的祝福」出现在涅奥第三个先古选项**（玩家版）。
+    /// 开启后，使用原版角色 / 观者时它会参与「代价先古」那一池的随机。
+    /// 联机时**以房主为准**（见 <see cref="Core.NeowBlessingToggle"/>）。
+    /// </summary>
+    public static bool NeowBlessingPlayer
+    {
+        get => Current.NeowBlessingPlayer;
+        set
+        {
+            if (value == Current.NeowBlessingPlayer) return;
+            Current.NeowBlessingPlayer = value;
+            _dirty = true;
+            Save();
+            Logger.Log($"[CharBoss] 配置：涅奥的祝福（玩家版）= {(value ? "开" : "关")}");
+        }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1022：上面那个开关打开后才可用的子开关 —— 开启后涅奥的第三个先古遗物**必定**是「涅奥的祝福」。
+    /// </summary>
+    public static bool NeowBlessingPlayerAlways
+    {
+        get => Current.NeowBlessingPlayerAlways && Current.NeowBlessingPlayer;   // 主开关关了子开关无效
+        set
+        {
+            if (value == Current.NeowBlessingPlayerAlways) return;
+            Current.NeowBlessingPlayerAlways = value;
+            _dirty = true;
+            Save();
+            Logger.Log($"[CharBoss] 配置：涅奥的祝福必定出现 = {(value ? "开" : "关")}");
         }
     }
 
@@ -1167,6 +1210,65 @@ public static class BossConfig
         catch (Exception e) { Logger.Log("[CharBoss] 配置：写「进阶10第三幕固定」失败: " + e.Message); }
     }
 
+    // ── 「角色 Boss 一定不替换原本 Boss」（用户 2026-12-03） ──────────────
+
+    /// <summary>
+    /// A4 那一节的第三项：**角色 Boss 一定不会替换原本的 Boss**（默认关，与上面两项互斥）。
+    ///
+    /// 效果 = 直接把 `CharBossEncounters.ForVanillaBoss` 判成「不替换」⇒ 这一局里所有幕的 Boss
+    /// 都保持原版（模组其它功能照常：UI、日志、统计、角色 Boss 的遗物与特殊效果都不发作，
+    /// 因为根本没有角色 Boss 上场）。
+    /// </summary>
+    public static bool NeverReplace
+    {
+        get
+        {
+            try { return Current.NeverReplace; }
+            catch { return false; }
+        }
+    }
+
+    /// <summary>设置「角色 Boss 一定不替换原本 Boss」；打开时顺手把互斥的另外两项关掉。</summary>
+    public static void SetNeverReplace(bool enabled)
+    {
+        try
+        {
+            if (Current.NeverReplace == enabled) return;
+            Current.NeverReplace = enabled;
+            if (enabled)
+            {
+                // 互斥：共用匹配池 / 进阶 10 固定一场原本 —— 都跟「一定不替换」冲突
+                Current.SharePool = false;
+                Current.Asc10Act3OneEach = false;
+            }
+            _dirty = true;
+            Save();
+            Logger.Log($"[CharBoss] 配置：角色 Boss 一定不替换原本的 Boss → {(enabled ? "开" : "关")}" +
+                       (enabled ? "（已顺手关掉「共用匹配池」与「进阶 10 固定一场原本」）" : string.Empty));
+            try { Core.BossPicksSync.BroadcastIfHost(); } catch { /* 单人/非房主无所谓 */ }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 配置：写「一定不替换」失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// 玩法用的「一定不替换」：客人端用房主广播来的值（与共用匹配池同一套规则）。
+    /// 同一份存档里如果两项都还开着（老配置文件），**以「一定不替换」为准**（更强的那条）。
+    /// </summary>
+    internal static bool NeverReplaceForGameplay
+    {
+        get
+        {
+            if (GameplaySettingsFollowHost) return NeverReplace;
+            try
+            {
+                var host = BossPicksSync.HostNeverReplace;
+                if (host.HasValue) return host.Value;
+            }
+            catch { /* 忽略 */ }
+            return false;
+        }
+    }
+
     // ── 地图清单（配置界面用） ─────────────────────────────
 
     /// <summary>一张地图的展示信息。</summary>
@@ -1266,8 +1368,21 @@ public static class BossConfig
                 // ⚠ 2026-10-30 补：以前这里**漏了** A4 和新增的 A5 ⇒ 「共用匹配池 / 进阶 10 固定一场原本」
                 //   每次重启都被悄悄写回默认值（用户勾了也白勾）。现在全部原样写回。
                 SharePool = data.SharePool,
+                NeverReplace = data.NeverReplace,          // ★ v0.2.1043（同样必须进白名单）
                 BaseLibWarned = data.BaseLibWarned,
                 Asc10Act3OneEach = data.Asc10Act3OneEach,
+                // ★ v0.2.1025（用户实测：「两个都开，但重启后设置变回关」）：**这个写盘是白名单**，
+                //   没列进来的字段会按默认值写回 —— 也就是说「勾了也没用，下次启动就回到默认」。
+                //   v0.2.1022 新增的两项就是踩了这个坑（日志实证：勾选时打了「= 开」，
+                //   但文件里 `neowBlessingPlayer: false`）。顺手把一直漏掉的斗蛐蛐那几项也补上。
+                NeowBlessingPlayer = data.NeowBlessingPlayer,
+                NeowBlessingPlayerAlways = data.NeowBlessingPlayerAlways,
+                CricketPanelFontSize = data.CricketPanelFontSize,
+                CricketFxFlyMs = data.CricketFxFlyMs,
+                CricketFxHoldMs = data.CricketFxHoldMs,
+                CricketFxFadeMs = data.CricketFxFadeMs,
+                CricketFxEnabled = data.CricketFxEnabled,
+                CricketOstyFlip = data.CricketOstyFlip,
                 Telemetry = data.Telemetry,
                 ConsentAsked = data.ConsentAsked,
                 ConsentVersion = data.ConsentVersion,

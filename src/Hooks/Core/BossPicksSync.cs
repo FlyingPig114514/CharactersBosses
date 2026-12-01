@@ -92,6 +92,18 @@ internal static class BossPicksSync
     /// <summary>房主的 A4「与原本 Boss 共用匹配池」。</summary>
     internal static bool? HostSharePool { get; private set; }
 
+    /// <summary>★ v0.2.1043：房主的「角色 Boss 一定不替换」。</summary>
+    internal static bool? HostNeverReplace { get; private set; }
+
+    /// <summary>
+    /// ★ v0.2.1022（用户 2026-11-30）：房主的「涅奥的祝福」玩家版开关（`null` = 还没收到）。
+    /// 客人端一律认这两个值 —— 用户要求「联机时这个选项以房主为准」。
+    /// </summary>
+    internal static bool? HostNeowBlessing { get; private set; }
+
+    /// <summary>★ v0.2.1022：房主的「第三个先古遗物必定是涅奥的祝福」子开关（`null` = 还没收到）。</summary>
+    internal static bool? HostNeowBlessingAlways { get; private set; }
+
     /// <summary>
     /// **房主那一场用了几个人**（v0.2.795）。阵容（Boss 数 = 玩家数）是按这个数确定性推导的 ——
     /// 玩家掉线/重连时两端 `RunState.Players.Count` 会短暂不一致（本机日志实证：
@@ -674,6 +686,7 @@ internal static class BossPicksSync
             Received = false;
             HostSettingsReceived = false;
             HostSharePool = null;
+            HostNeverReplace = null;
             HostAsc10Act3OneEach = null;
             HostWatcherOk = null;
             _watcherDecided = false;
@@ -924,6 +937,15 @@ internal static class BossPicksSync
             sb.Append("sp=").Append(BossConfig.SharePool ? '1' : '0');
             sb.Append(";asc10=").Append(BossConfig.Asc10Act3OneEach ? '1' : '0');
             sb.Append(";wok=").Append(WatcherAllowedHere() ? '1' : '0');
+            // ★ v0.2.1022（用户 2026-11-30）：「涅奥的祝福」玩家版的两个开关也以房主为准
+            //   `nb=` 主开关（参与代价先古池随机）/ `nba=` 子开关（必定出现）
+            try
+            {
+                sb.Append(";nr=").Append(BossConfig.NeverReplace ? '1' : '0');      // ★ v0.2.1043
+        sb.Append(";nb=").Append(BossConfig.NeowBlessingPlayer ? '1' : '0');
+                sb.Append(";nba=").Append(BossConfig.NeowBlessingPlayerAlways ? '1' : '0');
+            }
+            catch { /* 取不到就不发 */ }
             // ★ v0.2.849：把房主用的**阵容随机种子**一起广播（客人据此排阵容，避免两端拿到不同种子）
             try { sb.Append(";seed=").Append(Core.BossLineups.RunSeed); } catch { /* 取不到就不发 */ }
             // ★ v0.2.795：把「本场用几个人」一起广播（阵容条数 = 这个数）
@@ -1043,6 +1065,9 @@ internal static class BossPicksSync
             if (!string.IsNullOrEmpty(settings))
             {
                 HostSharePool = null;
+        HostNeverReplace = null;
+                HostNeowBlessing = null;
+                HostNeowBlessingAlways = null;
                 HostAsc10Act3OneEach = null;
                 HostPlayersPerFight = null;
                 HostMaps.Clear();
@@ -1057,6 +1082,10 @@ internal static class BossPicksSync
                 switch (name)
                 {
                     case "sp": HostSharePool = value == "1"; break;
+                case "nr": HostNeverReplace = value == "1"; break;      // ★ v0.2.1043
+                    // ★ v0.2.1022：「涅奥的祝福」玩家版两个开关，客人只认房主的值
+                    case "nb": HostNeowBlessing = value == "1"; break;
+                    case "nba": HostNeowBlessingAlways = value == "1"; break;
                     case "seed":
                         // ★ v0.2.849（玩家反馈 2026-11-21：「联机时只有我看到的是猎手，别人看到的是骨头」
                         //   + 日志里出现过 `阵容随机种子 = 1（**固定值**：读不到本局种子，人数=4）`）：

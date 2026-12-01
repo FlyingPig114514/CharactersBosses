@@ -1,6 +1,10 @@
 {
   "NEOW_BLESSING.title": "Benedizione di Neow",
   "NEOW_BLESSING.description": "Quando la ottieni, ottieni [blue]120[/blue] PV massimi.\nPerdi tutti gli spazi per pozioni.\nAll'inizio di ogni turno peschi [blue]2[/blue] carte in meno e perdi [blue]1[/blue] di [gold]Energia[/gold].\nOgni volta che entri in un nuovo Atto, ottieni [blue]180[/blue] PV massimi.\nAll'inizio del combattimento ottieni un effetto speciale.",
-  "NEOW_BLESSING.eventDescription": "[gold]Benedizione di Neow[/gold]: ottieni [blue]120[/blue] PV massimi e dai una spiegazione alla tua riserva di vita esagerata — il prezzo sono turni più piccoli.",
-  "NEOW_BLESSING.flavor": "Una benedizione pagata con sangue e misura."
+  "NEOW_BLESSING.eventDescription": "Neow\u0027s Blessing: gain [blue]120[/blue] Max HP, lose all potion slots.\nEach turn draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy; +[blue]180[/blue] Max HP per act; a special effect at combat start.",
+  "NEOW_BLESSING.flavor": "Una benedizione pagata con sangue e misura.",
+  "NEOW_BLESSING_MODIFIER.title": "Blessing",
+  "NEOW_BLESSING_MODIFIER.description": "At the start of the run, gain [gold]Neow\u0027s Blessing[/gold]: +[blue]120[/blue] Max HP, lose all potion slots, and gain your character\u0027s special effect for the [gold]current act[/gold] (draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy each turn).",
+  "NEOW_BLESSING.hover.label": "Livello {0}: ",
+  "NEOW_BLESSING.hover.sep": ", "
 }

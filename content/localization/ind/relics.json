@@ -1,6 +1,10 @@
 {
   "NEOW_BLESSING.title": "Berkah Neow",
   "NEOW_BLESSING.description": "Saat diambil, dapatkan [blue]120[/blue] HP Maksimal.\nKehilangan semua slot [gold]Ramuan[/gold].\nPada awal setiap giliran, ambil [blue]2[/blue] kartu lebih sedikit dan kehilangan [blue]1[/blue] [gold]Energi[/gold].\nSetiap kali kamu memasuki bab baru, dapatkan [blue]180[/blue] HP Maksimal.\nPada awal perlawanan, dapatkan efek khusus.",
-  "NEOW_BLESSING.eventDescription": "[gold]Berkah Neow[/gold]: dapatkan [blue]120[/blue] HP Maksimal dan beri alasan atas jumlah HP-mu yang keterlaluan — dengan harga giliranmu menjadi lebih kecil.",
-  "NEOW_BLESSING.flavor": "Berkah yang dibayar dengan darah dan pengendalian diri."
+  "NEOW_BLESSING.eventDescription": "Neow\u0027s Blessing: gain [blue]120[/blue] Max HP, lose all potion slots.\nEach turn draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy; +[blue]180[/blue] Max HP per act; a special effect at combat start.",
+  "NEOW_BLESSING.flavor": "Berkah yang dibayar dengan darah dan pengendalian diri.",
+  "NEOW_BLESSING_MODIFIER.title": "Blessing",
+  "NEOW_BLESSING_MODIFIER.description": "At the start of the run, gain [gold]Neow\u0027s Blessing[/gold]: +[blue]120[/blue] Max HP, lose all potion slots, and gain your character\u0027s special effect for the [gold]current act[/gold] (draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy each turn).",
+  "NEOW_BLESSING.hover.label": "Lapisan {0}: ",
+  "NEOW_BLESSING.hover.sep": ", "
 }

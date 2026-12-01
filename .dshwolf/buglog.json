@@ -1699,6 +1699,13 @@
       "fix": "现场诊断方法：进程挂起时 `dotnet-stack report -p <pid>`（需 danger-full-access，诊断命名管道被沙箱拦；工具装法 `dotnet tool install -g dotnet-stack` 也需联网提权）。两次采样栈一致即是死循环。本项目自身问题：StallWatchdog.WriteReport → Redact.Text 里读了 Creature.Name（会走本地化格式化），看门狗跟着卡死在同一处 ⇒ 改为 Redact.NoteLiveNames 在主线程（StallWatchdog.Beat）每秒抄一次「昵称→代号」缓存，后台线程只读缓存；并新增 Core/LocFormatWatch + Patches/LocFormatWatchPatch 在 LocManager.SmartFormat 前缀登记正在格式化的 LocString（table:key），写进停摆报告以定位元凶文本。",
       "file": "src/Hooks/Core/StallWatchdog.cs",
       "at": "2026-11-30T10:13:09.482Z"
+    },
+    {
+      "id": "bug-260-mx47eja8",
+      "error_message": "蛇咬猎（SILENT_SNAKEBITE）的地图节点图标上有一道青色虚线「飞镖」压在头像上，看起来像图标层级错了",
+      "fix": "不是本模组的问题：我们给地图节点发的是一张 512×512 的白色剪影 PNG（tools\\art\\out_final\\silent_snakebite.png，骷髅+双刀+蛇头，游戏再染色），图标内部没有分层；那道青色虚线是**别的模组**画在地图上的覆盖层（用户 2026-12-01 确认「是别的模组搞的，不用管」）。以后再看到类似「我们图标上多了东西」的现象，先查是不是别的模组的地图/UI 覆盖层。",
+      "file": "tools/art/out_final/silent_snakebite.png",
+      "at": "2026-12-01T04:35:27.392Z"
     }
   ]
 }

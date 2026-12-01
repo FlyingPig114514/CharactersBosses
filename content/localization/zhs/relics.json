@@ -1,6 +1,10 @@
 {
   "NEOW_BLESSING.title": "涅奥的祝福",
   "NEOW_BLESSING.description": "拾起时，获得[blue]120[/blue]点最大生命值。\n失去所有药水栏位。\n每回合开始时少抽[blue]2[/blue]张牌并失去[blue]1[/blue]点能量。\n每当你进入新的一幕时，获得[blue]180[/blue]点最大生命值。\n战斗开始时获得一个特殊效果。",
-  "NEOW_BLESSING.eventDescription": "[gold]涅奥的祝福[/gold]：获得[blue]120[/blue]点最大生命值，为夸张的血量给出一个说法 —— 代价是你的回合会变小。",
-  "NEOW_BLESSING.flavor": "以血与克制为代价的祝福。"
+  "NEOW_BLESSING.eventDescription": "涅奥的祝福：获得[blue]120[/blue]点最大生命值，失去所有药水栏位。\n每回合少抽[blue]2[/blue]张牌并少[blue]1[/blue]点能量；每进一幕再[blue]+180[/blue]；战斗开始时获得特殊效果。",
+  "NEOW_BLESSING.flavor": "以血与克制为代价的祝福。",
+  "NEOW_BLESSING_MODIFIER.title": "祝福",
+  "NEOW_BLESSING_MODIFIER.description": "游戏开始时获得[gold]涅奥的祝福[/gold]：获得[blue]120[/blue]点最大生命值，失去所有药水栏位，并按[gold]当前幕[/gold]获得该角色的专属特殊效果（每回合少抽[blue]2[/blue]张牌、少[blue]1[/blue]点能量）。",
+  "NEOW_BLESSING.hover.label": "第 {0} 层：",
+  "NEOW_BLESSING.hover.sep": "、"
 }

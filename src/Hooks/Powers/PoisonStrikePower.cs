@@ -101,7 +101,20 @@ public sealed class PoisonStrikePower : PowerModel
             if (damage > 0m)
             {
                 // 2026-11-13 订正：两个模式都**保持可格挡**（用户原文「伤害可以被格挡抵消」）。
-                await CreatureCmd.Damage(ctx, poison.Owner, damage, ValueProp.Unpowered, null, null);
+                var results = await CreatureCmd.Damage(ctx, poison.Owner, damage, ValueProp.Unpowered, null, null);
+
+                // ★ v0.2.1042（用户 2026-12-02）：「让地精因为中毒死亡时清除身上的中毒」——
+                //   崩坠地精小队换人只搬血量，中毒（能力层数）留在 `player.Creature` 上 ⇒ 不清的话
+                //   换上来那只在同一回合的后续跳数、以及下一个回合结束时都会被毒死。
+                //   只认「**这一跳真的把中毒主人打死了**」（`WasTargetKilled`），被攻击打死的一律不碰。
+                if (KilledBy(results) && Core.DownfallGremlinCompat.IsGremlinPlayerCreature(poison.Owner))
+                {
+                    int left = poison.Amount;
+                    await PowerCmd.Remove(poison);
+                    Logger.Log($"[CharBoss] 带毒刺击：地精 {poison.Owner.Name} **死于中毒** ⇒ " +
+                               $"清掉身上的 {left} 层中毒（不然后面那只接着被毒死）");
+                    return;                      // 中毒已经没了，后面的跳数不用再算
+                }
             }
             if (poison.Owner.IsAlive)
             {
@@ -113,6 +126,19 @@ public sealed class PoisonStrikePower : PowerModel
                 break;
             }
         }
+    }
+
+    /// <summary>这一跳有没有把主人打死（`DamageResult.WasTargetKilled`）。</summary>
+    private static bool KilledBy(System.Collections.Generic.IEnumerable<MegaCrit.Sts2.Core.Entities.Creatures.DamageResult>? results)
+    {
+        try
+        {
+            if (results == null) return false;
+            foreach (var r in results)
+                if (r != null && r.WasTargetKilled) return true;
+        }
+        catch { /* 忽略 */ }
+        return false;
     }
 
     /// <summary>

@@ -456,6 +456,61 @@ internal static class DivergenceStateProbe
             catch { /* 忽略 */ }
             if (assign.Count > 0) sb.Append($"\n  锁定分配：{string.Join(" | ", assign)}");
 
+            // ★ v0.2.1046（用户 2026-12-01 报告的第 5 条）：宠物（含原版 0.113 的**瓦皮**）血量 +
+            //   「我方 Boss 眼里的对手列表」（确定性排序后的样子）。
+            //   这两项正是那次 5 行差异的指标：WUPPY 6/30 vs 0/30、CombatTargets 2 vs 1。
+            //   两端这两行必须逐字一致。
+            try
+            {
+                var pets = new List<string>();
+                foreach (var pl in BossLockOn.RealPlayers(combat))
+                {
+                    if (pl?.Creature == null) continue;
+                    var one = new List<string>();
+                    foreach (var pet in pl.Creature.Pets)
+                    {
+                        if (pet == null) continue;
+                        string entry = "?";
+                        try { entry = pet.Monster?.Id.Entry ?? "?"; } catch { /* 忽略 */ }
+                        one.Add($"{entry}={pet.CurrentHp}/{pet.MaxHp}" + (pet.IsAlive ? "" : "(死)"));
+                    }
+                    pets.Add($"P#{SafeNetId(pl)}:[{(one.Count == 0 ? "-" : string.Join(", ", one))}]");
+                }
+                if (pets.Count > 0) sb.Append($"\n  宠物血量：{string.Join(" | ", pets)}");
+
+                var opponents = new List<Creature>();
+                try
+                {
+                    foreach (var c in combat.GetOpponentsOf(combat.Enemies[0]))
+                        if (c != null && c.IsAlive) opponents.Add(c);
+                    opponents.Sort(DeterministicTargets.Compare);
+                }
+                catch { /* 忽略 */ }
+                if (opponents.Count > 0)
+                    sb.Append($"\n  对手列表(确定性排序)：{DeterministicTargets.Describe(opponents)}");
+            }
+            catch { /* 忽略 */ }
+            // ★ v0.2.1044：把「锁定分配的结构性指纹」也打出来。
+            //   两端这一行必须**逐字一致** —— 不一致就说明两端对「谁还活着」的看法已经分叉
+            //   （用户 2026-12-01 那次不同步的根因：崩坠地精换人时那 0.5 秒的「HP=0」被判成阵亡）。
+            try
+            {
+                string structureKey = BossLockOn.StructureKeyOf(combat);
+                if (!string.IsNullOrEmpty(structureKey))
+                    sb.Append($"\n  锁定结构指纹：{structureKey}");
+            }
+            catch { /* 忽略 */ }
+
+            // ★ v0.2.1045：网络健康 —— 若这一行非空，本次不同步多半是**掉线**（peer 连接丢失）造成的，
+            //   而不是我们的规则算错（用户 2026-12-01 第二次报告：房主 21:22:55/21:23:21 就有
+            //   Could not find connection for peer P#79ae15!，两端 21:24 才报不同步）。
+            try
+            {
+                string net = NetHealth.Describe();
+                if (!string.IsNullOrEmpty(net)) sb.Append($"\n  {net}");
+            }
+            catch { /* 忽略 */ }
+
             AppendHistory(sb);
 
             Logger.Log(sb.ToString());

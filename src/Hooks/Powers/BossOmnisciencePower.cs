@@ -178,6 +178,18 @@ public sealed class BossOmnisciencePower : PowerModel
             if (boss?.Creature == null) return;
             var combat = boss.CombatState;
             var target = BossLockOn.PureVictim(boss, combat);
+
+            // ★ v0.2.1020（方外人 The Outsider 兼容）：他在「旁观」时免疫一切干涉
+            //   ⇒ 「通晓万物」对他**整个不结算**（既不弃牌，也不跑预见 2；预见也会动他的抽牌堆顺序）。
+            //   用户 2026-11-30：「只要处于旁观，任何干涉都要被拦掉」。
+            if (Core.OutsiderCompat.PlayerIsBystander(target))
+            {
+                if (_logs++ < 12)
+                    Logger.Log($"[CharBoss] 通晓万物（{source}）：{(target?.Creature?.Name ?? "该玩家")} 处于方外人「旁观」" +
+                               "⇒ 免疫干涉，这次不弃牌也不预见");
+                return;
+            }
+
             var pcs = target?.PlayerCombatState;
             var draw = pcs?.DrawPile?.Cards;
             if (draw == null || draw.Count == 0)

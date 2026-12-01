@@ -172,5 +172,15 @@
     "BOSS_TIME_WARP_POWER.description": "Whenever you play 12 cards, your turn is forcibly ended.",
     "EMBER_SPIRIT_POWER.title":  "Ash Spirit",
     "EMBER_SPIRIT_POWER.description":  "The non-token cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but each card only adds {Per} damage.",
-    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each."
+    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each.",
+  "SILENT_BLESSING_COST_POWER.title": "Snake Eyes???",
+  "SILENT_BLESSING_COST_POWER.description": "At the start of each of your turns, the highest-cost card in your hand has its cost randomized between [blue]0[/blue] and [blue]3[/blue] for that turn.",
+  "DEFECT_BLESSING_ORB_POWER.title": "Tęcza",
+  "DEFECT_BLESSING_ORB_POWER.description": "Za każdym razem, gdy zbierzesz po jednej z 5 różnych rodzajów kul, zyskujesz 1 Skupienia.",
+  "DEFECT_BLESSING_FOCUS_POWER.title": "Ciekawość",
+  "DEFECT_BLESSING_FOCUS_POWER.description": "Za każdym razem, gdy zagrasz kartę Mocy, zyskujesz 1 Skupienia.",
+  "DEFECT_BLESSING_STATUS_POWER.title": "Paliwo",
+  "DEFECT_BLESSING_STATUS_POWER.description": "Za pierwszym razem w każdej turze, gdy dobierzesz kartę Statusu, zostaje ona Wyczerpana, a ty zyskujesz 1 Energii i dobierasz 1 kartę.",
+  "IRONCLAD_CHAMPION_BELT_POWER.title": "Pas mistrza",
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Za każdym razem, gdy nałożysz [gold]Podatność[/gold], nałóż 1 [gold]Osłabienie[/gold]."
 }

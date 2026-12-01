@@ -560,6 +560,8 @@ public abstract partial class CharBossMonster : MonsterModel
     public override async Task AfterAddedToRoom()
     {
         await base.AfterAddedToRoom();
+        // ★ v0.2.1043（用户 2026-12-03）：打过一次角色 Boss ⇒ 图鉴里「涅奥的祝福」解锁
+        try { Patches.NeowBlessingCompendiumPatch.MarkSeen("遇到了角色 Boss"); } catch { /* 忽略 */ }
         CombatStartFired = false;   // 新的一场战斗
         TurnNumber = 0;
         PreparedRealTurn = -1;      // 幂等闸门跟着新战斗清零
@@ -1747,6 +1749,13 @@ public abstract partial class CharBossMonster : MonsterModel
         // ★ v0.2.767：预见观让玩家「预见 2」期间，**她**和同场的其它 Boss 都停在这里，
         //   直到玩家选完、预见界面关掉（闸门由 Core.ScryGate 控制）。单人时它恒为「已放行」。
         try { await Core.ScryGate.WaitAsync(); } catch { /* 忽略 */ }
+
+        // ★ v0.2.1020（方外人 The Outsider 兼容）：从这一刻到这一张牌彻底结算完，都算「**Boss 造成的**」——
+        //   `Patches/OutsiderBystanderNoMovePatch` 只在 `BossActing` 为真时才拦「移动旁观玩家的牌」，
+        //   玩家自己出牌 / 遗物 / 能力在敌方回合里动牌**完全不受影响**（用户要求「看来源，别用敌方回合判」）。
+        //   ⚠ 特意放在 `ScryGate.WaitAsync()` **之后**：那一段是等玩家在预见界面自己选牌，
+        //     期间的移动是他自己的操作，不该算在 Boss 头上。
+        using var _outsiderBossActing = Core.OutsiderCompat.BossActing();
 
         // ★ v0.2.853：开始打**下一张**之前，把上一张遗留在展示区（`PlayContainer`）里的卡面收掉。
         //   原版靠「离开 play 堆 ⇒ 从展示区收走」那一步清理，而那一笔只替**本机玩家**的出牌跑

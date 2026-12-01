@@ -145,6 +145,855 @@
   （`.../releases/download/v0.2.968/CharacterBosses-v0.2.968.zip`，18,517,467 B，实测直链可下载），
   `releases/latest` 已指向 v0.2.968（全站现在共 2 个 Release：v0.2.967 / v0.2.968）。
 
+## v0.2.1045（2026-12-03）：第二次不同步报告的结论 —— 这次是**掉线**，顺手给报告加「网络健康」一行
+
+**用户**：递来两份 report 包（`characterbosses_report_20261201_212417.zip` 房主 /
+`…212418.zip` 客人），同样的 21:24 那一场。
+
+### 比对出来的三件事
+
+1. **锁定分配表两端逐字一致**：
+   `SILENT_BOSS→Hermit/NetId=P#c40b95 | IRONCLAD_BOSS→Snecko/NetId=P#f89926 | REGENT_BOSS→Champ/NetId=P#79ae15`，
+   而且每名玩家身上的锁定图标都恰好 1 个（没有 `2/1`，也没有 `1/0`）
+   ⇒ v0.2.1044 那条路（崩坠换人窗口误判 + 图标摘了又挂）**这局没再犯**。
+2. 真正的分叉在**玩家血量与牌堆**：
+   房主看到 Snecko `29/85`、Champ `29/80`；客人看到 Snecko `13/85`、Champ `37/80`；
+   两端的抽/弃/耗牌首尾也各不相同。原版分叉点两端各指对方（房主→`P#79ae15`，客人→`P#c40b95`）。
+3. **房主 trace 在 21:22:55 与 21:23:21 各记一次**
+   `InvalidOperationException: Could not find connection for peer P#79ae15!`
+   （`SteamHost.SendMessageTo`），而两端是 21:24:01/02 才报不同步
+   ⇒ 同一个 peer 的连接先没了、房主还在往前推 ⇒ **掉线导致的**不同步，不是规则分叉。
+
+### 改法（只加诊断，不动玩法）
+
+- 新增 `Core/NetHealth`：从异常/日志文本里认出 `connection for peer P#xxxxxx`，
+  按 peer 计数并记最近时间（绝不影响游戏）。
+- `CrashTrace.TraceFirstChance` 把每条首过异常先喂给 `NetHealth`。
+- `DivergenceStateProbe` 在不同步摘要里追加一行：
+  `网络：观察到 peer 连接丢失 —— P#79ae15×2(最近 21:23:21)（若这行非空，本次不同步大概率是掉线造成的，不是规则分叉）`
+  ⇒ 以后再收到报告，一眼就能分清「我们算错了」还是「有人掉线了」。
+
+---
+## v0.2.1044（2026-12-03）：修「地精小队相关多人联机不同步」—— 换人窗口被当成阵亡 + 图标摘了又挂
+
+**用户**：「地精小队相关多人联机不同步」，附两名玩家的 `godot.log` 与
+`characterbosses_report_20261201_203433.zip` / `…203340.zip`；另附一份分析，指出三件事叠加：
+①误判死亡（Gremlins 3/16 还活着，却被判成「已阵亡/离场」⇒ 锁定从 Gremlins 切给 Hermit，下一秒又切回来）；
+②同一帧内先把 `LOCK_ON_POWER` 摘掉再重挂 ⇒ power 列表顺序两端不同 ⇒ 校验值不同；
+③图标重复/残留（`Hermit=2/1`、`Gremlins=1/0`）。
+
+### 日志实证（`characterbosses_recent.txt` 4725–4747 行）
+
+```
+20:29:25 跟踪锁定：NECROBINDER_BOSS → Hermit（原来锁的 Gremlins … 已阵亡/离场）（花名册 3 人 / 3 只）
+20:29:25 锁定图标巡检：Hermit(本机)=1/2 | Champ=1/1 | Gremlins=1/0
+20:29:25 跟踪锁定：NECROBINDER_BOSS → Gremlins（原来锁的 Hermit … 已阵亡/离场）
+20:29:25 锁定图标巡检：Hermit(本机)=2/1 | Champ=1/1 | Gremlins=0/1
+20:29:25 锁定图标巡检：Hermit(本机)=1/1 | Champ=1/1 | Gremlins=1/1
+```
+
+一秒内同一只 Boss 的锁定 **Gremlins → Hermit → Gremlins**，两端只要落帧不同就分叉。
+
+### 三个根因
+
+1. **`AssignmentOf` 按帧号缓存分配表** ⇒ 两端各自在不同帧重算；而崩坠换人时
+   `player.Creature` 有约 0.5 秒「HP=0 但马上换回来」的窗口（`KillWithoutCheckingWinCondition`
+   被拦截、0.5s 后才 `SetPlayerHp`）⇒ 落在窗口里的一端算出「Gremlins 阵亡」。
+2. **`ReassignDeadLocks` 每次改派都立刻 `DropLockIcon` + `ReconcilePowersOnce`**
+   —— 摘一份再补一份，两端落帧不同 ⇒ 玩家的 power 列表顺序不同。
+3. 日志措辞把**任何**改派都写成「已阵亡/离场」，把排查方向带偏。
+
+### 改法
+
+- `IsAlivePlayer` 增加「**崩坠换人窗口算活着**」判据：`IsGremlinPlayerCreature` 且
+  `LivingGremlinPets > 0` ⇒ 这个位置还算活着（新增 `InGremlinSwapWindow` 给它用）。
+- 分配表缓存键从**帧号**换成**结构性指纹** `StructureKeyOf`：
+  回合号 + 每个真人玩家的「NetId 生死」+ 我们的 Boss「entry 生死」（两组都按固定顺序）。
+  结构不变 ⇒ 一个字都不重算；变了（真有人倒下 / Boss 死了 / 换回合）⇒ 两端在同一份同步状态上
+  必然算出同一张表。顺带新增「跟踪锁定**改派**：Boss A → B（结构指纹 …）」日志。
+- `ReconcilePowers`：只要**有玩家处在换人窗口**就整帧跳过（既不补也不摘）。
+- `ReassignDeadLocks`：**不再手摘图标**，统一交给 4Hz 的权威对账（加/删都在同一趟、顺序固定）；
+  日志改成「按结构性变化改派（旧目标其实还活着）」/「旧目标阵亡/离场」两种如实措辞。
+- `DivergenceStateProbe` 增加一行「**锁定结构指纹**」，两端逐字对比即可判定是否这类分叉
+  （报告里的 `characterbosses_desync.txt` 会带上它）。
+
+### 没改的部分（说明）
+
+- `LOCK_ON_POWER` 仍是真实的 `PowerModel`（会进状态哈希）。按分析的建议「改用 UI 层标记」需要重写
+  图标挂载方式，这一版先用「结构稳定 + 顺序固定」压住分叉；如果以后还复发再动那一步。
+- 分析里提到的「非玩法 mod 列表不一致」警告（客户端多一个 CombatStatistics 之类）与本问题无关，
+  但联机前最好对齐模组列表。
+
+---
+## v0.2.1043（2026-12-03）：彩虹改「5 种球各一个」/ 削弱战士 / 涅奥的祝福悬停+图鉴 / 设置 A2 新项 + 分区重排 / 自定模式补「祝福」
+
+**用户**六条：
+
+> 1. 修改机器人 2 层给的彩虹，改成每生成 5 种不同的球获得 1 点集中。检测 5 种球各生成了几个，每凑齐一套（每种球一个）就给 1 集中
+> 2. 削弱战士：1 层不变，2 层少给 1 层撕裂，3 层每当你给予易伤时给予 1 层虚弱（做成独立 buff，叫冠军腰带，图标用好奇），3 无惧疼痛，卡组里塞一张附魔王室认证的添柴
+> 3. 鼠标放在涅奥的祝福上时显示玩家所用角色每层会给的特殊效果（放在 boss 的那份上不显示）；稀有度变先古、图鉴放涅奥先古里、打一次角色 boss 或拾起过一次就解锁
+> 4. 设置 A4 加选项：开启后角色 boss 一定不会替换原本的 boss（默认关，与上面两项互斥）
+> 5. 设置里没有 A2/A6，向前补齐（最后 A1～A6，没有 A7/A8）
+> 6. 自定义模式的负面选项里没有「祝福」，添加一下
+
+### ① 彩虹 = 5 种球各一个（`DefectBlessingOrbPower`）
+
+不再数「任意 5 颗」，改成按**球种**计数：每颗球给对应球种记一笔；只要有 5 种球各有一颗，
+就从计数最多的 5 种里各扣 1（= 消耗一套）并 `PowerCmd.Apply<FocusPower>(…, 1m, …)`。
+球种用 `orb.GetType().Name`（闪电/冰霜/黑暗/等离子/玻璃…），不涉及本地化。
+`DEFECT_BLESSING_ORB_POWER.description` 16 语言同步改成新口径。
+
+### ② 削弱战士（`EffectsOf("IRONCLAD", …)`）
+
+| 层 | 改前 | 改后 |
+|---|---|---|
+| 1 | 侵略 1 + 地狱狂徒 1 | **不变** |
+| 2 | 杂耍 1 + 惊逃 1 + **撕裂 2** | 杂耍 1 + 惊逃 1 + **撕裂 1** |
+| 3 | **腐化 1** + 易伤→虚弱（隐形规则） | **冠军腰带**（可见 buff）+ **无惧疼痛 ×3** + 卡组一张**王室认证**附魔的**添柴** |
+
+`IroncladBlessingVulnWeakPower` 从隐形改成可见 buff：`IsVisibleInternal => true`，
+标题/描述取 powers 表新键 `IRONCLAD_CHAMPION_BELT_POWER.title`(冠军腰带)/`.description`，
+图标走 `BossSpecialPowerIconPatch` 的通用规则（本模组的 Power ⇒ 原版好奇灯泡）。
+
+### ③ 涅奥的祝福：悬停展开 + 图鉴解锁
+
+- `Patches/NeowBlessingHoverTipPatch`：后置 `HoverTipFactory.FromRelic(RelicModel)`，把
+  「第 1/2/3 层：…」拼到 tooltip 描述后面。名字全部取模型自己的 `Title`（跟随语言，
+  卡牌带附魔时写成「添柴（王室认证）」）。`HoverTip` 是 `record struct` 且
+  `Title/Icon/Description` 都是 `[CompilerGenerated] private set`（CS0200 实测写不了、也没有公开构造函数）
+  ⇒ 装箱后反射改 `<Description>k__BackingField` 再拆箱。
+  判据：**只对真人玩家那一份生效** —— `Owner.Creature.Monster != null`（影子玩家 Boss）直接跳过。
+- `Patches/NeowBlessingCompendiumPatch`：`NRelicCollection` 里
+  `unlockedRelics` 来自 `UnlockState.Relics`（**池子**里的遗物）、`seenRelics` 来自
+  `SaveManager.Instance.Progress.DiscoveredRelics` ⇒ 我们这条不在任何池子里，图鉴里永远是 `Locked`。
+  后置 `UnlockState.get_Relics` 把它并进可展示集合；并在**拾起**（`AfterObtained`）与
+  **角色 Boss 登场**（`CharBossMonster.AfterAddedToRoom`）时 `Progress.MarkRelicAsSeen(id)` ⇒ 解锁。
+  稀有度本来就是 `RelicRarity.Ancient`，所以正好落在图鉴的「先古」分类。
+
+### ④ 设置 A2 第三项「角色 Boss 一定不替换原本的 Boss」
+
+`BossConfig.NeverReplace`（默认关、进 `WriteSnapshot` 白名单）、`BossPicksSync` 广播 `nr=`、
+`NeverReplaceForGameplay`（客人跟房主）、`CharBossEncounters.ForVanillaBoss` 最前面短路。
+UI 三项**互斥**：开「一定不替换」会把「共用匹配池」「进阶 10 固定一场原本」关掉，反之亦然（改一行刷三行状态字）。
+
+### ⑤ 分区重排成 A1～A6
+
+按显示顺序重编号：A1（地图与 Boss 选择）→ A1、A4（共用匹配池）→ **A2**、
+A8（涅奥的祝福）→ **A3**、A5（本地对战数据）→ **A4**、A7（日志）→ **A5**、A3（BGM）→ **A6**。
+不再有 A7 / A8。
+
+### ⑥ 自定模式「祝福」补回
+
+根因：`BlessingModifierRegisterPatch` 里有一句
+`if (!NeowBlessingToggle.Enabled) return;` —— 而「涅奥的祝福」总开关**默认是关**的，
+于是自定模式永远看不到这个负面选项。删掉这道闸门（自定模式那一项是独立开关，
+勾了就是开局直接发遗物，不该受涅奥选项的开关影响）。
+
+---
+
+## v0.2.1042（2026-12-02）：地精三处 —— 毒死清毒 / 末段打空 / 段数不再多算一遍
+
+**用户**三条：
+
+> 1. 让地精因为中毒死亡时清除身上的中毒
+> 2. 在回响斩击攻击之前地精可能已经因为中毒或前面的攻击死亡，所以有时显示的伤害段数会比实际的多 1
+> 3. 所有地精都被斩死后，回响斩击的最后一段伤害会斩到涂毒猎自己。应该直接打空
+
+### ① 地精**死于中毒** ⇒ 清掉身上的中毒（`PoisonStrikePower.TriggerBlockableAsync`）
+
+与 v0.2.1040 的「死于灾厄」同源问题：崩坠换人**只搬血量**（`SetPlayerHp`），能力层数留在
+`player.Creature` 上 ⇒ 中毒会跟着换人继续生效，同一回合的后续跳数、以及下个回合结束都会把新地精毒死。
+
+改法：每一跳 `CreatureCmd.Damage` 之后看 `DamageResult.WasTargetKilled`，
+若被毒死的是**崩坠地精玩家**（`DownfallGremlinCompat.IsGremlinPlayerCreature`）就
+`PowerCmd.Remove(poison)` 并结束后续跳数；**被攻击打死的一律不碰**（那条不走这里）。
+涂毒猎在场时，周期性结算与「立刻触发」（`PoisonTriggerBlockablePatch`）都走这一条，所以全覆盖。
+
+### ② 末段**打空**，不再斩到她 自己（`CombatSidePatches.HittableEnemiesSidePatch`）
+
+以前两处 `players.Count == 0 ⇒ return true`（交回原版，理由是「别打死结」）。
+可**玩家侧一个活人都没有了**的时候（地精小队被斩光 / 玩家全灭），原版 `HittableEnemies`
+会把「敌人」解释成**她自己那一侧** ⇒ 回响斩击多出来的那一段直接打她自己（用户实测）。
+
+现在：`PlayerCharacters(requireHittable: false)` 也是空 ⇒ 说明**没有活着的真人玩家** ⇒
+`__result = 空表; return false`（真的打空）。「玩家活着但暂时打不到（无敌/隐身）」仍然照旧交原版。
+
+### ③ 段数不再比实际多 1（`BossDamagePredictor.EchoingSlashHits`）
+
+斩杀链循环里每跑一遍之前先看模拟里还有没有活着的目标：
+
+```csharp
+if (!AnyLivingTarget(rows)) break;   // 原版还会再跑一遍，但一个活人都打不到
+hits++;
+```
+
+也就是说「**最后一击把所有地精都杀光**」之后那一次不再计数 —— 这正是用户看到的「多 1」。
+
+---
+
+## v0.2.1041（2026-12-02）：回响斩击段数预测 —— 地精换人链 + 回合末自伤 + 格挡实时重算
+
+**用户**：「你要准确的提前算出回响斩击会不会导致地精或奥斯提死亡，准确的显示段数。你要提前预测下一只被换
+上来的地精会是谁，血量多少，会不会被斩杀从而触发下一段，下一只是谁，血量多少……直到最后一只地精，要保证
+预测与实际一致。如果玩家在回合内防够了就要及时把意图显示的多段换回一段。回响斩击并不一定会是第一张攻击牌
+（涂毒猎的卡组中一直都不是第一张），要考虑前面那一张牌会造成的伤害。还要考虑玩家身上的毒会造成的伤害，
+以及一些状态和诅咒牌在回合结束时的伤害。」
+
+### ① 地精换人链（`Core/DownfallGremlinCompat.BenchOf`）
+
+反编译崩坠证实换人顺序：
+
+```csharp
+// GremlinsCmd.KillGremlin
+state.Kill(gremlin);                 // 从 _gremlins / _rotation 摘掉
+Creature active = state.Active;      // = 原来 Bench[0]
+await ApplySwap(ctx, player, state, active, GremlinSwapType.Death);   // → SetPlayerHp(下一只的血量)
+```
+
+所以替补按 `GremlinState.Bench`（= `_rotation.Skip(1)`）顺序依次上场。`BenchOf` 反射读
+`GremlinsRunModel.GetState(player).Bench`，拿到「名字 + 当前血量 / 最大血量」。
+`EchoRow` 因此扩成「血量 + 格挡 + 奥斯提血量 + 替补血量表」：打死一只 ⇒ 血量换成下一只的**存档血量**
+（格挡不重置，换人不碰格挡）⇒ 继续判下一段，直到最后一只才算真死。
+
+### ② 回合末先落地的那几笔
+
+反编译 `CombatManager.EndPlayerTurnPhaseOneInternal`：`Hook.BeforeSideTurnEnd` 在 `DoTurnEnd`
+（手牌回合末效果）**之前** ⇒ 先中毒、后手牌自伤；两者都发生在她的回合**之前**，所以必须先从血量里扣掉：
+
+| 来源 | 数值 | 属性 | 说明 |
+|---|---|---|---|
+| 涂毒猎的中毒（`PoisonStrikePower`） | 层数逐跳 −1，跳数 = `min(层数, 1+对手触媒)`（恐惧 ×2） | `Unpowered` ⇒ **可格挡** | 原版中毒在**拥有者回合开始**结算（`PoisonPower.AfterSideTurnStart`）⇒ 与本次无关；只有涂毒猎把它挪到玩家回合结束 |
+| 灼伤 / 腐朽 / 凋萎 / 感染 / 毒素 | 各自 `DamageVar` | `Unpowered \| Move` ⇒ **可格挡** | `HasTurnEndInHandEffect` |
+| 霉运 / 呼唤（`HpLoss`）、悔恨（手牌张数） | 见卡面 | `Unblockable \| Unpowered \| Move` ⇒ **无视格挡** | 同样 `HasTurnEndInHandEffect` |
+| 疑虑 / 羞耻 / 债务 | — | — | 只给虚弱/脆弱或扣金币，不掉血 ⇒ 不算 |
+
+这几笔全是 `Unpowered` ⇒ 既不吃力量，也**不会**被「为你而死」的宠物顶（`DieForYouPower` 只接
+`props.IsPoweredAttack()`）。
+
+### ③ 玩家格挡变化 ⇒ 段数实时回落
+
+新增 `BossFrameTickPatch.RefreshIntentsIfVictimVitalsChanged`：**只在她这一手真有 `ECHOING_SLASH` 时**
+（计划或展示牌里出现）比对每个真人玩家的 `血量/格挡/奥斯提血量/回合末自伤合计/地精替补席`，
+一变就 `IntentsDirty = true` + `RefreshForce` ⇒ 玩家在回合内防够了，多段立刻变回 1 段。
+（毒层数本身已经在原有的「玩家能力指纹」里，会另外触发一次。）
+
+### ④ 顺带补齐的两处
+
+- 「为你而死」的宠物被打死后，**超出的伤害会再结算给主人**（原版 `OverkillDamage` 的第二笔
+  `DamageResult`）⇒ 一笔伤害可以算 **2 次击杀**（以前只算宠物那一次）；
+- 前面那些牌的伤害现在也走同一条「格挡 → 宠物 → 本人/换人」管道，所以「前面那张把奥斯提/地精先打死」
+  这件事会被正确继承到回响斩击那一段。
+
+---
+
+## v0.2.1040（2026-12-02）：崩坠地精小队 —— 死于**灾厄**时清掉灾厄，不再连锁死
+
+**用户**：「当有一只地精死于灾厄时，清除地精小队身上的所有灾厄（不然后面就会一只接着一只死）；
+如果是被攻击给打死了的话就保留灾厄」。
+
+**为什么需要**（反编译崩坠 + 原版实证）：
+
+- 地精小队 = **一个真战斗生物 + 一堆只登记成宠物的替身**。`GremlinsCmd.AddGremlin` 走的是
+  `CombatState.CreateCreature(…)` → `PetOwner = player` → `PlayerCombatState.AddPetInternal(…)`
+  → `NCombatRoom.AddCreature(…)`（纯视觉），**从不调用** `CombatState.AddCreature`
+  ⇒ 不进 `_allies`/`_enemies` ⇒ 群攻/随机选靶永远看不到它们（用户 2026-12-02 实测一致）。
+- 换人只搬血量：`active.SetCurrentHpInternal(player.Creature.CurrentHp)` 存回旧地精、
+  `GremlinsRunModel.SetPlayerHp(player.Creature, 新地精 HP)` 换到新地精。
+  **能力层数原样留在 `player.Creature` 上** —— 灾厄（`DoomPower`）也在那儿
+  ⇒ 下一只地精回合结束再次「灾厄 ≥ 生命值」⇒ 一只接一只死。
+
+**改法**：
+
+- 新增 `src/Hooks/Core/DownfallGremlinCompat.cs`：反射认角色模型
+  `Gremlins.GremlinsCode.Core.Gremlins`（走 `ModTypeFinder`，先按程序集名挡一道 —— 没装崩坠就
+  不做全量扫类型）；`IsGremlinPlayerCreature` / `LivingGremlinPets` / `ClearDoomAsync`
+  （清 `player.Creature` 及其宠物身上的 `DoomPower`）。
+- 新增 `src/Hooks/Patches/DownfallGremlinDoomPatch.cs`：Harmony 挂在
+  `DoomPower.DoomKill`（反编译实证的唯一「灾厄致死」入口：
+  `BeforeSideTurnEnd`/`AfterSideTurnEnd` → `GetDoomedCreatures(side)` → `DoomKill(creatures)` → `CreatureCmd.Kill`），
+  postfix 里**把返回的 Task 包一层**，等 `DoomKill` 真正跑完（此时崩坠的死亡拦截器已经换完人）再清灾厄。
+- 只认这一条路：普通攻击打死走 `CreatureCmd.Damage` → `Kill`，**不经过** `DoomKill` ⇒ 灾厄保留（符合要求）。
+
+---
+
+## v0.2.1039（2026-12-02）：彩虹 / 燃料 / 蛇眼？？？ 的图标统一改成「好奇」灯泡
+
+**用户**（截图）：buff 栏里「彩虹」的 tooltip 只有文字，**图标是空的**；指示「彩虹和燃料的图标没有，
+干脆也都用好奇的吧，把猎人 2 层那个蛇眼？？？的图标也改成好奇的」。
+
+**根因**：v0.2.1038 把「彩虹」「燃料」指到两张**从卡面抠出来**的图
+（`res://CharacterBosses/images/powers/rainbow_card.png` / `fuel_card.png`），
+而 `tools/art/pck_extras.txt` 里只登记了 `.png` 与 `.png.import` 两条，
+**漏了 `.godot/imported/*.ctex` 那条** ⇒ PCK 里有路径、没有贴图数据 ⇒ 实机画出空白图标。
+
+**改法**（不再自己造图标）：`Patches/BossSpecialPowerIconPatch.cs` 删掉三条点名分支 ——
+彩虹（rainbow_card）、燃料（fuel_card）、好奇（curious_power），
+以及「蛇眼？？？」借「混乱」图标的那条 —— 四条一律落到既有的通用规则：
+**本 mod 的 Power ⇒ `ModelDb.Power<CuriousPower>().PackedIconPath`**（好奇灯泡）。
+顺手删掉随之无用的 `ModIconOr` 助手。
+
+---
+
+## v0.2.1038（2026-12-02）：削弱机器人 —— 三条规则做成可见 buff「彩虹 / 好奇 / 燃料」
+
+**用户**：「削弱机器人的，1 层不变，2 层改为 3 人工 + 每生成 5 个球获得 1 集中，
+3 层改为每打出一张能力牌获得 1 集中、每回合首次抽到状态牌时消耗它获得 1 能量并抽 1 张牌，
+卡组中加一张注能羽化」；并且这三条要做成**玩家 buff 栏里看得见的 buff**：
+名为「彩虹」「好奇」「燃料」，图标分别用**彩虹卡面抠图** / **好奇的** / **燃料卡面**，
+其中「好奇」必须是区别于原版好奇的新 buff。
+
+**改法**：
+
+| 层 | 改前 | 改后 |
+|---|---|---|
+| 1 | 注能核心 + 共生病毒 | **不变** |
+| 2 | 3 人工 + 每 5 球 **+2 集中**（隐身 power） | 3 人工 + 每 5 球 **+1 集中**，且做成可见 buff「**彩虹**」 |
+| 3 | 6 集中 + 1 偏差认知 + 注能羽化 + 状态牌换资源（隐身） | **去掉 6 集中与偏差认知**；可见 buff「**好奇**」（每打出一张能力牌 +1 集中）+ 可见 buff「**燃料**」（每回合首次抽到状态牌 ⇒ 消耗它、+1 能量、+1 抽牌）；卡组那张**注能羽化保留** |
+
+代码：
+
+- `Powers/NeowBlessingSpecialPower.cs`
+  - `DefectBlessingOrbPower`：`IsVisibleInternal => true` + 自己的 `Title/Description`
+    （`powers` 表 `DEFECT_BLESSING_ORB_POWER.*`），`PerFocus = 5` 时只 `Apply<FocusPower>(…, 1m, …)`（原 2m）；
+  - 新增 `DefectBlessingPowerFocusPower`（好奇）：`AfterCardPlayed` 里 `cardPlay.Card.Type == CardType.Power`
+    且牌主是本玩家 ⇒ `PowerCmd.Apply<FocusPower>(ctx, Owner, 1m, Owner, card)`；
+  - `DefectBlessingStatusPower`（燃料）同样改成可见 + 自带 `Title/Description`。
+- `Core/NeowBlessingPlayer.cs`：`Special` 新增 `DefectPowerFocus`；`EffectsOf` 的 `DEFECT` 3 层
+  删掉 `FOCUS_POWER 6` 与 `BIASED_COGNITION_POWER 1`，改为 `Custom(DefectPowerFocus)` + `Custom(DefectStatusDraw)`，
+  `Card("METAMORPHOSIS","IMBUED")` 保留。（`TypeOf` 走通用反射，`ApplySpecialAsync` 一行没改。）
+- `Patches/BossSpecialPowerIconPatch.cs`：三条新分支 ——
+  `rainbow`/彩虹 → `res://CharacterBosses/images/powers/rainbow_card.png`、
+  燃料 → `.../fuel_card.png`、好奇 → `ModelDb.Power<CuriousPower>().PackedIconPath`（兜底 `res://images/powers/curious_power.png`）；
+  新增助手 `ModIconOr(file, fallback)`，图标取不到时一律退回好奇灯泡（绝不空白）。
+- 美术：`tools/art/extract_card_icon.gd` 从 `res://images/packed/card_portraits/defect/rainbow.png`
+  与 `…/token/fuel.png` 抠出 128×128 PNG → `tools/art/import_proj/CharacterBosses/images/powers/`
+  → `--headless --import` → 4 行登记进 `tools/art/pck_extras.txt`。
+- 本地化：16 语言 `content/localization/<lang>/powers.json` 各补 6 个键
+  （`DEFECT_BLESSING_{ORB,FOCUS,STATUS}_POWER.title/.description`，脚本 `tools/add-defect-blessing-loc.ps1`，改完逐个 `ConvertFrom-Json` 校验通过）。
+
+---
+
+## v0.2.1037（2026-12-01）：修「涅奥的祝福发的遗物没有贴图」
+
+**用户**（截图）：「为啥给的遗物的贴图都不见了」——注能核心 / 共生病毒这类遗物的 tooltip
+有名字和描述，但**图标是空的**。
+
+**根因**：以前直接
+
+```csharp
+player.AddRelicInternal(relic.ToMutable(), index, false);
+```
+
+遗物进了数据列表、tooltip 也能读，但**没走游戏自己的获取流程**
+（注册进 run / 建遗物栏 UI 节点 / 跑 `AfterObtained` 等 hook）⇒ **图标节点压根没被创建**。
+
+**改法**：`GrantRelic` 改成
+
+```csharp
+await RelicCmd.Obtain(relic.ToMutable(), player, 末尾索引);
+```
+
+（原版获取遗物的唯一正规入口）；`GrantPermanent` 随之改成 `async Task`，
+`NeowBlessing.AfterObtained / AfterActEntered` 里 `await`，
+自定模式「祝福」那条（同步上下文）保持 fire-and-forget。
+
+---
+
+## v0.2.1036（2026-12-01）：削弱储君
+
+**用户**：「削弱储君的，1 层不变，2 层改为 1 王之凝视 + 5 熔炉，卡组中加一张附魔王室认证的冲锋！！。
+3 层改为 1 光谱偏移 + 3 黑洞，卡组中加一张注能抉择抉择」。
+
+| 层 | 改前 | 改后 |
+|---|---|---|
+| 1 | 卡组一张「注能轰击」（`BOMBARDMENT` + `IMBUED`） | **不变** |
+| 2 | 1 封印王座 + 7 熔炉；卡组一张「注能冲锋！！」 | **1 王之凝视（`MONARCHS_GAZE_POWER`）+ 5 熔炉**；卡组一张「**王室认证（`ROYALLY_APPROVED`）**附魔的冲锋！！（`CHARGE`）」 |
+| 3 | 1 光谱偏移 + 4 黑洞；卡组一张「注能抉择，抉择」 | **1 光谱偏移 + 3 黑洞**；卡组一张「注能抉择，抉择」（`DECISIONS_DECISIONS` + `IMBUED`，不变） |
+
+entry 核对：王之凝视 = `MONARCHS_GAZE_POWER`（powers 表）、王室认证 = 附魔 `ROYALLY_APPROVED`、冲锋！！ = 卡 `CHARGE`。
+
+---
+
+## v0.2.1035（2026-12-01）：修「进先古之民有时会卡住」—— 我们加进卡组的牌没有 Owner/位置
+
+**用户**：「为什么进先古之民有时候会卡住?」。
+
+**证据**（`godot.log`）：
+
+```
+GameAction MoveToMapCoordAction 1 MapCoord (3,0) completed with exception:
+  NullReferenceException: at RunState.Contains(AbstractModel model)
+    at RunState.IterateHookListeners(ICombatState)
+    at STS2RitsuLib…ExpandOwnerHookListeners(IEnumerable<AbstractModel> owners)
+    at Hook.BeforeRoomEntered(IRunState, AbstractRoom)
+    at RunManager.EnterRoomInternal(…)
+```
+
+⇒ 「移动地图节点 → 进房间」这一步在遍历 hook 监听者时拿到一个 **null 模型**，动作抛异常、界面卡住。
+RitsuLib 只是展开 owner 时踩到 null，null 是我们放进去的。
+
+**根因**：`NeowBlessingPlayer.GrantCard`：
+
+```csharp
+var card2 = canonical.ToMutable();            // ← 没设 Owner
+player.Deck.AddInternal(card2, -1, false);    // ← -1 不是合法槽位
+```
+
+卡组里躺着一张「无主 + 无位置」的牌，下一次进房间时被带成 null。
+
+**改法**：按 `DownfallCollectibleCompat.CreateCard` 的写法
+`card2.Owner ??= player` + 末尾索引插入，并把位置与 Owner 打进日志。
+同一类问题（遗物索引 `-1` → 图标空白）已在 v0.2.1034 修掉。
+
+---
+
+## v0.2.1034（2026-12-01）：削弱亡灵契约师 + 修「遗物没有贴图」
+
+**用户**：「亡灵契约师的也削弱，1 层改成 9 血肉戏法、6 倒数计时。2 层不变
+（给的葬礼面具好像没有贴图，是 bug 吗?）。三层改成 4 钙化，卡组里放一张王室认证附魔的预借时间」。
+
+### 亡灵契约师
+
+| 层 | 改前 | 改后 |
+|---|---|---|
+| 1 | 13 血肉戏法 + 9 倒数计时 | **9 血肉戏法 + 6 倒数计时** |
+| 2 | 1 虚空之唤 + 遗物葬礼面具 | 不变 |
+| 3 | 环绕轨道 + 注能死者苏生 | **4 钙化（`CALCIFY_POWER`）+ 卡组一张「王室认证（`ROYALLY_APPROVED`）附魔的预借时间（`BORROWED_TIME`）」** |
+
+三条 entry 都核对过：钙化 = power、王室认证 = **附魔**、预借时间 = 原版卡。
+
+### 「葬礼面具没有贴图」——是 bug，已修
+
+`GrantRelic` 里原来写的是 `player.AddRelicInternal(relic, -1, silent)`；
+`-1` 不是合法的栏位索引 ⇒ 遗物在列表里却没有位置，观感就是**图标空白**。
+现在按 `ShadowPlayerFactory` 的同一套写法：**索引 = 当前遗物数**（追加到末尾），
+并把 `PackedIconPath` 一起打进日志
+（`涅奥的祝福：获得遗物 FUNERARY_MASK（栏位 N，图标 res://…）`）——
+下次能一眼分清是「没加上」还是「加上但贴图路径不对」。
+自定模式「祝福」发遗物那条路径同样修掉。
+
+---
+
+## v0.2.1033（2026-12-01）：削弱猎人 / 观者的玩家版特殊效果 + 随机耗能做成可见 buff「蛇眼？？？」
+
+**用户**：「玩家版『特殊效果』的强度远超我的想象。削弱猎人和观者的玩家版特殊效果强度」+ 具体数值：
+
+### 猎人
+
+| 层 | 改前 | 改后 |
+|---|---|---|
+| 1 | 6 群蛇形态 + 1 必备工具 | **4 群蛇形态 + 1 必备工具** |
+| 2 | 3 毒雾 + 2 涂毒 + 随机耗能 | **2 毒雾 + 1 涂毒** + 随机耗能 |
+| 3 | 计划妥当 + 6 精准 + 炼金箱 | **计划妥当 + 药水腰带（`POTION_BELT`）+ 4 精准** |
+
+### 观者
+
+| 层 | 改前 | 改后 |
+|---|---|---|
+| 1 | 4 力 / 4 敏 / 4 先见之明 | **3 力 / 3 敏 / 3 先见之明** |
+| 2 | 确立基础 1 + 操控现实 1 | 不变 |
+| 3 | 60 欧米伽 + 2 猛虎下山 + 3 虔信 | **50 欧米伽 + 2 猛虎下山 + 2 虔信** |
+
+### 随机耗能规则变成可见 buff
+
+用户：「你把那个单独做成一个 buff 显示在玩家 buff 栏里吧，图标就用『混乱』的，名字为**蛇眼？？？**」。
+
+- `SilentBlessingCostPower` 从隐形改成**可见**（`IsVisibleInternal => true`），
+  自带 `Title` / `Description`（`powers` 表 `SILENT_BLESSING_COST_POWER.title/.description`，16 语言）；
+- 图标：`BossSpecialPowerIconPatch` 里**借原版「混乱」**那张图
+  （`ModelDb.Power<ConfusedPower>().PackedIconPath`，拿不到就退 `res://images/powers/confused_power.png`），不额外造美术。
+
+---
+
+## v0.2.1032（2026-12-01）：修「观者的先见之明 / 确立基础 / 操控现实一条都没挂上」
+
+**用户**：「观者 2 层没有确立基础和操控现实，1 层也没有先见之明」。今日志：
+
+```
+模型解析：WATCHER-FORESIGHT_POWER   → WatcherMod.WatcherForesight        ← 这是**卡**！
+模型解析：WATCHER-ESTABLISHMENT_POWER → WatcherMod.WatcherEstablishment  ← 卡
+模型解析：WATCHER-MASTER_REALITY_POWER → WatcherMod.WatcherMasterReality ← 卡
+```
+
+**根因**：`ModelLookup` 只按**名字**匹配，而观者模组里卡与 power 同名
+（卡 `WatcherForesight` / power `ForesightPower`）⇒ 解析到了 `CardModel`，
+拿它去 `PowerCmd.Apply<T>` 当然挂不上（力量/敏捷那两项是原版 power，所以只有观者这三项坏）。
+
+**改法**：
+
+1. **按基类过滤**：`PowerTypeByEntry` 只接受 `PowerModel` 子类（卡 / 遗物 / 附魔各自同理）
+   ⇒ 杜绝「解析到同名卡」这类错误；
+2. 候选名补齐：去 `WATCHER-` 前缀后再试 `XxxPower` / `Xxx`
+   （两种观者实现 `Watcher.Code.Powers.ForesightPower` 与 `WatcherMod.ForesightPower` 都能命中）；
+3. 精确名都不中时按「**名字包含关键词**」兜底（取最短的同类模型），兼容以后改名。
+
+---
+
+## v0.2.1031（2026-12-01）：修「四条专属规则一条都没挂上」（ModelDb 重复登记）
+
+**用户**：「2 层的最高费牌耗能随机你做了吗?」——写了，但**没生效**。今日志：
+
+```
+[11:06:44] 涅奥的祝福：挂专属规则 SilentRandomCost 失败: ModelDb already contains ID
+           POWER.SILENT_BLESSING_COST_POWER mapped to type CharacterBosses.Powers.SilentBlessingCostPower, but you are…
+[11:06:44] 涅奥的祝福：SILENT 第 2 层，战斗开始挂上 4 个能力 + 0 条专属规则（层数按「取最大值」叠加，不翻倍）
+```
+
+（顺带确认：v0.2.1030 的层数合并是对的 —— 第 2 层只挂 4 个能力 = 群蛇 6 / 必备工具 1 / 涂毒 2 / 毒雾 3。）
+
+**根因**：`ApplySpecialAsync` 为了拿类型先 `Create(which)` **new 了一个实例**，
+这个实例会让该 power 的 Id 在 `ModelDb` 里登记一次，随后 `PowerCmd.Apply<T>` 又登记一次 ⇒ 冲突、规则挂不上。
+受影响的是全部 4 条：猎人 2 层「最高费牌耗能 0~3 随机」、机器人 2 层「每 5 球 +2 集中」、
+战士 3 层「施加易伤追 1 层虚弱」、机器人 3 层「每回合首张状态牌换 +1 费 +1 抽」。
+
+**改法**：新增 `NeowBlessingSpecialPower.TypeOf(Special)` **只返回 Type**（不造实例）；
+`ApplySpecialAsync` 用 Type 做幂等判断 + `PowerCmd.Apply<TPower>` 反射闭合，实例统一由原版从 `ModelDb` 造。
+
+---
+
+## v0.2.1030（2026-12-01）：层数按「取最大值」叠加，不翻倍
+
+**用户**：「到了第二层第一层的 buff 应该是保留而不是翻倍（还是 6 群蛇 1 必备工具，
+然后额外加上 2 层的，不是 12 群蛇 2 必备工具）」。
+
+**根因**：`ApplyBuffsAsync` 以前是「把 1…当前幕**每一层都跑一遍**」——
+同一个能力被重复施加：群蛇形态是 `Counter`（累加）⇒ 6 → 12；必备工具虽然是 `Single` 不叠，也被多施加一次。
+
+**改法**：先**按 entry 归并、取 `Math.Max`（不求和）**，再各挂一次：
+
+- 一层给了群蛇 6 ⇒ 二幕仍是 **6**；二幕自己那几项（涂毒 2 / 毒雾 3 / 随机耗能规则）另外加上；
+- 愚者的神话形态正好是「第 N 层写 N」⇒ 取最大自然得到 N 层；
+- 一次性效果（卡牌 / 遗物 / 初始遗物替换）本来走 `GrantPermanent` 且幂等，不受影响；
+- 日志尾部补一句「（层数按「取最大值」叠加，不翻倍）」方便对日志。
+
+---
+
+## v0.2.1029（2026-12-01）：修「Boss 身上也吃到了必备工具 + 群蛇形态」
+
+**用户**（截图）：一只静默猎手 Boss 身上挂着**必备工具**与**群蛇形态**，
+用户指出「这两个 buff 是对玩家的适配，boss 应该只有自己原本的特殊效果」。
+
+**根因**：`Relics/NeowBlessing` 是**所有角色 Boss 都随身携带**的那件遗物（用来解释高血量）——
+它的 `BeforeCombatStart` 同样会调到 `NeowBlessingPlayer.ApplyBuffsAsync(Owner)`。
+而对 Boss 来说 `Owner` 是**影子玩家**，`CharacterKeyOf` 照样认成 `SILENT`
+⇒ 玩家版的第 1 层效果（必备工具 ×1 + 群蛇形态 ×6）被挂到了 Boss 身上。
+
+**改法**：新增 `NeowBlessingPlayer.IsRealPlayer(player)`（判据：`Creature.Monster == null` 且不是宠物 ——
+影子玩家背后挂着 `CharBossMonster`），`ApplyBuffsAsync` 与 `GrantPermanent` 两个入口都先过这道闸
+⇒ **玩家版效果只给真人**，Boss 那边维持它原本的特殊效果（以及它自己那份最大生命加成）。
+
+---
+
+## v0.2.1028（2026-12-01）：修「涅奥的祝福一个能力都没挂上」（NRE）
+
+**用户**（截图：「我群蛇和必备工具呢」）+ `mod_log.txt`：
+
+```
+[10:42:15] 涅奥的祝福：已拾起，最大生命 +120，药水栏位清零（角色 SILENT，第 1 层）
+[10:42:24] 模型解析：TOOLS_OF_THE_TRADE_POWER → MegaCrit.Sts2.Core.Models.Powers.ToolsOfTheTradePower
+[10:42:24] 涅奥的祝福：挂 TOOLS_OF_THE_TRADE_POWER ×1 失败: Object reference not set to an instance of an object.
+[10:42:24] 模型解析：SERPENT_FORM_POWER → MegaCrit.Sts2.Core.Models.Powers.SerpentFormPower
+[10:42:24] 涅奥的祝福：挂 SERPENT_FORM_POWER ×6 失败: Object reference not set to an instance of an object.
+[10:42:24] 涅奥的祝福：SILENT 第 1 层，战斗开始挂上 0 个能力 + 0 条专属规则
+```
+
+**结论**：拾起 / 层数 / 类型解析全对，**错在挂能力那一步**。
+
+**根因**：能力类型是**运行期解析出来的 `Type`**，我当时走的是
+「`ModelDb.GetId` → `GetById<PowerModel>` → `ToMutable(amount)` → **非泛型** `PowerCmd.Apply(power, …)`」。
+这条路上手工 `ToMutable` 出来的实例没有正确绑定（原版 `PowerCmd.Apply` 期望的是「已注册的 canonic → 由它自己造可变副本」），
+于是 `Apply` 内部空引用。
+
+**改法**：改成走**泛型 `PowerCmd.Apply<TPower>`**（`MakeGenericMethod(type)` 反射闭合）——
+本项目其它地方挂能力全走这条（例如 `BossHookBridge.ApplySpecialPower<TPower>`），
+由原版自己从 `ModelDb` 造实例。四条专属规则（`NeowBlessingSpecialPower`）也一并走同一条泛型路径。
+
+---
+
+## v0.2.1027（2026-12-01）：涅奥选项描述压成两行（那个框不换行、只放得下四行）
+
+**用户**（截图）：「太挤了。在这里显示的时候描述不换行。另外『在每场战斗开始时获得特殊效果。』去哪了？」
+
+**根因**：v0.2.1026 把遗物自己的 5 行 `description` 原样搬进事件选项，而涅奥选项那个框：
+
+- **不会自动换行**（`\n` 是硬换行）；
+- 竖着只放得下 ~4 行 ⇒ 第 5 行「战斗开始时获得一个特殊效果」被裁掉。
+
+**改法**：16 语言的 `NEOW_BLESSING.eventDescription` 压成**两行**：
+
+```
+zhs：涅奥的祝福：获得120点最大生命值，失去所有药水栏位。
+     每回合少抽2张牌并少1点能量；每进一幕再+180；战斗开始时获得特殊效果。
+```
+
+遗物自己的 `description`（5 行完整版 —— 在遗物栏 / 悬浮提示里会正常换行）**一个字节没动**。
+
+---
+
+## v0.2.1026（2026-12-01）：涅奥事件里改用**遗物本来的描述**
+
+**用户**（截图）：选项上写着「涅奥的祝福：获得120点最大生命值，为夸张的血量给出一个说法 —— 代价是你的回合会变小。」
+——嫌那句太抽象，问能不能用遗物自己的描述。
+
+**根因**：涅奥事件选项读的是 `relics` 表的 `NEOW_BLESSING.eventDescription`，
+而那一句是当年为了让**角色 Boss 的高血量**有个说法写的（`获得120点最大生命值，为夸张的血量给出一个说法`），
+不是遗物自己的 `NEOW_BLESSING.description`。
+
+**改法**：16 语言的 `eventDescription` 全部改成「**标题 + 遗物原本的 description**」：
+拾起时 +120 最大生命 / 失去所有药水栏位 / 每回合少抽 2 张并 −1 能量 /
+每进一幕 +180 最大生命 / 战斗开始时获得一个特殊效果。
+遗物自己的 `description`（以及 Boss 那边看到的文案）一个字节都没动。
+
+---
+
+## v0.2.1025（2026-12-01）：真因 —— 设置「白名单」漏项，两个开关勾了重启就变回关
+
+**用户**：「还是没换。你自己读」。读日志 + 读配置文件定位到：
+
+```
+[10:24:09] 配置：涅奥的祝福（玩家版）= 开
+[10:24:10] 配置：涅奥的祝福必定出现 = 开        ← 之后再没有任何「代价先古池」日志
+```
+
+而 `%APPDATA%\SlayTheSpire2\mod_configs\CharacterBosses\charbosses_config.cfg` 里：
+
+```json
+"neowBlessingPlayer": false,
+"neowBlessingPlayerAlways": false
+```
+
+该文件**最后写入时间正好是 10:24:10**（也就是勾选那一刻）⇒ **勾上当场就被写回 false**。
+
+**根因**：`BossConfig.WriteSnapshot` 是**字段白名单**（`new Data { … }` 逐个赋值），
+v0.2.1022 新加的两个字段没列进去 ⇒ 每次 `Save()` 都按默认 `false` 落盘。
+（同一个坑历史上 A4/A5 踩过，源码注释里就写着「以前这里漏了 ⇒ 用户勾了也白勾」。）
+
+**改法**：
+
+1. 把 `NeowBlessingPlayer` / `NeowBlessingPlayerAlways` 加进 `WriteSnapshot` 白名单；
+2. 顺手把一直漏掉的斗蛐蛐 6 个字段（字号 / 三个时长 / 动画开关 / 奥斯提翻转）也补上 —— 它们同样一直被写回默认；
+3. `NeowCurseOptionsPatch` 加「进门留痕」：前 5 次进补丁打一行
+   `涅奥的祝福：代价先古池补丁进入（总开关=… 必定=… 角色=…）`
+   ⇒ 以后「补丁没跑」与「跑了但提前 return」在日志里能立刻分开；
+4. v0.2.1024 的 `RelicOption` 反射修复保留（那次确实是真 bug：泛型工厂带可选参数，零参数签名查不到）。
+
+---
+
+## v0.2.1024（2026-11-30）：修「两个开关都开了，第三个先古选项却没被替换」
+
+**证据**：玩家截图（三个选项是 铅制镇纸 / 新叶 / 白银熔炉）+ `mod_log.txt`：
+
+```
+[10:24:09] 配置：涅奥的祝福（玩家版）= 开
+[10:24:10] 配置：涅奥的祝福必定出现 = 开
+[10:25:54] 涅奥的祝福：找不到 RelicOption<T>() 工厂（版本不符）⇒ 这次不出现
+```
+
+**根因**：`NeowCurseOptionsPatch.MakeOption` 按「**零参数**」签名去反射找工厂
+（`Type.EmptyTypes`），而反编译 `AncientEventModel` 里它是：
+
+```csharp
+protected EventOption RelicOption<T>(string pageName = "INITIAL") where T : RelicModel
+protected EventOption RelicOption(RelicModel relic, string pageName = "INITIAL")
+```
+
+泛型那个**带一个可选参数** ⇒ 零参数签名查不到（可选参数在反射里仍然算一个参数）。
+
+**改法**：改用**非泛型的 `(RelicModel, string)` 重载** —— 自己
+`ModelDb.GetId(typeof(Relics.NeowBlessing))` → `GetById<RelicModel>` → `ToMutable()` 传进去，
+`pageName` 用默认的 `INITIAL`。两条失败路径各有明确日志
+（「找不到 RelicOption(RelicModel, string)」/「取不到遗物模型」），下次一眼能分清。
+
+---
+
+## v0.2.1023（2026-11-30）：修设置页 A8 开关后面「灰字备注写串」
+
+**用户截图**：A8「涅奥的祝福（玩家版）」两行开关后面显示成
+「关（一定是角色 Boss）」/「开（原版 Boss 与角色 Boss 混抽）」—— 那是 A4 的文案。
+
+**根因**：`BossConfigModConfig.AddToggleRowWithBox` 里一律用 `StateText2(head, value)` 拼状态文字，
+而 `StateText2` 是 **A4「与原本 Boss 共用匹配池」专用**的尾巴；斗蛐蛐（B1）那几行其实也一直被动串着。
+
+**改法**：
+
+- 新增通用 `StateTextSimple(head, on)`：只写「开 / 关」；
+- `AddToggleRowWithBox(..., Func<string,bool,string>? format = null)` 默认走通用版；
+- A4 自己那行仍然在它自己的代码里显式调 `StateText2`，行为一个字节没变；
+- 顺带把 A8 第二行标题里的 markdown `**必定**` 换成界面自己的 BBCode `[b]必定[/b]`（之前会原样显示星号）。
+
+---
+
+## v0.2.1022（2026-11-30）：新功能「涅奥的祝福」玩家版（设置开关 + 6 角色 × 3 层效果 + 自定模式负面选项）
+
+**用户需求**（逐字见 `docs/plans/neow-blessing-player.md` §1）：设置里加一个开关，开启后原版角色 / 观者
+在涅奥的第三个选项（代价先古）有机会拿到「涅奥的祝福」，拾起后按 6 角色 × 1/2/3 层的表给特殊效果
+（跨幕叠加、buff 每场战斗重新给、愚者每层 +1 神话形态）；自定模式再加一个负面选项「祝福」；联机以房主为准。
+
+### 出现方式（反编译实证）
+
+`Events.Neow.GenerateInitialOptions`：
+
+```csharp
+List<EventOption> val = CurseOptions.ToList();                        // 华美发束 / 诅咒珍珠 / 涅奥的牺牲…共 10 个
+val.RemoveAll(r => r.Relic != null && !r.Relic.IsAllowedAtNeow(base.Owner));
+EventOption curse = Rng.NextItem(val);                                // 第三个选项就是从这池随机 1 个
+```
+
+⇒ 新增 `Patches/NeowCurseOptionsPatch`：后置补丁 `get_CurseOptions`
+- 主开关开 ⇒ 把我们的选项**追加**进这一池（用涅奥自己的私有泛型工厂 `RelicOption<T>()` 反射造选项，
+  文案 / 图标 / 拾取流程与原版先古一致）；
+- 子开关开 ⇒ 这一池**只返回**我们这一个 ⇒ 第三个必定是它；
+- 角色门控：只有 SILENT / IRONCLAD / DEFECT / REGENT / NECROBINDER / WATCHER / FOOL。
+
+### 拾起后的特殊效果
+
+- `Core/NeowBlessingPlayer`：完整效果表（6 角色 × 3 层 + 愚者每层 +1 `MYTHIC_FORM_POWER`），
+  层数 = 当前幕（拾起 1 层 → 二幕 2 层 → 三幕 3 层，**叠加**）；
+- `Core/ModelLookup`：entry → 类型反射解析（`SERPENT_FORM_POWER` → `SerpentFormPower`、
+  `WATCHER-OMEGA_POWER` → `WatcherOmegaPower`…），观者 / 愚者模组条目同样能认，解析不到只打日志跳过；
+- `Powers/NeowBlessingSpecialPower`：原版没有的 4 条规则 ——
+  手牌最高费牌本回合 0~3 随机 / 每生成 5 球 +2 集中 / 施加易伤时追 1 层虚弱 / 每回合首张状态牌换 +1 费 +1 抽；
+- `Relics/NeowBlessing`：`BeforeCombatStart` 由占位换成按层数重挂 buff；
+  `AfterObtained` / `AfterActEntered` 里发卡牌（含「注能」附魔）/ 遗物 / 初始遗物替换（**幂等**）。
+
+### 设置与自定模式
+
+- 设置页新增 **A8 · 涅奥的祝福（玩家版）** 两行：主开关 + 子开关（主开关关闭时子开关灰掉且无效）；
+- 旧文件开关 `charbosses_neow_relic.txt` 仍兼容（任一开启即生效）；
+- 自定模式负面选项「**祝福**」：`Modifiers/BlessingModifier` +
+  `Patches/BlessingModifierRegisterPatch`（原版 `ModelDb.BadModifiers` 是写死的 7 个，只能后置追加），
+  开局直接发遗物与第 1 层效果；16 语言 `relics.json` 补 `NEOW_BLESSING_MODIFIER.title/.description`。
+
+---
+
+## v0.2.1021（2026-11-30）：方外人兼容收尾 —— 药水也算「Boss 造成的」来源
+
+**用户澄清**：「我不记得有 boss 会让玩家直接洗牌。自己对自己用药水不算干涉，
+不过给其它玩家用药水和被其它玩家用药水算干涉。炼药猎扔的爆炸安瓿和镣铐药水应该已经被拦住了」。
+
+- **洗牌**：本模组没有这种 Boss ⇒ 不做。
+- **爆炸安瓿 / 镣铐药水**：确认**已被拦住** —— 它们走原版 `PotionModel.OnUseWrapper`，
+  伤害的 `dealer` 与减益的 `applier` 都是那只 Boss，正好命中方外人的
+  `ModifyDamageMultiplicative` / `TryModifyPowerAmountReceived`。
+  本版只补一层**来源标记**：`BossPotions.DrinkAsync` 用 `OutsiderCompat.BossActing()` 圈住，
+  于是「药水效果里动玩家牌堆」的部分（例如把状态牌塞进他抽牌堆）也能被
+  `OutsiderBystanderNoMovePatch` 认出是 Boss 干的。
+- **玩家之间互相用药水算干涉**：那是方外人模组自己的判定（不在本模组职责内）；
+  要改的话在 `D:/Sts2ModProject/The Outsider` 那边加（判 `potion.TargetType` / 目标玩家即可）。
+
+---
+
+## v0.2.1020（2026-11-30）：方外人兼容加强 —— 旁观时「Boss 移动玩家卡牌」也拦，按**来源**判
+
+**用户**：「只要处于旁观，任何干涉都要被拦掉。如果玩家处于旁观，boss 对玩家卡牌位置的移动也要被拦掉，
+而玩家自己用牌、能力、遗物等造成的卡牌移动不要拦。**不能直接用敌方回合，可能得看来源**」。
+
+### 判据：来源标记（不是回合）
+
+`OutsiderCompat` 新增 `BossActing()`：一个 `IDisposable` 作用域 + 深度计数，`BossIsActing` 为真时
+才认为「这些动作是**我们的 Boss** 干的」。目前两处圈法：
+
+- `CharBossMonster.PlayOne`：从 `ScryGate.WaitAsync()` **之后**到这一张牌彻底结算完
+  （特意放在闸门之后 —— 那一段是玩家在预见界面自己选牌）；
+- 少数不在出牌链里的 Boss 能力（见下）在源头直接判断。
+
+⇒ 玩家自己的出牌 / 遗物 / 能力在敌方回合里动牌**完全不受影响**，这正是「不能按敌方回合判」的原因
+（他自己的遗物、被动会在敌方回合动牌）。
+
+### 拦了什么
+
+| 路径 | 处理 |
+|---|---|
+| `CardPileCmd.Add(card, PileType, position, …)`（**移动**：弃他的牌、把他的牌捞回手） | 新增 `Patches/OutsiderBystanderNoMovePatch`：`BossIsActing` + 牌主人在旁观 ⇒ 返回 `success = false` |
+| 通晓万物（全知全能）：从他抽牌堆弃 1 张 / 普通模式对他「预见 2」 | `BossOmnisciencePower` 里**整段不结算**（预见也会动他的抽牌堆顺序） |
+| 疾风连击：把他弃牌堆的牌捞回手 | `BossFlurryPower` 里直接跳过这位玩家 |
+| 塞牌（生成牌进他的牌堆） | v0.2.1019 的列表重载补丁已覆盖 |
+
+---
+
+## v0.2.1019（2026-11-30）：兼容「方外人 The Outsider」—— 旁观的伤害预览与塞牌
+
+**用户**：「兼容一下我正在做的另一个模组方外人（The Outsider）…… 他有一个姿态叫旁观，在此期间免疫所有干涉
+（比如攻击、负面、塞牌等）。目前 boss 的攻击伤害预览确实会在他进入旁观时显示为 0，
+但无来源伤害（比如群蛇形态、充能球等）仍然会显示原数值的伤害。兼容一下。
+另外看看『旁观』有没有拦住所有 boss 会影响他的行为，比如塞牌」。
+
+### 对方是怎么挡的（读 `D:\Sts2ModProject\The Outsider` 源码）
+
+`TheOutsider.OutsiderBystanderPower`：
+
+- `ModifyDamageMultiplicative`：`target == Owner && dealer != null && dealer != Owner` ⇒ **伤害归零**
+  （所以攻击意图本来就是 0 —— 我们的攻击预览走原版伤害管道）；
+- `TryModifyPowerAmountReceived`：别人给他挂 buff/减益 ⇒ 层数归零；
+- `OutsiderCardShovePatch`：挡「别人往他牌堆塞牌」—— 但**只挂了 `AddGeneratedCardToCombat` 的单张重载**。
+
+### 我们漏在哪、怎么补的
+
+| 项 | 状态 |
+|---|---|
+| 攻击意图预览 | 本来就对（走原版伤害管道） |
+| **群攻 / 无来源伤害预览**（群蛇形态、黑洞、速行者、卡戎之灰、遗忘之魂…） | **漏** → 修 |
+| **`BossHandPanel` 独立意图**（冰雹风暴 / 炸弹 / 欧米伽 / 球被动 / 招架盾） | **漏** → 修 |
+| **薄荷尖塔「←N」**里的无来源伤害 / 支配 | **漏** → 修（中毒那笔保留：dealer 为 null，旁观挡不住） |
+| power 施加（buff/减益） | 对方已覆盖（我们全走 `PowerCmd.Apply`） |
+| **塞牌** | **漏** → 修（我们大量走**列表重载**，对方的单张重载管不到） |
+
+具体实现：
+
+1. 新增 `Core/OutsiderCompat`：反射认出 `OutsiderBystanderPower`（`IsBystander` / `LocalPlayerIsBystander` /
+   `PlayerIsBystander` / `AnyBystanderInCombat`），没装方外人时全部静默返回 false；
+2. `BossDamagePredictor.ExtraRowDamage` 加一句「本地玩家处于旁观 ⇒ 0」——
+   **一个点覆盖所有群攻/无来源行**；
+3. `BossHandPanel` 的独立意图行：本地旁观时整行清空；
+4. `MintySpireDamagePreviewCompat`：该玩家旁观时，我们补的「无来源伤害 + 支配」归零；
+5. 新增 `Patches/OutsiderBystanderNoShovePatch`：在
+   `CardPileCmd.AddGeneratedCardsToCombat(IEnumerable<CardModel>, PileType, Player, CardPilePosition)`
+   上把「主人正在旁观」的牌剔掉；全被挡时按**输入张数**返回 `success = false` 的结果
+   （原版单张重载会 `(await …)[0]` 取值，返回空列表会下标越界）。
+   反编译确认 **单张重载内部就是调列表重载** ⇒ 这一处把两条路都盖住了。
+
+### 仍未覆盖（等用户定）
+
+**「拿走 / 移动他的牌」**：全知全能（从抽牌堆随机弃 1 张）、利刃/编织（把牌返到手里）这类
+走的是 `CardPileCmd.Add(card, PileType, …)`（移动，不是生成），两边都没拦。
+不在出牌期的歧义太大会误伤他自己的出牌，所以先不做，等他确认要不要拦。
+
+---
+
+## v0.2.1018（2026-11-30）：薄荷尖塔的伤害预测补上「玩家身上的中毒」
+
+**用户**：「薄荷尖塔似乎没有计算玩家身上中毒的伤害（涂毒猎给玩家上的）」。
+
+### 对方的算法里确实没有中毒
+
+反编译工坊版薄荷尖塔（`3737336234`，`MintySpire2.MintySpire2Code.combat.SummedIncomingDamageRender`）：
+`CalculateIncomingDamage` 只累加 ① 敌人 `NextMove.Intents` 里的攻击伤害、② 玩家身上的
+`DisintegrationPower` / `ConstrictPower`、③ 手牌里「回合结束会自伤」的牌、④ `TheInsatiable` 的支配。
+整个文件里**搜不到 poison** ⇒ 中毒那一跳从来不在它的「←N」里。
+
+反编译 `PoisonPower`（111 / 113 一致）：
+
+```csharp
+AfterSideTurnStart → Trigger():
+    CreatureCmd.Damage(ctx, Owner, Amount, ValueProp.Unblockable | ValueProp.Unpowered, null, null);
+    await PowerCmd.Decrement(this);        // 掉完血层数 −1
+```
+
+⇒ 这一跳 = **当前层数**，**无视格挡**、**不吃力量**，直接返回层数即可。
+
+### 改法
+
+1. 新增 `MintySpireDamagePreviewCompat.PoisonIncomingDamage(player)`：只对真人玩家、
+   且**场上有一只我们的 `CharBossMonster`** 时返回中毒层数 ⇒ 原版战斗里的显示一个字节不动。
+2. 顺手适配新版签名：薄荷尖塔现在把方法改成
+   `CalculateIncomingDamage(Creature, Dictionary<string,int> breakdown)`（「←N」带明细 tooltip），
+   我们按**参数个数**挑 `PostfixWithBreakdown` / `Postfix`（不做「先试一个再试另一个」，避免半途挂上重复加数），
+   并把补的两笔写进 `breakdown`：无来源伤害记 `CharacterBosses`、中毒用中毒 power 自己的标题
+   ⇒ tooltip 里能看出数字是怎么来的。
+3. 日志改成：`薄荷尖塔：血条旁「←」她自己算了 M 点，我们补上 X 点（无来源伤害 A + 中毒 B）`。
+
+---
+
 ## v0.2.1017（2026-11-30）：削弱添柴战 —— 灰烬之灵只认非衍生牌（恐惧版衍生牌只 +1）
 
 **用户**：

@@ -172,5 +172,15 @@
     "BOSS_TIME_WARP_POWER.description": "你每打出 12 张牌，观者就会强制结束你的回合。",
     "EMBER_SPIRIT_POWER.title":  "灰燼之靈",
     "EMBER_SPIRIT_POWER.description":  "你消耗堆中的[gold]非衍生牌[/gold]也會增加鐵甲戰士的[gold]灰燼打擊[/gold]的傷害，但每一張只會增加{Per}點。",
-    "EMBER_SPIRIT_POWER.description_dread":  "你消耗堆中的牌也會增加鐵甲戰士的[gold]灰燼打擊[/gold]的傷害，但其中的[gold]衍生牌[/gold]每一張只會增加1點。"
+    "EMBER_SPIRIT_POWER.description_dread":  "你消耗堆中的牌也會增加鐵甲戰士的[gold]灰燼打擊[/gold]的傷害，但其中的[gold]衍生牌[/gold]每一張只會增加1點。",
+  "SILENT_BLESSING_COST_POWER.title": "蛇眼？？？",
+  "SILENT_BLESSING_COST_POWER.description": "每當你的回合開始時，你手牌中耗能最高的一張牌，本回合的耗能在[blue]0[/blue]~[blue]3[/blue]之間隨機。",
+  "DEFECT_BLESSING_ORB_POWER.title": "彩虹",
+  "DEFECT_BLESSING_ORB_POWER.description": "每當你湊齊 5 種不同的充能球各一個，獲得 1 點集中。",
+  "DEFECT_BLESSING_FOCUS_POWER.title": "好奇",
+  "DEFECT_BLESSING_FOCUS_POWER.description": "每當你打出一張能力牌，獲得 1 點集中。",
+  "DEFECT_BLESSING_STATUS_POWER.title": "燃料",
+  "DEFECT_BLESSING_STATUS_POWER.description": "每回合你第一次抽到狀態牌時，將其消耗，獲得 1 點能量並抽 1 張牌。",
+  "IRONCLAD_CHAMPION_BELT_POWER.title": "冠軍腰帶",
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "每當你給予[gold]易傷[/gold]時，給予 1 層[gold]虛弱[/gold]。"
 }

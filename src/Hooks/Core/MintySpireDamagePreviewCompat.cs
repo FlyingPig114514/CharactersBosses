@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -107,12 +108,27 @@ internal static class MintySpireDamagePreviewCompat
                 return;
             }
 
+            // ★ v0.2.1018：新版薄荷尖塔的签名多了 `Dictionary<string,int> breakdown`
+            //   （血条旁那个「←N」现在带明细 tooltip）。按**参数个数**挑对应的后置补丁，
+            //   而不是「先试一个、失败再试另一个」—— 后者万一 Harmony 半途挂上会重复加数。
+            bool hasBreakdown = false;
+            try
+            {
+                var pars = method.GetParameters();
+                hasBreakdown = pars.Length >= 2
+                    && pars[1].ParameterType.IsGenericType
+                    && pars[1].ParameterType.GetGenericTypeDefinition() == typeof(Dictionary<,>);
+            }
+            catch { /* 读不到参数就当老版本 */ }
+
             var postfix = new HarmonyMethod(typeof(MintySpireDamagePreviewCompat)
-                .GetMethod(nameof(Postfix), BindingFlags.Static | BindingFlags.NonPublic)!);
+                .GetMethod(hasBreakdown ? nameof(PostfixWithBreakdown) : nameof(Postfix),
+                           BindingFlags.Static | BindingFlags.NonPublic)!);
             new Harmony("CharacterBosses.mintyspire.damagepreview").Patch(method, postfix: postfix);
 
             Logger.Log("[CharBoss] 薄荷尖塔兼容：已给她血条上的「←N」补上本模组 Boss 的**无来源伤害**" +
-                       "（炸弹 / 冰雹风暴 / 充能球被动；只加数字，不改任何游戏逻辑）");
+                       "（炸弹 / 冰雹风暴 / 充能球被动 / 药水 / 支配）与**玩家身上的中毒**" +
+                       $"（回调签名={(hasBreakdown ? "带 breakdown 明细" : "单参数旧版")}；只加数字，不改任何游戏逻辑）");
             _installed = true;      // 只有真的挂上了才置位；否则下次还会重试
         }
         catch (Exception e)
@@ -154,8 +170,24 @@ internal static class MintySpireDamagePreviewCompat
     /// <summary>
     /// 后置补丁：`__result` 是薄荷尖塔自己算出来的「即将受到的伤害」，我们把无来源的那几样加进去。
     /// 参数名 <c>creature</c> 必须和对方的方法参数名**完全一样**（Harmony 按名字注入）。
+    ///
+    /// ★ v0.2.1018：新版薄荷尖塔把方法改成了 `CalculateIncomingDamage(Creature, Dictionary<string,int> breakdown)`
+    ///   （血条旁那个「←N」现在带明细 tooltip）。两个签名都得认，否则老版本上补丁直接挂不上
+    ///   ⇒ 现在先试「带 breakdown 的版本」，失败再退回单参数版本（见 <see cref="TryInstall"/>）。
     /// </summary>
+    private static void PostfixWithBreakdown(Creature? creature, ref int __result,
+                                             Dictionary<string, int>? breakdown)
+    {
+        ApplyExtras(creature, ref __result, breakdown);
+    }
+
+    /// <summary>老版本薄荷尖塔（`CalculateIncomingDamage(Creature)` 单参数）用的后置补丁。</summary>
     private static void Postfix(Creature? creature, ref int __result)
+    {
+        ApplyExtras(creature, ref __result, null);
+    }
+
+    private static void ApplyExtras(Creature? creature, ref int __result, Dictionary<string, int>? breakdown)
     {
         try
         {
@@ -164,9 +196,37 @@ internal static class MintySpireDamagePreviewCompat
             //   （`DefectDominionPower`）。它既不在敌人的 `NextMove.Intents` 里，也不是原版那两层
             //   power（薄荷尖塔只硬编码了 `DisintegrationPower` / `ConstrictPower` / TheInsatiable 的支配）
             //   ⇒ 这里单独补一笔，数字与支配本体共用 `DefectDominionPower.DamageFor()`。
-            int extra = PendingSourcelessDamage(creature) + DreadDominionDamage(creature);
+            int sourceless = PendingSourcelessDamage(creature) + DreadDominionDamage(creature);
+
+            // ★ v0.2.1018（用户 2026-11-30：「薄荷尖塔似乎没有计算玩家身上中毒的伤害（涂毒猎给玩家上的）」）：
+            //   薄荷尖塔的算法里**完全没有中毒**（反编译：只数攻击意图 / 崩解 / 紧缠 / 手牌自伤 / TheInsatiable 的支配），
+            //   而中毒是在**玩家自己回合开始**掉血 ⇒ 这里补上当前层数（反编译：Unblockable + Unpowered，无视格挡）。
+            int poison = PoisonIncomingDamage(creature);
+
+            // ★ v0.2.1019：方外人（The Outsider）「旁观」免疫一切外部干涉 ⇒ 来自我们 Boss 的那几笔
+            //   （无来源伤害 / 支配）预览按 0 显示（真实结算本来就被对方的 `ModifyDamageMultiplicative`
+            //   归零了，这里是让「←N」和真实情况对上）。
+            //   ⚠ 中毒那一笔**保留**：中毒走的是 `dealer = null` 的伤害，旁观挡不住它，真的会掉血。
+            if (sourceless > 0 && OutsiderCompat.IsBystander(creature))
+            {
+                Logger.Log("[CharBoss] 方外人「旁观」：本地玩家免疫干涉 ⇒ 薄荷尖塔那笔无来源伤害预览按 0 显示");
+                sourceless = 0;
+            }
+
+            int extra = sourceless + poison;
             if (extra <= 0) return;
             __result += extra;
+
+            // 明细（新版才有）：让「←N」的 tooltip 里也写清楚这几笔，避免玩家以为数字凭空变大
+            if (breakdown != null)
+            {
+                try
+                {
+                    if (sourceless > 0) AddBreakdown(breakdown, SourcelessLabel, sourceless);
+                    if (poison > 0) AddBreakdown(breakdown, PoisonLabel(creature), poison);
+                }
+                catch { /* 明细失败不影响总数 */ }
+            }
 
             // ★ v0.2.410：只在前几次打一行「她原本算 M、我们补 K」——
             //   用户报「充能球被动没被识别」，这一行能立刻分辨是「没装上」还是「装上了但算 0」，
@@ -174,10 +234,34 @@ internal static class MintySpireDamagePreviewCompat
             if (_loggedAdds++ < 3)
             {
                 Logger.Log($"[CharBoss] 薄荷尖塔：血条旁「←」她自己算了 {__result - extra} 点，" +
-                           $"我们补上 {extra} 点无来源伤害（冰雹 / 炸弹 / 球被动 / 药水 / 抱抱先生 / 黑洞）");
+                           $"我们补上 {extra} 点（无来源伤害 {sourceless} + 中毒 {poison}）" +
+                           "（冰雹 / 炸弹 / 球被动 / 药水 / 抱抱先生 / 黑洞 / 支配 / 中毒）");
             }
         }
         catch { /* 忽略：出问题就维持她原来的数字 */ }
+    }
+
+    /// <summary>我们追加的那几笔在 tooltip 里的名字（ASCII，任何语言下都认得出是本模组加的）。</summary>
+    private const string SourcelessLabel = "CharacterBosses";
+
+    /// <summary>中毒那一笔的名字：用中毒 power 自己的标题（跟随玩家语言）。</summary>
+    private static string PoisonLabel(Creature? player)
+    {
+        try
+        {
+            var power = player?.GetPower<MegaCrit.Sts2.Core.Models.Powers.PoisonPower>();
+            var title = power?.Title?.GetFormattedText();
+            if (!string.IsNullOrWhiteSpace(title)) return title!;
+        }
+        catch { /* 读不到就用英文 */ }
+        return "Poison";
+    }
+
+    /// <summary>和薄荷尖塔自己的 `AddDamage` 一样：同名条目累加。</summary>
+    private static void AddBreakdown(Dictionary<string, int> breakdown, string name, int damage)
+    {
+        if (breakdown.TryGetValue(name, out int old)) breakdown[name] = old + damage;
+        else breakdown[name] = damage;
     }
 
     /// <summary>这条日志只打前几次，别把日志刷满。</summary>
@@ -216,6 +300,46 @@ internal static class MintySpireDamagePreviewCompat
         }
         catch { return 0; }
     }
+    /// <summary>
+    /// 这位玩家**下次自己回合开始时**还会因为「中毒」掉多少血
+    /// （★ v0.2.1018，用户 2026-11-30：「薄荷尖塔似乎没有计算玩家身上中毒的伤害（涂毒猎给玩家上的）」）。
+    ///
+    /// 反编译 `PoisonPower`（111 / 113 一致）：
+    /// <code>
+    /// AfterSideTurnStart → Trigger():
+    ///   CreatureCmd.Damage(ctx, Owner, Amount, ValueProp.Unblockable | ValueProp.Unpowered, null, null);
+    ///   await PowerCmd.Decrement(this);        // 掉完血层数 −1
+    /// </code>
+    /// ⇒ 这一跳的伤害 = **当前层数**，**无视格挡**（Unblockable）、**不吃力量**（Unpowered），
+    ///    所以这里直接返回层数，不做任何倍率换算。
+    ///
+    /// ⚠ 只在**场上有我们自己的 Boss** 时才算：薄荷尖塔的显示是它自己的功能，
+    ///   我们只补「我们 Boss 造成的、它看不见的那部分」，原版战斗里的数字一个字节都不动。
+    /// </summary>
+    internal static int PoisonIncomingDamage(Creature? player)
+    {
+        try
+        {
+            if (player == null || !player.IsAlive) return 0;
+            if (player.Monster != null) return 0;              // 只对真人玩家
+            var combat = player.CombatState;
+            if (combat == null) return 0;
+
+            bool ourBoss = false;
+            foreach (var enemy in combat.Enemies)
+            {
+                if (enemy != null && enemy.IsAlive && enemy.Monster is CharBossMonster) { ourBoss = true; break; }
+            }
+            if (!ourBoss) return 0;
+
+            int stacks = 0;
+            try { stacks = player.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.PoisonPower>(); }
+            catch { return 0; }
+            return Math.Max(0, stacks);
+        }
+        catch { return 0; }
+    }
+
     internal static int PendingSourcelessDamage(Creature? player)
     {
         try

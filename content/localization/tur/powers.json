@@ -172,5 +172,15 @@
     "BOSS_TIME_WARP_POWER.description": "Whenever you play 12 cards, your turn is forcibly ended.",
     "EMBER_SPIRIT_POWER.title":  "Ash Spirit",
     "EMBER_SPIRIT_POWER.description":  "The non-token cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but each card only adds {Per} damage.",
-    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each."
+    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each.",
+  "SILENT_BLESSING_COST_POWER.title": "Snake Eyes???",
+  "SILENT_BLESSING_COST_POWER.description": "At the start of each of your turns, the highest-cost card in your hand has its cost randomized between [blue]0[/blue] and [blue]3[/blue] for that turn.",
+  "DEFECT_BLESSING_ORB_POWER.title": "Gökkuşağı",
+  "DEFECT_BLESSING_ORB_POWER.description": "5 farklı küre türünün her birinden birer tane topladığında 1 Odak kazanırsın.",
+  "DEFECT_BLESSING_FOCUS_POWER.title": "Merak",
+  "DEFECT_BLESSING_FOCUS_POWER.description": "Her bir Güç kartı oynadığında 1 Odak kazanırsın.",
+  "DEFECT_BLESSING_STATUS_POWER.title": "Yakıt",
+  "DEFECT_BLESSING_STATUS_POWER.description": "Her tur ilk kez bir Durum kartı çektiğinde, o kart Tükenir; 1 Enerji kazanır ve 1 kart çekersin.",
+  "IRONCLAD_CHAMPION_BELT_POWER.title": "Şampiyon Kemeri",
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]Kırılgan[/gold] uyguladığında 1 [gold]Zayıflık[/gold] uygula."
 }

@@ -740,13 +740,13 @@ public static class BossFrameTick
     //   偶尔 70~130ms。originally 怀疑是「主线程写日志」，v0.2.830 把落盘搬到后台线程后
     //   **尖峰一条没少**（本机手机 20:16 之后的中位数还是 31ms）⇒ 假设被证伪，得靠分段计时定位。
     //   只在「单帧 ≥10ms」时打一行拆解，正常帧一分钱都不花（只是 8 次 Time.GetTicksUsec + 加法）。
-    private static readonly double[] _segMs = new double[23];
+    private static readonly double[] _segMs = new double[24];
     private static readonly string[] SegNames =
     {
         "前置", "面板", "逐帧", "指纹", "巴什", "显示", "慢车道", "收尾",
         "手牌栏", "炸弹", "滚石", "剑", "随从", "奥斯提-视觉", "奥斯提-站位", "血条",
         "场景剑扫", "多Boss缩放",
-        "指纹-焦点", "指纹-抽牌", "指纹-换手", "指纹-能力", "指纹-面板"
+        "指纹-焦点", "指纹-抽牌", "指纹-换手", "指纹-能力", "指纹-面板", "指纹-受害者"
     };
     private static long _segMark;
     private static int _segLogs;
@@ -1004,6 +1004,8 @@ public static class BossFrameTick
 
             if (AllowFingerprintChecks((Time.GetTicksUsec() - _tickStartUsec) / 1000.0))
             {
+            // ★ v0.2.1050：出牌未完成看门狗（纯诊断，不 await、不改状态）
+            try { CharacterBosses.Patches.CardPlayWatchdog.Tick(); } catch { /* 忽略 */ }
             foreach (var each in everyBoss) RefreshIntentsIfFocusChanged(each);
             Seg(18);  // 指纹·焦点
 
@@ -1021,6 +1023,13 @@ public static class BossFrameTick
             // 用户 2026-10-23：崩坠「哀嚎」减了她 11 点力量，意图还挂着 10×4。
             foreach (var each in everyBoss) RefreshIntentsIfPowersChanged(each);
             Seg(21);  // 指纹·能力
+
+            // ★ v0.2.1041（用户 2026-12-02）：「如果玩家在回合内防够了就要及时把意图显示的多段换回一段」
+            //   —— 回响斩击的段数取决于「这一手能不能把玩家/奥斯提/地精打死」，而玩家的**格挡**在
+            //   自己回合里随时会变（起防、失去格挡、地精换人后的血量…）。
+            //   以前这些变化一个都不触发重算 ⇒ 段数停在起手那一刻。这里按指纹兜底一次。
+            foreach (var each in everyBoss) RefreshIntentsIfVictimVitalsChanged(each);
+            Seg(23);  // 指纹·受害者血量格挡
         // ★ 2026-11-07 用户：「能力机被减力量/集中后，充能球被动的伤害没有及时更新」。
         //   充能球被动那条意图的数字来自面板重建，而面板只在若干事件里重建 ⇒
         //   她身上「力量 / 集中 / 球的构成」被**外部**改动时不刷新。这里按指纹兜底：一变就强制重画。
@@ -1664,6 +1673,168 @@ public static class BossFrameTick
 
     /// <summary>意图重算日志限流。</summary>
     private static int _ostyReprintLogs;
+
+    /// <summary>「玩家侧血量/格挡」指纹的上一次值（每只 Boss 一份）。</summary>
+    private static readonly Dictionary<CharBossMonster, string> LastVictimPrint = new();
+
+    private static int _victimReprintLogs;
+
+    /// <summary>
+    /// **玩家侧的血量 / 格挡 / 地精替补席**变了 ⇒ 重算意图（用户 2026-12-02）。
+    ///
+    /// 为什么需要：「回响斩击」（<c>EchoingSlash</c>）的段数 = 1 + 这一手能杀死的玩家方单位数
+    /// （玩家本人、替主人承伤的奥斯提、崩坠地精小队换上去的每一只），而
+    /// <c>BossDamagePredictor.EchoingSlashHits</c> 是拿**此刻**的血量/格挡推演的。
+    /// 玩家在自己回合里起防、掉格挡、地精被换上来……这些变化**一个能力层数都不会变**
+    /// ⇒ 上面那条「能力指纹」不会触发重算 ⇒ 段数停在起手那一刻（用户实测：防够了还显示多段）。
+    ///
+    /// 只在**她这一手真有回响斩击**时才做（其它牌不依赖玩家格挡，没必要跟着重建，避免数字来回闪），
+    /// 且只在**玩家侧**动手。
+    /// </summary>
+    private static void RefreshIntentsIfVictimVitalsChanged(CharBossMonster boss)
+    {
+        try
+        {
+            if (boss?.Creature == null) return;
+            if (!PlansEchoingSlash(boss)) return;
+
+            var combat = boss.CombatState;
+            if (combat == null) return;
+
+            var print = new System.Text.StringBuilder();
+            try
+            {
+                foreach (var p in CharacterBosses.Core.BossLockOn.RealPlayers(combat))
+                {
+                    var pc = p?.Creature;
+                    if (pc == null) continue;
+                    print.Append('|').Append(p!.NetId).Append(':')
+                         .Append(SafeHpOf(pc)).Append('/').Append(SafeBlockOf(pc));
+
+                    // 「为你而死」的宠物（奥斯提）：它会被这一手打死 ⇒ 也算一次击杀
+                    int petHp = 0;
+                    try
+                    {
+                        foreach (var pet in pc.Pets)
+                        {
+                            if (pet == null || !pet.IsAlive) continue;
+                            if (!pet.HasPower<MegaCrit.Sts2.Core.Models.Powers.DieForYouPower>()) continue;
+                            petHp = Math.Max(0, pet.CurrentHp);
+                            break;
+                        }
+                    }
+                    catch { /* 忽略 */ }
+                    print.Append("/pet=").Append(petHp);
+
+                    // ★ v0.2.1048：**瓦皮**（原版 0.113 的宠物，接伤优先级最高、且在格挡之前）
+                    //   也要进指纹 —— 它被打死会让「回响斩击」的段数少一段，必须立刻重算。
+                    try
+                    {
+                        int wuppy = 0;
+                        foreach (var pet2 in pc.Pets)
+                        {
+                            if (pet2 == null || !pet2.IsAlive) continue;
+                            string pe = string.Empty;
+                            try { pe = pet2.Monster?.Id.Entry ?? string.Empty; } catch { /* 忽略 */ }
+                            if (pe.IndexOf("WUPPY", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                            wuppy = Math.Max(0, pet2.CurrentHp);
+                            break;
+                        }
+                        print.Append("/wuppy=").Append(wuppy);
+                    }
+                    catch { /* 忽略 */ }
+
+                    // 回合结束时会先吃到的自伤（中毒 / 手牌里的灼伤·腐朽·悔恨…）也算进指纹：
+                    // 它直接决定「轮到回响斩击时玩家还剩多少血」。
+                    try
+                    {
+                        print.Append("/eot=")
+                             .Append(CharacterBosses.Core.BossDamagePredictor.EndOfTurnSelfDamageOf(pc));
+                    }
+                    catch { /* 忽略 */ }
+
+                    // 崩坠地精小队：替补席（顺序 + 每只血量）一变，斩杀链就得重算
+                    try
+                    {
+                        if (CharacterBosses.Core.DownfallGremlinCompat.IsGremlinPlayerCreature(pc))
+                        {
+                            print.Append("/G[");
+                            bool first = true;
+                            foreach (var slot in CharacterBosses.Core.DownfallGremlinCompat.BenchOf(p))
+                            {
+                                if (!first) print.Append(',');
+                                first = false;
+                                print.Append(slot.Hp).Append('@').Append(slot.Name);
+                            }
+                            print.Append(']');
+                        }
+                    }
+                    catch { /* 拿不到名册就只比血量格挡 */ }
+                }
+            }
+            catch { return; }
+
+            string now = print.ToString();
+            if (!LastVictimPrint.TryGetValue(boss, out var last))
+            {
+                LastVictimPrint[boss] = now;      // 第一次见到这只：只记基线
+                return;
+            }
+            if (string.Equals(now, last, StringComparison.Ordinal)) return;
+            LastVictimPrint[boss] = now;
+
+            bool playerSide;
+            try { playerSide = combat.CurrentSide == MegaCrit.Sts2.Core.Combat.CombatSide.Player; }
+            catch { playerSide = false; }
+            if (!playerSide) return;              // 她自己回合里血量本来就在变，交给原来的流程
+
+            if (_victimReprintLogs++ < 20)
+                Logger.Log($"[CharBoss] 回响斩击段数重算（玩家侧血量/格挡/替补席变化）：{last} → {now}");
+
+            if (boss.Plan.Count > 0)
+            {
+                boss.IntentsDirty = true;
+                BossHandUi.RefreshForce(boss);
+            }
+        }
+        catch { /* 忽略：绝不影响战斗 */ }
+    }
+
+    /// <summary>她这一手（计划或展示牌里）有没有「回响斩击」。</summary>
+    private static bool PlansEchoingSlash(CharBossMonster boss)
+    {
+        try
+        {
+            if (boss.Plan != null)
+            {
+                foreach (var play in boss.Plan)
+                {
+                    if (play?.Card == null) continue;
+                    try { if (play.Card.Id.Entry == "ECHOING_SLASH") return true; } catch { /* 忽略 */ }
+                }
+            }
+            if (boss.DisplayPlays != null)
+            {
+                foreach (var play in boss.DisplayPlays)
+                {
+                    if (play?.Card == null) continue;
+                    try { if (play.Card.Id.Entry == "ECHOING_SLASH") return true; } catch { /* 忽略 */ }
+                }
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    private static int SafeHpOf(MegaCrit.Sts2.Core.Entities.Creatures.Creature c)
+    {
+        try { return c.CurrentHp; } catch { return -1; }
+    }
+
+    private static int SafeBlockOf(MegaCrit.Sts2.Core.Entities.Creatures.Creature c)
+    {
+        try { return c.Block; } catch { return -1; }
+    }
 
     /// <summary>取指纹末尾一段（奥斯提 + 最后一个玩家的能力）用于日志。</summary>
     private static string TailOf(string? s)

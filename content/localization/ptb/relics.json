@@ -1,6 +1,10 @@
 {
   "NEOW_BLESSING.title": "Bênção de Neow",
   "NEOW_BLESSING.description": "Ao coletar esta relíquia, aumente seus PV Máximos em [blue]120[/blue].\nPerca todos os seus espaços de poção.\nNo início de cada turno, compre [blue]2[/blue] cartas a menos e perca [blue]1[/blue] de Energia.\nSempre que você entrar em um novo ato, aumente seus PV Máximos em [blue]180[/blue].\nNo início do combate, receba um efeito especial.",
-  "NEOW_BLESSING.eventDescription": "[gold]Bênção de Neow[/gold]: aumente seus PV Máximos em [blue]120[/blue], uma explicação para essa reserva de vida exagerada — o preço é que seus turnos ficam menores.",
-  "NEOW_BLESSING.flavor": "Uma bênção paga com sangue e contenção."
+  "NEOW_BLESSING.eventDescription": "Neow\u0027s Blessing: gain [blue]120[/blue] Max HP, lose all potion slots.\nEach turn draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy; +[blue]180[/blue] Max HP per act; a special effect at combat start.",
+  "NEOW_BLESSING.flavor": "Uma bênção paga com sangue e contenção.",
+  "NEOW_BLESSING_MODIFIER.title": "Blessing",
+  "NEOW_BLESSING_MODIFIER.description": "At the start of the run, gain [gold]Neow\u0027s Blessing[/gold]: +[blue]120[/blue] Max HP, lose all potion slots, and gain your character\u0027s special effect for the [gold]current act[/gold] (draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy each turn).",
+  "NEOW_BLESSING.hover.label": "Camada {0}: ",
+  "NEOW_BLESSING.hover.sep": ", "
 }

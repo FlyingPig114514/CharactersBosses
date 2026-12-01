@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -107,6 +107,14 @@ internal static class BossPotions
         if (shadow?.Creature == null || potion == null) return false;
         try
         {
+            // ★ v0.2.1021（方外人 The Outsider 兼容）：她喝药水（含「爆炸安瓿 / 镣铐药水」这类
+            //   直接作用在玩家身上的）也算「**Boss 造成的**」。
+            //   伤害/减益那两半本来就会被对方的 `ModifyDamageMultiplicative` / `TryModifyPowerAmountReceived`
+            //   挡掉；这里标记来源是为了「药水效果里若有动玩家牌堆的部分」（比如把状态牌塞进他抽牌堆）
+            //   也能被 `Patches/OutsiderBystanderNoMovePatch` 认出来源。
+            //   用户 2026-11-30：「炼药猎扔的爆炸安瓿和镣铐药水应该已经被拦住了」——确实已拦住，这里只是补来源标记。
+            using var _outsiderBossActing = OutsiderCompat.BossActing();
+
             // 「混沌药水」：用户 2026-10-25 口径 = 补**设计里的初始药水**（不是原版随机），
             // 其中「瓶中精灵」如果已经被消耗过，则改为给「狡诈药水」。
             if (potion is EntropicBrew && entropicFill != null && entropicFill.Count > 0)

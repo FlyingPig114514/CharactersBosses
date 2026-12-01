@@ -57,6 +57,12 @@ public static class BossSpecialPowerIconPatch
             catch { /* 拿不到就继续走通用规则 */ }
         }
 
+        // ★ v0.2.1039（用户 2026-12-02，附截图）：「彩虹和燃料的图标没有，干脆也都用好奇的吧，
+        //   把猎人 2 层那个蛇眼？？？的图标也改成好奇的」
+        //   ⇒ 彩虹 / 燃料 / 好奇 / 蛇眼？？？ 四条**全部走下面那条通用规则**（本 mod 的 Power ⇒ 好奇灯泡），
+        //   这里不要再单独点名，免得又指向一张没打进 PCK 的图（v0.2.1038 的彩虹 / 燃料卡面抠图
+        //   因为漏登记 `.godot/imported/*.ctex` 加载不到，实机就是**空白图标**）。
+
         // 「麻痹」（二层「王储」施加给玩家的减益）：mod 自带的黄色闪电
         // （`tools/art/import_proj/.../images/powers/paralysis.png`，随 PCK 打包，见 pck_extras.txt）。
         if (__instance is Powers.ParalysisPower)

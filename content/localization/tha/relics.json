@@ -1,6 +1,10 @@
 {
   "NEOW_BLESSING.title": "พรของเนียว",
   "NEOW_BLESSING.description": "เมื่อรับมา ได้รับ HP สูงสุด [blue]120[/blue]\nสูญเสียช่องเก็บ[gold]ขวดยา[/gold]ทั้งหมด\nตอนเริ่มต้นแต่ละเทิร์น จั่วการ์ดน้อยลง [blue]2[/blue] ใบและสูญเสีย[gold]พลังงาน[/gold] [blue]1[/blue]\nทุกครั้งที่เข้าสู่องก์ใหม่ ได้รับ HP สูงสุด [blue]180[/blue]\nตอนเริ่มต้นการต่อสู้ ได้รับผลพิเศษอย่างหนึ่ง",
-  "NEOW_BLESSING.eventDescription": "[gold]พรของเนียว[/gold]: ได้รับ HP สูงสุด [blue]120[/blue] พร้อมคำอธิบายให้กับปริมาณ HP ที่ดูเกินจริง — แลกมาด้วยเทิร์นของคุณที่จะเล็กลง",
-  "NEOW_BLESSING.flavor": "พรที่แลกมาด้วยเลือดและการยับยั้งชั่งใจ"
+  "NEOW_BLESSING.eventDescription": "Neow\u0027s Blessing: gain [blue]120[/blue] Max HP, lose all potion slots.\nEach turn draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy; +[blue]180[/blue] Max HP per act; a special effect at combat start.",
+  "NEOW_BLESSING.flavor": "พรที่แลกมาด้วยเลือดและการยับยั้งชั่งใจ",
+  "NEOW_BLESSING_MODIFIER.title": "Blessing",
+  "NEOW_BLESSING_MODIFIER.description": "At the start of the run, gain [gold]Neow\u0027s Blessing[/gold]: +[blue]120[/blue] Max HP, lose all potion slots, and gain your character\u0027s special effect for the [gold]current act[/gold] (draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy each turn).",
+  "NEOW_BLESSING.hover.label": "ชั้นที่ {0}: ",
+  "NEOW_BLESSING.hover.sep": ", "
 }

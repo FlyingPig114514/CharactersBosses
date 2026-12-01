@@ -172,5 +172,15 @@
     "BOSS_TIME_WARP_POWER.description": "Whenever you play 12 cards, your turn is forcibly ended.",
     "EMBER_SPIRIT_POWER.title":  "Ash Spirit",
     "EMBER_SPIRIT_POWER.description":  "The non-token cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but each card only adds {Per} damage.",
-    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each."
+    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each.",
+  "SILENT_BLESSING_COST_POWER.title": "Snake Eyes???",
+  "SILENT_BLESSING_COST_POWER.description": "At the start of each of your turns, the highest-cost card in your hand has its cost randomized between [blue]0[/blue] and [blue]3[/blue] for that turn.",
+  "DEFECT_BLESSING_ORB_POWER.title": "Радуга",
+  "DEFECT_BLESSING_ORB_POWER.description": "Каждый раз, когда вы соберёте по одной сфере каждого из 5 разных видов, вы получаете 1 ед. сосредоточения.",
+  "DEFECT_BLESSING_FOCUS_POWER.title": "Любопытство",
+  "DEFECT_BLESSING_FOCUS_POWER.description": "Каждый раз, когда вы разыгрываете карту силы, вы получаете 1 ед. сосредоточения.",
+  "DEFECT_BLESSING_STATUS_POWER.title": "Топливо",
+  "DEFECT_BLESSING_STATUS_POWER.description": "Первый раз за ход, когда вы берёте карту статуса, она сгорает: вы получаете 1 ед. энергии и берёте 1 карту.",
+  "IRONCLAD_CHAMPION_BELT_POWER.title": "Пояс чемпиона",
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Каждый раз, когда вы накладываете [gold]уязвимость[/gold], накладывайте 1 [gold]слабость[/gold]."
 }

@@ -7807,3 +7807,210 @@ Chronological action log.
 | 2026-11-30 21:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/EmberSpiritPower.cs` | ok | 0 |
 | 2026-11-30 21:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
 | 2026-11-30 21:54 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-11-30 22:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/notes-1017.md` | ok | 0 |
+| 2026-11-30 22:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-11-30 22:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MintySpireDamagePreviewCompat.cs` | ok | 0 |
+| 2026-11-30 22:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MintySpireDamagePreviewCompat.cs` | ok | 0 |
+| 2026-11-30 22:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MintySpireDamagePreviewCompat.cs` | ok | 0 |
+| 2026-11-30 22:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MintySpireDamagePreviewCompat.cs` | ok | 0 |
+| 2026-11-30 22:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-11-30 22:42 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/OutsiderCompat.cs` | ok | 0 |
+| 2026-11-30 22:42 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/OutsiderBystanderNoShovePatch.cs` | ok | 0 |
+| 2026-11-30 22:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossDamagePredictor.cs` | error | 0 |
+| 2026-11-30 22:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-11-30 22:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MintySpireDamagePreviewCompat.cs` | ok | 0 |
+| 2026-11-30 22:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPanel.Extra.cs` | ok | 0 |
+| 2026-11-30 22:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-11-30 22:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/OutsiderCompat.cs` | ok | 0 |
+| 2026-11-30 22:48 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/OutsiderBystanderNoMovePatch.cs` | ok | 0 |
+| 2026-11-30 22:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-11-30 22:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOmnisciencePower.cs` | ok | 0 |
+| 2026-11-30 22:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossFlurryPower.cs` | ok | 0 |
+| 2026-11-30 22:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-11-30 22:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-11-30 22:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossFlurryPower.cs` | ok | 0 |
+| 2026-11-30 22:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-11-30 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPotions.cs` | ok | 0 |
+| 2026-11-30 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-11-30 23:02 | write | `D:/Sts2ModProject/The Outsider/src/Hooks/Stance/OutsiderPotionInterferencePatch.cs` | ok | 0 |
+| 2026-11-30 23:04 | edit | `D:/Sts2ModProject/The Outsider/src/Hooks/Stance/OutsiderPotionInterferencePatch.cs` | ok | 0 |
+| 2026-11-30 23:04 | edit | `D:/Sts2ModProject/The Outsider/src/Hooks/Stance/OutsiderPotionInterferencePatch.cs` | ok | 0 |
+| 2026-12-01 10:00 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/neow-blessing-player.md` | ok | 0 |
+| 2026-12-01 10:05 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:06 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ModelLookup.cs` | ok | 0 |
+| 2026-12-01 10:06 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 10:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Relics/NeowBlessing.cs` | error | 0 |
+| 2026-12-01 10:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Relics/NeowBlessing.cs` | ok | 0 |
+| 2026-12-01 10:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Relics/NeowBlessing.cs` | ok | 0 |
+| 2026-12-01 10:09 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-01 10:09 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-01 10:09 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingToggle.cs` | error | 0 |
+| 2026-12-01 10:09 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingToggle.cs` | ok | 0 |
+| 2026-12-01 10:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-01 10:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-01 10:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | error | 0 |
+| 2026-12-01 10:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:11 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/NeowCurseOptionsPatch.cs` | ok | 0 |
+| 2026-12-01 10:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Relics/NeowBlessing.cs` | ok | 0 |
+| 2026-12-01 10:12 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Modifiers/BlessingModifier.cs` | ok | 0 |
+| 2026-12-01 10:12 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BlessingModifierRegisterPatch.cs` | ok | 0 |
+| 2026-12-01 10:12 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-modloc.ps1` | ok | 0 |
+| 2026-12-01 10:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 10:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPicksSync.cs` | ok | 0 |
+| 2026-12-01 10:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPicksSync.cs` | ok | 0 |
+| 2026-12-01 10:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPicksSync.cs` | ok | 0 |
+| 2026-12-01 10:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingToggle.cs` | ok | 0 |
+| 2026-12-01 10:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-01 10:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-01 10:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 10:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/NeowCurseOptionsPatch.cs` | ok | 0 |
+| 2026-12-01 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/NeowCurseOptionsPatch.cs` | ok | 0 |
+| 2026-12-01 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 10:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-01 10:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/NeowCurseOptionsPatch.cs` | ok | 0 |
+| 2026-12-01 10:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/NeowCurseOptionsPatch.cs` | ok | 0 |
+| 2026-12-01 10:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 10:35 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-neow-eventdesc.ps1` | ok | 0 |
+| 2026-12-01 10:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 10:40 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-neow-eventdesc2.ps1` | ok | 0 |
+| 2026-12-01 10:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 10:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 10:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 10:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 11:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 11:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 11:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 11:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 11:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 11:38 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ModelLookup.cs` | ok | 0 |
+| 2026-12-01 11:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 11:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 11:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 11:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 11:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossSpecialPowerIconPatch.cs` | ok | 0 |
+| 2026-12-01 11:59 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/add-snake-eyes-loc.ps1` | ok | 0 |
+| 2026-12-01 12:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 12:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 12:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 12:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Modifiers/BlessingModifier.cs` | ok | 0 |
+| 2026-12-01 12:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 13:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 13:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 13:09 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 13:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 13:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 13:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 14:06 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 14:06 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 14:06 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 14:06 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 14:06 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 14:06 | edit | `src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 14:06 | edit | `src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 14:06 | edit | `src/Hooks/Patches/BossSpecialPowerIconPatch.cs` | ok | 0 |
+| 2026-12-01 14:06 | edit | `src/Hooks/Patches/BossSpecialPowerIconPatch.cs` | ok | 0 |
+| 2026-12-01 14:06 | edit | `src/Hooks/Patches/BossSpecialPowerIconPatch.cs` | ok | 0 |
+| 2026-12-01 14:07 | write | `tools/add-defect-blessing-loc.ps1` | ok | 0 |
+| 2026-12-01 14:07 | edit | `docs/plans/neow-blessing-player.md` | ok | 0 |
+| 2026-12-01 14:07 | edit | `docs/plans/neow-blessing-player.md` | ok | 0 |
+| 2026-12-01 14:07 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-01 14:07 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-01 14:07 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 14:07 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 14:13 | edit | `src/Hooks/Patches/BossSpecialPowerIconPatch.cs` | ok | 0 |
+| 2026-12-01 14:13 | edit | `src/Hooks/Patches/BossSpecialPowerIconPatch.cs` | ok | 0 |
+| 2026-12-01 14:13 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-01 14:13 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 15:00 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 15:00 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 17:43 | write | `src/Hooks/Core/DownfallGremlinCompat.cs` | ok | 0 |
+| 2026-12-01 17:43 | edit | `src/Hooks/Core/DownfallGremlinCompat.cs` | ok | 0 |
+| 2026-12-01 17:43 | write | `src/Hooks/Patches/DownfallGremlinDoomPatch.cs` | ok | 0 |
+| 2026-12-01 17:44 | edit | `src/Hooks/Core/DownfallGremlinCompat.cs` | ok | 0 |
+| 2026-12-01 17:45 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-01 17:45 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 17:59 | edit | `src/Hooks/Core/DownfallGremlinCompat.cs` | ok | 0 |
+| 2026-12-01 18:00 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:00 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:00 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:00 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:00 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:00 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:01 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-01 18:01 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-01 18:01 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-01 18:02 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-01 18:02 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-01 18:03 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:03 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:03 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:04 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:04 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:04 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:04 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-01 18:05 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-01 18:05 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 18:17 | edit | `src/Hooks/Powers/PoisonStrikePower.cs` | ok | 0 |
+| 2026-12-01 18:17 | edit | `src/Hooks/Powers/PoisonStrikePower.cs` | ok | 0 |
+| 2026-12-01 18:17 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:17 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 18:17 | edit | `src/Hooks/Patches/CombatSidePatches.cs` | ok | 0 |
+| 2026-12-01 18:17 | edit | `src/Hooks/Patches/CombatSidePatches.cs` | ok | 0 |
+| 2026-12-01 18:18 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-01 18:18 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-01 18:18 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 18:22 | write | `workshop/changenote.txt` | ok | 0 |
+| 2026-12-01 18:22 | write | `.tools/stage-phone-update.ps1` | ok | 0 |
+| 2026-12-01 18:24 | write | `.tools/push-phone-update.bat` | ok | 0 |
+| 2026-12-01 20:40 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 20:40 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 20:40 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-01 20:40 | edit | `src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 20:40 | edit | `src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 20:40 | edit | `src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 20:40 | write | `src/Hooks/Patches/NeowBlessingHoverTipPatch.cs` | ok | 0 |
+| 2026-12-01 20:41 | edit | `src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 20:42 | edit | `src/Hooks/Patches/NeowBlessingHoverTipPatch.cs` | ok | 0 |
+| 2026-12-01 20:42 | edit | `src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-01 20:42 | edit | `src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-01 20:42 | edit | `src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-01 20:42 | edit | `src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-01 20:43 | edit | `src/Hooks/Core/BossPicksSync.cs` | ok | 0 |
+| 2026-12-01 20:43 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-01 20:43 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-01 20:43 | write | `src/Hooks/Patches/NeowBlessingCompendiumPatch.cs` | ok | 0 |
+| 2026-12-01 20:43 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-01 20:43 | edit | `src/Hooks/Patches/BlessingModifierRegisterPatch.cs` | ok | 0 |
+| 2026-12-01 20:43 | edit | `src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-01 20:44 | edit | `src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-01 20:44 | edit | `src/Hooks/Core/NeowBlessingPlayer.cs` | ok | 0 |
+| 2026-12-01 20:45 | write | `tools/add-v1043-loc.ps1` | ok | 0 |
+| 2026-12-01 20:45 | write | `tools/fix-v1043-loc.ps1` | ok | 0 |
+| 2026-12-01 20:45 | write | `tools/retune-v1043-rainbow.ps1` | ok | 0 |
+| 2026-12-01 20:47 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-01 20:47 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-01 20:55 | edit | `src/Hooks/Core/BossLockOn.cs` | ok | 0 |
+| 2026-12-01 20:55 | edit | `src/Hooks/Core/BossLockOn.cs` | ok | 0 |
+| 2026-12-01 20:55 | edit | `src/Hooks/Core/BossLockOn.cs` | ok | 0 |
+| 2026-12-01 20:55 | edit | `src/Hooks/Core/BossLockOn.cs` | ok | 0 |
+| 2026-12-01 20:55 | edit | `src/Hooks/Core/BossLockOn.cs` | ok | 0 |
+| 2026-12-01 20:56 | edit | `src/Hooks/Core/BossLockOn.cs` | ok | 0 |
+| 2026-12-01 20:56 | edit | `src/Hooks/Patches/DivergenceStateProbe.cs` | error | 0 |
+| 2026-12-01 20:57 | edit | `src/Hooks/Patches/DivergenceStateProbe.cs` | ok | 0 |
+| 2026-12-01 21:28 | write | `src/Hooks/Core/NetHealth.cs` | ok | 0 |
+| 2026-12-01 21:29 | edit | `src/Hooks/Core/CrashTrace.cs` | ok | 0 |
+| 2026-12-01 21:35 | write | `workshop/changenote.txt` | ok | 0 |
+| 2026-12-01 23:05 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | error | 0 |
+| 2026-12-01 23:05 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 23:05 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-01 23:09 | write | `src/Hooks/Patches/CardPlayWatchdog.cs` | ok | 0 |
+| 2026-12-01 23:18 | edit | `src/Hooks/Core/CrashTrace.cs` | ok | 0 |
+| 2026-12-01 23:26 | write | `src/Hooks/Patches/PowerAmountPreviewSafetyPatch.cs` | ok | 0 |

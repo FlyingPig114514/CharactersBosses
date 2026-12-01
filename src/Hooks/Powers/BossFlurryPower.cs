@@ -65,6 +65,17 @@ public sealed class BossFlurryPower : PowerModel
             {
                 try
                 {
+                    // ★ v0.2.1020（方外人 The Outsider 兼容）：他在「旁观」时免疫一切干涉
+                    //   ⇒ 不从他的弃牌堆捞牌（这条走的是 `CardPileCmd.Add` 的**移动**路径，
+                    //   塞牌那条补丁管不到它，所以在源头就跳过）。
+                    if (Core.OutsiderCompat.PlayerIsBystander(player))
+                    {
+                        if (_bystanderSkips++ < 12)
+                            Logger.Log($"[CharBoss] 疾风连击：{(player?.Creature?.Name ?? "该玩家")} 处于方外人「旁观」" +
+                                       "⇒ 免疫干涉，不从他的弃牌堆捞牌");
+                        continue;
+                    }
+
                     var pile = player?.PlayerCombatState?.DiscardPile;
                     if (pile == null) continue;
                     int count = pile.Cards.Count;
@@ -99,6 +110,9 @@ public sealed class BossFlurryPower : PowerModel
     /// （`RunState.Rng.CombatCardSelection`）—— 联机两端同一条流、调用顺序也一致 ⇒ 拿到同一张。
     /// 取不到就退回「本场触发次数 + 种子」的确定性散列，仍然两端一致。
     /// </summary>
+    /// <summary>v0.2.1020：方外人「旁观」日志节流。</summary>
+    private static int _bystanderSkips;
+
     private static int RandomIndex(ICombatState combat, int count)
     {
         if (count <= 1) return 0;

@@ -1,6 +1,10 @@
 {
   "NEOW_BLESSING.title": "Błogosławieństwo Neow",
   "NEOW_BLESSING.description": "Po podniesieniu zyskaj [blue]120[/blue] pkt. maksymalnych PŻ.\nTracisz wszystkie miejsca na mikstury.\nNa początku każdej tury dobierasz o [blue]2[/blue] karty mniej i tracisz [blue]1[/blue] pkt. Energii.\nKiedykolwiek wejdziesz do nowego aktu, zyskaj [blue]180[/blue] pkt. maksymalnych PŻ.\nNa początku walki zyskaj specjalny efekt.",
-  "NEOW_BLESSING.eventDescription": "[gold]Błogosławieństwo Neow[/gold]: zyskaj [blue]120[/blue] pkt. maksymalnych PŻ i wyjaśnienie dla twojej ogromnej puli zdrowia — ale twoje tury stają się mniejsze.",
-  "NEOW_BLESSING.flavor": "Błogosławieństwo opłacone krwią i wyrzeczeniem."
+  "NEOW_BLESSING.eventDescription": "Neow\u0027s Blessing: gain [blue]120[/blue] Max HP, lose all potion slots.\nEach turn draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy; +[blue]180[/blue] Max HP per act; a special effect at combat start.",
+  "NEOW_BLESSING.flavor": "Błogosławieństwo opłacone krwią i wyrzeczeniem.",
+  "NEOW_BLESSING_MODIFIER.title": "Blessing",
+  "NEOW_BLESSING_MODIFIER.description": "At the start of the run, gain [gold]Neow\u0027s Blessing[/gold]: +[blue]120[/blue] Max HP, lose all potion slots, and gain your character\u0027s special effect for the [gold]current act[/gold] (draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy each turn).",
+  "NEOW_BLESSING.hover.label": "Poziom {0}: ",
+  "NEOW_BLESSING.hover.sep": ", "
 }

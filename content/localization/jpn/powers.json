@@ -172,5 +172,15 @@
     "BOSS_TIME_WARP_POWER.description": "Whenever you play 12 cards, your turn is forcibly ended.",
     "EMBER_SPIRIT_POWER.title":  "Ash Spirit",
     "EMBER_SPIRIT_POWER.description":  "The non-token cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but each card only adds {Per} damage.",
-    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each."
+    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each.",
+  "SILENT_BLESSING_COST_POWER.title": "Snake Eyes???",
+  "SILENT_BLESSING_COST_POWER.description": "At the start of each of your turns, the highest-cost card in your hand has its cost randomized between [blue]0[/blue] and [blue]3[/blue] for that turn.",
+  "DEFECT_BLESSING_ORB_POWER.title": "虹",
+  "DEFECT_BLESSING_ORB_POWER.description": "5種類のオーブを1個ずつ集めるたび、集中を1得る。",
+  "DEFECT_BLESSING_FOCUS_POWER.title": "好奇心",
+  "DEFECT_BLESSING_FOCUS_POWER.description": "パワーカードをプレイするたび、集中を1得る。",
+  "DEFECT_BLESSING_STATUS_POWER.title": "燃料",
+  "DEFECT_BLESSING_STATUS_POWER.description": "各ターンで初めてステータスカードを引いた時、それを消滅させ、エネルギーを1得てカードを1枚引く。",
+  "IRONCLAD_CHAMPION_BELT_POWER.title": "王者のベルト",
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]脆弱[/gold]を付与するたび、[gold]弱体[/gold]を1付与する。"
 }

@@ -1,6 +1,10 @@
 {
   "NEOW_BLESSING.title": "Благословение Ньяу",
   "NEOW_BLESSING.description": "При получении дает [blue]120[/blue] к максимальным ОЗ.\nВы теряете все ячейки для зелий.\nВ начале каждого хода вы добираете на [blue]2[/blue] карты меньше и теряете [blue]1[/blue] энергии.\nКаждый раз, когда вы входите в новый акт, вы получаете [blue]180[/blue] к максимальным ОЗ.\nВ начале боя вы получаете особый эффект.",
-  "NEOW_BLESSING.eventDescription": "[gold]Благословение Ньяу[/gold]: дает [blue]120[/blue] к максимальным ОЗ и объяснение вашему огромному запасу здоровья — но ваши ходы становятся меньше.",
-  "NEOW_BLESSING.flavor": "Благословение, оплаченное кровью и сдержанностью."
+  "NEOW_BLESSING.eventDescription": "Neow\u0027s Blessing: gain [blue]120[/blue] Max HP, lose all potion slots.\nEach turn draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy; +[blue]180[/blue] Max HP per act; a special effect at combat start.",
+  "NEOW_BLESSING.flavor": "Благословение, оплаченное кровью и сдержанностью.",
+  "NEOW_BLESSING_MODIFIER.title": "Blessing",
+  "NEOW_BLESSING_MODIFIER.description": "At the start of the run, gain [gold]Neow\u0027s Blessing[/gold]: +[blue]120[/blue] Max HP, lose all potion slots, and gain your character\u0027s special effect for the [gold]current act[/gold] (draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy each turn).",
+  "NEOW_BLESSING.hover.label": "Слой {0}: ",
+  "NEOW_BLESSING.hover.sep": ", "
 }

@@ -63,6 +63,9 @@ public sealed class BossConfigModConfig : SimpleModConfig
                 BuildCricketSection(optionContainer);
                 optionContainer.AddChild(CreateDividerControl());
             }
+            // ★ v0.2.1022（用户 2026-11-30）：「涅奥的祝福」玩家版的开关（A8）
+            BuildNeowBlessingSection(optionContainer);
+            optionContainer.AddChild(CreateDividerControl());
             optionContainer.AddChild(InfoLabel("改动立刻保存到：" + BossConfig.DescribeConfigPath() +
                                                "\n（用户数据目录，**不在**模组文件夹里 —— 创意工坊更新模组不会覆盖你的设置）"));
 
@@ -176,62 +179,114 @@ public sealed class BossConfigModConfig : SimpleModConfig
         if (!any) container.AddChild(InfoLabel("（没读到任何地图模型）"));
     }
 
-    // ── A4：与原本 Boss 共用匹配池（用户 2026-10-29 新增） ────────────
+    // ── A2：与原本 Boss 共用匹配池 / 一定不替换（用户 2026-10-29 / 2026-12-03） ────
+
+    /// <summary>这三行互相联动（互斥），改一行要把另外两行的状态文字也刷一遍。</summary>
+    private MegaRichTextLabel? _sharePoolLabel;
+    private MegaRichTextLabel? _asc10SplitLabel;
+    private MegaRichTextLabel? _neverReplaceLabel;
+
+    private const string SharePoolHead = "与原本 Boss 共用匹配池";
+    private const string Asc10SplitHead = "进阶 10 第三幕固定「一场原本 + 一场角色」";
+    private const string NeverReplaceHead = "角色 Boss 一定不替换原本的 Boss";
+
+    /// <summary>三行互斥 ⇒ 任何一行变了就把三行都重画。</summary>
+    private void RefreshPoolRows()
+    {
+        try { if (_sharePoolLabel != null) _sharePoolLabel.Text = StateText2(SharePoolHead, BossConfig.SharePool); } catch { /* 纯显示 */ }
+        try { if (_asc10SplitLabel != null) _asc10SplitLabel.Text = StateText3(Asc10SplitHead, BossConfig.Asc10Act3OneEachRaw); } catch { /* 纯显示 */ }
+        try
+        {
+            if (_neverReplaceLabel != null)
+                _neverReplaceLabel.Text = StateTextSimple(NeverReplaceHead, BossConfig.NeverReplace);
+        }
+        catch { /* 纯显示 */ }
+    }
 
     /// <summary>
-    /// A4 区块。**排在最末（A3 之后）**：编号就是显示顺序 —— 用户 2026-10-29
-    /// 「你这什么神秘排列顺序…把顺序调对」指的就是它以前被塞在 A1 里，画面上成了 1/4/2/3。
+    /// A2 区块（原来是 A4）。三行**互斥**：
+    ///   · 共用匹配池（按种子从「原版 Boss / 角色 Boss」里抽一个）
+    ///   · 进阶 10 第三幕固定「一场原本 + 一场角色」（需要上面那项开着）
+    ///   · **角色 Boss 一定不替换原本的 Boss**（用户 2026-12-03；默认关，与上面两项互斥）
     /// </summary>
     private void BuildSharePoolSection(Control container)
     {
-        container.AddChild(CreateSectionHeader("A4 · 与原本 Boss 共用匹配池"));
-        container.AddChild(InfoLabel("开启后：勾了替换的地图不再「一定是角色 Boss」，而是从" +
+        container.AddChild(CreateSectionHeader("A2 · 与原本 Boss 共用匹配池 / 一定不替换"));
+        container.AddChild(InfoLabel("开启「共用匹配池」后：勾了替换的地图不再「一定是角色 Boss」，而是从" +
                                      "「这张地图原本的 Boss」和「本模组的角色 Boss」里按本局种子随机抽一个。\n" +
                                      "抽取在一幕开始时就定好 ⇒ 地图预告与实际 Boss 一致；联机两端也一致。\n" +
-                                     "多人时**以房主的这一项为准**（其它影响游戏的设置同理，音乐除外）。"));
+                                     "开启最后一项「一定不替换」后：**所有幕都保持原版 Boss**（角色 Boss 一次都不出现）。\n" +
+                                     "这三项互斥（后两项依赖第一项）；多人时**以房主的这一组为准**（音乐除外）。"));
         AddSharePoolRow(container);
         AddAsc10SplitRow(container);
+        AddNeverReplaceRow(container);
     }
 
-    /// <summary>A4 一行：勾选框 + 文字 + 当前状态。</summary>
+    /// <summary>A2 一行：勾选框 + 文字 + 当前状态。</summary>
     private void AddSharePoolRow(Control container)
     {
         bool enabled = BossConfig.SharePool;
-        string head = "与原本 Boss 共用匹配池";
 
-        var label = RowLabel(StateText2(head, enabled));
+        var label = RowLabel(StateText2(SharePoolHead, enabled));
+        _sharePoolLabel = label;
 
         var box = new CheckBoxButton();
         box.Setup(enabled);
         box.OnChanged = on =>
         {
             BossConfig.SetSharePool(on);
-            try { label.Text = StateText2(head, on); } catch { /* 改字失败不影响功能 */ }
+            // 互斥：开了共用匹配池 ⇒ 关掉「一定不替换」
+            if (on && BossConfig.NeverReplace) BossConfig.SetNeverReplace(false);
+            RefreshPoolRows();
         };
 
         AddInlineRow(container, box, label, "SharePoolRow");
     }
 
     /// <summary>
-    /// A4 的子项（用户 2026-10-29 追加）：**进阶 10 第三幕固定「一场原本 Boss + 一场角色 Boss」**。
+    /// A2 的子项（用户 2026-10-29 追加）：**进阶 10 第三幕固定「一场原本 Boss + 一场角色 Boss」**。
     /// 需要混匹开启才生效 —— 混匹关着的时候这一行只显示说明文字（勾上也暂不生效）。
     /// </summary>
     private void AddAsc10SplitRow(Control container)
     {
         bool raw = BossConfig.Asc10Act3OneEachRaw;
-        string head = "进阶 10 第三幕固定「一场原本 + 一场角色」";
 
-        var label = RowLabel(StateText3(head, raw));
+        var label = RowLabel(StateText3(Asc10SplitHead, raw));
+        _asc10SplitLabel = label;
 
         var box = new CheckBoxButton();
         box.Setup(raw);
         box.OnChanged = on =>
         {
             BossConfig.SetAsc10Act3OneEach(on);
-            try { label.Text = StateText3(head, on); } catch { /* 改字失败不影响功能 */ }
+            if (on && BossConfig.NeverReplace) BossConfig.SetNeverReplace(false);
+            RefreshPoolRows();
         };
 
         AddInlineRow(container, box, label, "Asc10SplitRow");
+    }
+
+    /// <summary>
+    /// A2 的第三项（用户 2026-12-03）：「**角色 Boss 一定不会替换原本的 Boss**」。
+    /// 默认关；打开后模块的其它功能照常，只是这一局里所有幕的 Boss 都保持原版。
+    /// 与上面两项互斥（打开它会顺手把上面两项关掉）。
+    /// </summary>
+    private void AddNeverReplaceRow(Control container)
+    {
+        bool enabled = BossConfig.NeverReplace;
+
+        var label = RowLabel(StateTextSimple(NeverReplaceHead, enabled));
+        _neverReplaceLabel = label;
+
+        var box = new CheckBoxButton();
+        box.Setup(enabled);
+        box.OnChanged = on =>
+        {
+            BossConfig.SetNeverReplace(on);
+            RefreshPoolRows();
+        };
+
+        AddInlineRow(container, box, label, "NeverReplaceRow");
     }
 
     /// <summary>
@@ -306,18 +361,83 @@ public sealed class BossConfigModConfig : SimpleModConfig
         AddInlineRow(container, ctl, label, rowName + "Inline");
     }
 
+    /// <summary>通用开关的状态文字（就是「开关」两个字，不带任何某一项专用的尾巴）。</summary>
+    private static string StateTextSimple(string head, bool enabled)
+        => head + (enabled
+            ? "　[b]开[/b]"
+            : "　[color=#8a8a8a]关[/color]");
+
     /// <summary>B1 的一行开关：勾选框 + 说明。</summary>
     private void AddToggleRow(Control container, string rowName, bool value, string head, Action<bool> setter)
+        => AddToggleRowWithBox(container, rowName, value, head, setter);
+
+    /// <summary>同一行开关，但把勾选框返回出去（子开关要按主开关门控时用）。</summary>
+    private CheckBoxButton AddToggleRowWithBox(Control container, string rowName, bool value, string head,
+                                               Action<bool> setter,
+                                               Func<string, bool, string>? format = null)
     {
-        var label = RowLabel(StateText2(head, value));
+        // ★ v0.2.1023（玩家截图：A8 两行后面出现了「关（一定是角色 Boss）」）：
+        //   以前这里一律用 `StateText2` —— 那是 **A4「混匹」专用**的文案（关 = 一定是角色 Boss）。
+        //   通用开关必须用 `StateTextSimple`，否则尾巴写串。原来是 A4 专用尾巴，现在按需传 formatter。
+        var fmt = format ?? StateTextSimple;
+        var label = RowLabel(fmt(head, value));
         var box = new CheckBoxButton();
         box.Setup(value);
         box.OnChanged = on =>
         {
             setter(on);
-            try { label.Text = StateText2(head, on); } catch { /* 改字失败不影响功能 */ }
+            try { label.Text = fmt(head, on); } catch { /* 改字失败不影响功能 */ }
         };
         AddInlineRow(container, box, label, rowName + "Inline");
+        return box;
+    }
+
+    /// <summary>
+    /// A8（用户 2026-11-30）：「**涅奥的祝福**」玩家版的两个开关。
+    ///
+    ///   · 主开关：让它在涅奥的**第三个先古选项（代价先古）**那一池里参与随机
+    ///     （和华美发束 / 诅咒珍珠这些「有代价」的先古遗物同池，不保证每局都有）；
+    ///   · 子开关（主开关关闭时不可用）：第三个先古遗物**必定**是「涅奥的祝福」。
+    ///
+    /// 联机**以房主为准**；旧的文件开关 `charbosses_neow_relic.txt` 仍然兼容（任一开启即生效）。
+    /// </summary>
+    private void BuildNeowBlessingSection(Control container)
+    {
+        container.AddChild(CreateSectionHeader("A3 · 涅奥的祝福（玩家版）"));
+        container.AddChild(InfoLabel(
+            "开启后，使用**原版角色或观者**开局时，涅奥的第三个先古选项（代价先古）有机会是「涅奥的祝福」：\n" +
+            "拾起时 +120 最大生命、失去所有药水栏位，并按**当前幕**获得该角色的专属特殊效果\n" +
+            "（拾起=第 1 层，进第二幕再叠第 2 层，进第三幕再叠第 3 层；buff 类每场战斗开始时重新获得）。\n" +
+            "⚠ 它同时带有代价：每回合少抽 2 张牌、少 1 点能量。\n" +
+            "多人联机时**以房主的设置为准**。"));
+
+        CheckBoxButton? child = null;
+        Action syncChild = null;
+
+        var master = AddToggleRowWithBox(container, "NeowBlessingRow", BossConfig.NeowBlessingPlayer,
+            "让「涅奥的祝福」出现在涅奥的第三个先古选项（代价先古）",
+            v =>
+            {
+                BossConfig.NeowBlessingPlayer = v;
+                try { syncChild?.Invoke(); } catch { /* 忽略 */ }
+            });
+
+        child = AddToggleRowWithBox(container, "NeowBlessingAlwaysRow", BossConfig.NeowBlessingPlayerAlways,
+            "↑ 开启后：第三个先古遗物[b]必定[/b]是「涅奥的祝福」",
+            v =>
+            {
+                if (!BossConfig.NeowBlessingPlayer) return;      // 主开关关着：子开关无效
+                BossConfig.NeowBlessingPlayerAlways = v;
+            });
+
+        syncChild = () =>
+        {
+            bool on = BossConfig.NeowBlessingPlayer;
+            try { if (child != null) child.Modulate = new Color(1f, 1f, 1f, on ? 1f : 0.45f); } catch { /* 忽略 */ }
+        };
+        try { syncChild(); } catch { /* 忽略 */ }
+
+        try { NeowBlessingToggle.LogState(); } catch { /* 忽略 */ }
     }
 
     /// A5（用户 2026-10-30 新增）：**本地对战数据记录**，默认关。
@@ -326,7 +446,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildTelemetrySection(Control container)
     {
-        container.AddChild(CreateSectionHeader("A5 · 本地对战数据（默认关）"));
+        container.AddChild(CreateSectionHeader("A4 · 本地对战数据（默认关）"));
         container.AddChild(InfoLabel(
             "开启后：每场**本模组的 Boss 战**结束时，把结果记一行到本机文件 ——\n" +
             "幕/场、遭遇、进阶、人数、Boss 血量与剩余、回合数、胜负、本局种子，以及当时几项设置；\n" +
@@ -438,7 +558,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildLogSection(Control container)
     {
-        container.AddChild(CreateSectionHeader("A7 · 日志在哪里 / 一键导出（报 bug 用）"));
+        container.AddChild(CreateSectionHeader("A5 · 日志在哪里 / 一键导出（报 bug 用）"));
         container.AddChild(InfoLabel(LogWhereText()));
         BuildLogExportRow(container);
 
@@ -824,7 +944,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
 
     private void BuildBgmSection(Control container)
     {
-        container.AddChild(CreateSectionHeader("A3 · Boss 战 BGM 来源"));
+        container.AddChild(CreateSectionHeader("A6 · Boss 战 BGM 来源"));
 
         int current = BossConfig.BgmSource;
         AddBgmRow(container, "① 原版其他 Boss 的音乐（默认）", BossConfig.BgmVanillaOtherBoss, current);

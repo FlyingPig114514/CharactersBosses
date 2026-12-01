@@ -574,6 +574,9 @@ public static class CharBossEncounters
     /// <summary>「共用匹配池」抽取结果的日志每 (幕, 场) 只打一次。</summary>
     private static readonly HashSet<(int Act, int Fight)> SharePoolLogged = new();
 
+    /// <summary>★ v0.2.1043：「角色 Boss 一定不替换」的日志每幕只打一次。</summary>
+    private static readonly HashSet<int> NeverReplaceLogged = new();
+
     /// <summary>
     /// 换了一局（种子变了）就把「共用匹配池：这一场抽到…」的去重表清掉。
     /// v0.2.285：以前这张表**整个进程只记一次**，玩家在同一进程里开第二局就再也看不到抽取日志，
@@ -1115,6 +1118,22 @@ public static class CharBossEncounters
         {
             Logger.Log("[CharBoss] 客人端跟随房主失败（改按确定性规则继续算）: " + e.Message);
         }
+
+        // 配置项 A4 第三项（用户 2026-12-03）：**角色 Boss 一定不替换原本的 Boss**。
+        // 放在最前面 ⇒ 四个切点（发现顺序 / 生成房间 / 读档校验 / 第二槽读取）一起生效，
+        // 而且比「地图开关」「共用匹配池」都强（那两项在 UI 上与它互斥）。
+        try
+        {
+            if (Core.BossConfig.NeverReplaceForGameplay)
+            {
+                if (NeverReplaceLogged.Add(act.Index))
+                {
+                    Logger.Log($"[CharBoss] 「角色 Boss 一定不替换」已开启 ⇒ 第 {act.Index + 1} 幕保持原版 Boss");
+                }
+                return null;
+            }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 读「一定不替换」失败（按没开处理）: " + e.Message); }
 
         // 配置项 A1（用户 2026-10-28）：这张地图没开「替换」就整个不动，原版 Boss 照常。
         // 放在最前面 = 四个切点（发现顺序 / 生成房间 / 读档校验 / 第二槽读取）全部一起生效。

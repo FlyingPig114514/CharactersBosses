@@ -8,6 +8,75 @@ using CharacterBosses.Monsters;
 namespace CharacterBosses.Patches;
 
 /// <summary>
+/// 选靶列表的**确定性排序**（v0.2.1046）。多人不同步的根因之一就是「同一个集合、两端顺序不同」：
+/// 随机选靶是按下标抽的 ⇒ 顺序一变就抽到不同的人。排序键（全都两端一致）：
+///   ① 玩家：NetId 升序；② 宠物/召唤物：主人的 NetId，再按怪物 entry；③ 其它：怪物 entry。
+/// </summary>
+internal static class DeterministicTargets
+{
+    internal static int Compare(Creature? a, Creature? b)
+    {
+        if (ReferenceEquals(a, b)) return 0;
+        if (a == null) return -1;
+        if (b == null) return 1;
+        try
+        {
+            ulong ao = OwnerNetId(a), bo = OwnerNetId(b);
+            if (ao != bo) return ao.CompareTo(bo);
+            string ae = EntryOf(a), be = EntryOf(b);
+            int c = string.CompareOrdinal(ae, be);
+            if (c != 0) return c;
+            return string.CompareOrdinal(SafeName(a), SafeName(b));
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>「是谁的」：玩家自己的 NetId；宠物取主人的 NetId。</summary>
+    internal static ulong OwnerNetId(Creature c)
+    {
+        try
+        {
+            var owner = c.Player ?? c.PetOwner;
+            if (owner != null) return owner.NetId;
+        }
+        catch { /* 忽略 */ }
+        return ulong.MaxValue;
+    }
+
+    internal static string EntryOf(Creature c)
+    {
+        try { return c.Monster?.Id.Entry ?? c.Player?.Character?.Id.Entry ?? string.Empty; }
+        catch { return string.Empty; }
+    }
+
+    private static string SafeName(Creature c)
+    {
+        try { return c.Name ?? string.Empty; } catch { return string.Empty; }
+    }
+
+    /// <summary>日志用的一行（两端必须逐字一致）。</summary>
+    internal static string Describe(IEnumerable<Creature>? list)
+    {
+        if (list == null) return "-";
+        var parts = new List<string>();
+        foreach (var c in list)
+        {
+            if (c == null) continue;
+            string tag;
+            try
+            {
+                tag = c.Player != null ? $"P#{c.Player.NetId}"
+                    : c.PetOwner != null ? $"PET#{OwnerNetId(c)}/{EntryOf(c)}"
+                    : EntryOf(c);
+            }
+            catch { tag = "?"; }
+            parts.Add(tag);
+        }
+        return "[" + string.Join(", ", parts) + "]";
+    }
+}
+
+/// <summary>
 /// 让**她的攻击牌只打真人玩家**，不打玩家侧的召唤物/宠物。
 ///
 /// 用户 2026-10-26 反馈：「奇巧猎的连续反弹会打到史莱姆老大的史莱姆」
@@ -49,6 +118,11 @@ public static class BossAttackRealPlayersOnlyPatch
                 if (creature.Player == null) continue;               // 不是玩家生物
                 only.Add(creature);
             }
+            // ★ v0.2.1046（多人不同步：WUPPY 替伤链）：
+            //   列表**必须两端逐项一致**（内容 + 顺序），否则随机选靶的落点不同 ⇒
+            //   谁家的 WUPPY 挨打不同 ⇒ 替伤链分配不同 ⇒ 血量分叉（用户 2026-12-01 报告：
+            //   WUPPY 6/30 vs 0/30、CombatTargets 2 vs 1）。这里按固定键排序。
+            only.Sort(DeterministicTargets.Compare);
 
             // 一个真人都没有（极端情况）就别动，免得打出「无目标」异常
             if (only.Count == 0 || only.Count == __result.Count) return;

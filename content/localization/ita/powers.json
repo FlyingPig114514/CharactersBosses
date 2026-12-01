@@ -172,5 +172,15 @@
     "BOSS_TIME_WARP_POWER.description": "Whenever you play 12 cards, your turn is forcibly ended.",
     "EMBER_SPIRIT_POWER.title":  "Ash Spirit",
     "EMBER_SPIRIT_POWER.description":  "The non-token cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but each card only adds {Per} damage.",
-    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each."
+    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each.",
+  "SILENT_BLESSING_COST_POWER.title": "Snake Eyes???",
+  "SILENT_BLESSING_COST_POWER.description": "At the start of each of your turns, the highest-cost card in your hand has its cost randomized between [blue]0[/blue] and [blue]3[/blue] for that turn.",
+  "DEFECT_BLESSING_ORB_POWER.title": "Arcobaleno",
+  "DEFECT_BLESSING_ORB_POWER.description": "Ogni volta che raccogli un'orbita di ciascuno dei 5 tipi diversi, ottieni 1 di Concentrazione.",
+  "DEFECT_BLESSING_FOCUS_POWER.title": "Curiosità",
+  "DEFECT_BLESSING_FOCUS_POWER.description": "Ogni volta che giochi una carta Potere, ottieni 1 di Concentrazione.",
+  "DEFECT_BLESSING_STATUS_POWER.title": "Carburante",
+  "DEFECT_BLESSING_STATUS_POWER.description": "La prima volta che peschi una carta Stato in ogni turno, viene Esaurita; ottieni 1 Energia e peschi 1 carta.",
+  "IRONCLAD_CHAMPION_BELT_POWER.title": "Cintura del campione",
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Ogni volta che applichi [gold]Vulnerabile[/gold], applica 1 di [gold]Debolezza[/gold]."
 }

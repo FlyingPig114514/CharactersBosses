@@ -67,9 +67,12 @@ public sealed class NeowBlessing : RelicModel
     protected override bool IsAllowedInternal(IRunState runState) => NeowBlessingToggle.Enabled;
 #endif
 
-    public override bool IsAllowedAtNeow(Player player) => NeowBlessingToggle.Enabled;
+    // ★ v0.2.1022（用户 2026-11-30）：「涅奥的祝福」只给**原版角色 / 观者 / 愚者**，
+    //   别的模组角色在涅奥那里看不到它（`IsSupportedCharacter` 判的就是这个）。
+    public override bool IsAllowedAtNeow(Player player)
+        => NeowBlessingToggle.Enabled && NeowBlessingPlayer.IsSupportedCharacter(player);
 
-    /// <summary>拾起时：+120 最大生命，清空药水栏位。</summary>
+    /// <summary>拾起时：+120 最大生命，清空药水栏位，并发下第 1 层的一次性效果（卡牌 / 遗物 / 初始遗物替换）。</summary>
     public override async Task AfterObtained()
     {
         try
@@ -80,7 +83,12 @@ public sealed class NeowBlessing : RelicModel
             {
                 Owner.SubtractFromMaxPotionCount(Owner.MaxPotionCount);
             }
-            Logger.Log($"[CharBoss] 涅奥的祝福：已拾起，最大生命 +{PickupMaxHpBonus}，药水栏位清零");
+            // ★ v0.2.1022（用户 2026-11-30）：玩家版特殊效果 —— 拾起即第 1 层
+            // ★ v0.2.1043：拾起过一次 ⇒ 图鉴里解锁（见 NeowBlessingCompendiumPatch）
+            try { Patches.NeowBlessingCompendiumPatch.MarkSeen("拾起了涅奥的祝福"); } catch { /* 忽略 */ }
+            await NeowBlessingPlayer.GrantPermanent(Owner);
+            Logger.Log($"[CharBoss] 涅奥的祝福：已拾起，最大生命 +{PickupMaxHpBonus}，药水栏位清零" +
+                       $"（角色 {NeowBlessingPlayer.CharacterKeyOf(Owner)}，第 {NeowBlessingPlayer.LayersFor(Owner)} 层）");
         }
         catch (System.Exception e)
         {
@@ -96,7 +104,7 @@ public sealed class NeowBlessing : RelicModel
     public override decimal ModifyMaxEnergy(Player player, decimal amount)
         => ReferenceEquals(player, Owner) ? System.Math.Max(0m, amount - EnergyPenalty) : amount;
 
-    /// <summary>每进入新一幕：再 +180 最大生命。</summary>
+    /// <summary>每进入新一幕：再 +180 最大生命，并把这一幕（层）的一次性效果发下去。</summary>
     public override async Task AfterActEntered()
     {
         try
@@ -104,7 +112,12 @@ public sealed class NeowBlessing : RelicModel
             if (Owner?.Creature == null || !Owner.Creature.IsAlive) return;
             Flash();
             await CreatureCmd.GainMaxHp(Owner.Creature, PerActMaxHpBonus);
-            Logger.Log($"[CharBoss] 涅奥的祝福：进入新一幕，最大生命 +{PerActMaxHpBonus}");
+            // ★ v0.2.1022：层数 = 幕数（拾起 1 层 → 二幕再叠 2 层 → 三幕再叠 3 层，逐层叠加）
+            // ★ v0.2.1043：拾起过一次 ⇒ 图鉴里解锁（见 NeowBlessingCompendiumPatch）
+            try { Patches.NeowBlessingCompendiumPatch.MarkSeen("拾起了涅奥的祝福"); } catch { /* 忽略 */ }
+            await NeowBlessingPlayer.GrantPermanent(Owner);
+            Logger.Log($"[CharBoss] 涅奥的祝福：进入新一幕，最大生命 +{PerActMaxHpBonus}" +
+                       $"（现在第 {NeowBlessingPlayer.LayersFor(Owner)} 层）");
         }
         catch (System.Exception e)
         {
@@ -113,12 +126,18 @@ public sealed class NeowBlessing : RelicModel
     }
 
     /// <summary>
-    /// 战斗开始的特殊效果 —— **占位**：五个 Boss 各自的 buff 还没设计，等用户给完再填。
-    /// 保留这个覆写是为了把挂点固定下来。
+    /// 战斗开始时：按「当前层数」把这一场该有的 buff 全部重新挂一遍
+    /// （用户 2026-11-30：「如果是 buff 就是每场战斗开始时都获得」）。
+    /// 层数 = 幕数；一次性效果（卡牌/遗物/初始遗物替换）在 <see cref="AfterObtained"/> /
+    /// <see cref="AfterActEntered"/> 里发，不在这里重复。
     /// </summary>
     public override Task BeforeCombatStart()
     {
-        Logger.Log("[CharBoss] 涅奥的祝福：战斗开始特殊效果（占位，尚未实现）");
-        return Task.CompletedTask;
+        try { return NeowBlessingPlayer.ApplyBuffsAsync(Owner, null); }
+        catch (System.Exception e)
+        {
+            Logger.Log("[CharBoss] 涅奥的祝福：战斗开始效果失败（忽略）: " + e.Message);
+            return Task.CompletedTask;
+        }
     }
 }

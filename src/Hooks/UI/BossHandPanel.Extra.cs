@@ -256,6 +256,15 @@ public partial class BossHandPanel
             Logger.Log("[CharBoss] 独立意图计算失败: " + e);
         }
 
+        // ★ v0.2.1019：方外人（The Outsider）「旁观」⇒ 本地玩家免疫一切外部干涉，
+        //   这些**无来源伤害**（冰雹风暴 / 炸弹 / 欧米伽 / 球被动 / 招架盾）对本地一律显示 0
+        //   （真实结算已被对方的 `ModifyDamageMultiplicative` 归零，只有我们自己的预览还在硬算）。
+        if (damages.Count > 0 && Core.OutsiderCompat.LocalPlayerIsBystander())
+        {
+            Logger.Log($"[CharBoss] 方外人「旁观」：本地玩家免疫干涉 ⇒ 独立意图 {damages.Count} 条按 0 显示");
+            damages.Clear();
+        }
+
         if (damages.Count == 0) return;
 
         _extraIntents = BuildIntentRow(ExtraIntentsName, damages, boss);

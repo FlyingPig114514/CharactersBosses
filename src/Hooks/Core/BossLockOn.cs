@@ -198,25 +198,110 @@ public static class BossLockOn
         catch { return null; }
     }
 
-    /// <summary>整张「Boss → 玩家」分配表（纯函数；同一帧内缓存，避免每张牌都重算）。</summary>
+    /// <summary>整张「Boss → 玩家」分配表（纯函数；**按结构性变化**缓存，见 <see cref="StructureKeyOf"/>）。</summary>
     internal static Dictionary<Creature, Player>? AssignmentOf(ICombatState? combat)
     {
         try
         {
             if (combat == null) return null;
 
-            int frame = Now();
-            if (_assignCache.TryGetValue(combat, out var cached) && cached.Frame == frame)
+            // ★ v0.2.1044（多人不同步：崩坠地精小队）：
+            //   以前这里按**帧号**缓存 ⇒ 两端各自在不同帧重算。地精换人时 `player.Creature` 有
+            //   ~0.5 秒的「HP=0 但马上会被换回来」窗口，落在窗口里的一端算出「Gremlins 阵亡」、
+            //   另一端算出「还活着」⇒ 同一只 Boss 的锁定被改派到别人身上，两端分叉
+            //   （用户 2026-12-01 日志：Gremlins 3/16 活着，却被判成已阵亡/离场，锁定切给 Hermit，下一秒又切回来）。
+            //   现在缓存键换成「真人玩家集合的生死 + 我们的 Boss 集合的生死 + 回合数」——
+            //   只要这些没变就**一个字都不重算**；变了（真的有人倒下 / Boss 死了 / 换回合）两端也一定会
+            //   在同一份同步状态上算出同一张表。
+            string key = StructureKeyOf(combat);
+            if (_assignCache.TryGetValue(combat, out var cached) && cached.Key == key)
                 return cached.Map;
 
             var map = ComputeAssignment(combat);
-            _assignCache[combat] = (frame, map);
+            _assignCache[combat] = (key, map);
+
+            // ★ v0.2.1044：改派要留痕（多人不同步排查时最想知道「是不是又改派了」）。
+            //   只在真的有 Boss 换了人时打一行，附上结构性指纹，方便两端日志逐字对比。
+            try { LogReassign(combat, cached.Map, map, key); } catch { /* 纯诊断 */ }
+
             return map;
         }
         catch { return null; }
     }
 
-    private static readonly Dictionary<ICombatState, (int Frame, Dictionary<Creature, Player>? Map)> _assignCache = new();
+    private static readonly HashSet<string> ReassignLogged = new(StringComparer.Ordinal);
+    private static int _reassignLogs;
+
+    private static void LogReassign(ICombatState combat, Dictionary<Creature, Player>? before,
+                                    Dictionary<Creature, Player>? after, string key)
+    {
+        if (before == null || after == null) return;
+        if (_reassignLogs >= 40) return;
+
+        foreach (var kv in after)
+        {
+            if (before.TryGetValue(kv.Key, out var old) && ReferenceEquals(old, kv.Value)) continue;
+            string boss = SafeCreatureEntry(kv.Key);
+            string from = old == null ? "<无>" : SafePlayerName(old);
+            string to = kv.Value == null ? "<无>" : SafePlayerName(kv.Value);
+            string line = $"[CharBoss] 跟踪锁定**改派**：{boss} {from} → {to}（结构指纹 {key}）";
+            if (!ReassignLogged.Add(line)) continue;
+            _reassignLogs++;
+            Logger.Log(line);
+        }
+    }
+
+    private static string SafePlayerName(Player? p)
+    {
+        try { return p?.Character?.GetType().Name ?? "?"; } catch { return "?"; }
+    }
+
+    /// <summary>
+    /// 「结构性指纹」：分配表只在它变化时重算。
+    /// 内容 = 回合号 + 每个真人玩家的「NetId 生死」+ 我们的 Boss「entry 生死」（两组都已按固定顺序排好）。
+    /// 刻意**不含帧号 / 不含当前血量**：血量在双方之间逐帧同步，但「谁死了」才是改派的依据。
+    /// </summary>
+    internal static string StructureKeyOf(ICombatState? combat)
+    {
+        var sb = new System.Text.StringBuilder();
+        try
+        {
+            if (combat == null) return string.Empty;
+
+            int turn = -1;
+            try
+            {
+                // `ICombatState` 没有 TurnNumber；取第一个真人玩家的 `PlayerCombatState.TurnNumber`
+                // （两端同步的同一个值），拿不到就退回 -1。
+                foreach (var p in RosterOf(combat))
+                {
+                    var pcs = p?.PlayerCombatState;
+                    if (pcs == null) continue;
+                    turn = pcs.TurnNumber;
+                    break;
+                }
+            }
+            catch { turn = -1; }
+            sb.Append(turn).Append('|');
+
+            foreach (var p in RosterOf(combat))          // 已按 NetId 升序
+            {
+                try { sb.Append(p.NetId); } catch { sb.Append('?'); }
+                sb.Append(IsAlivePlayer(p) ? "+" : "-").Append(' ');
+            }
+
+            sb.Append('|');
+            foreach (var b in OurBossesSorted(combat))
+            {
+                sb.Append(SafeCreatureEntry(b.Creature));
+                sb.Append(b?.Creature != null && b.Creature.IsAlive ? "+" : "-").Append(' ');
+            }
+        }
+        catch { /* 算不出来就返回已有部分 */ }
+        return sb.ToString();
+    }
+
+    private static readonly Dictionary<ICombatState, (string Key, Dictionary<Creature, Player>? Map)> _assignCache = new();
 
     private static Dictionary<Creature, Player>? ComputeAssignment(ICombatState combat)
     {
@@ -395,7 +480,45 @@ public static class BossLockOn
 
     private static bool IsAlivePlayer(Player? p)
     {
-        try { return p?.Creature != null && p.Creature.IsAlive; }
+        try
+        {
+            if (p?.Creature == null) return false;
+            if (p.Creature.IsAlive) return true;
+
+            // ★ v0.2.1044（多人不同步：崩坠地精小队）：
+            //   崩坠换人时 `player.Creature` 会短暂 HP=0（它把「死亡」拦下来，0.5 秒后才把下一只换上来），
+            //   这段窗口里**不是真的死了** —— 按「已阵亡」处理会让锁定改派到别人身上，下一秒又改回来，
+            //   两端重算的时刻不同 ⇒ 锁定分配表分叉 ⇒ 不同步（用户 2026-12-01 日志实证：
+            //   Gremlins 3/16 还活着，却被判成「已阵亡 / 离场」，锁定切给 Hermit，随后又切回）。
+            //   判据用崩坠自己的替补席：只要还有活着的替补地精，这个位置就**还算活着**。
+            try
+            {
+                if (Core.DownfallGremlinCompat.IsGremlinPlayerCreature(p.Creature) &&
+                    Core.DownfallGremlinCompat.LivingGremlinPets(p) > 0)
+                {
+                    return true;
+                }
+            }
+            catch { /* 没装崩坠 / 反射失败 ⇒ 按原判据 */ }
+
+            return false;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// 这名玩家是不是正处在「崩坠换人的 0.5 秒窗口」里（`Creature` HP=0，但替补席还有人）。
+    /// 用途：这段窗口里**不要动锁定图标**（摘了再挂会让 power 列表顺序两端不一致）。
+    /// </summary>
+    internal static bool InGremlinSwapWindow(Player? p)
+    {
+        try
+        {
+            if (p?.Creature == null) return false;
+            if (p.Creature.IsAlive) return false;
+            return Core.DownfallGremlinCompat.IsGremlinPlayerCreature(p.Creature) &&
+                   Core.DownfallGremlinCompat.LivingGremlinPets(p) > 0;
+        }
         catch { return false; }
     }
 
@@ -547,12 +670,21 @@ public static class BossLockOn
                 if (ReferenceEquals(cur, want)) continue;
 
                 Locks[c] = want;
-                Logger.Log($"[CharBoss] 跟踪锁定同步：{SafeEntry(boss)} → {DescribeTarget(want)}" +
-                           (cur == null ? "（本场分配）" : $"（原来锁的 {DescribeTarget(cur)} 已阵亡/离场）"));
 
-                // 图标：死者身上那份摘掉、新目标那份补上 —— 立刻做一次，别等下一帧对账。
-                if (cur != null) { try { DropLockIcon(cur, c, "锁定对象已阵亡"); } catch { /* 忽略 */ } }
-                try { ReconcilePowersOnce(combat); } catch { /* 忽略 */ }
+                // ★ v0.2.1044：日志措辞别误导 —— 以前不管什么原因改派都写「已阵亡/离场」，
+                //   害得排查时以为是死亡判定出错（用户 2026-12-01 的报告就是这么误读的）。
+                bool oldAlive = false;
+                try { oldAlive = cur?.Creature != null && cur.Creature.IsAlive; } catch { oldAlive = false; }
+                string why = cur == null ? "本场分配"
+                    : oldAlive ? "按结构性变化改派（旧目标其实还活着）"
+                               : "旧目标阵亡/离场";
+                Logger.Log($"[CharBoss] 跟踪锁定同步：{SafeEntry(boss)} → {DescribeTarget(want)}（原来锁的 {DescribeTarget(cur)}，{why}）");
+
+                // ★ v0.2.1044：**不要在这里手摘图标**。
+                //   以前这里 `DropLockIcon(cur) + ReconcilePowersOnce()` 立刻摘一份再补一份 ⇒
+                //   同一秒里摘/挂两次，两端落在不同帧上时 power 列表顺序就不同（用户报告的
+                //   「同一帧内摘了又加 ⇒ 校验值不同」）。现在统一交给 4Hz 的权威对账：
+                //   它按「结构性指纹」只在结构真变了时动手，且加/删都在同一趟、顺序固定。
             }
         }
         catch (Exception e)
@@ -785,6 +917,27 @@ public static class BossLockOn
             //   人齐了再一份份补回来（既费 `MaxIconAppliesPerPlayer` 的次数，也会让两端
             //   在「谁身上有几份」上短暂错开）。等纯函数有答案了再动。
             if (AssignmentOf(combat) == null) return;
+
+            // ★ v0.2.1044（多人不同步）：**崩坠换人窗口里一帧都不动图标**。
+            //   这段窗口里 `player.Creature` 是「HP=0 但马上复活」，如果照常对账就会把
+            //   这只 Boss 的 LOCK_ON 摘掉、下一帧再挂回去 —— 摘/挂是两次独立的 power 变更，
+            //   而两端落在不同帧上 ⇒ 玩家的 power 列表顺序不同 ⇒ 校验值不同（用户报告里的
+            //   「同一帧内摘了又加 ⇒ 列表顺序变了」）。这里直接跳过，等换完人再对账。
+            try
+            {
+                foreach (var p in RealPlayers(combat))
+                {
+                    if (!InGremlinSwapWindow(p)) continue;
+                    if (_lastIconState != "<swap>")
+                    {
+                        _lastIconState = "<swap>";
+                        Logger.Log("[CharBoss] 锁定图标巡检：有玩家正在崩坠换人窗口里（HP=0 但替补还在）" +
+                                   "⇒ 本次对账跳过，不动任何图标");
+                    }
+                    return;
+                }
+            }
+            catch { /* 忽略 */ }
 
             var state = new List<string>();
 

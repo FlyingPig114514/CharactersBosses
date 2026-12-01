@@ -172,5 +172,15 @@
     "BOSS_TIME_WARP_POWER.description": "Whenever you play 12 cards, your turn is forcibly ended.",
     "EMBER_SPIRIT_POWER.title":  "Ash Spirit",
     "EMBER_SPIRIT_POWER.description":  "The non-token cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but each card only adds {Per} damage.",
-    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each."
+    "EMBER_SPIRIT_POWER.description_dread":  "The cards in your exhaust pile also increase the damage of the Ironclad\u0027s [gold]Ashen Strike[/gold], but token cards only add 1 damage each.",
+  "SILENT_BLESSING_COST_POWER.title": "Snake Eyes???",
+  "SILENT_BLESSING_COST_POWER.description": "At the start of each of your turns, the highest-cost card in your hand has its cost randomized between [blue]0[/blue] and [blue]3[/blue] for that turn.",
+  "DEFECT_BLESSING_ORB_POWER.title": "Regenbogen",
+  "DEFECT_BLESSING_ORB_POWER.description": "Jedes Mal, wenn du von 5 verschiedenen Kugelarten je eine gesammelt hast, erhältst du 1 Fokus.",
+  "DEFECT_BLESSING_FOCUS_POWER.title": "Neugierig",
+  "DEFECT_BLESSING_FOCUS_POWER.description": "Jedes Mal, wenn du eine Kraftkarte spielst, erhältst du 1 Fokus.",
+  "DEFECT_BLESSING_STATUS_POWER.title": "Treibstoff",
+  "DEFECT_BLESSING_STATUS_POWER.description": "Wenn du in einem Zug die erste Statuskarte ziehst, wird sie erschöpft; du erhältst 1 Energie und ziehst 1 Karte.",
+  "IRONCLAD_CHAMPION_BELT_POWER.title": "Championgürtel",
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Jedes Mal, wenn du [gold]Verwundbar[/gold] anwendest, wende 1 [gold]Schwäche[/gold] an."
 }

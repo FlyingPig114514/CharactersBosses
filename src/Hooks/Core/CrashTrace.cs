@@ -125,6 +125,27 @@ internal static class CrashTrace
             }
 
             Problem("未观察的任务异常（内层）", inner);
+
+            // ★ v0.2.1051（用户 2026-12-04：非凡技艺卡住时只看到「A Task's exception(s) were not observed…」，
+            //   看不到是谁抛的 —— 这条异常很可能就是「结束回合 → 切到她」那条链上被吞掉的失败）：
+            //   额外用主日志打一条**完整全栈**（最多 25 帧）+ 当前阶段标记，保证一眼能定位抛点。
+            try
+            {
+                var sb = new System.Text.StringBuilder();
+                sb.Append("[CharBoss] ⚠ 未观察异常全栈：").Append(inner.GetType().FullName)
+                  .Append(" : ").Append(inner.Message);
+                string st = inner.StackTrace ?? string.Empty;
+                foreach (var raw in st.Replace("\r", string.Empty).Split('\n'))
+                {
+                    string frame = raw.Trim();
+                    if (frame.Length == 0) continue;
+                    sb.Append(" ↳ ").Append(frame.Length > 160 ? frame.Substring(0, 160) : frame);
+                    if (sb.Length > 2200) break;
+                }
+                try { sb.Append(" ｜stage=").Append(Core.TickSteps.Describe()); } catch { /* 忽略 */ }
+                Logger.Log(sb.ToString());
+            }
+            catch { /* 面包屑绝不影响游戏 */ }
         }
         catch { /* 面包屑绝不影响游戏 */ }
     }
@@ -135,6 +156,8 @@ internal static class CrashTrace
         try
         {
             if (ex == null) return;
+            // ★ v0.2.1045：先把「peer 连接丢失」记进 NetHealth（不同步报告里要能一眼看出是掉线）
+            try { NetHealth.Observe(ex.Message); } catch { /* 忽略 */ }
             if (_firstChanceLines >= 20) return;
             if (ex is not NullReferenceException && ex is not InvalidOperationException &&
                 ex is not ArgumentNullException && ex is not IndexOutOfRangeException) return;

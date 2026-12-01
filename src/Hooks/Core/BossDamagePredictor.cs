@@ -140,64 +140,160 @@ public static class BossDamagePredictor
             var rows = EchoRowsOf(card, dealer, combat, baseDamage, localVictim);
             if (rows.Count == 0) return 1;
 
-            // ★ 2026-11-04（用户实测纠错）：「回响斩击**之前**那张攻击牌就把奥斯提打死了，所以并没有 2 段」
-            //   —— 上面建的是**此刻**的状态，可意图是「本回合接下来会发生什么」：
-            //   她同一回合排在回响斩击**前面**的攻击牌会先落地（例如 `STRIKE_SILENT` 先把玩家那只
-            //   只剩几滴血的奥斯提打死）⇒ 轮到回响斩击时已经没有「替主人承伤」的宠物了 ⇒ 只能是 1 段。
-            //   这里把这些**还没打出来的**先行伤害预扣到模拟状态上，再跑斩杀链。
-            //   ⚠ 天然不会双算：`PlayPlannedCards` 打出一张就 `Plan.Remove(play)`，
-            //   所以「已经打过的牌」不在 `Plan` 里，它们的伤害已经体现在真实血量上了。
-            int prior = PriorPlannedAttackDamage(card, rows, dealer);
-            if (prior > 0) ApplyLumpDamage(rows, prior);
-
             // 日志用的是**推演之前**的状态快照（以前打印的是跑完之后的值，
             // 「奥斯提=0」到底是一开始就没有、还是被这一手打死的就分不清了 —— 用户实测时被这一点误导过）
             string preState = DescribeRows(rows);
+
+            // ★ v0.2.1041（用户 2026-12-02）：把「现在到回响斩击落地之间」所有会掉血的东西都先扣掉，
+            //   否则段数会偏少。顺序按真实流程排：
+            //   ① 玩家回合结束时先结算的那两笔（反编译 `CombatManager.EndPlayerTurnPhaseOneInternal`：
+            //      `Hook.BeforeSideTurnEnd` 在 2458 行、`DoTurnEnd`（手牌回合末效果）在 2504 行
+            //      ⇒ **中毒先、手牌自伤后**）：
+            //      · 涂毒猎的「带毒刺击」把玩家侧中毒改到**玩家回合结束**结算（可被格挡）；
+            //      · 手里躺着的灼伤 / 腐朽 / 凋萎 / 感染 / 毒素（`HasTurnEndInHandEffect`）在回合末造成伤害
+            //        （`DamageVar(2, Unpowered|Move)` ⇒ 不吃力量、**可被格挡**、**不会**被「为你而死」顶）。
+            //   ② 她本回合排在回响斩击**前面**的攻击牌（含把玩家的奥斯提先打死的情形）。
+            //   ③ 才是回响斩击自己的斩杀链。
+            foreach (var row in rows) ApplyHits(row, row.EndOfTurnHits, attack: false);
+            string afterEot = DescribeRows(rows);
+
+            int prior = PriorPlannedAttackDamage(card, rows, dealer);
+            if (prior > 0) ApplyLumpDamage(rows, prior);
 
             // 完全照抄原版的循环：预算 1 次；每杀死一个 +1 次
             int hits = 0;
             int budget = 1;
             while (budget > 0 && hits < 20)          // 20 是显示上限，防止极端局面算到天荒地老
             {
+                // ★ v0.2.1042（用户 2026-12-02）：「在回响斩击攻击之前地精可能已经因为中毒或前面的攻击死亡，
+                //   所以有时显示的伤害段数会比实际的多 1」——最后一击把所有地精都杀光之后，原版循环还会
+                //   再跑一遍，可那一遍**一个活人都打不到**（v0.2.1042 起我们把这种情况改成「彻底打空」，
+                //   见 `CombatSidePatches`：没有活着的真人玩家时 `HittableEnemies` 返回空表，
+                //   而不是交回原版去打她自己）。所以这一遍不该显示。
+                if (!AnyLivingTarget(rows)) break;
+
                 hits++;
                 budget--;
                 int kills = 0;
-                foreach (var row in rows)
-                {
-                    if (row.Hp <= 0) continue;       // 已经死了：原版 `if (originalTarget.IsDead) continue;`
-                    int dmg = row.PerHit;
-                    if (dmg <= 0) continue;
-
-                    // ① 先扣**格挡**。反编译 `CreatureCmd.Damage`：
-                    //    `creature = originalTarget.PetOwner?.Creature ?? originalTarget;
-                    //     var blockedDamage = creature.DamageBlockInternal(...)`
-                    //    —— 打的是真人玩家时格挡就是他自己那份；改派到宠物是**扣完格挡之后**的事。
-                    if (row.Block > 0)
-                    {
-                        int absorbed = Math.Min(row.Block, dmg);
-                        row.Block -= absorbed;
-                        dmg -= absorbed;
-                    }
-                    if (dmg <= 0) continue;          // 被格挡吃干净了：既不掉血，也不会死
-
-                    // ② 再看有没有「为你而死」的宠物顶锅（它死 ⇒ 算一次击杀 ⇒ 多打一段）
-                    if (row.PetHp > 0)
-                    {
-                        row.PetHp -= dmg;
-                        if (row.PetHp <= 0) { row.PetHp = 0; kills++; }
-                        continue;
-                    }
-                    // ③ 自己挨剩下的
-                    row.Hp -= dmg;
-                    if (row.Hp <= 0) kills++;
-                }
+                foreach (var row in rows) kills += ApplyHit(row, row.PerHit, attack: true);
                 budget += kills;
             }
             int result = Math.Max(1, hits);
-            LogEchoSim(card, baseDamage, preState, prior, result);
+            LogEchoSim(card, baseDamage, preState, afterEot, prior, result, rows);
             return result;
         }
         catch { return 1; }
+    }
+
+    /// <summary>
+    /// 模拟里还有没有「打得到的活人」。崩坠地精小队是特例：血量归零那一刻就换下一只上场，
+    /// 所以只要替补席还有人，这一行就算**还活着**（<see cref="ApplyHit"/> 已经把血量换成下一只的了，
+    /// 这里只兜一次底）。
+    /// </summary>
+    private static bool AnyLivingTarget(List<EchoRow> rows)
+    {
+        foreach (var row in rows)
+        {
+            if (row == null) continue;
+            if (row.Hp > 0) return true;
+            if (row.IsGremlin && row.BenchHp.Count > 0) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 回合末自伤的一笔。<paramref name="Blockable"/> 来自卡面伤害属性：
+    /// 灼伤/腐朽/凋萎/感染/毒素是 `Unpowered|Move`（**可被格挡**），
+    /// 霉运/呼唤/悔恨是 `Unblockable|Unpowered|Move`（**无视格挡**），见 <see cref="EndOfTurnHitsOf"/>。
+    /// </summary>
+    private struct EotHit
+    {
+        public int Amount;
+        public bool Blockable;
+    }
+
+    /// <summary>
+    /// 把一串伤害按原版顺序扣到模拟状态上（<paramref name="attack"/> = 是不是「被格挡的攻击伤害」，
+    /// 决定「为你而死」的宠物会不会顶锅）。返回本次累计击杀数。
+    /// </summary>
+    private static int ApplyHits(EchoRow row, List<EotHit>? hits, bool attack)
+    {
+        if (row == null || hits == null || hits.Count == 0) return 0;
+        int kills = 0;
+        foreach (var hit in hits) kills += ApplyHit(row, hit.Amount, attack, hit.Blockable);
+        return kills;
+    }
+
+    /// <summary>
+    /// 单笔伤害按原版管道落到一行模拟状态上，返回这一笔**算几次击杀**（0/1/2）。
+    ///
+    /// 反编译依据（`CreatureCmd.Damage` + `EchoingSlash.OnPlay`）：
+    ///   · 格挡取自**玩家本人**（`creature = originalTarget.PetOwner?.Creature ?? originalTarget`）；
+    ///   · 「为你而死」只挡**攻击**伤害（`DieForYouPower`：`props.IsPoweredAttack()` 不成立就原样返回），
+    ///     宠物被打死 ⇒ 那一笔 `DamageResult` 的 receiver 是宠物、`WasTargetKilled` 为真 ⇒ **算一次击杀**；
+    ///     超出宠物剩余生命的**溢出**会再作为第二笔结算给主人（原版 `OverkillDamage`）⇒ 主人被打死再算一次；
+    ///   · 地精：主人血量归零那一刻，崩坠的死亡拦截器会换下一只上场（`KillGremlin` → `SetPlayerHp`），
+    ///     所以「打了多少就是多少」不再继续扣，**换人后血量 = 下一只地精的存档血量，格挡不重置**。
+    /// </summary>
+    private static int ApplyHit(EchoRow row, int dmg, bool attack, bool blockable = true)
+    {
+        if (row == null || dmg <= 0) return 0;
+
+        bool alreadyDead = row.Hp <= 0 && (!row.IsGremlin || row.BenchHp.Count == 0);
+        if (alreadyDead) return 0;               // 原版 `if (originalTarget.IsDead) continue;`
+
+        // ① 格挡（`Unblockable` 的那几笔直接跳过这一步）
+        if (blockable && row.Block > 0)
+        {
+            int absorbed = Math.Min(row.Block, dmg);
+            row.Block -= absorbed;
+            dmg -= absorbed;
+        }
+        if (dmg <= 0) return 0;
+
+        int kills = 0;
+
+        // ①b ★ v0.2.1048（用户 2026-12-04）：「瓦皮的优先级很高，在格挡之前，格挡又在奥斯提之前」。
+        //   两种宠物都**不接无来源伤害**（attack=false 时整段跳过），攻击伤害的接伤顺序是：
+        //     瓦皮（WuppysLoyalty，0.113）→ 格挡 → 奥斯提（DieForYou）→ 本人/地精换人。
+        //   瓦皮被打死也算**一次击杀** ⇒ 回响斩击会多打一段（用户要求提前算好）。
+        if (attack && row.WuppyHp > 0)
+        {
+            int absorbed = Math.Min(row.WuppyHp, dmg);
+            row.WuppyHp -= absorbed;
+            dmg -= absorbed;
+            if (row.WuppyHp <= 0) { row.WuppyHp = 0; kills++; row.WuppyDeath = true; }
+            if (dmg <= 0) return kills;
+        }
+
+        // ② 「为你而死」的宠物（只有攻击伤害才会被顶）
+        if (attack && row.PetHp > 0)
+        {
+            int absorbed = Math.Min(row.PetHp, dmg);
+            row.PetHp -= absorbed;
+            dmg -= absorbed;
+            if (row.PetHp <= 0) { row.PetHp = 0; kills++; row.PetDeath = true; }
+            if (dmg <= 0) return kills;
+        }
+
+        // ③ 本人
+        row.Hp -= dmg;
+        if (row.Hp > 0) return kills;
+
+        kills++;                                  // 这一笔打死了「当前上场的这只」
+        if (row.IsGremlin && row.BenchHp.Count > 0)
+        {
+            row.Hp = row.BenchHp[0];
+            string name = row.BenchNames.Count > 0 ? row.BenchNames[0] : "?";
+            row.BenchHp.RemoveAt(0);
+            if (row.BenchNames.Count > 0) row.BenchNames.RemoveAt(0);
+            row.Swaps.Add($"{name}({row.Hp})");
+        }
+        else
+        {
+            row.Hp = 0;
+        }
+        return kills;
     }
 
     /// <summary>
@@ -212,34 +308,80 @@ public static class BossDamagePredictor
     {
         var sb = new System.Text.StringBuilder();
         foreach (var row in rows)
-            sb.Append('[').Append("hp=").Append(row.Hp)
+        {
+            sb.Append('[').Append(row.Name).Append(" hp=").Append(row.Hp)
               .Append(" block=").Append(row.Block)
-              .Append(" 奥斯提=").Append(row.PetHp)
-              .Append(" 每段=").Append(row.PerHit).Append(']');
+              .Append(" 瓦皮=").Append(row.WuppyHp).Append(" 奥斯提=").Append(row.PetHp)
+              .Append(" 每段=").Append(row.PerHit);
+            if (row.IsGremlin)
+            {
+                sb.Append(" 替补=").Append(row.BenchHp.Count).Append('[');
+                for (int i = 0; i < row.BenchHp.Count; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    sb.Append(row.BenchHp[i]);
+                }
+                sb.Append(']');
+            }
+            if (row.Swaps.Count > 0) sb.Append(" 换人=").Append(string.Join("/", row.Swaps));
+            sb.Append(']');
+        }
         return sb.ToString();
     }
 
-    private static void LogEchoSim(CardModel card, int baseDamage, string state, int prior, int hits)
+    private static void LogEchoSim(CardModel card, int baseDamage, string before, string afterEot,
+                                   int prior, int hits, List<EchoRow> rows)
     {
         try
         {
-            string key = baseDamage + "|" + prior + "|" + hits + "|" + state;
+            string key = baseDamage + "|" + prior + "|" + hits + "|" + before + "|" + afterEot;
             if (!EchoSimLogs.Add(key)) return;
             if (EchoSimLogs.Count > 200) EchoSimLogs.Clear();
+
+            int eot = 0;
+            foreach (var row in rows)
+                foreach (var hit in row.EndOfTurnHits) eot += hit.Amount;
+
             Logger.Log($"[CharBoss] 回响斩击推演：牌面 {baseDamage}，" +
+                       (eot > 0 ? $"回合末自伤 {eot} 点，" : string.Empty) +
                        (prior > 0 ? $"先扣掉本回合前面那些牌 {prior} 点，" : string.Empty) +
-                       $"{state} ⇒ 显示 {hits} 段");
+                       $"起手 {before}" +
+                       (afterEot == before ? string.Empty : $" → 回合末结算后 {afterEot}") +
+                       $" ⇒ 显示 {hits} 段");
         }
         catch { /* 诊断失败不影响显示 */ }
     }
 
-    /// <summary>模拟用的一行状态（真人玩家本人 + 他那只「为你而死」的宠物）。</summary>
+    /// <summary>模拟用的一行状态（真人玩家本人 + 他那只「为你而死」的宠物 + 地精替补席）。</summary>
     private sealed class EchoRow
     {
+        public string Name = "?";
         public int Hp;
         public int Block;
-        public int PetHp;
+        public int PetHp;          // 奥斯提（DieForYouPower）：**格挡之后**才顶
+        public int WuppyHp;        // 瓦皮（原版 0.113，WuppysLoyalty）：**格挡之前**就顶
         public int PerHit;
+
+        /// <summary>是不是崩坠地精小队的玩家（死了会换下一只上场，而不是真死）。</summary>
+        public bool IsGremlin;
+
+        /// <summary>替补席血量，**按崩坠换人顺序**（第一个就是下一个上场的）。</summary>
+        public List<int> BenchHp = new();
+
+        /// <summary>替补席名字（与 <see cref="BenchHp"/> 一一对应，日志用）。</summary>
+        public List<string> BenchNames = new();
+
+        /// <summary>玩家回合结束时会先落地的自伤（中毒 / 手牌里的回合末效果），按发生顺序。</summary>
+        public List<EotHit> EndOfTurnHits = new();
+
+        /// <summary>这一手推演过程中换上来过谁（日志用）。</summary>
+        public List<string> Swaps = new();
+
+        /// <summary>奥斯提是不是被这一手打死了（日志用）。</summary>
+        public bool PetDeath;
+
+        /// <summary>瓦皮是不是被这一手/前面那些牌打死了（日志用）。</summary>
+        public bool WuppyDeath;
     }
 
     /// <summary>
@@ -296,29 +438,11 @@ public static class BossDamagePredictor
         catch { return 0; }
     }
 
-    /// <summary>把一笔「先行伤害」按原版顺序扣到模拟状态上：格挡 → 「为你而死」的宠物 → 本人。</summary>
+    /// <summary>把一笔「先行伤害」按原版顺序扣到模拟状态上（格挡 → 「为你而死」的宠物 → 本人 / 换人）。</summary>
     private static void ApplyLumpDamage(List<EchoRow> rows, int amount)
     {
         if (amount <= 0 || rows == null) return;
-        foreach (var row in rows)
-        {
-            if (row == null || row.Hp <= 0) continue;
-            int dmg = amount;
-            if (row.Block > 0)
-            {
-                int absorbed = Math.Min(row.Block, dmg);
-                row.Block -= absorbed;
-                dmg -= absorbed;
-            }
-            if (dmg <= 0) continue;
-            if (row.PetHp > 0)
-            {
-                row.PetHp -= dmg;                 // 顶不住就归 0（待会儿跑斩杀链时它已经不在了）
-                if (row.PetHp < 0) row.PetHp = 0;
-                continue;
-            }
-            row.Hp -= dmg;
-        }
+        foreach (var row in rows) ApplyHit(row, amount, attack: true);
     }
 
     /// <summary>按「这一手会打到谁」建立模拟状态（只认真人玩家；每人的每段伤害走各自的伤害管道）。</summary>
@@ -343,13 +467,36 @@ public static class BossDamagePredictor
 
             foreach (var victim in victims)
             {
-                rows.Add(new EchoRow
+                var row = new EchoRow
                 {
+                    Name = SafeCreatureName(victim),
                     Hp = victim.CurrentHp,
                     Block = victim.Block,
                     PetHp = DieForYouPetHp(victim),
+                    WuppyHp = WuppyPetHp(victim),
                     PerHit = FinalDamage(card, baseDamage, victim),
-                });
+                };
+
+                // 崩坠地精小队：死了不是真死，而是按替补顺序换下一只上场（血量换成它的存档血量）
+                try
+                {
+                    if (Core.DownfallGremlinCompat.IsGremlinPlayerCreature(victim))
+                    {
+                        row.IsGremlin = true;
+                        foreach (var slot in Core.DownfallGremlinCompat.BenchOf(victim.Player))
+                        {
+                            row.BenchHp.Add(slot.Hp);
+                            row.BenchNames.Add(slot.Name);
+                        }
+                    }
+                }
+                catch { /* 拿不到名册就按「没有换人链」算 */ }
+
+                // 玩家回合结束时会先落地的自伤（中毒 / 手牌回合末效果）
+                try { row.EndOfTurnHits = EndOfTurnHitsOf(victim); }
+                catch { /* 算不出来就当没有 */ }
+
+                rows.Add(row);
             }
         }
         catch { /* 算不出来就当没有 */ }
@@ -357,6 +504,29 @@ public static class BossDamagePredictor
         return rows;
     }
 
+    /// <summary>
+    /// 这名玩家身上**瓦皮**的可承受生命（没有就是 0）。
+    /// 瓦皮是**原版 0.113** 的遗物+宠物（`Models.Relics.Wuppy` / `Models.Monsters.Wuppy` /
+    /// `WuppysLoyaltyPower`），我们编译用的 0.111 refs 里没有这些类型 ⇒ 只能按 **Id 判**：
+    /// 宠物怪物 entry 含 `WUPPY`，且它身上挂着名字含 `WUPPY` 的 power（= 忠诚）。
+    /// 判据与 `Creature.Monster != null` 的宠物口径一致，不写死具体类型名。
+    /// </summary>
+    private static int WuppyPetHp(Creature victim)
+    {
+        try
+        {
+            foreach (var pet in victim.Pets)
+            {
+                if (pet == null || !pet.IsAlive) continue;
+                string entry = string.Empty;
+                try { entry = pet.Monster?.Id.Entry ?? string.Empty; } catch { /* 忽略 */ }
+                if (entry.IndexOf("WUPPY", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                return Math.Max(0, pet.CurrentHp);
+            }
+        }
+        catch { /* 忽略 */ }
+        return 0;
+    }
     /// <summary>这名玩家身上「为你而死」宠物的可承受生命（没有就是 0）。</summary>
     private static int DieForYouPetHp(Creature victim)
     {
@@ -371,6 +541,148 @@ public static class BossDamagePredictor
         }
         catch { /* 忽略 */ }
         return 0;
+    }
+
+    private static string SafeCreatureName(Creature c)
+    {
+        try { return c.Name ?? "?"; } catch { return "?"; }
+    }
+
+    /// <summary>
+    /// 玩家回合**结束**时会先落地的自伤，按真实发生顺序返回每一笔。
+    ///
+    /// 反编译 `CombatManager.EndPlayerTurnPhaseOneInternal`：`Hook.BeforeSideTurnEnd`（2458 行）
+    /// 在 `DoTurnEnd`（2504 行，手牌回合末效果）**之前** ⇒ 先中毒、后手牌自伤。
+    ///
+    /// · **中毒**：原版中毒在**拥有者回合开始时**结算（`PoisonPower.AfterSideTurnStart`）——
+    ///   那时我们的 Boss 早已打完这一手了，所以与本次预测无关。只有**涂毒猎**（`PoisonStrikePower`）
+    ///   把玩家侧中毒改到**玩家回合结束**结算（可被格挡），这一笔才必须算进来。
+    ///   每一跳的数值 = 当时的层数，层数逐跳 -1，跳数 = `min(层数, 1 + 对手身上触媒)`（恐惧模式 ×2），
+    ///   与 `PoisonStrikePower.TriggerBlockableAsync` 逐行对应。
+    /// · **手牌回合末效果**（`HasTurnEndInHandEffect`）——属性逐个反编译核对过：
+    ///   · 灼伤/腐朽/凋萎/感染/毒素：`DamageVar(x, Unpowered|Move)` ⇒ 可被格挡、不吃力量；
+    ///   · 霉运（`HpLossVar`）/ 呼唤（`HpLoss`）/ 悔恨（`CardsInHand`）：`Unblockable|Unpowered|Move`
+    ///     ⇒ **无视格挡**；
+    ///   · 疑虑/羞耻/债务：只给虚弱/脆弱或扣金币，不掉血 ⇒ 不算。
+    ///   这几笔都是 `Unpowered`，所以**不会**被「为你而死」的宠物顶。
+    /// </summary>
+    private static List<EotHit> EndOfTurnHitsOf(Creature victim)
+    {
+        var hits = new List<EotHit>();
+        try
+        {
+            // ① 中毒（只在「她的中毒改到玩家回合结束结算」时才归到这里）
+            if (PoisonSettlesAtOpponentTurnEnd(victim))
+            {
+                var poison = victim.GetPower<MegaCrit.Sts2.Core.Models.Powers.PoisonPower>();
+                if (poison != null)
+                {
+                    int amount = poison.Amount;
+                    int iterations = Math.Min(Math.Max(0, amount), 1 + AccelerantOnOpponentsOf(victim));
+                    try { if (DreadMode.IsActive) iterations *= 2; } catch { /* 忽略 */ }
+                    for (int i = 0; i < iterations && amount > 0; i++)
+                    {
+                        hits.Add(new EotHit { Amount = amount, Blockable = true });
+                        amount--;
+                    }
+                }
+            }
+
+            // ② 手里的回合末自伤牌
+            var hand = victim.Player?.PlayerCombatState?.Hand?.Cards;
+            if (hand != null)
+            {
+                int handCount = 0;
+                try { handCount = hand.Count; } catch { handCount = 0; }
+
+                foreach (var card in hand)
+                {
+                    if (card == null) continue;
+                    bool has = false;
+                    try { has = card.HasTurnEndInHandEffect; } catch { has = false; }
+                    if (!has) continue;
+
+                    string entry = string.Empty;
+                    try { entry = card.Id.Entry ?? string.Empty; } catch { /* 忽略 */ }
+
+                    // 悔恨：按**手牌张数**失去生命（无视格挡）
+                    if (string.Equals(entry, "REGRET", StringComparison.Ordinal))
+                    {
+                        if (handCount > 0) hits.Add(new EotHit { Amount = handCount, Blockable = false });
+                        continue;
+                    }
+
+                    // 霉运 / 呼唤：`HpLossVar`（无视格挡）
+                    int hpLoss = VarPreviewInt(card, "HpLoss", 0);
+                    if (hpLoss > 0)
+                    {
+                        hits.Add(new EotHit { Amount = hpLoss, Blockable = false });
+                        continue;
+                    }
+
+                    // 灼伤 / 腐朽 / 凋萎 / 感染 / 毒素：`DamageVar`（可被格挡）
+                    int dmg = VarPreviewInt(card, "Damage", 0);
+                    if (dmg > 0) hits.Add(new EotHit { Amount = dmg, Blockable = true });
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 回合末自伤预测失败（不影响意图）: " + e.Message);
+        }
+        return hits;
+    }
+
+    /// <summary>
+    /// 这名玩家在**自己回合结束时**会先吃到的自伤合计（中毒 + 手牌里的回合末效果）。
+    /// 只给「回响斩击段数随玩家状态实时重算」的指纹用（见 `BossFrameTickPatch.RefreshIntentsIfVictimVitalsChanged`）。
+    /// </summary>
+    public static int EndOfTurnSelfDamageOf(Creature? victim)
+    {
+        if (victim == null) return 0;
+        try
+        {
+            int total = 0;
+            foreach (var hit in EndOfTurnHitsOf(victim)) total += hit.Amount;
+            return total;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>这名玩家（＝她的对手）身上的中毒，是不是由**对手那侧的涂毒猎**改到玩家回合结束结算的。</summary>
+    private static bool PoisonSettlesAtOpponentTurnEnd(Creature victim)
+    {
+        try
+        {
+            var combat = victim.CombatState;
+            if (combat == null) return false;
+            foreach (var other in combat.GetOpponentsOf(victim))
+            {
+                if (other == null) continue;
+                if (other.GetPower<CharacterBosses.Powers.PoisonStrikePower>() != null) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    /// <summary>对手那边（＝下毒方）的触媒层数合计 —— 决定中毒在这一步结算几次。</summary>
+    private static int AccelerantOnOpponentsOf(Creature victim)
+    {
+        int extra = 0;
+        try
+        {
+            var combat = victim.CombatState;
+            if (combat == null) return 0;
+            foreach (var other in combat.GetOpponentsOf(victim))
+            {
+                if (other == null || !other.IsAlive) continue;
+                try { extra += other.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.AccelerantPower>(); }
+                catch { /* 忽略 */ }
+            }
+        }
+        catch { /* 忽略 */ }
+        return extra;
     }
 
     /// <summary>
@@ -486,9 +798,56 @@ public static class BossDamagePredictor
         }
         return fallback;
     }
+    /// <summary>
+    /// ★ v0.2.1049（用户 2026-12-04：地精小队出牌后卡牌悬空）：预览**不能再高频走原版伤害管线**。
+    /// 实机日志同一秒里有几十条
+    /// `CreatureCmd.GetDamageResults ← BossDamagePredictor.PreviewVar / ReadBaseDamage ← BossHandCard.TryBuildCardNode`
+    /// —— UI 每重建一次就把原版命令跑一遍：既消耗 RNG（多人不同步的根因之一），
+    /// 又可能和正在执行的动作链互相干扰（牌停在半空不结算）。
+    /// 这里加一层**短窗口记忆**：同一张牌 + 同一目标 + 同一状态指纹，250ms 内只算一次。
+    /// </summary>
+    private static readonly Dictionary<string, (long At, decimal Value)> BaseDamageCache = new(StringComparer.Ordinal);
+
+    private static string BaseDamageKey(CardModel card, Creature? target)
+    {
+        try
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(card.Id.Entry).Append('|').Append(card.IsUpgraded ? '1' : '0');
+            try { sb.Append('|').Append(card.Owner?.NetId ?? 0UL); } catch { /* 忽略 */ }
+            try { sb.Append('|').Append(target?.CombatId ?? 0U); } catch { /* 忽略 */ }
+            try { sb.Append('|').Append(card.Owner?.Creature?.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>() ?? 0); } catch { /* 忽略 */ }
+            try { sb.Append('|').Append(target?.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.VulnerablePower>() ?? 0); } catch { /* 忽略 */ }
+            try { sb.Append('|').Append(target?.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.WeakPower>() ?? 0); } catch { /* 忽略 */ }
+            try { sb.Append('|').Append(target?.Block ?? 0); } catch { /* 忽略 */ }
+            try { sb.Append('|').Append(target?.CurrentHp ?? 0); } catch { /* 忽略 */ }
+            return sb.ToString();
+        }
+        catch { return string.Empty; }
+    }
+
     private static decimal ReadBaseDamage(CardModel card, Creature? target)
     {
         var vars = card.DynamicVars;
+
+        // 250ms 记忆：UI 重建风暴不再反复跑原版伤害管线（也不再反复吃 RNG）
+        string cacheKey = BaseDamageKey(card, target);
+        if (cacheKey.Length > 0)
+        {
+            try
+            {
+                lock (BaseDamageCache)
+                {
+                    if (BaseDamageCache.TryGetValue(cacheKey, out var hit) &&
+                        Environment.TickCount64 - hit.At < 250)
+                    {
+                        return hit.Value;
+                    }
+                }
+            }
+            catch { /* 忽略 */ }
+        }
+
         try
         {
             // 先走一遍完整预览，保证 CalculatedDamage / Enchantment 这些按卡牌状态算的值被填好
@@ -506,6 +865,19 @@ public static class BossDamagePredictor
             {
                 if (!v.GetType().Name.Contains("Damage")) continue;
                 if (v.PreviewValue > best) best = v.PreviewValue;
+            }
+
+            if (cacheKey.Length > 0)
+            {
+                try
+                {
+                    lock (BaseDamageCache)
+                    {
+                        if (BaseDamageCache.Count > 512) BaseDamageCache.Clear();
+                        BaseDamageCache[cacheKey] = (Environment.TickCount64, best);
+                    }
+                }
+                catch { /* 忽略 */ }
             }
             return best;
         }
@@ -1155,6 +1527,15 @@ public static class BossDamagePredictor
         if (amount <= 0) return 0;
         try
         {
+            // ★ v0.2.1019（用户 2026-11-30：「方外人（The Outsider）在旁观时，boss 的攻击伤害预览确实是 0，
+            //   但无来源伤害（群蛇形态、充能球等）仍然显示原数值」）：
+            //   这些「群攻 / 无来源」行是我们自己算的，不经过原版 `ModifyDamageMultiplicative`，
+            //   而旁观（`OutsiderBystanderPower`）恰好就是靠那个钩子把真实伤害归零的
+            //   ⇒ 真实伤害是 0、预览还写着原数字。这里按「本地玩家是否处于旁观」统一清零：
+            //   所有走 ExtraRowDamage 的行（群蛇形态 / 黑洞 / 速行者 / 卡戎之灰 / 遗忘之魂 / 速射弓 / 烟囱…）
+            //   一次全对上，不用一行行改。
+            if (Core.OutsiderCompat.LocalPlayerIsBystander()) return 0;
+
             MegaCrit.Sts2.Core.Entities.Creatures.Creature? victim = null;
             try
             {
