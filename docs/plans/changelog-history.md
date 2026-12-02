@@ -204,6 +204,12 @@ SteamUGC.SetItemContent(updateHandle, contentDirectoryInfo.FullName);   // conte
   `adb push` 到 `/data/local/tmp/cb` → `run-as … cp` + `chmod 666` 到 `files/mods/CharacterBosses/`；
   设备实测 5 个文件时间戳 22:42、清单 `"version": "0.2.1063"`（原来是 v0.2.1042）。
 - **GitHub**：`main` + tag `v0.2.1063`，Release 挂 `.dist\CharacterBosses-v0.2.1063.zip`（19,459,592 B）。
+- **GitHub Pages（本次首度启用）**：以前 `https://flyingpig114514.github.io/CharactersBosses/` **一直是 404**
+  （仓库从未开 Pages ⇒ 百科页只有仓库里的文件，没有线上站）。
+  现在用 API 启用（`source = main /docs`），并新增 `docs/index.html` 做跳转到 `wiki/`；
+  实测：
+  - 站点根 `…/CharactersBosses/` → **200**（813 B 的跳转页）
+  - 百科页 `…/CharactersBosses/wiki/` → **200**（1,147,764 B，页面里已含「添柴战」⇒ 新数据生效）
 - **仓库清理**：根目录 `image.png` / `workshop.json` / `mod_id.txt` 从版本库删除（诱因见上）。
 
 ---
