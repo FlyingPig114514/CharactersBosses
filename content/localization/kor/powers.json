@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "연료",
   "DEFECT_BLESSING_STATUS_POWER.description": "매 턴 처음으로 상태 카드를 뽑을 때, 그 카드를 소멸시키고 에너지를 1 얻으며 카드를 1장 뽑습니다.",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "챔피언 벨트",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]취약[/gold]을 부여할 때마다 [gold]약화[/gold]를 1 부여합니다."
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]취약[/gold]을 부여할 때마다 [gold]약화[/gold]를 1 부여합니다.",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "무결",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}은(는) 부정적인 효과의 영향을 받지 않습니다.",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "이 소환물"
 }

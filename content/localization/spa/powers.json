@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "Combustible",
   "DEFECT_BLESSING_STATUS_POWER.description": "La primera vez que robas una carta de Estado cada turno, se Agota, obtienes 1 de Energía y robas 1 carta.",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "Cinturón de campeón",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "Cada vez que apliques [gold]Vulnerable[/gold], aplica 1 de [gold]Debilidad[/gold]."
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Cada vez que apliques [gold]Vulnerable[/gold], aplica 1 de [gold]Debilidad[/gold].",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "Impecable",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} no se ve afectado por efectos negativos.",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Esta invocación"
 }

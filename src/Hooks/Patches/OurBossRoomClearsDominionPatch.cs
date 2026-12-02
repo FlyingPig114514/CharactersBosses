@@ -34,6 +34,9 @@ internal static class OurBossRoomClearsDominionPatch
 {
     private static int _logs;
 
+    /// <summary>「补丁跑了、但没什么可清」这条只记一次（用来在后来的报告里确认这条补丁有没有被调用）。</summary>
+    private static bool _loggedNoop;
+
     [HarmonyPostfix]
     public static void Postfix(AbstractRoom room)
     {
@@ -55,7 +58,18 @@ internal static class OurBossRoomClearsDominionPatch
             bool runHas = run?.Dominion != null;
             bool combatHas = false;
             try { combatHas = combat?.Dominion != null; } catch { combatHas = false; }
-            if (!runHas && !combatHas) return;                              // 已经清过了（房主端通常走这里）
+            if (!runHas && !combatHas)
+            {
+                // ★ v0.2.1060：以前这里直接 return（一句日志都没有），于是「这条补丁到底有没有被调用」
+                //   在两份报告里根本看不出来。现在记一次 no-op，下次看日志就能区分
+                //   「没被调用」和「调用了但本来就干净」。
+                if (!_loggedNoop)
+                {
+                    _loggedNoop = true;
+                    Logger.Log($"[CharBoss] Boss 房清支配：本机已经是「无」（遭遇 {enc.Id.Entry}）⇒ 无需处理");
+                }
+                return;
+            }
 
             Logger.Log("[CharBoss] Boss 房（我们的 Boss 遭遇，但本机槽位是原版）：" +
                        "补一次「清掉本幕支配」——否则 Boss 战里支配还挂在玩家身上 ⇒ 与房主不同步");

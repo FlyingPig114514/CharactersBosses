@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "Yakıt",
   "DEFECT_BLESSING_STATUS_POWER.description": "Her tur ilk kez bir Durum kartı çektiğinde, o kart Tükenir; 1 Enerji kazanır ve 1 kart çekersin.",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "Şampiyon Kemeri",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]Kırılgan[/gold] uyguladığında 1 [gold]Zayıflık[/gold] uygula."
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]Kırılgan[/gold] uyguladığında 1 [gold]Zayıflık[/gold] uygula.",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "Kusursuz",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} olumsuz etkilerden etkilenmez.",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Bu çağrı"
 }

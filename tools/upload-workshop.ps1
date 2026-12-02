@@ -1,4 +1,4 @@
-# upload-workshop.ps1 -- upload workshop\ to Steam, with the native-DLL problem already solved.
+﻿# upload-workshop.ps1 -- upload workshop\ to Steam, with the native-DLL problem already solved.
 #
 # WHY THIS WRAPPER EXISTS (2026-10-31):
 #   Running the uploader as `dotnet bin\Release\net8.0\ModUploader.dll upload ...` fails with
@@ -66,8 +66,52 @@ if (-not (Test-Path $appId) -and (Test-Path (Join-Path $Proj 'steam\steam_appid.
 # apphost needs to know where the private .NET runtime lives
 $env:DOTNET_ROOT = $DotnetRoot
 
+# ── 上传前断言（v0.2.1063 新增）────────────────────────────────────────────
+# 事故（2026-12-02）：有一次上传把**仓库根目录**当成了 workspace，而上传器只上传
+#   `<workspace>\content`（见 UploadCommand.cs 的 SteamUGC.SetItemContent），
+# 而仓库根的 `content\` 里只有 localization（112 个 json）
+#   ⇒ 工坊包变成「只有 localization 目录 + 一个 charbosses_ui.txt」，
+#     玩家反馈「除了 localization 别的文件夹都不见了」「游戏读不到 mod，重下也没用」。
+# 从现在起真正上传之前先把包验一遍：不满足就直接失败，绝不再产出这种坏包。
+function Assert-UploadContent([string]$ws) {
+    $content = Join-Path $ws 'content'
+    if (-not (Test-Path $content)) { throw "workspace 里没有 content 目录: $content" }
+
+    # 坏包形态：content 下只有 localization（= 拿仓库根当 workspace 的后果）
+    $top = @(Get-ChildItem $content -Directory | Select-Object -ExpandProperty Name)
+    if ($top.Count -eq 1 -and $top[0] -eq 'localization') {
+        throw 'content 下只有 localization ⇒ 这是坏包形态（多半把仓库根当 workspace 了），拒绝上传'
+    }
+
+    $modDir = Join-Path $content 'CharacterBosses'
+    if (-not (Test-Path $modDir)) {
+        throw "content 里没有 CharacterBosses 子目录: $modDir（正确做法：workspace = 仓库的 workshop\）"
+    }
+
+    # 每个文件都要在、而且不能是「0 字节 / 被截断」的
+    $need = [ordered]@{
+        'CharacterBosses.pck'             = 10MB
+        'CharacterBosses.dll'             = 1KB
+        'CharacterBosses.json'            = 100
+        'CharacterBosses.Impl111.dll.bin' = 100KB
+        'CharacterBosses.Impl113.dll.bin' = 100KB
+    }
+    Write-Host ('[assert] 上传包：' + $modDir) -ForegroundColor Cyan
+    foreach ($k in $need.Keys) {
+        $p = Join-Path $modDir $k
+        if (-not (Test-Path $p)) { throw "上传包缺文件: $p" }
+        $len = (Get-Item $p).Length
+        if ($len -lt $need[$k]) {
+            throw ("上传包文件过小: {0} = {1:N0} B（应 ≥ {2:N0} B）" -f $k, $len, $need[$k])
+        }
+        Write-Host ('         {0,-32} {1,12:N0} B' -f $k, $len)
+    }
+    Write-Host '[assert] 上传包 OK' -ForegroundColor Green
+}
+
 if ($UploaderArgs.Count -eq 0) {
     $wsAbs = (Resolve-Path (Join-Path $Root 'workshop')).Path
+    Assert-UploadContent $wsAbs
     $UploaderArgs = @('upload', '-w', $wsAbs)
 }
 

@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "Treibstoff",
   "DEFECT_BLESSING_STATUS_POWER.description": "Wenn du in einem Zug die erste Statuskarte ziehst, wird sie erschöpft; du erhältst 1 Energie und ziehst 1 Karte.",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "Championgürtel",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "Jedes Mal, wenn du [gold]Verwundbar[/gold] anwendest, wende 1 [gold]Schwäche[/gold] an."
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Jedes Mal, wenn du [gold]Verwundbar[/gold] anwendest, wende 1 [gold]Schwäche[/gold] an.",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "Makellos",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} wird von negativen Effekten nicht beeinflusst.",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Diese Beschwörung"
 }

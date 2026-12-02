@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "Combustível",
   "DEFECT_BLESSING_STATUS_POWER.description": "Na primeira vez que você comprar uma carta de Status a cada turno, ela é Exaurida; você ganha 1 de Energia e compra 1 carta.",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "Cinto de campeão",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "Sempre que aplicar [gold]Vulnerável[/gold], aplique 1 de [gold]Fraqueza[/gold]."
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Sempre que aplicar [gold]Vulnerável[/gold], aplique 1 de [gold]Fraqueza[/gold].",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "Imaculado",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} não é afetado por efeitos negativos.",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Esta invocação"
 }

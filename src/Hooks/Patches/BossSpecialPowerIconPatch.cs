@@ -29,6 +29,23 @@ public static class BossSpecialPowerIconPatch
     [HarmonyPrefix]
     public static bool Prefix(PowerModel __instance, ref string __result)
     {
+        // ★ v0.2.1059（用户 2026-12-05：「buff图标你从原版里找个合适的」）：
+        //   「无瑕」（`PetDebuffImmunityPower`，玩家召唤物身上那层「不会受到负面效果影响」）用
+        //   **原版「人工制品」**的图标 —— 它就是「挡掉负面效果」这个含义，最贴切。
+        if (__instance is Powers.PetDebuffImmunityPower)
+        {
+            try
+            {
+                var artifact = ModelDb.Power<MegaCrit.Sts2.Core.Models.Powers.ArtifactPower>();
+                if (artifact != null)
+                {
+                    __result = artifact.PackedIconPath;
+                    return false;
+                }
+            }
+            catch { /* 拿不到就退回下面的通用规则（好奇灯泡） */ }
+        }
+
         // ★ 2026-11-13（用户）：「这 3 个 buff 的图标改成对应角色的头像。这三个 buff 不属于 boss 的
         //   特殊效果（和那些不是一类东西），所以不用好奇图标。其它特殊效果还是用好奇图标」
         //   ⇒ 恐惧模式的三个「支配」power 用**角色头像**（`CharacterModel.IconTexturePath`）。

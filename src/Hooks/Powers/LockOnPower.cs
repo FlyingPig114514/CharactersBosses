@@ -262,13 +262,42 @@ public sealed class LockOnPower : PowerModel
         return "一只角色 Boss";
     }
 
-    /// <summary>文本能不能用（空、或游戏渲染「缺 key」的那个 `__` 占位都不算）。</summary>
+    /// <summary>文本能不能用（空、游戏渲染「缺 key」的那个 `__` 占位、以及**原始 loc key** 都不算）。</summary>
     private static bool Usable(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return false;
         var trimmed = text!.Trim();
         if (trimmed == "__") return false;
+        if (LooksLikeRawLocKey(trimmed)) return false;
         return true;
+    }
+
+    /// <summary>
+    /// ★ v0.2.1062（用户截图：「跟踪锁定」里显示成 `monsters.FOOL_TAROT_BOSS.name盯上了你：…`）：
+    ///   游戏查不到本地化键时**不会返回空**，而是把「表名.键」原样吐出来
+    ///   （`MonsterModel.Title` 就是 `new LocString("monsters", entry + ".name")`）。
+    ///   这种字符串一律当「取不到」处理，让调用方退回下一档（遭遇名 / 兜底文案），
+    ///   绝不再把英文 key 显示给玩家。
+    /// </summary>
+    private static bool LooksLikeRawLocKey(string s)
+    {
+        try
+        {
+            if (s.IndexOf('.') < 0) return false;
+            foreach (char c in s)
+            {
+                // 原始 key 是纯 ASCII + 下划线/点；任何非 ASCII（中日韩文字）或空格 ⇒ 是真正的文案
+                if (c == ' ') return false;
+                if (c > 127) return false;
+            }
+            return s.StartsWith("monsters.", StringComparison.Ordinal)
+                || s.StartsWith("powers.", StringComparison.Ordinal)
+                || s.StartsWith("relics.", StringComparison.Ordinal)
+                || s.StartsWith("cards.", StringComparison.Ordinal)
+                || s.StartsWith("encounters.", StringComparison.Ordinal)
+                || s.StartsWith("events.", StringComparison.Ordinal);
+        }
+        catch { return false; }
     }
 
     /// <summary>挂上来时 → 把「我被这只 Boss 锁了」回报给注册表（图标本身由 `Applier` 表示）。</summary>

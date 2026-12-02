@@ -96,6 +96,19 @@ internal static class DownfallGremlinCompat
         }
     }
 
+    /// <summary>这个**角色模型**是不是崩坠的地精小队（死亡提示里代词要用复数「它们」）。</summary>
+    internal static bool IsGremlinCharacter(MegaCrit.Sts2.Core.Models.CharacterModel? character)
+    {
+        try
+        {
+            if (character == null) return false;
+            var type = GremlinsCharacterType;
+            if (type != null && type.IsInstanceOfType(character)) return true;
+            string full = character.GetType().FullName ?? string.Empty;
+            return full.IndexOf("Gremlins", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        catch { return false; }
+    }
     /// <summary>这只生物是不是「玩地精小队的**真人玩家**」的战斗生物（不是宠物、不是 Boss）。</summary>
     internal static bool IsGremlinPlayerCreature(Creature? creature)
     {

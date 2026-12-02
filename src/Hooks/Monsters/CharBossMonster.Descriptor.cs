@@ -147,7 +147,47 @@ public abstract partial class CharBossMonster
 
     public override int MaxInitialHp => Def.HpForAct(ActIndex) + BlessingHpBonus + VariantHpBonus;
 
-    public override LocString Title => new LocString("monsters", Id.Entry + ".name");
+    public override LocString Title => new LocString("monsters", TitleEntry() + ".name");
+
+    /// <summary>
+    /// 名字该用 `monsters` 表里的哪个 entry。
+    ///
+    /// ★ v0.2.1062（用户截图：「跟踪锁定」的悬停里写着 `monsters.FOOL_TAROT_BOSS.name盯上了你：…」，
+    ///   也就是**名字那一格没解析出来、把原始 loc key 原样显示了**）：
+    ///   每个**档位变体**（`FoolTarotBoss` / `IroncladAngerBoss` / `SilentSlyBoss` …）都是一个独立的
+    ///   `MonsterModel` ⇒ `Id.Entry` 是 `FOOL_TAROT_BOSS` / `IRONCLAD_ANGER_BOSS`…，
+    ///   而我们只给**角色那一档**（`FOOL_BOSS` / `IRONCLAD_BOSS`…）写了本地化键
+    ///   ⇒ 变体查 `monsters.<变体>.name` 必然查不到 ⇒ 显示成 key。
+    ///   （名字按设计就该是**角色名**：铁甲战士 / 静默猎手 / 愚者…，和血条、立绘对得上。）
+    ///   所以这里按「变体 entry 有键就用它，没有就退回基类那一档的 entry」，逐层往上找。
+    /// </summary>
+    private string TitleEntry()
+    {
+        try
+        {
+            string self = Id.Entry;
+            if (MonsterLocExists(self)) return self;
+
+            for (var t = GetType().BaseType; t != null && t != typeof(CharBossMonster); t = t.BaseType)
+            {
+                string? entry = null;
+                try { entry = MegaCrit.Sts2.Core.Models.ModelDb.GetId(t)?.Entry; } catch { entry = null; }
+                if (!string.IsNullOrEmpty(entry) && MonsterLocExists(entry!)) return entry!;
+            }
+            return self;
+        }
+        catch { return Id.Entry; }
+    }
+
+    private static bool MonsterLocExists(string entry)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(entry)) return false;
+            return MegaCrit.Sts2.Core.Localization.LocString.GetIfExists("monsters", entry + ".name") != null;
+        }
+        catch { return false; }
+    }
 
     /// <summary>
     /// 立绘场景。**优先问角色模型自己的 <c>VisualsPath</c>**，而不是拼死路径。

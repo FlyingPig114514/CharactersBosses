@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "Bahan Bakar",
   "DEFECT_BLESSING_STATUS_POWER.description": "Pertama kali kamu menarik kartu Status setiap giliran, kartu itu Dihabiskan; kamu memperoleh 1 Energi dan menarik 1 kartu.",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "Sabuk Juara",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "Setiap kali kamu memberikan [gold]Rentan[/gold], berikan 1 [gold]Lemah[/gold]."
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Setiap kali kamu memberikan [gold]Rentan[/gold], berikan 1 [gold]Lemah[/gold].",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "Tanpa Cela",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} tidak terpengaruh oleh efek negatif.",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Makhluk panggilan ini"
 }

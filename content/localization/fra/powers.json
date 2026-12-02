@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "Carburant",
   "DEFECT_BLESSING_STATUS_POWER.description": "La première fois que vous piochez une carte Statut à chaque tour, elle est Épuisée ; vous gagnez 1 Énergie et piochez 1 carte.",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "Ceinture de champion",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "Chaque fois que vous appliquez [gold]Vulnérable[/gold], appliquez 1 [gold]Faiblesse[/gold]."
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Chaque fois que vous appliquez [gold]Vulnérable[/gold], appliquez 1 [gold]Faiblesse[/gold].",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "Immaculé",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} n'est pas affecté par les effets négatifs.",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Cette invocation"
 }

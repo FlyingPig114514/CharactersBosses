@@ -844,8 +844,30 @@ public abstract partial class CharBossMonster : MonsterModel
                 }
                 try
                 {
+                    // ★ v0.2.1054（玩家 2026-12-02 报告「第三回合轰击储不同步」）：
+                    //   这条「消耗牌堆复燃」是**我们自己扫的**（原版只派发给 `CombatState.Players` 里的真人），
+                    //   而「轰击」的钩子内部是 `CardCmd.AutoPlay(...)` —— 一张真牌真的再打一遍。
+                    //   两端只要对这个动作的执行次数/时点有任何差异，能量·星·血量就会当场分叉
+                    //   （现场：她第 3 回合 host 能量=2 / guest 能量=5，正是这一手）。
+                    //   这里把「打之前 / 打之后」的能量、星、消耗堆张数、手牌数都记下来，用来定位是哪一端没打/多打。
+                    string entryName = SafeEntryOfCard(card);
+                    int e0 = -1, s0 = -1, ex0 = -1, hand0 = -1;
+                    try { e0 = pcs.Energy; } catch { e0 = -1; }
+                    try { s0 = (int)pcs.Stars; } catch { s0 = -1; }
+                    try { ex0 = pcs.ExhaustPile.Cards.Count; } catch { ex0 = -1; }
+                    try { hand0 = pcs.Hand.Cards.Count; } catch { hand0 = -1; }
+
                     await card.AfterAutoPrePlayPhaseEnteredEarly(ctx, Shadow);
-                    Logger.Log($"[CharBoss] 回合开始复燃：{card.Id.Entry}（在消耗牌堆里）已按其自身钩子打出");
+
+                    int e1 = -1, s1 = -1, ex1 = -1, hand1 = -1;
+                    try { e1 = pcs.Energy; } catch { e1 = -1; }
+                    try { s1 = (int)pcs.Stars; } catch { s1 = -1; }
+                    try { ex1 = pcs.ExhaustPile.Cards.Count; } catch { ex1 = -1; }
+                    try { hand1 = pcs.Hand.Cards.Count; } catch { hand1 = -1; }
+
+                    Logger.Log($"[CharBoss] 回合开始复燃：{entryName}（在消耗牌堆里）已按其自身钩子打出" +
+                               $"（第 {TurnNumber} 回合；能量 {e0}→{e1}、星 {s0}→{s1}、" +
+                               $"消耗堆 {ex0}→{ex1}、手牌 {hand0}→{hand1}）");
                 }
                 catch (Exception e)
                 {

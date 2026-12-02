@@ -139,7 +139,7 @@ internal static class DivergenceStateProbe
             //   观者=虔信真言 / 骨=费用+1 / 机=人工制品…）。两端只要对「本幕该是哪个支配」有一丝分歧，
             //   **整幕每一场普通战斗**的第一个校验和就分叉 —— 而以前的快照只有生物 + power，
             //   看不出到底是支配不一样还是别的不一样。现在两份日志对齐到同一行就能一眼看出。
-            sb.Append($" 支配={DominionEntry()}");
+            sb.Append($" 支配={DominionEntry(combatState)}");
             sb.Append(" |");
 
             // ── 怪物（含我们的 Boss）──
@@ -189,15 +189,30 @@ internal static class DivergenceStateProbe
     /// （v0.2.780 / v0.2.783 / v0.2.803 一路都在治这个）。带上它以后，把两份 `mod_log.txt` 的快照行
     /// 并排一放，就能一眼排除或锁定这一类。
     /// </summary>
-    private static string DominionEntry()
+    private static string DominionEntry(MegaCrit.Sts2.Core.Combat.ICombatState? combatState = null)
     {
 #if STS2_113
         try
         {
             var run = MegaCrit.Sts2.Core.Runs.RunManager.Instance?.DebugOnlyGetState();
             var dominion = run?.Dominion;
-            if (dominion == null) return "无";
-            return SafeEntry(dominion) ?? dominion.GetType().Name;
+            string runText = dominion == null ? "无" : (SafeEntry(dominion) ?? dominion.GetType().Name);
+
+            // ★ v0.2.1060（玩家 2026-12-02 的两份不同步报告）：**两份都打出来**。
+            //   战斗里挂 power 用的是 `CombatState.Dominion` 那一份，而 `RunState.Dominion` 是另一份；
+            //   以前只打 RunState 那份，于是「客人端 `CombatState` 还留着支配」这种情况看不出来。
+            //   两个值都写上，两份日志对齐到同一行就能立刻定位是哪一份不一样。
+            string combatText = "?";
+            try
+            {
+                // ⚠ `Dominion` 挂在具体类型 `CombatState` 上，`ICombatState` 接口里没有 ⇒ 先转一次。
+                var concrete = combatState as MegaCrit.Sts2.Core.Combat.CombatState;
+                var d = concrete?.Dominion;
+                combatText = d == null ? "无" : (SafeEntry(d) ?? d.GetType().Name);
+            }
+            catch { combatText = "?"; }
+
+            return $"{runText}|战斗:{combatText}";
         }
         catch { return "?"; }
 #else
@@ -263,6 +278,49 @@ internal static class DivergenceStateProbe
         catch { /* 忽略 */ }
     }
 
+    /// <summary>
+    /// 本幕 Boss 槽位的**归属 + 房主结论到没到**（v0.2.1062 加固）。
+    ///
+    /// 为什么（玩家 2026-12-02 的两份联机报告）：16:30:15 那次普通战斗分叉时，
+    /// 客人端这一行是 `本幕存档 Boss 槽=WATERFALL_GIANT_BOSS`（**原版**）、房主是
+    /// `IRONCLAD_ANGER_BOSS_ENCOUNTER`（我们的），而摘要里看不出「这是没同步还是同步错了」——
+    /// 客人直到 16:30:39 收到房主结论才对齐支配。现在把两个判据都写在这一行后面：
+    ///   · `是我们=`：本机槽位里的遭遇是不是**我们替换进去的**（`OurEncounterIconPaths.IsOurEncounter`）；
+    ///   · `房主结论=`：客人端有没有收到房主对「本幕第 1 场」的结论（没收到 ⇒ 这段本来就在等，属预期）。
+    /// 两份日志对齐这一行就能区分「客人还没同步（等一等就好）」与「同步了但错」。
+    /// </summary>
+    private static string SlotDiagnostics(string actBossEntry)
+    {
+        try
+        {
+            var state = MultiBossPlan.RunStateOrNull();
+            if (state == null) return string.Empty;
+
+            bool ours = false;
+            try
+            {
+                var id = state.Act?.BossEncounter?.Id;
+                ours = id != null && OurEncounterIconPaths.IsOurEncounter(id);
+            }
+            catch { /* 忽略 */ }
+
+            string hostText = "?";
+            try
+            {
+                int actIdx = state.CurrentActIndex;
+                string? key = CharacterBosses.Core.BossPicksSync.HostBossOf(actIdx, 0);
+                bool? vanilla = CharacterBosses.Core.BossPicksSync.HostSaysVanilla(actIdx, 0);
+                if (!string.IsNullOrEmpty(key)) hostText = $"已收到({key})";
+                else if (vanilla == true) hostText = "已收到(保持原版)";
+                else hostText = "未收到";
+            }
+            catch { hostText = "?"; }
+
+            return $"（是我们={(ours ? "是" : "否")}｜房主结论={hostText}）";
+        }
+        catch { return string.Empty; }
+    }
+
     /// <summary>把「我们关心的状态」打一行（多行文本，前缀统一便于 grep）。</summary>
     internal static void Dump(string reason, string gameContext = "")
     {
@@ -293,7 +351,7 @@ internal static class DivergenceStateProbe
                 try { role = Core.NetRole.IsGuest ? "客人" : Core.NetRole.Type.ToString(); } catch { /* 忽略 */ }
                 string actBoss = "<空>";
                 try { actBoss = MultiBossPlan.RunStateOrNull()?.Act?.BossEncounter?.Id.Entry ?? "<空>"; } catch { /* 忽略 */ }
-                sb.Append($"\n  遭遇={enc} 本机={role} 本幕存档 Boss 槽={actBoss}");
+                sb.Append($"\n  遭遇={enc} 本机={role} 本幕存档 Boss 槽={actBoss}{SlotDiagnostics(actBoss)}");
             }
             catch { /* 忽略 */ }
 

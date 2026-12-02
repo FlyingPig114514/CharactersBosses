@@ -65,6 +65,10 @@ internal static class WikiDump
     private static readonly Dictionary<string, string> VariantName = new(StringComparer.Ordinal)
     {
         ["IRONCLAD_STRIKE"] = "打击战", ["IRONCLAD_JUGGLER"] = "杂耍战", ["IRONCLAD_BOULDER"] = "巨石战",
+        // ★ 2026-12-02：三层 3 号「添柴战」（`IRONCLAD_EMBER`，用户 2026-11-29 的粉丝投稿）以前漏登记，
+        //   于是 data.json 里这只的设计名退化成裸 Key（`IRONCLAD_EMBER`），
+        //   中文页/英文页都显示不出「添柴战 / Ember War」。
+        ["IRONCLAD_EMBER"] = "添柴战",
         ["SILENT_SNAKEBITE"] = "蛇咬猎", ["SILENT_SNECKO"] = "蛇眼猎",
         ["SILENT_BREWER"] = "炼药猎", ["SILENT_GRAND_FINALE"] = "华丽猎",
         ["DEFECT_THUNDER"] = "电球机", ["DEFECT_RAINBOW"] = "彩虹机",

@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "Carburante",
   "DEFECT_BLESSING_STATUS_POWER.description": "La prima volta che peschi una carta Stato in ogni turno, viene Esaurita; ottieni 1 Energia e peschi 1 carta.",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "Cintura del campione",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "Ogni volta che applichi [gold]Vulnerabile[/gold], applica 1 di [gold]Debolezza[/gold]."
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Ogni volta che applichi [gold]Vulnerabile[/gold], applica 1 di [gold]Debolezza[/gold].",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "Immacolato",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} non è influenzato dagli effetti negativi.",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Questa evocazione"
 }

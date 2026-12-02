@@ -68,15 +68,41 @@ internal static class AutoPlayTargetForRealPlayerPatch
 
             Creature? picked = null;
             string side;
+            string why;
             if (owner.Monster == null && owner.Player != null)
             {
                 side = "Boss 侧";
                 picked = FirstAlive(combat.Enemies) ?? FirstAlive(combat.HittableEnemies);
+                why = "Boss 侧第一个活着的";
             }
             else if (owner.Monster is Monsters.CharBossMonster boss)
             {
                 side = "玩家侧";
-                picked = LockedPlayer(boss) ?? FirstAlivePlayer(combat);
+
+                // ★★ v0.2.1063（玩家 2026-12-02 第三次联机报告：「觉醒者显示轰击打到自己
+                //   （轰击储锁定的不是他），然后他就掉线了」）：
+                //   以前这里是 `LockedPlayer(boss) ?? FirstAlivePlayer(combat)` —— 而
+                //   `FirstAlivePlayer` 取的是**本机 `combat.Players` 顺序**里的第一个，
+                //   那个顺序主客两端不保证一致 ⇒ 锁还没算出来的那一帧（开局 / 有人掉线重连时常见），
+                //   两端会各自挑一个不同的人 ⇒ 同一手「轰击」一端打 A、一端打 B ⇒ 血量分叉 ⇒ 掉线。
+                //   现在兜底改成 `BossLockOn.StableFirstAlivePlayer`（读 `RunState.Players`、按 NetId 升序）
+                //   ⇒ 两端 guaranteed 同一个人。日志里也会写清这次用的是「她锁定的」还是「兜底」。
+                var locked = LockedPlayer(boss);
+                if (locked != null)
+                {
+                    picked = locked;
+                    why = "她锁定的那位";
+                }
+                else
+                {
+                    var stable = Core.BossLockOn.StableFirstAlivePlayer(combat);
+                    if (stable?.Creature != null)
+                    {
+                        picked = stable.Creature;
+                        why = "兜底：RunState 花名册按 NetId 升序的第一个活人";
+                    }
+                    else why = "兜底：找不到可用的真人玩家";
+                }
             }
             else
             {
@@ -86,9 +112,27 @@ internal static class AutoPlayTargetForRealPlayerPatch
             if (picked == null) return;
             target = picked;
             Logger.Log($"[CharBoss] 自动出牌没给目标：{SafeEntry(card)}（拥有者 {SafeName(owner)}）⇒ " +
-                       $"补成{side} {SafeName(picked)}");
+                       $"补成{side} {SafeName(picked)}（依据={why}）｜花名册(NetId 升序)={RosterPrint(combat)}");
         }
         catch { /* 忽略：判断不了就留给原版 */ }
+    }
+
+    /// <summary>两端必须逐字一致的花名册指纹（按 NetId 升序，见 <c>BossLockOn.RealPlayers</c>）。</summary>
+    private static string RosterPrint(ICombatState combat)
+    {
+        try
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var p in Core.BossLockOn.RealPlayers(combat))
+            {
+                if (p?.Creature == null) continue;
+                if (sb.Length > 0) sb.Append(' ');
+                sb.Append("P#").Append(p.NetId.ToString("x6"));
+                sb.Append(p.Creature.IsAlive ? "+" : "-");
+            }
+            return sb.Length == 0 ? "-" : sb.ToString();
+        }
+        catch { return "?"; }
     }
 
     private static Creature? FirstAlive(IReadOnlyList<Creature>? list)

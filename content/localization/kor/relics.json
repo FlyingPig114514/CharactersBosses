@@ -6,5 +6,12 @@
   "NEOW_BLESSING_MODIFIER.title": "Blessing",
   "NEOW_BLESSING_MODIFIER.description": "At the start of the run, gain [gold]Neow\u0027s Blessing[/gold]: +[blue]120[/blue] Max HP, lose all potion slots, and gain your character\u0027s special effect for the [gold]current act[/gold] (draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy each turn).",
   "NEOW_BLESSING.hover.label": "{0}층: ",
-  "NEOW_BLESSING.hover.sep": ", "
+  "NEOW_BLESSING.hover.sep": ", ",
+  "ECHO_SWEEP.pet": "{character}와 {Pronoun} {Pets}이(가) [gold]사일런트[/gold]의 [gold]에코 슬래시[/gold]에 전멸했습니다.",
+  "ECHO_SWEEP.squad": "{character}이(가) [gold]사일런트[/gold]의 [gold]에코 슬래시[/gold]에 전멸했습니다.",
+  "ECHO_SWEEP.team": "{character}와 {Pronoun} 동료 {Teammates}이(가) [gold]사일런트[/gold]의 [gold]에코 슬래시[/gold]에 전멸했습니다.",
+  "ECHO_SWEEP.sep": ", ",
+  "ECHO_SWEEP.and": " 와 ",
+  "ECHO_SWEEP.pronoun_default": "의",
+  "ECHO_SWEEP.pronoun_plural": "그들의"
 }

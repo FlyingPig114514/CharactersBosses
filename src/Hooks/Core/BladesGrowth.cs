@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
@@ -31,6 +31,9 @@ public static class BladesGrowth
 {
     private const string ShurikenEntry = "SHURIKEN";
     private const int AttacksPerTrigger = 3;
+
+    /// <summary>「终结技打的是别人 ⇒ 对本地玩家显示 0」这条日志的上限（多人时免得刷屏）。</summary>
+    private static int FinisherZeroLogs;
 
     /// <summary>她有手里剑吗。</summary>
     private static bool HasShuriken(CharBossMonster boss)
@@ -371,6 +374,24 @@ public static class BladesGrowth
                     if (serpentHere > 0) finisherIntents.Add(SerpentIntent(serpentHere, playCount));
                     play.Intents = finisherIntents;
                     snapshot.Add($"FINISHER(段={hits},补={rise}{(playCount > 1 ? $"×{playCount}" : "")})");
+
+                    // ★★ v0.2.1061（用户 2026-12-05：「刀猎的终结技伤害预览在多人时**还是**错误的显示为群伤」）：
+                    //   终结技是**单体多段**（反编译确认：`Finisher : CardModel(1, Attack, Uncommon, TargetType.AnyEnemy)`，
+                    //   每次 6(+2) 点、段数 = `CalculatedHits` = 本回合她已打出的攻击牌数）⇒ 多人里她**只打被锁定的那位**。
+                    //   v0.2.896 的「意图按人清零」只加在了 `SilentBlades.RecomputeFinisherIntents` 里，
+                    //   而**真正驱动手牌栏与第三方意图的是这里** —— `RecomputeAll` 在规划期、
+                    //   玩家回合每帧（`BossFrameTickPatch`）、出牌期都会跑，于是每次都把清零**覆盖回真实数字**
+                    //   ⇒ 每个玩家的面板都显示同一串数字 ⇒ 看起来就像群攻。
+                    //   现在两条路径口径统一：打的是别人 ⇒ 对本地玩家显示 0（单人不进这个分支，零回归）。
+                    if (BossIntentBuilder.IsAimedAwayFromLocal(card, play.Target))
+                    {
+                        play.Intents = new List<AbstractIntent> { new RawAttackIntent(0) };
+                        if (FinisherZeroLogs++ < 12)
+                        {
+                            Logger.Log("[CharBoss] 意图按人清零（BladesGrowth）：终结技打的是别人 ⇒ " +
+                                       $"对本地玩家显示 0（原本 {perHit}×{hits}；锁定关系见 BossLockOn）");
+                        }
+                    }
                 }
                 else
                 {

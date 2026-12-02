@@ -145,6 +145,310 @@
   （`.../releases/download/v0.2.968/CharacterBosses-v0.2.968.zip`，18,517,467 B，实测直链可下载），
   `releases/latest` 已指向 v0.2.968（全站现在共 2 个 Release：v0.2.967 / v0.2.968）。
 
+### 发布（2026-12-02 22:08 · v0.2.1063，**修「工坊包只有 localization」+ 百科页 / 手机 / GitHub 全渠道更新**）
+
+**起因**：工坊两位玩家反馈「除了 localization 文件夹以外的其他文件夹都不见了」「游戏读不到 mod，重下也没用」。
+
+**根因（实证，不是猜）**：本机 Steam 正好下载着自己这条工坊内容
+`steamapps\workshop\content\2868840\3830639796\`，里面只有
+`CharacterBosses\charbosses_ui.txt`（1,052 B，我本机调试残留）+ `localization\<16 语种>\*.json`（112 个），
+**没有 dll / pck / 清单** ⇒ 玩家的两条反馈都是字面事实。
+上传器（`sts2-mod-uploader-main/.../UploadCommand.cs`）上传的是 **`<workspace>\content`**：
+
+```csharp
+SteamUGC.SetItemContent(updateHandle, contentDirectoryInfo.FullName);   // content 取自 workspace\content
+```
+
+而我们仓库根的 `content\` 恰好只有 `localization\`（112 个 json，美术/音频都在 pck 里）——
+只要某次把**仓库根**当 workspace 传，工坊包就变成「只有 localization」。Steam Web API 复核：
+修之前 `file_size = 1,458,112 B`、`time_updated = 2026-12-02 00:01:39`（可见至少从 00:01 那次起就已经是坏包）。
+
+**这次的处置**：
+
+1. `workshop\changenote.txt` 重写为 v0.2.1063 玩家向公告（含召唤物「无瑕」/多人修复/愚者锁定名等），
+   `tools\mk-workshop-json.ps1` 重建 `workshop\workshop.json`。
+2. `tools\pack-dist.ps1`：`.dist\CharacterBosses-v0.2.1063.zip` = 19,462,xxx B（6 文件，pck 18,968,428 B），
+   同时把 `workshop\content\CharacterBosses\` 与 `.dist\CharacterBosses\` 更新成同一批。
+3. `tools\upload-workshop.ps1` **加上传前断言**（`Assert-UploadContent`）：
+   - `workshop\content\CharacterBosses\` 必须存在，`CharacterBosses.pck` ≥ 10 MB、
+     `CharacterBosses.dll`/`CharacterBosses.json`/两个 `.dll.bin` 都在且不小于阈值；
+   - `content\` 下**只有 `localization`** 时直接拒绝上传（正是坏包形态）。
+4. 用该脚本上传（workspace = `workshop\`，绝对路径）：上传器末行
+   `Successfully uploaded '玩家角色Boss / Characters Bosses' to the workshop with id 3830639796!` + `UPLOAD OK`。
+5. **服务端复核成功**（Steam Web API `GetPublishedFileDetails`）：
+   `file_size = 23,598,758 B`（= 六件套字节数之和）、`time_updated = 2026-12-02 22:08:07` ⇒ 完整包已上线。
+6. **清掉陷阱**：仓库根的 `image.png` / `workshop.json` / `mod_id.txt` 已移走（备份到 `.tmp\uploader-trap-backup`）——
+   它们存在就是「有人拿仓库根当 workspace」的诱因；真正的 workspace 是 `workshop\`。
+
+**给玩家的回复**：工坊包是我这边上传错了（只传了 localization），现已重新上传完整包；
+退订 → 删除 `steamapps\workshop\content\2868840\3830639796` → 重启 Steam → 重新订阅即可。
+
+### 同一轮的其它渠道（用户：「都更新了吧」）
+
+- **百科页 / 文档重新生成**（此前停在 2026-11-26 的 v0.2.965~967，落后约 100 个版本）：
+  `tools\wiki-dump` 重新导出 `tools\wiki\data.json`（源 = `src\bin\Release-113\CharacterBosses.Impl113.dll` v0.2.1063
+  + 游戏托管 DLL 目录 + 观者模组工坊目录 `…\workshop\content\2868840\3747526116`），
+  随后重跑 `build-site.ps1` / `make-markdown.ps1` / `make-markdown-en.ps1` / `make-bosses-md.ps1` / `make-xlsx.ps1`：
+  - `docs\wiki\index.html` 1,177,649 B（原 502,827）、`boss-table.md` 134,669 B / 2327 行、
+    `boss-table.en.md` 137,365 B / 2329 行、`docs\bosses.md` 7,667 B（45 个档位：一层 13 / 二层 14 / 三层 18）、
+    `玩家角色当Boss——Boss意图表.v2.xlsx` 38,737 B（总表 43 行；剧本行 一层 87 / 二层 104 / 三层 215）；
+  - 自检：新 `data.json` 里「所有玩家获得」**0 次**（旧文案已清）、「你获得」11 次 ⇒ 确实吃到了 v0.2.1056 的改动；
+  - 顺手补了两个数据缺口：`WikiDump.cs` 的 `VariantName` 漏了 `IRONCLAD_EMBER` ⇒ 设计名退化成裸 Key
+    （中文页现在正确显示「添柴战」）；`tools\wiki\i18n-en.json` 补了「添柴战 → Ember War」与两条三层剧本备注英译，
+    英文页现在是 `all strings translated`（0 个 MISSING）。
+  - ⚠ 已知遗留（不改）：英文页的小节标题与目录一直用**遭遇 Key**（`### IRONCLAD_EMBER`），中文页用「设计名 + Key」。
+- **手机端**（`A3TE026721000487`，包名 `com.megacrit.sts2re`，运行时 .NET 9）：重新构建 net9 三件
+  （`loader -p:PhoneBuild=1` ⇒ `loader\bin-phone\CharacterBosses.dll` 16,384 B；
+  `Sts2Target=111/113 -p:PhoneBuild=1` ⇒ Impl111 2,205,696 B / Impl113 2,288,640 B），
+  连同 `CharacterBosses.json`（991 B）+ `CharacterBosses.pck`（18,968,428 B）共 5 个文件：
+  `adb push` 到 `/data/local/tmp/cb` → `run-as … cp` + `chmod 666` 到 `files/mods/CharacterBosses/`；
+  设备实测 5 个文件时间戳 22:42、清单 `"version": "0.2.1063"`（原来是 v0.2.1042）。
+- **GitHub**：`main` + tag `v0.2.1063`，Release 挂 `.dist\CharacterBosses-v0.2.1063.zip`（19,459,592 B）。
+- **仓库清理**：根目录 `image.png` / `workshop.json` / `mod_id.txt` 从版本库删除（诱因见上）。
+
+---
+## v0.2.1063（2026-12-05）：轰击「打到觉醒者身上」—— 兜底选靶的「第一个活人」两端不一致
+
+**用户**（第三次同问题的联机报告，v0.2.1061 实测）：
+「轰击储还是有问题，觉醒者显示轰击打到自己（轰击储锁定的不是他），然后他就掉线了」。
+
+### 现场（本机＝客人＝Silent 的 `mod_log`）
+
+```
+[16:51:03] 跟踪锁定：REGENT_BOSS → Hermit（多人局=True，存活 4 人）
+[16:52:04] PLAY BOMBARDMENT (cost 3) self=RegentBoss(side=Enemy) -> P#267d99/Hermit …
+[16:52:23] 自动出牌没给目标：BOMBARDMENT（拥有者 储君）⇒ 补成玩家侧 P#267d99
+[16:52:24] 回合开始复燃：BOMBARDMENT（在消耗牌堆里）已按其自身钩子打出（第 2 回合；…）
+```
+⇒ 本机这侧两发都打 Hermit、与锁定一致。轰击是**她自己的牌、两端各自本地模拟**，
+所以问题只可能是**另一端那一帧的目标算成了别人**。
+
+### 根因
+
+`AutoPlayTargetForRealPlayerPatch` 的兜底链是：
+
+```csharp
+picked = LockedPlayer(boss) ?? FirstAlivePlayer(combat);   // ← 后者取「本机 combat.Players 顺序」第一个
+```
+
+而 `BossLockOn.RealPlayers` 当时**原样返回 `combat.Players` 的顺序** ——
+那个顺序是各端自己构造/加入时形成的，主客两端**不保证一致**
+（有人中途加入 / 掉线重连之后尤其明显；开局几帧花名册没填满时 `PureVictim` 会返回 null ⇒ 正好走这条兜底）。
+于是一端挑到 Hermit、另一端挑到 Awakened ⇒ 同一手轰击打到两个不同的人 ⇒ 血量分叉 ⇒ 掉线。
+
+### 改法
+
+1. `BossLockOn.RealPlayers` 一律**按 NetId 升序**返回（NetId 是同步数据，两端必然一样）
+   ⇒ 所有「取第一个活人」的兜底都变成确定性的。
+2. 新增 `BossLockOn.StableFirstAlivePlayer`：优先读 **`RunState.Players`**（两端同一份数据）
+   按 NetId 升序挑第一个活着的真人，`combat.Players` 只作兜底。
+3. `AutoPlayTargetForRealPlayerPatch` 的兜底换成它，并把**依据**与**花名册指纹**写进日志：
+   `… ⇒ 补成玩家侧 Hermit（依据=她锁定的那位）｜花名册(NetId 升序)=P#267d99+ P#xxxxxx+ …`
+   ⇒ 下次两份日志对齐这一行，就能立刻确认是不是这里分叉。
+
+---
+## v0.2.1062（2026-12-05）：愚者「跟踪锁定」显示英文 key + 客人端 Boss 槽未同步窗口加固
+
+**用户**（附截图）：「愚者的锁定显示有问题，怎么都是英文」；同一轮里要求「加固一下」（客人端 Boss 槽窗口）。
+
+### A. 悬停里写着 `monsters.FOOL_TAROT_BOSS.name盯上了你：…`
+
+- `CharBossMonster.Title` 的实现是 `new LocString("monsters", Id.Entry + ".name")`，
+  而**档位变体**（`FoolTarotBoss` / `IroncladAngerBoss` / `SilentSlyBoss` …）各自是独立的 `MonsterModel`
+  ⇒ `Id.Entry` 是 `FOOL_TAROT_BOSS` 这种**变体 entry**。
+- 查证：16 种语言的 `monsters.json` 里，**只有 `FOOL_TAROT_BOSS` 这一档一个键都没有**
+  （其它 50 多个变体 entry 都有）。所以查不到键 ⇒ 游戏把「表名.键」原样返回 ⇒ 玩家看到英文 key。
+- 改法三条（互为保险）：
+  1. `tools/add-fool-tarot-loc.ps1`：给 16 语言补 `FOOL_TAROT_BOSS.name / .title / .moves.CHARBOSS_PLAY.title`
+     （值照抄 `FOOL_BOSS.*`，共 48 个键）；
+  2. `CharBossMonster.Title` 新增 `TitleEntry()`：变体 entry 没有键就**逐层退回基类 entry**
+     （`FOOL_TAROT_BOSS` → `FOOL_BOSS`），以后再加变体也不会露 key；
+  3. `LockOnPower.Usable()` 把「原始 loc key」判成不可用（纯 ASCII + 含 `.` + 以
+     `monsters.` / `powers.` / `relics.` / `cards.` / `encounters.` / `events.` 开头）
+     ⇒ 任何地方缺键都会退回下一档文案（遭遇名 → 兜底「一只角色 Boss」），绝不显示英文 key。
+
+### B. 客人端「本幕 Boss 槽还没同步」那段窗口加固
+
+现场（玩家 2026-12-02 的两份联机报告）：客人端摘要里
+`本幕存档 Boss 槽=WATERFALL_GIANT_BOSS`（还是**原版**），房主是 `IRONCLAD_ANGER_BOSS_ENCOUNTER`；
+客人直到 `16:30:39` 才 `恐惧模式·支配对齐：本幕支配 无 → IRONCLAD_DOMINION` 对齐，
+而 `16:30:15` 那次普通战斗的校验和已经分叉了。
+
+- `Core/CharDominions.cs` · `EnsureCurrentAct` 的「房主结论还没到」分支：仍然**不猜**（不退回本机槽位），
+  但新增两件事 ——
+  1. 把 `CombatState.Dominion` 对齐成 `RunState.Dominion`：战斗里挂 power 读的是 CombatState、
+     校验和读的（大体）是 RunState，两份不一致就一定分叉；
+  2. 日志写清「本机本幕 Boss 槽=…（是我们=是/否）」，下次一眼能区分「还没同步」和「同步错了」。
+- `Patches/DivergenceStateProbe.cs`：摘要里那一行改成
+  `本幕存档 Boss 槽=<entry>（是我们=是/否｜房主结论=已收到(KEY)/已收到(保持原版)/未收到）`。
+
+---
+## v0.2.1061（2026-12-05）：多人时刀猎「终结技」的伤害预览显示成**群伤**（第二次修）
+
+**用户**：「刀猎的终结技伤害预览在多人时**还是**错误的显示为群伤。把这个修一下」。
+
+### 卡牌事实（反编译核对）
+
+```
+MegaCrit.Sts2.Core.Models.Cards.Finisher : base(1, Attack, Uncommon, TargetType.AnyEnemy)
+  Damage = 6 (+2 升级)
+  CalculatedHits = CalculationBase(0) + CalculationExtra(1) × 本回合她已打出的攻击牌数
+  OnPlay: DamageCmd.Attack(Damage).WithHitCount(CalculatedHits).Targeting(cardPlay.Target)
+```
+⇒ **单体多段**：多人里只打被锁定的那位玩家，其它玩家这一手应当是 0。
+
+### 上一版为什么没修好
+
+v0.2.896 把「意图按人清零」加在了 `SilentBlades.RecomputeFinisherIntents` 里，
+而它的唯一入口 `SilentBlades.PostProcess` **全项目没有任何调用**（grep 确认）⇒ 那段是死代码。
+真正驱动手牌栏意图、以及通过 `PublishVanillaIntents` 喂给第三方模组的，是
+`BladesGrowth.RecomputeAll`（规划期、玩家回合每帧 `BossFrameTickPatch`、出牌期都会跑）——
+它那条 `FINISHER` 分支**无条件**写 `AttackIntent.Multi(perHit, hits)`，
+于是每次重算都把清零覆盖回真实数字 ⇒ 每个玩家的面板都显示同一串数字 ⇒ 看起来就是群攻。
+
+### 改法
+
+`BladesGrowth` 的 `FINISHER` 分支补上同一口径：
+
+```csharp
+if (BossIntentBuilder.IsAimedAwayFromLocal(card, play.Target))
+    play.Intents = new List<AbstractIntent> { new RawAttackIntent(0) };   // 打的是别人 → 本地显示 0
+```
+
+判据本身没变（`BossLockOn.PeekLock` 对着实时锁定 + `LocalContext.GetMe`，含联机无色牌「拦截」的
+`InterceptPreview.EffectiveTarget`），单人时该判据恒为 false ⇒ 零回归。
+现在 `BladesGrowth` 与 `SilentBlades` 两条路径口径一致，日志会打
+`意图按人清零（BladesGrowth）：终结技打的是别人 ⇒ 对本地玩家显示 0（原本 N×M）`。
+
+---
+## v0.2.1060（2026-12-05）：联机不同步 —— **Boss 房里的「本幕支配」客人端没被清**
+
+**玩家**递来两份报告：`characterbosses_report_20261202_143540.zip`（房主）、`…143643.zip`（客人）。
+
+### 比对结论（唯一的分叉点就是这个支配）
+
+两边 `characterbosses_desync.txt` 里同一场 `SILENT_SNAKEBITE_BOSS_ENCOUNTER`、同一时间戳
+`2026-12-02 14:00:31` 的回合快照，**除了 `支配=` 这一个字段，其余逐字一致**（把两边 NetId 映射成同一套之后）：
+
+| 快照 | 房主 | 客人 |
+|---|---|---|
+| `#1 轮次 1 侧=Player` | `支配=无` | `支配=SILENT_DOMINION` |
+| `#2 轮次 1 侧=Enemy` | `支配=无` | `支配=SILENT_DOMINION` |
+| `#3 轮次 2 侧=Player` | `支配=无` | `支配=SILENT_DOMINION` |
+| `#4 轮次 2 侧=Enemy` | `支配=无` | `支配=SILENT_DOMINION` |
+
+每只 Boss 的血/格挡/power、每名玩家的血/格挡/power、锁定分配、锁定结构指纹的玩家部分全都一致。
+最新那份（房主 `14:35:29`，`SILENT_ENVENOM_BOSS_ENCOUNTER`）里 5 行快照也全是 `支配=无`，
+而客人端在 `14:18:31` 刚被我们的对齐写过
+`本幕支配 KNOWLEDGE_DEMON_DOMINION → SILENT_DOMINION（游戏设完支配后立刻核对；来源=房主结论(第 1 场=SILENT_ENVENOM)）`
+—— 同一个根因。
+
+### 根因
+
+1. 原版「进 Boss 房清支配」那句比的是**本机槽位**：
+   `if (combatRoom.Encounter.Id == Act.BossEncounter.Id || == Act.SecondBossEncounter?.Id) { SetDominion(null); … }`。
+   我们把每一幕的 Boss 遭遇都替换成自己的 ⇒ **客人端槽位可能还是原版 Boss**（房主结论晚到 / 读档）
+   ⇒ 这一比不中 ⇒ 客人端**不清**。
+2. 而我们的「槽位校验」（`BossSlotPatches` → `EnsureCurrentAct("Boss 槽校验(读档校验)")`）
+   随后又把本幕支配对齐回来（客人日志 `13:59:04 无 → SILENT_DOMINION`）。
+3. `DreadDominionSync` 的 Boss 房分支以前只是「**不动**支配」⇒ 清不掉客人端那份 ⇒ 整场 Boss 战都带着它
+   ⇒ 两端每次校验和都对不上。
+
+### 改法
+
+- `Core/CharDominions.cs`：Boss 房分支从「不动」改成 `EnsureNoDominionInBossRoom` ——
+  **主动把 `RunState.Dominion` 与当前 `CombatState.Dominion` 都清成 null**
+  （房主端本来就是 null ⇒ 无操作，不会引入新差异；战斗里挂 power 用的是 CombatState 那一份，两份都要清），
+  日志写清两份各是什么、为什么要清。
+- `Patches/DivergenceStateProbe.cs`：摘要里的 `支配=` 字段改成**同时打两份**
+  （`支配=无|战斗:SILENT_DOMINION`），下次再看报告就能立刻区分是 `RunState` 还是 `CombatState` 不一样。
+- `Patches/OurBossRoomClearsDominionPatch.cs`：以前「没什么可清」时一句日志都没有，
+  现在记一次 no-op，便于区分「补丁没被调用」与「调用了但本来就干净」。
+
+---
+## v0.2.1059（2026-12-05）：Boss 战里玩家的召唤物获得「无瑕」
+
+**用户**：「boss战时（敌方是玩家角色boss），我方奥斯提和瓦皮等拥有为你而死和瓦皮的忠诚的玩家的召唤物
+获得buff，效果描述是：{召唤物名字}不会受到负面效果影响。」
+
+- 新增 `src/Hooks/Powers/PetDebuffImmunityPower.cs`：标题**「无瑕」**（eng `Flawless`）、`PowerType.Buff`、
+  `StackType.Single`（一个图标、不显示数字）。描述里 `{Pet}` = 这只召唤物自己的名字，
+  走 `base.Description` + `Add("Pet", …)`；读 `Owner` 整段 try/catch（规范模型上会抛
+  `CanonicalModelException`，v0.2.1052 那次卡死同源），取不到名字退回本地化兜底称呼 `pet_default`。
+- 图标：借**原版「人工制品」**（`ArtifactPower.PackedIconPath`）—— 同为「挡掉负面效果」的含义。
+  在 `BossSpecialPowerIconPatch` 里加一条特判，位置在「本 mod 的 power 一律用好奇灯泡」那条通用规则**之前**。
+- 发放（只在「敌方有玩家角色 Boss」的战斗里，判据 `PetsDebuffGuard.IsBossFight`）：
+  1. 战斗开始：`BossHookBridge.FireCombatStart` 里 `await` 发一次（与遗物补触发同一段流程）；
+  2. 玩家回合开始：`PetsDebuffStripPatch` 的后置里再补发一次（fire-and-forget），
+     兜住**战斗中途才召出来**的奥斯提（缚魂命匣复活）/ 瓦皮 / 别的 mod 现召的。
+- 谁算「该拿这层 buff 的召唤物」（`PetsDebuffGuard.IsSummonerPet`）：身上有原版「为你而死」
+  （`DieForYouPower`）、或怪物 entry / 身上的 power entry 含 `WUPPY`（瓦皮 + 「瓦皮的忠诚」，
+  0.111 refs 里没有 Wuppy 类型只能按 Id 判）、或奥斯提本人（`BossOsty.IsAnyOsty`）。
+  只对宠物生效（`Monster != null`），她的那侧随从不发（那是给玩家看的）。
+- 免疫本身仍由 `PetsDebuffBlockApplyPatch`（拦 `PowerCmd.Apply`）与 `PetsDebuffStripPatch`（清残留）
+  负责 —— 这层 buff 只负责**显示**，本身不参与任何数值结算。
+- 16 语言 `powers.json` 新增 `PET_DEBUFF_IMMUNITY_POWER.title / .description / .pet_default`
+  （`tools/add-pet-debuff-loc.ps1`）。
+
+---
+## v0.2.1058（2026-12-05）：瓦皮 / 奥斯提 **免疫一切 debuff**
+
+**用户**：「算了，这样吧，让瓦皮和奥斯提一样不会被上 debuff，不会受到 debuff 影响」——
+这条**推翻**了上一条（v0.2.1057「瓦皮中毒时也在回合结束时掉血」），改成干脆不吃任何 debuff。
+
+- 新增 `src/Hooks/Patches/PetsDebuffImmunePatch.cs`，两个口子一起堵：
+  1. **不允许施加**：切 `PowerCmd.Apply(ctx, PowerModel, Creature, decimal, Creature, CardModel, bool)`
+     这个非泛型重载（反编译确认：泛型 `Apply<T>` 最后都走它 ⇒ 毒雾 / 弹跳药瓶 / 涂毒 / 尖啸 /
+     脆弱 / 易伤…一处全覆盖）。判据 `power.GetTypeForAmount(amount) == PowerType.Debuff`
+     **或** `amount < 0`（直接扣力量那类），命中就 `__result = Task.CompletedTask` + `return false`。
+  2. **已挂上的清掉**：`Hook.AfterSideTurnStart(Player)`（两端都会 await 的同步固定点）
+     → 取每名玩家的 `Player.Pets`（宠物**不在** `PlayerCreatures` 里）→ 把 `Type == Debuff` 的
+     power `PowerCmd.Remove` 掉，兜住旧存档 / 别的 mod 直接 `AddPowerInternal` 绕过 Apply 的情况。
+- 谁是「被保护的宠物」：奥斯提 = `Core.BossOsty.IsAnyOsty`（她那侧的 + 玩家自己那只，与
+  `BossPetNoStrengthLossPatch` 同一口径，两道保险谁先命中谁生效）；瓦皮 = 怪物 entry 含 `WUPPY`
+  （原版 0.113 的 `Models.Monsters.Wuppy`，0.111 refs 里没有这个类型 ⇒ 只能按 Id 判）。
+- 删掉只拦中毒的 `OstyPoisonImmunePatch.cs`（已被本条完全覆盖，避免同一个 Harmony 前缀挂两份）。
+- 回退 v0.2.1057 在 `PoisonStrikePower.BeforeSideTurnEnd` 里「把玩家宠物也塞进中毒结算目标」的那段：
+  宠物既然不吃毒，就不需要为它们结算了。
+
+---
+## v0.2.1053（2026-12-05）：涂毒猎「回响斩击一网打尽」死亡提示（本条目一并收录 v0.2.1046～1053）
+
+**用户**：涂毒猎（静默猎手）的回响斩击如果**因为杀掉召唤物**（奥斯提「为你而死」/ 瓦皮「瓦皮的忠诚」/ 各 mod
+同类宠物）触发额外段数、而这一段把玩家打死，死亡提示要换成：
+
+> {character} 和{代词}的{召唤物1}、{召唤物2}与{召唤物3}被[gold]静默猎手[/gold]用[gold]回响斩击[/gold]一网打尽了。
+
+- 地精小队（本身多个角色）代词用「它们」，**带宠物时也要列出来**：
+  地精小队和它们的瓦皮被静默猎手用回响斩击一网打尽了。
+- 多人时同一张牌因玩家死亡加过段数、且一击打死多人：
+  {character} 和{代词}的队友{队友1} 、{队友2} 与{队友3} 被…一网打尽了。
+
+**实现**：新增 Core/EchoSweepTracker（BeforeCardPlayed/AfterCardPlayed 按 CardPlay 配对，
+期间在 AfterDamageGiven 里按 **DamageResult.WasTargetKilled**（与 EchoingSlash.OnPlay 数段同源）
+记「因玩家死亡多打几段 / 因召唤物死亡多打几段 / 这一张牌内死亡的玩家与宠物」；Current 优先返回**正在结算**
+的那一张，因为玩家常死在牌的某一段里、那时 AfterCardPlayed 还没到）。
+BossLossMessagePatches.ApplyEchoSweepMessage：涂毒猎遭遇 + 死亡那一场 + 凶器 ECHOING_SLASH + 2 分钟时效，
+三分支 → ECHO_SWEEP.team / .pet / .squad。列表「两个用『与』、三个以上『、』+最后『与』」，
+召唤物名取 MonsterModel.Title、队友名取 CharacterModel.Title；代词优先反射读 PronounPossessive
+（0.111 的 CharacterModel 上没有这个公开属性，编译实测 CS1061），取不到退回 loc；地精小队特判「它们」。
+16 语言 elics.json 新增 7 个 ECHO_SWEEP.* 键，只有「静默猎手」「回响斩击」标 [gold]。
+
+### 同一批（v0.2.1046～1052）的其它改动
+
+- **v0.2.1046**：多人不同步 —— 「选靶收窄」与「群攻豁免」两条路径统一成**同一份确定性列表**
+  （只留真人玩家 + 按 NetId/entry 固定排序），消掉两端「6 项 vs 3 项、顺序不同 ⇒ 随机落点不同」。
+- **v0.2.1047**：不同步摘要新增「宠物血量（含瓦皮）」与「对手列表(确定性排序)」两行。
+- **v0.2.1048**：回响斩击推演区分**接伤顺序** —— 瓦皮 → 格挡 → 奥斯提 → 本人/地精换人
+  （无来源伤害三者都不接），瓦皮被打死也算一段；意图指纹加 /wuppy=。
+- **v0.2.1049**：伤害预览加 250ms 短窗口记忆，UI 重建风暴不再反复跑原版伤害管线（少消耗 RNG）。
+- **v0.2.1050**：新增「出牌未完成」看门狗（BeforeCardPlayed 开、AfterCardPlayed 关，>6 秒报 ⚠）。
+- **v0.2.1051**：未观察的任务异常打**完整全栈** + 阶段标记。
+- **v0.2.1052**：修「出牌后卡牌悬空」—— 崩坠「无情」在**卡面预览**走的 Hook.ModifyPowerAmountGiven 里
+  读 canonical 力量抛 CanonicalModelException，异常被吞 ⇒ 结算链永不返回 ⇒ 结束回合后切侧不完成。
+  新增 PowerAmountPreviewSafetyPatch（Harmony **Finalizer** 吞掉该异常并让这一次修正不生效），战斗继续推进。
+
+---
 ## v0.2.1045（2026-12-03）：第二次不同步报告的结论 —— 这次是**掉线**，顺手给报告加「网络健康」一行
 
 **用户**：递来两份 report 包（`characterbosses_report_20261201_212417.zip` 房主 /

@@ -6,5 +6,12 @@
   "NEOW_BLESSING_MODIFIER.title": "祝福",
   "NEOW_BLESSING_MODIFIER.description": "游戏开始时获得[gold]涅奥的祝福[/gold]：获得[blue]120[/blue]点最大生命值，失去所有药水栏位，并按[gold]当前幕[/gold]获得该角色的专属特殊效果（每回合少抽[blue]2[/blue]张牌、少[blue]1[/blue]点能量）。",
   "NEOW_BLESSING.hover.label": "第 {0} 层：",
-  "NEOW_BLESSING.hover.sep": "、"
+  "NEOW_BLESSING.hover.sep": "、",
+  "ECHO_SWEEP.pet": "{character} 和{Pronoun}的{Pets}被[gold]静默猎手[/gold]用[gold]回响斩击[/gold]一网打尽了。",
+  "ECHO_SWEEP.squad": "{character} 被[gold]静默猎手[/gold]用[gold]回响斩击[/gold]一网打尽了。",
+  "ECHO_SWEEP.team": "{character} 和{Pronoun}的队友{Teammates} 被[gold]静默猎手[/gold]用[gold]回响斩击[/gold]一网打尽了。",
+  "ECHO_SWEEP.sep": "、",
+  "ECHO_SWEEP.and": "与",
+  "ECHO_SWEEP.pronoun_default": "他",
+  "ECHO_SWEEP.pronoun_plural": "它们"
 }

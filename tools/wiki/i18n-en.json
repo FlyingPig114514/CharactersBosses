@@ -51,7 +51,8 @@
                     "神格观":  "Divinity Watcher",
                     "欧米伽观":  "Omega Watcher",
                     "红蓝观":  "Red-Blue Watcher",
-                    "疾风观":  "Flurry Watcher"
+                    "疾风观":  "Flurry Watcher",
+                    "添柴战":  "Ember War"
                 },
     "info":  {
                  "循环":  "Loop",
@@ -297,7 +298,9 @@
                   "多人：早有准备+ 改为丢「鬼祟+」与「翻越撑击」，鬼祟+（奇巧）随之打出，其余同单人":  "multiplayer: Prepared+ discards \"Sneaky+\" and \"Flick-Flack\" instead; Sneaky+ (Sly) is then played, everything else as in single player",
                   "多人模式时苦难会向非锁定者传递锁定者的debuff，并因为血肉戏法造成伤害":  "in multiplayer Misery passes the locked player\u0027s debuffs to the other players, and Sleight of Flesh deals damage because of them",
                   "宇宙冷漠是被「抉择，抉择」重复打出的，属于打出":  "Cosmic Indifference is replayed by \"Decisions, Decisions\" and therefore counts as played",
-                  "战术大师给的加费让第 8 回合的谋杀打得出":  "the extra energy from Tactician makes Murder playable on turn 8"
+                  "战术大师给的加费让第 8 回合的谋杀打得出":  "the extra energy from Tactician makes Murder playable on turn 8",
+                  "洗牌。防御、防御、袖里乾坤（腐化+ 之后技能牌 0 费）":  "Shuffle. Defend, Defend, Sleeve Trick (after Corruption+ her skills cost 0)",
+                  "打击、双重打击、袖里乾坤（3 小刀）、灰烬打击（吃她消耗堆 + 你消耗堆的加成）":  "Strike, Twin Strike, Sleeve Trick (3 Shivs), Ashen Strike (bonus counts her exhaust pile plus yours)"
               },
     "phrases":  {
                     "次":  "times",

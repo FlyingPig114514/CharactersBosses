@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "Fuel",
   "DEFECT_BLESSING_STATUS_POWER.description": "The first time you draw a Status card each turn, Exhaust it, gain 1 Energy, and draw 1 card.",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "Champion Belt",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "Whenever you apply [gold]Vulnerable[/gold], apply 1 [gold]Weak[/gold]."
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Whenever you apply [gold]Vulnerable[/gold], apply 1 [gold]Weak[/gold].",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "Flawless",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} is unaffected by negative effects.",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "This summon"
 }

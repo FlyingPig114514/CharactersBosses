@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "燃料",
   "DEFECT_BLESSING_STATUS_POWER.description": "各ターンで初めてステータスカードを引いた時、それを消滅させ、エネルギーを1得てカードを1枚引く。",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "王者のベルト",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]脆弱[/gold]を付与するたび、[gold]弱体[/gold]を1付与する。"
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]脆弱[/gold]を付与するたび、[gold]弱体[/gold]を1付与する。",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "無瑕",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}は負の効果を受けない。",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "この召喚物"
 }

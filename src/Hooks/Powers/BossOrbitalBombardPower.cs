@@ -59,11 +59,52 @@ public sealed class BossOrbitalBombardPower : PowerModel
 
     internal static bool Awake => WakeTurn > 0;
 
+    /// <summary>
+    /// ★ v0.2.1055（用户 2026-12-05：「改动就是只给被他锁定的玩家 1 层光谱偏移；
+    /// 另外当他切换目标时，给予新被他锁定的玩家 1 层光谱偏移」）：
+    /// 上一次把「光谱偏移」发给谁（按 `NetId`）。只有换人才补发，避免每回合重复叠加。
+    /// </summary>
+    internal static ulong SpectrumGivenTo;
+
+    /// <summary>
+    /// 把 1 层「光谱偏移」发给**被他锁定的那位玩家**（换人时也补发）。
+    /// 幂等：同一个人只发一次（`SpectrumGivenTo` 记账）。
+    /// </summary>
+    internal static async Task EnsureSpectrumForLockedAsync(
+        MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext ctx, Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            if (boss?.Creature == null || ctx == null) return;
+            var locked = Core.BossLockOn.TargetFor(boss);
+            var target = locked?.Creature;
+            if (target == null || !target.IsAlive) return;
+            if (target.Monster != null) return;                 // 只给真人玩家
+
+            ulong netId = 0;
+            try { netId = locked!.NetId; } catch { netId = 0; }
+            if (netId != 0 && netId == SpectrumGivenTo) return;  // 还是同一个人 ⇒ 不重复发
+
+            await MegaCrit.Sts2.Core.Commands.PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.SpectrumShiftPower>(
+                ctx, target, 1m, boss.Creature, null, false);
+            SpectrumGivenTo = netId;
+
+            Logger.Log($"[CharBoss] 环绕轨道：给**被他锁定的**玩家 {target.Name}" +
+                       $"（NetId=P#{netId}）1 层「光谱偏移」（每回合多摸 1 张随机无色牌）" +
+                       "—— 其它玩家不再获得");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 环绕轨道：给锁定玩家上光谱偏移失败: " + e.Message);
+        }
+    }
+
     internal static void ResetForNewFight()
     {
         ColorlessTurns = 0;
         WakeTurn = 0;
         CountedTurn = -1;
+        SpectrumGivenTo = 0;
     }
 
     /// <summary>还差几个「打出过无色牌的回合」他就醒（5 → 4 → … → 1；到 0 就醒了）。</summary>
@@ -100,7 +141,7 @@ public sealed class BossOrbitalBombardPower : PowerModel
             CountedTurn = playerTurnNumber;
 
             ColorlessTurns++;
-            Logger.Log($"[CharBoss] 环绕轨道：玩家第 {playerTurnNumber} 回合打出了无色牌 ⇒ " +
+            Logger.Log($"[CharBoss] 环绕轨道：第 {playerTurnNumber} 回合打出了无色牌（去重键=她的回合号） ⇒ " +
                        $"已累计 {ColorlessTurns}/{TurnsToWake} 个回合（计数倒数到 {Remaining(ColorlessTurns)}）");
 
             // 层数是**倒数**：5 → 4 → … → 1（用户 2026-11-05：「计数好像不支持 0，改成倒数吧」）。
@@ -125,6 +166,26 @@ public sealed class BossOrbitalBombardPower : PowerModel
         {
             Logger.Log("[CharBoss] 环绕轨道计数失败（忽略）: " + e.Message);
         }
+    }
+
+    /// <summary>
+    /// 她（敌方侧）回合开始时对一次账：锁定的玩家换了就补发 1 层「光谱偏移」。
+    /// 放在这里而不是帧回调里，是因为它必须**两端同时且只发生一次**。
+    /// </summary>
+    public override async Task AfterSideTurnStart(MegaCrit.Sts2.Core.Combat.CombatSide side,
+                                                 IReadOnlyList<Creature> participants,
+                                                 MegaCrit.Sts2.Core.Combat.ICombatState combatState)
+    {
+        try
+        {
+            if (Owner == null) return;
+            if (side != Owner.Side) return;             // 只在**她这一侧**回合开始
+            var boss = Owner.Monster as Monsters.CharBossMonster;
+            if (boss == null) return;
+            await EnsureSpectrumForLockedAsync(
+                new MegaCrit.Sts2.Core.GameActions.Multiplayer.ThrowingPlayerChoiceContext(), boss);
+        }
+        catch { /* 绝不影响战斗 */ }
     }
 
     /// <summary>上一次计数的玩家回合号（同一回合重复出无色牌只算 1 次）。</summary>
@@ -160,9 +221,20 @@ public sealed class BossOrbitalBombardPower : PowerModel
                 // ★ 用户 2026-11-05：「轰击储的特殊效果也是单体的」⇒ 只数**被她锁定的**那位玩家的无色牌
                 if (!Core.BossLockOn.SpecialEffectAppliesTo(boss, owner.Player)) return;
 
-                int turn = 0;
-                try { turn = owner.Player?.PlayerCombatState?.TurnNumber ?? 0; } catch { turn = 0; }
-                NoteColorlessPlay(turn, boss);
+                // ★ v0.2.1056（用户 2026-12-05：「我怀疑主机和客机的计数不同（比如有一端算成了
+                //   所有人打无色牌的回合数）」）：去重用的「回合号」以前取的是**玩家自己的**
+                //   `PlayerCombatState.TurnNumber` —— 多人时那是**按人**编号的，两个客户端在不同时刻
+                //   读到的值可能不一样/交错，于是同一轮可能被算成两轮 ⇒ 一端提前攒满 5 个回合 ⇒
+                //   他第 3 回合就开始打自己（另一端还在第 5 回合）⇒ 不同步。
+                //   现在改用**她的**回合号（`boss.TurnNumber`，同一只生物、两端同步）作为去重键，
+                //   两端必然算出同一串递增序号。
+                int herTurn = 0;
+                try { herTurn = boss.TurnNumber; } catch { herTurn = 0; }
+                if (herTurn <= 0)
+                {
+                    try { herTurn = owner.Player?.PlayerCombatState?.TurnNumber ?? 0; } catch { herTurn = 0; }
+                }
+                NoteColorlessPlay(herTurn, boss);
             }
             catch { /* 绝不影响战斗 */ }
         }

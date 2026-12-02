@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "เชื้อเพลิง",
   "DEFECT_BLESSING_STATUS_POWER.description": "เทิร์นละครั้ง เมื่อคุณจั่วการ์ดสถานะเป็นครั้งแรก การ์ดนั้นจะถูกเผาไหม้ คุณจะได้รับพลังงาน 1 หน่วยและจั่วการ์ด 1 ใบ",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "เข็มขัดแชมป์",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "ทุกครั้งที่คุณมอบ[gold]เปราะบาง[/gold] ให้มอบ[gold]อ่อนแอ[/gold] 1 ชั้น"
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "ทุกครั้งที่คุณมอบ[gold]เปราะบาง[/gold] ให้มอบ[gold]อ่อนแอ[/gold] 1 ชั้น",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "ไร้ที่ติ",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}ไม่ได้รับผลกระทบจากผลเชิงลบ",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "สิ่งอัญเชิญนี้"
 }

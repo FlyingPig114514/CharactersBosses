@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "Paliwo",
   "DEFECT_BLESSING_STATUS_POWER.description": "Za pierwszym razem w każdej turze, gdy dobierzesz kartę Statusu, zostaje ona Wyczerpana, a ty zyskujesz 1 Energii i dobierasz 1 kartę.",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "Pas mistrza",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "Za każdym razem, gdy nałożysz [gold]Podatność[/gold], nałóż 1 [gold]Osłabienie[/gold]."
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "Za każdym razem, gdy nałożysz [gold]Podatność[/gold], nałóż 1 [gold]Osłabienie[/gold].",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "Nieskazitelny",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} nie jest podatny na negatywne efekty.",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Ta przywołana istota"
 }

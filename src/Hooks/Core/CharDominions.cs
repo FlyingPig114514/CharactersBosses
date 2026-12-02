@@ -1154,14 +1154,24 @@ internal static class DreadDominionSync
             //   紧跟着 boss 战里就出现「亡灵契约师的支配…本回合费用 +1」。
             //   也就是游戏刚在进 Boss 房时把支配清成 null（`RemoveDominionIfRoomIsBoss`），
             //   我们这条后缀又把它塞了回去 ⇒ **Boss 房一律不碰**（游戏要求 Boss 战里没有支配）。
+            //
+            // ★★ v0.2.1060（玩家 2026-12-02 的两份不同步报告：143540 房主 / 143643 客人）：
+            //   「不碰」还不够 —— 客人端**根本没被清过**。原版那句
+            //   `if (combatRoom.Encounter.Id == Act.BossEncounter.Id) { SetDominion(null); … }`
+            //   比的是**本机槽位**：我们把每一幕的 Boss 遭遇都换成了自己的，客人端的
+            //   `Act.BossEncounter` 可能还是原版 Boss（房主结论晚到 / 读档）⇒ **比不中 ⇒ 不清**。
+            //   而我们的槽位校验（`BossSlotPatches` → `Boss 槽校验(读档校验)`）会在这之后
+            //   把 `SILENT_DOMINION` 又对齐回来（客人日志 `13:59:04 无 → SILENT_DOMINION`）。
+            //   实证（同一场 `SILENT_SNAKEBITE_BOSS_ENCOUNTER`，两份报告 `14:00:31` 的回合快照）：
+            //   房主每行都是 `支配=无`，客人每行都是 `支配=SILENT_DOMINION`，
+            //   其余（每只 Boss 的血/格挡/power、每名玩家的血/格挡/power）**逐字一致**
+            //   ⇒ 唯一的分叉点就是这个支配。此后每次校验和都对不上（摘要里
+            //   `原版分叉点 … StateDivergenceMessage`，轮次 3）。
+            //   ⇒ 现在 Boss 房里**主动把它清成 null**（房主那边本来就是 null，是无操作），
+            //     两端必然收敛到「无」。
             if (DreadMode.IsActBossRoom(run.CurrentRoom) || DreadMode.IsActBossRoom(run.BaseRoom))
             {
-                if (_lastLogged != "boss-room")
-                {
-                    _lastLogged = "boss-room";
-                    Logger.Log("[CharBoss] 恐惧模式·支配对齐：本幕 Boss 房 ⇒ 不动支配" +
-                               "（游戏要求 Boss 战里没有支配；" + why + "）");
-                }
+                EnsureNoDominionInBossRoom(run, why);
                 return;
             }
 
@@ -1170,12 +1180,32 @@ internal static class DreadDominionSync
             {
                 // ★ v0.2.780：**客人拿不到房主结论时什么都不做**（宁可等，也不要用本机还没同步的槽位去猜）。
                 //   以前这里会退回本机槽位 ⇒ 拿到原版 Boss 的支配 ⇒ 与房主不同 ⇒ 整幕普通战斗不同步。
-                if (source != _lastLogged)
+                // ★ v0.2.1062（加固：玩家 2026-12-02 的联机报告 —— 客人端 `本幕存档 Boss 槽` 还是
+                //   `WATERFALL_GIANT_BOSS`（原版），16:30:15 那次普通战斗的第一个校验和就分叉了，
+                //   直到 16:30:39 收到房主结论才 `无 → IRONCLAD_DOMINION` 对齐）：
+                //   等结论的这段时间里**仍然不猜**，但要做两件事，免得白白分叉：
+                //     ① 保证 `RunState.Dominion` 与 `CombatState.Dominion` 是**同一份** ——
+                //        战斗里挂 power 读的是 CombatState、校验和读（大体上）是 RunState，
+                //        两份不一致就一定分叉；
+                //     ② 日志里把「本机本幕槽位是不是我们的」写清楚，下次看日志一眼就知道
+                //        是「还没同步」还是「同步错了」。
+                if (source != _lastLogged || _lastLogged != "guest-waiting")
                 {
-                    _lastLogged = source;
+                    bool slotOurs = false;
+                    string slotEntry = "<空>";
+                    try
+                    {
+                        var slotId = act.BossEncounter?.Id;
+                        slotEntry = slotId?.Entry ?? "<空>";
+                        slotOurs = slotId != null && Patches.OurEncounterIconPaths.IsOurEncounter(slotId);
+                    }
+                    catch { /* 忽略 */ }
+                    _lastLogged = "guest-waiting";
                     Logger.Log($"[CharBoss] 恐惧模式·支配对齐：**先不动**（{source}；{why}）" +
-                               "—— 等房主结论到了再对齐，避免拿原版 Boss 的支配去和房主对齐");
+                               $"—— 本机本幕 Boss 槽={slotEntry}（是我们={slotOurs}）" +
+                               "；这段只保证 RunState/CombatState 两份支配一致，等房主结论到了再统一");
                 }
+                try { AlignCombatState(run.CurrentRoom, "等房主结论期间保持一致"); } catch { /* 忽略 */ }
                 return;
             }
 
@@ -1196,6 +1226,59 @@ internal static class DreadDominionSync
             try { AlignCombatState(run.CurrentRoom, "本幕支配对齐后同步战斗状态"); } catch { /* 忽略 */ }
         }
         catch (Exception e) { Logger.Log("[CharBoss] 恐惧模式·支配对齐失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// **本幕 Boss 房里必须「没有支配」**（v0.2.1060）。
+    ///
+    /// 房主端由原版自己清（`RemoveDominionIfRoomIsBoss` 比的是本机槽位，房主槽位就是我们的遭遇 ⇒ 命中）；
+    /// 客人端槽位可能还是原版 Boss ⇒ 比不中 ⇒ 不清，而我们的「槽位校验」还会把本幕支配再对齐回来
+    /// ⇒ Boss 战里客人有支配、房主没有 ⇒ 第一次校验和就分叉（2026-12-02 两份报告实证：
+    /// 同一场 Boss 战，房主每行 `支配=无`、客人每行 `支配=SILENT_DOMINION`，其余逐字一致）。
+    ///
+    /// 所以这里**主动清成 null**（`RunState` 与当前 `CombatState` 两份都要清 ——
+    /// 战斗里挂 power 用的是 CombatState 那一份）。房主端本来就是 null ⇒ 无操作、不会引起新的差异。
+    /// </summary>
+    private static void EnsureNoDominionInBossRoom(MegaCrit.Sts2.Core.Runs.RunState run, string why)
+    {
+        try
+        {
+            MegaCrit.Sts2.Core.Models.Dread.DominionModel? runDom = null;
+            try { runDom = run.Dominion; } catch { /* 忽略 */ }
+
+            MegaCrit.Sts2.Core.Combat.CombatState? combat = null;
+            try { combat = (run.CurrentRoom as MegaCrit.Sts2.Core.Rooms.CombatRoom)?.CombatState; }
+            catch { /* 忽略 */ }
+
+            MegaCrit.Sts2.Core.Models.Dread.DominionModel? combatDom = null;
+            try { combatDom = combat?.Dominion; } catch { /* 忽略 */ }
+
+            if (runDom == null && combatDom == null)
+            {
+                if (_lastLogged != "boss-room-clean")
+                {
+                    _lastLogged = "boss-room-clean";
+                    Logger.Log("[CharBoss] 恐惧模式·支配对齐：本幕 Boss 房、两端都已是「无」⇒ 不动" +
+                               "（游戏要求 Boss 战里没有支配；" + why + "）");
+                }
+                return;
+            }
+
+            try { run.SetDominion(null); }
+            catch (Exception e) { Logger.Log("[CharBoss] 清支配（Boss 房 / RunState）失败: " + e.Message); }
+            try { combat?.SetDominion(null); }
+            catch (Exception e) { Logger.Log("[CharBoss] 清支配（Boss 房 / CombatState）失败: " + e.Message); }
+
+            string line = $"boss-room:{EntryOf(runDom)}/{EntryOf(combatDom)}";
+            if (_lastLogged != line)
+            {
+                _lastLogged = line;
+                Logger.Log($"[CharBoss] 恐惧模式·支配对齐：本幕 Boss 房里还有支配 " +
+                           $"本幕={EntryOf(runDom)} 战斗={EntryOf(combatDom)} ⇒ **清成「无」**（{why}）" +
+                           "—— 房主端原版已清、客人端因 Boss 槽位还是原版而漏清 ⇒ 两端不同步");
+            }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] Boss 房清支配失败（忽略）: " + e.Message); }
     }
 
     /// <summary>

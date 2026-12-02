@@ -182,5 +182,8 @@
   "DEFECT_BLESSING_STATUS_POWER.title": "燃料",
   "DEFECT_BLESSING_STATUS_POWER.description": "每回合你第一次抽到状态牌时，将其消耗，获得 1 点能量并抽 1 张牌。",
   "IRONCLAD_CHAMPION_BELT_POWER.title": "冠军腰带",
-  "IRONCLAD_CHAMPION_BELT_POWER.description": "每当你给予[gold]易伤[/gold]时，给予 1 层[gold]虚弱[/gold]。"
+  "IRONCLAD_CHAMPION_BELT_POWER.description": "每当你给予[gold]易伤[/gold]时，给予 1 层[gold]虚弱[/gold]。",
+  "PET_DEBUFF_IMMUNITY_POWER.title": "无瑕",
+  "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}不会受到负面效果影响。",
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "该召唤物"
 }

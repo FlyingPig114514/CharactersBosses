@@ -6,5 +6,12 @@
   "NEOW_BLESSING_MODIFIER.title": "Blessing",
   "NEOW_BLESSING_MODIFIER.description": "At the start of the run, gain [gold]Neow\u0027s Blessing[/gold]: +[blue]120[/blue] Max HP, lose all potion slots, and gain your character\u0027s special effect for the [gold]current act[/gold] (draw [blue]2[/blue] fewer cards and lose [blue]1[/blue] Energy each turn).",
   "NEOW_BLESSING.hover.label": "Niveau {0} : ",
-  "NEOW_BLESSING.hover.sep": ", "
+  "NEOW_BLESSING.hover.sep": ", ",
+  "ECHO_SWEEP.pet": "{character} et {Pets}, {Pronoun} compagnons, ont été anéantis par la [gold]Silencieuse[/gold] avec [gold]Tranchant Résonnant[/gold].",
+  "ECHO_SWEEP.squad": "{character} a été anéanti par la [gold]Silencieuse[/gold] avec [gold]Tranchant Résonnant[/gold].",
+  "ECHO_SWEEP.team": "{character} et {Pronoun} alliés {Teammates} ont été anéantis par la [gold]Silencieuse[/gold] avec [gold]Tranchant Résonnant[/gold].",
+  "ECHO_SWEEP.sep": ", ",
+  "ECHO_SWEEP.and": " et ",
+  "ECHO_SWEEP.pronoun_default": "son",
+  "ECHO_SWEEP.pronoun_plural": "leur"
 }

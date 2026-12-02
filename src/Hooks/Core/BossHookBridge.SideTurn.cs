@@ -1445,26 +1445,22 @@ public static partial class BossHookBridge
                 {
                     Logger.Log("[CharBoss] 环绕轨道：初始化倒数层数失败（忽略）: " + e.Message);
                 }
-                try
-                {
-                    int given = 0;
-                    foreach (var real in Core.BossLockOn.RealPlayers(boss.CombatState))
-                    {
-                        var target = real?.Creature;
-                        if (target == null || !target.IsAlive) continue;
-                        await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.SpectrumShiftPower>(
-                            ctx, target, 1m, boss.Creature, null, false);
-                        given++;
-                    }
-                    Logger.Log($"[CharBoss] 环绕轨道：给 {given} 名真人玩家各上 1 层「光谱偏移」" +
-                               "（每回合多摸 1 张随机无色牌）");
-                }
-                catch (Exception e)
-                {
-                    Logger.Log("[CharBoss] 环绕轨道：给玩家上光谱偏移失败: " + e.Message);
-                }
+                // ★ v0.2.1055（用户 2026-12-05）：「改动就是只给被他锁定的玩家 1 层光谱偏移」。
+                //   以前给所有真人玩家各 1 层 ⇒ 多人时每个玩家都能白拿无色牌、都能推进他的计数。
+                await Powers.BossOrbitalBombardPower.EnsureSpectrumForLockedAsync(ctx, boss);
             }
         }
+
+        // ★ v0.2.1059（用户 2026-12-05）：「boss战时（敌方是玩家角色boss），我方奥斯提和瓦皮等拥有
+        //   「为你而死」和「瓦皮的忠诚」的玩家的召唤物获得buff，效果描述是：
+        //   {召唤物名字}不会受到负面效果影响。」
+        //   ⇒ 给玩家侧这些召唤物挂一层**标记用**的 buff（`PetDebuffImmunityPower`，标题「无瑕」）。
+        //   免疫本身是 `Patches/PetsDebuffBlockApplyPatch` 干的（拦 PowerCmd.Apply），
+        //   这层 buff 只负责把「它不吃负面效果」显示出来。
+        //   ⚠ 战斗开始这一刻玩家的奥斯提/瓦皮**可能还没召出来**（那是玩家自己的战斗开始流程），
+        //   所以 `PetsDebuffStripPatch` 在每个玩家回合开始还会补发一次。
+        try { await Patches.PetsDebuffGuard.GrantAsync(combat, ctx); }
+        catch (Exception e) { Logger.Log("[CharBoss] 「无瑕」发放失败（不影响战斗）: " + e.Message); }
 
         CharacterBosses.UI.BossHandUi.Refresh(boss);
     }

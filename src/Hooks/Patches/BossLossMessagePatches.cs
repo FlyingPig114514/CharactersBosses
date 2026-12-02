@@ -83,6 +83,10 @@ public static class BossLossMessageKillerPatch
             //   `{character} 成为了静默猎手卡组中一张新的稀有牌。`」
             try { ApplyHuntMessage(__instance, character, ref __result); }
             catch (Exception e) { Logger.Log("[CharBoss] 狩猎死亡提示失败（忽略）: " + e.Message); }
+
+            // ★ v0.2.1053（用户 2026-12-04）：「回响斩击一网打尽」专属死亡提示
+            try { ApplyEchoSweepMessage(__instance, character, ref __result); }
+            catch (Exception e) { Logger.Log("[CharBoss] 回响斩击死亡提示失败（忽略）: " + e.Message); }
         }
     }
 
@@ -131,6 +135,182 @@ public static class BossLossMessageKillerPatch
         }
     }
 
+    /// <summary>
+    /// **「回响斩击一网打尽」**的专属死亡提示（用户 2026-12-04 / 2026-12-05）。
+    ///
+    /// 三种情形（都要先满足：涂毒猎的遭遇 + 死亡那一场 + 凶器是 `ECHOING_SLASH`）：
+    ///   ① 多人：这一张牌**因玩家死亡**加过段数，且**打死了 ≥2 名玩家** ⇒
+    ///      `{character} 和{Pronoun}的队友{A} 、{B} 与{C} 被[gold]静默猎手[/gold]用[gold]回响斩击[/gold]一网打尽了。`
+    ///   ② 单人带召唤物：这一张牌因**召唤物死亡**加过段数（或地精小队），且玩家本人死在这一张里 ⇒
+    ///      `{character} 和{Pronoun}的{A}与{B}被…一网打尽了。`
+    ///   ③ 单人·地精小队全灭：因**击杀地精**加过段数、最后一个地精也是这一张打死的、且没有宠物 ⇒
+    ///      `{character} 被…一网打尽了。`（代调用复数「它们」）
+    ///
+    /// 列表拼接：两个用「与」，三个以上用「、」+ 最后「与」（连接词取 loc 的 `ECHO_SWEEP.sep` / `.and`，
+    /// 各语言自带）；召唤物名 = `MonsterModel.Title`、队友名 = `CharacterModel.Title`（都跟随语言）；
+    /// 代词 = `CharacterModel.PronounPossessive`，取不到退回 loc 的 `ECHO_SWEEP.pronoun_default`。
+    /// </summary>
+    private static void ApplyEchoSweepMessage(EncounterModel? encounter, CharacterModel character, ref LocString result)
+    {
+        try
+        {
+            if (encounter == null || character == null) return;
+
+            string? entry = null;
+            try { entry = encounter.Id?.Entry; } catch { entry = null; }
+            if (string.IsNullOrEmpty(entry)) return;
+            if (!entry!.StartsWith("SILENT_ENVENOM_BOSS", StringComparison.Ordinal)) return;
+            if (!BossKillerTracker.IsDeathCombat(encounter.Id)) return;
+            if (!string.Equals(BossKillerTracker.KillerCardOf(character), "ECHOING_SLASH", StringComparison.Ordinal)) return;
+
+            var sweep = Core.EchoSweepTracker.Current;     // 正在结算的那一张优先
+            if (sweep == null) return;
+            // 时效：快照必须是**这一次死亡**附近的（2 分钟内），否则只可能是上一场留下的
+            try
+            {
+                double now = Environment.TickCount64 / 1000.0;
+                if (sweep.FinishedAt > 0 && (now - sweep.FinishedAt > 120 || now - sweep.FinishedAt < 0)) return;
+            }
+            catch { /* 忽略 */ }
+
+            bool iDied = false;
+            var others = new List<CharacterModel>();
+            foreach (var dead in sweep.DeadPlayers)
+            {
+                if (dead == null) continue;
+                if (ReferenceEquals(dead, character)) { iDied = true; continue; }
+                others.Add(dead);
+            }
+            if (!iDied) return;
+
+            bool gremlins = Core.DownfallGremlinCompat.IsGremlinCharacter(character);
+            string pronoun = PronounOf(character, gremlins);
+
+            // ① 多人：同一张牌里至少 2 名玩家阵亡（并且是靠玩家死亡加的段数）
+            if (sweep.PlayerKillSegments > 0 && others.Count >= 1)
+            {
+                var names = new List<string>();
+                foreach (var o in others)
+                {
+                    string name = TitleOfCharacter(o);
+                    if (!string.IsNullOrWhiteSpace(name) && !names.Contains(name)) names.Add(name);
+                }
+                if (names.Count > 0)
+                {
+                    Emit("ECHO_SWEEP.team", character, pronoun, string.Empty, JoinList(names), ref result, entry);
+                    return;
+                }
+            }
+
+            // ② 单人带召唤物（含地精小队带宠物）：靠召唤物死亡加段数 或 地精小队
+            var pets = new List<string>();
+            foreach (var pet in sweep.DeadPets)
+            {
+                string name = TitleOfMonster(pet);
+                if (!string.IsNullOrWhiteSpace(name) && !pets.Contains(name)) pets.Add(name);
+            }
+            if (pets.Count > 0 && (sweep.PetKillSegments > 0 || gremlins))
+            {
+                Emit("ECHO_SWEEP.pet", character, pronoun, JoinList(pets), string.Empty, ref result, entry);
+                return;
+            }
+
+            // ③ 单人·地精小队全灭（没有宠物可列）
+            if (gremlins && sweep.PlayerKillSegments > 0)
+            {
+                Emit("ECHO_SWEEP.squad", character, pronoun, string.Empty, string.Empty, ref result, entry);
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 回响斩击死亡提示失败（忽略）: " + e.Message);
+        }
+    }
+
+    /// <summary>拼出最终文案并替换；键不存在就什么都不做。</summary>
+    private static void Emit(string key, CharacterModel character, string pronoun, string pets, string teammates,
+                             ref LocString result, string encounterEntry)
+    {
+        try
+        {
+            if (!LocString.Exists("relics", key)) return;
+            var message = new LocString("relics", key);
+            try { character?.AddDetailsTo(message); } catch { /* 忽略 */ }
+            try { message.Add("Pronoun", pronoun); } catch { /* 忽略 */ }
+            if (!string.IsNullOrEmpty(pets)) { try { message.Add("Pets", pets); } catch { /* 忽略 */ } }
+            if (!string.IsNullOrEmpty(teammates)) { try { message.Add("Teammates", teammates); } catch { /* 忽略 */ } }
+            result = message;
+            Logger.Log($"[CharBoss] 回响斩击死亡提示：{encounterEntry} ⇒ {key}" +
+                       $"（角色 {character?.Id.Entry}，代词 {pronoun}" +
+                       (pets.Length > 0 ? $"，召唤物 {pets}" : string.Empty) +
+                       (teammates.Length > 0 ? $"，队友 {teammates}" : string.Empty) + "）");
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 回响斩击死亡提示替换失败: " + e.Message); }
+    }
+
+    /// <summary>「、…与…」的列表拼接（连接词取 loc，各语言自洽）。</summary>
+    private static string JoinList(List<string> names)
+    {
+        if (names == null || names.Count == 0) return string.Empty;
+        if (names.Count == 1) return names[0];
+        string sep = LocOr("ECHO_SWEEP.sep", "、");
+        string and = LocOr("ECHO_SWEEP.and", "与");
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < names.Count; i++)
+        {
+            if (i == names.Count - 1) sb.Append(and);
+            else if (i > 0) sb.Append(sep);
+            sb.Append(names[i]);
+        }
+        return sb.ToString();
+    }
+
+    private static string LocOr(string key, string fallback)
+    {
+        try
+        {
+            var loc = new LocString("relics", key);
+            string text = loc.GetFormattedText();
+            if (!string.IsNullOrWhiteSpace(text)) return text;
+        }
+        catch { /* 忽略 */ }
+        return fallback;
+    }
+
+    /// <summary>代词：优先用角色模型的**所有格**代词（跟随语言），取不到退回 loc 兜底；地精小队用复数。</summary>
+    private static string PronounOf(CharacterModel? character, bool gremlins)
+    {
+        if (gremlins) return LocOr("ECHO_SWEEP.pronoun_plural", "它们");
+        // ⚠ 0.111 的 CharacterModel 上没有公开的 PronounPossessive（编译实测 CS1061）
+        //   ⇒ 反射按名字找（有几版把它放在 Entity/接口上），找不到就用 loc 兜底。
+        foreach (var name in new[] { "PronounPossessive", "PronounSubject" })
+        {
+            try
+            {
+                var prop = character?.GetType().GetProperty(name,
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                    System.Reflection.BindingFlags.NonPublic);
+                if (prop == null) continue;
+                var value = prop.GetValue(character);
+                string text = value is MegaCrit.Sts2.Core.Localization.LocString loc
+                    ? loc.GetFormattedText()
+                    : (value as string ?? string.Empty);
+                if (!string.IsNullOrWhiteSpace(text)) return text;
+            }
+            catch { /* 换下一个 */ }
+        }
+        return LocOr("ECHO_SWEEP.pronoun_default", "他");
+    }
+
+    private static string TitleOfCharacter(CharacterModel? character)
+    {
+        try { return character?.Title?.GetFormattedText() ?? string.Empty; } catch { return string.Empty; }
+    }
+
+    private static string TitleOfMonster(MonsterModel? monster)
+    {
+        try { return monster?.Title?.GetFormattedText() ?? string.Empty; } catch { return string.Empty; }
+    }
     /// <summary>
     /// 把「死于塔罗愚」的提示换成「成为了愚者牌组中新的 XX」。
     /// 文案 key 是同表的 `.loss_tarot`（16 语言），里面用 `{Card}` 引用 `cards` 表的塔罗牌名

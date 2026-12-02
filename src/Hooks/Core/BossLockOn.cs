@@ -51,9 +51,79 @@ public static class BossLockOn
                 if (p.Creature.Monster != null) continue;      // Boss 的影子 Player 不算玩家
                 result.Add(p);
             }
+
+            // ★★ v0.2.1063（玩家 2026-12-02 第三次联机报告：「觉醒者显示轰击打到自己（轰击储锁定的不是他），
+            //   然后他就掉线了」）：
+            //   以前这里**原样返回 `combat.Players` 的顺序** —— 那个顺序是各端自己构造/加入时形成的，
+            //   主客两端不保证一致（尤其有人中途加入/掉线重连之后）。于是所有「取第一个活着的玩家」的
+            //   兜底（自动出牌补目标、HittableEnemies 翻侧后的候选、各种 FirstAlive…）都可能**两端挑到不同的人**
+            //   ⇒ 同一手「轰击」在一端打 A、另一端打 B ⇒ 血量立刻分叉 ⇒ 掉线。
+            //   这里统一改成**按 NetId 升序**（NetId 是同步数据，两端必然一样），
+            //   于是任何「第一个」都是确定性的、两端一致。
+            result.Sort((a, b) =>
+            {
+                ulong na = 0, nb = 0;
+                try { na = a?.NetId ?? 0; } catch { na = 0; }
+                try { nb = b?.NetId ?? 0; } catch { nb = 0; }
+                int c = na.CompareTo(nb);
+                if (c != 0) return c;
+                try { return string.CompareOrdinal(a?.Character?.Id.Entry ?? "", b?.Character?.Id.Entry ?? ""); }
+                catch { return 0; }
+            });
         }
         catch { /* 忽略 */ }
         return result;
+    }
+
+    /// <summary>
+    /// **两端必然一致的「第一个活着的真人玩家」**（v0.2.1063）。
+    ///
+    /// 与 <see cref="RealPlayers"/> 的区别：优先读 **`RunState.Players`**（两端同一份数据）按 NetId 升序，
+    /// 再映射回本场战斗里的生物；`combat.Players` 只是个兜底。
+    /// 用途：自动出牌「没给目标」时补靶 —— 这种时候宁可用一个**两端 guaranteed 相同**的人，
+    /// 也不能用「本机列表里的第一个」（那正是这次「轰击打到觉醒者身上」的来路）。
+    /// </summary>
+    public static Player? StableFirstAlivePlayer(ICombatState? combat)
+    {
+        try
+        {
+            if (combat == null) return null;
+
+            var list = new List<Player>();
+            try
+            {
+                var runPlayers = combat.RunState?.Players;
+                if (runPlayers != null)
+                {
+                    foreach (var p in runPlayers)
+                    {
+                        if (p?.Creature == null) continue;
+                        if (p.Creature.Monster != null) continue;
+                        list.Add(p);
+                    }
+                }
+            }
+            catch { /* 退回 combat.Players */ }
+
+            if (list.Count == 0) list = RealPlayers(combat);
+
+            list.Sort((a, b) =>
+            {
+                ulong na = 0, nb = 0;
+                try { na = a?.NetId ?? 0; } catch { na = 0; }
+                try { nb = b?.NetId ?? 0; } catch { nb = 0; }
+                return na.CompareTo(nb);
+            });
+
+            foreach (var p in list)
+            {
+                var creature = p?.Creature;
+                if (creature == null) continue;
+                try { if (creature.IsAlive) return p; } catch { /* 下一个 */ }
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
     }
 
     /// <summary>场上真人玩家数（单人为 1；拿不到按 1 算）。</summary>

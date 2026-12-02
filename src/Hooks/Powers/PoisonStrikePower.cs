@@ -189,7 +189,10 @@ public sealed class PoisonStrikePower : PowerModel
         var targets = new List<Creature>();
         try
         {
-            foreach (var c in participants)          // 玩家侧（含玩家自己的随从）
+            // ★ v0.2.1058（用户 2026-12-05 改口径：「算了，让瓦皮和奥斯提一样不会被上 debuff」）：
+            //   这里**不再**把宠物收进中毒结算表 —— 宠物现在压根不会被上 debuff（见
+            //   Patches/PetsDebuffImmunePatch），所以 v0.2.1057 那条「宠物也结算中毒」已撤回。
+            foreach (var c in participants)          // 玩家侧（真人玩家本体）
                 if (c != null && c.IsAlive) targets.Add(c);
 
             foreach (var c in combat.Creatures)      // 静默猎手侧
