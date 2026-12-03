@@ -233,5 +233,7 @@
     "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards",
   "FOOL_TAROT_BOSS.name":  "풀",
   "FOOL_TAROT_BOSS.title":  "풀",
-  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "플레이"
+  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "플레이",
+    "SILENT_BOSS.instinct":  "본능 반응\n당신이 [gold]공격[/gold] 카드를 낼 때마다 사일런트가 카드 1장을 버리고 1장을 뽑습니다.\n그녀는 진짜 [gold]뽑을 카드 더미[/gold]와 [gold]버린 카드 더미[/gold]를 가지고 있습니다: 전투 중 그녀의 손패 아래 버튼을 누르면 볼 수 있습니다.",
+    "SILENT_BOSS.instinct_dread":  "본능 반응\n당신이 [gold]공격[/gold] 카드를 낼 때마다 사일런트가 카드 1장을 버리고 1장을 뽑습니다.\n그녀는 진짜 [gold]뽑을 카드 더미[/gold]와 [gold]버린 카드 더미[/gold]를 가지고 있습니다: 전투 중 그녀의 손패 아래 버튼을 누르면 볼 수 있습니다.\n공포: 그녀의 [gold]그랜드 피날레[/gold]는 강화되어 있습니다."
 }

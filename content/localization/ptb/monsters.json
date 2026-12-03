@@ -233,5 +233,7 @@
     "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards",
   "FOOL_TAROT_BOSS.name":  "O Bufão",
   "FOOL_TAROT_BOSS.title":  "O Bufão",
-  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Jogar"
+  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Jogar",
+    "SILENT_BOSS.instinct":  "Instinto\nSempre que voce joga um [gold]Ataque[/gold], a Silenciosa descarta 1 carta e compra 1 carta.\nEla tem um [gold]monte de compra[/gold] e um [gold]monte de descarte[/gold] de verdade: clique nos botoes sob a mao dela durante o combate.",
+    "SILENT_BOSS.instinct_dread":  "Instinto\nSempre que voce joga um [gold]Ataque[/gold], a Silenciosa descarta 1 carta e compra 1 carta.\nEla tem um [gold]monte de compra[/gold] e um [gold]monte de descarte[/gold] de verdade: clique nos botoes sob a mao dela durante o combate.\nPavor: o [gold]Grand Finale[/gold] dela e aprimorado."
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -148,8 +149,11 @@ public static class BossRelicHookBridge
     }
 
     /// <summary>
-    /// 待结算的「**遗忘之魂**」（`ForgottenSoul`，v0.2.1015）：每消耗一张牌 → 对**随机一名**敌人
-    /// `Damage`（原版 1 点、`Unpowered`）。和卡戎之灰同一套「登记 + 同步点结算」写法。
+    /// 待结算的「**遗忘之魂**」（`ForgottenSoul`，v0.2.1015）：每消耗一张牌 → 单体 `Damage`
+    /// （原版 1 点、`Unpowered`）。和卡戎之灰同一套「登记 + 同步点结算」写法。
+    ///
+    /// ★ v0.2.1076：原版是**随机一名**敌人，本模组按「随机敌人效果收窄成她锁定的那位」统一口径
+    ///   ⇒ 实际打谁不再随机（也不再消耗共享 RNG），见 <see cref="RunForgottenSoulAsync"/>。
     /// </summary>
     private static readonly List<(CharBossMonster Boss, PlayerChoiceContext Ctx, string Card)> PendingSoul = new();
 
@@ -185,9 +189,20 @@ public static class BossRelicHookBridge
     }
 
     /// <summary>
-    /// 结算一次「遗忘之魂」：照抄反编译的 `ForgottenSoul.AfterCardExhausted` ——
-    /// `Rng.CombatTargets.NextItem(HittableEnemies)` 随机挑一名，然后 `CreatureCmd.Damage(..., DynamicVars.Damage, ...)`
-    /// （`DamageVar(1, ValueProp.Unpowered)`：不吃力量、可被格挡）。
+    /// 结算一次「遗忘之魂」：反编译 `ForgottenSoul.AfterCardExhausted` 的原版写法是
+    /// `Rng.CombatTargets.NextItem(HittableEnemies)` **随机挑一名**，然后
+    /// `CreatureCmd.Damage(..., DynamicVars.Damage, ...)`（`DamageVar(1, ValueProp.Unpowered)`：
+    /// 不吃力量、可被格挡）。
+    ///
+    /// ★★ v0.2.1076（用户 2026-12-03：「添柴战的遗忘之魂多人时好像是随机打的」）：
+    ///   原版确实随机，但**本模组对「Boss 的随机敌人效果」一律收窄成她锁定的那位**
+    ///   （群蛇形态 / 暗黑球 / 招架盾 / 弹跳类全是这条口径，见
+    ///   `Patches/SerpentFormLockOnPatch`、`Patches/DarkOrbLockOnPatch`、
+    ///   `Patches/ParryShieldBossPatch`）。理由两条：
+    ///     ① 单人局她就是只打你；多人局随机打别人会和「跟踪锁定」的显示 / 玩家预期打架
+    ///        （`BossDamagePredictor.ExtraRowDamage` 的注释里本来就写着「随机攻击在跟踪锁定下也只打他」）；
+    ///     ② **不再消耗 `Rng.CombatTargets`** —— 那是整局共享的 RNG，各端各自 `NextItem` 一次
+    ///        很容易在联机里分叉（本项目历史上已因为类似的 fire-and-forget 查过好几轮）。
     /// </summary>
     private static async Task RunForgottenSoulAsync(CharBossMonster boss, string cardEntry, PlayerChoiceContext ctx)
     {
@@ -207,16 +222,31 @@ public static class BossRelicHookBridge
             catch { /* 取不到就空 */ }
             if (candidates.Count == 0) return;
 
+            // ① 先取「她锁定的那位」（单人局就是唯一那位玩家）
             Creature? target = null;
-            try { target = boss.Shadow?.RunState?.Rng?.CombatTargets?.NextItem(candidates); }
-            catch (Exception e) { Logger.Log("[CharBoss] 遗忘之魂：随机目标失败（退回第一个）: " + e.Message); }
-            if (target == null) target = candidates[0];
+            try
+            {
+                var locked = Core.BossLockOn.TargetFor(boss)?.Creature;
+                if (locked != null && locked.IsAlive && candidates.Contains(locked)) target = locked;
+            }
+            catch { /* 拿不到锁定关系就走下面的兜底 */ }
+
+            // ② 兜底：**确定性**地挑一位（按玩家 NetId 升序，两端必然一致），绝不掷 RNG
+            if (target == null)
+            {
+                target = candidates
+                    .OrderBy(c => SafeNetId(c))
+                    .ThenBy(c => SafeCreatureName(c), StringComparer.Ordinal)
+                    .FirstOrDefault() ?? candidates[0];
+                Logger.Log($"[CharBoss] 遗忘之魂：拿不到跟踪锁定 ⇒ 按 NetId 升序取 {target.Name}" +
+                           "（不用随机数，避免联机两端分叉）");
+            }
 
             decimal damage = 1m;
             try { damage = relic.DynamicVars.Damage.BaseValue; } catch { /* 用 1 */ }
 
-            Logger.Log($"[CharBoss] 遗忘之魂：{cardEntry} 被消耗 → 随机对 {target.Name} 造成 {damage} 点伤害" +
-                       $"（候选 {candidates.Count} 名）");
+            Logger.Log($"[CharBoss] 遗忘之魂：{cardEntry} 被消耗 → 对 {target.Name} 造成 {damage} 点伤害" +
+                       $"（她锁定的那位；候选 {candidates.Count} 名，**不再随机**）");
             await CreatureCmd.Damage(ctx, target, relic.DynamicVars.Damage, me);
         }
         catch (Exception e)
@@ -258,8 +288,19 @@ public static class BossRelicHookBridge
         }
     }
 
-    // ── 奥利哈钢：回合结束没有格挡 → 获得 N 格挡 ─────────────────────────────
+    /// <summary>生物的 NetId（拿不到就 0 —— 只用于「确定性排序」，不参与任何玩法判定）。</summary>
+    private static ulong SafeNetId(Creature? creature)
+    {
+        try { return creature?.Player?.NetId ?? 0UL; } catch { return 0UL; }
+    }
 
+    /// <summary>生物名字（拿不到就给空串，同样只用于确定性排序）。</summary>
+    private static string SafeCreatureName(Creature? creature)
+    {
+        try { return creature?.Name ?? string.Empty; } catch { return string.Empty; }
+    }
+
+    // ── 奥利哈钢：回合结束没有格挡 → 获得 N 格挡 ─────────────────────────────
     /// <summary>她回合结束：替她结算「奥利哈钢」（原版那条已被本文件压掉）。</summary>
     internal static async Task FireSideTurnEnd(CharBossMonster boss, PlayerChoiceContext ctx)
     {

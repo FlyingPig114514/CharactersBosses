@@ -75,6 +75,110 @@ internal static class AiTeammateTreasureCompat
 
     private static int _logs;
 
+    /// <summary>
+    /// ★★ v0.2.1072（用户 2026-12-03：「我记得以前本模组给这个模组做过补丁……你看看作者是不是已经修好了，
+    ///   修好了是不是就可以把补丁删了？」）：
+    ///   **作者已经修好了**（AiTeammate 0.2.8）。反编译实证：
+    ///   <code>
+    ///   // AiTeammate.CommanderLocalPlayer —— 给这五个同步器的 `LocalPlayer` 属性 getter 装了前缀
+    ///   typeof(EventSynchronizer), typeof(RestSiteSynchronizer), typeof(RewardsSetSynchronizer),
+    ///   typeof(OneOffSynchronizer), typeof(TreasureRoomRelicSynchronizer)
+    ///   … Prefix(ref Player __result) { __result = CommanderMode.Selected; return false; }
+    ///   </code>
+    ///   而宝箱投票的原版实现用的是**属性**（0.114 实测）：
+    ///   <code>
+    ///   private Player LocalPlayer =&gt; _runState.GetPlayer(_localPlayerId);
+    ///   public void PickRelicLocally(int? index) { …
+    ///       _actionQueueSynchronizer.RequestEnqueue(new PickRelicAction(LocalPlayer, index, _currentRound)); }
+    ///   </code>
+    ///   ⇒ 作者的前缀把 `LocalPlayer` 改成「当前视角那位」，**票已经记在对的座位上了**。
+    ///
+    ///   所以这里不再按「两个 id 不一致」去接管 —— 否则我们会抢在它前面自己投一票，
+    ///   绕过它（以后版本可能加的）记账逻辑。**只在没检测到它那条前缀时才介入**
+    ///   （即玩家还装着老版本 AiTeammate 时，老 bug 依然存在）。
+    /// </summary>
+    private static void DetectAuthorFix()
+    {
+        try
+        {
+            var prop = typeof(TreasureRoomRelicSynchronizer).GetProperty("LocalPlayer",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            var getter = prop?.GetGetMethod(nonPublic: true);
+            if (getter == null)
+            {
+                Logger.Log("[CharBoss] 宝箱投票兼容：找不到 TreasureRoomRelicSynchronizer.LocalPlayer（版本不符）⇒ 保留接管逻辑");
+                return;
+            }
+
+            var patches = PatchInfoOf(getter);
+            if (patches == null) return;
+
+            int prefixes = 0;
+            foreach (var patch in patches.Prefixes)
+            {
+                prefixes++;
+                var method = PatchMethodOf(patch);
+                if (method?.DeclaringType?.Assembly?.GetName()?.Name == TeammateAssembly)
+                {
+                    _authorFixed = true;
+                    break;
+                }
+            }
+
+            if (_authorFixed)
+            {
+                Logger.Log("[CharBoss] 宝箱投票兼容：**作者已修好**（AiTeammate 对 LocalPlayer 装了前缀 " +
+                           "⇒ 票会记在当前视角那位名下）⇒ 我们的接管逻辑停用，一个字节都不改");
+            }
+            else
+            {
+                Logger.Log($"[CharBoss] 宝箱投票兼容：LocalPlayer 上没有 AiTeammate 的前缀" +
+                           $"（现有前缀 {prefixes} 个）⇒ 老 bug 仍在，保留接管逻辑");
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 宝箱投票兼容：检测作者修复失败（保守起见保留接管）: " + e.Message);
+        }
+    }
+
+    /// <summary>作者的修复是否已经在位（true ⇒ 本补丁彻底不介入）。</summary>
+    private static bool _authorFixed;
+
+    /// <summary>取 Harmony 给某个方法的补丁信息（这个 Harmony 版本里 `Harmony.GetPatchInfo` 是 internal）。</summary>
+    private static MethodInfo? _getPatchInfo;
+    private static bool _getPatchInfoSearched;
+
+    private static HarmonyLib.Patches? PatchInfoOf(MethodBase original)
+    {
+        try
+        {
+            if (!_getPatchInfoSearched)
+            {
+                _getPatchInfoSearched = true;
+                _getPatchInfo = typeof(Harmony).GetMethod("GetPatchInfo",
+                    BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
+                    null, new[] { typeof(MethodBase) }, null);
+            }
+            return _getPatchInfo?.Invoke(null, new object[] { original }) as HarmonyLib.Patches;
+        }
+        catch { return null; }
+    }
+
+    private static MethodInfo? PatchMethodOf(object? patch)
+    {
+        try
+        {
+            if (patch == null) return null;
+            var t = patch.GetType();
+            var prop = t.GetProperty("PatchMethod", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (prop?.GetValue(patch) is MethodInfo fromProp) return fromProp;
+            var field = t.GetField("patchMethod", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            return field?.GetValue(patch) as MethodInfo;
+        }
+        catch { return null; }
+    }
+
     /// <summary>幂等解析（宝箱房开始投票时调一次）。</summary>
     public static void Install()
     {
@@ -100,6 +204,9 @@ internal static class AiTeammateTreasureCompat
             Logger.Log(_teammatePresent
                 ? "[CharBoss] 宝箱投票兼容：已就绪（LocalContext.NetId ≠ 本机玩家 时，票记到当前视角那位名下）"
                 : "[CharBoss] 宝箱投票兼容：没装 AiTeammate ⇒ 不介入");
+
+            // ★ v0.2.1072：装了就先看看作者有没有把老 bug 自己修好（见 DetectAuthorFix 的注释）
+            if (_teammatePresent) DetectAuthorFix();
         }
     }
 
@@ -114,6 +221,7 @@ internal static class AiTeammateTreasureCompat
         {
             if (sync == null) { why = "sync 为空"; return null; }
             if (!_teammatePresent) { why = "没装 AiTeammate ⇒ 原版"; return null; }
+            if (_authorFixed) { why = "作者已修好（它对 LocalPlayer 装了前缀）⇒ 原版"; return null; }
 
             ulong? acting = null;
             try { acting = LocalContext.NetId; } catch { acting = null; }

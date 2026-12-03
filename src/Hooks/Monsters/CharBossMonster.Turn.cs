@@ -152,7 +152,18 @@ public abstract partial class CharBossMonster
             // 原版不会替影子玩家准备药水栏位（`MaxPotionCount` 是 0），所以必须我们自己补。
             EnsurePotionsOnce(Shadow!);
 
-            BossPiles.DiscardHand(pcs);
+            // ★ 2026-12-03（华丽猎重做成**真牌堆** Boss）：这一套设计有真的抽牌堆/手牌/弃牌堆，
+            //   而「华丽收场」没打出去时要留在手里 ⇒ 丢手牌要认「保留」关键字。
+            //   其它 Boss 仍走原来的 `DiscardHand`（一个字节不变）。
+            if (GrandFinaleSilentBrain.Matches(this))
+            {
+                BossPiles.DiscardHandKeepingRetain(pcs, out int kept);
+                if (kept > 0) Logger.Log($"[CharBoss] 华丽猎：回合开始时留下 {kept} 张「保留」的牌没弃");
+            }
+            else
+            {
+                BossPiles.DiscardHand(pcs);
+            }
 
             // 天赋君权（DivineRight）本来是「进入房间时 +3 辉星」，但那是走真人玩家的房间事件 →
             // 影子玩家收不到 ⇒ 他的星恒为 0，吃星的牌（群星斗篷 1 星、陨星 2 星）全都打不出（用户实测）。
@@ -170,6 +181,19 @@ public abstract partial class CharBossMonster
             try { relicEnergy = pcs.MaxEnergy - Shadow!.Character.MaxEnergy; }
             catch { /* 取不到就按 0 算 */ }
             int energy = Def.EnergyForAct(ActIndex) + relicEnergy;
+
+            // ★ 2026-12-03（华丽猎重做成真牌堆 Boss，用户第 3 条口径）：
+            //   「前两回合每回合回 2 费，第三回合开始因为佩尔的肉变成每回合 3 费。
+            //     除了第一回合以外（因为有蛇之戒指第一回合会抽五），每回合抽 3」
+            //   ⇒ 这一幕**写死**成 2 / 2 / 3 / 3…（此时 `TurnNumber` 还没 ++，所以 +1 就是即将到来的回合）。
+            if (GrandFinaleSilentBrain.Matches(this))
+            {
+                int upcoming = TurnNumber + 1;
+                energy = upcoming <= 2 ? 2 : 3;
+                handSize = upcoming == 1 ? 5 : 3;
+                Logger.Log($"[CharBoss] 华丽猎：第 {upcoming} 回合预算 = {energy} 能量 / 抽 {handSize} 张" +
+                           $"（前两回合 2 费、第三回合起 3 费；第一回合蛇之戒指抽 5，之后每回合 3）");
+            }
 
             // 灯笼：**第 1 回合 +1 能量**。它是战斗内一次性加成、不走 MaxEnergy，
             // 所以上面那笔「MaxEnergy 差值」读不到它（用户实测：面板 3 费，第 1 回合四张牌打不完）。
@@ -368,7 +392,26 @@ public abstract partial class CharBossMonster
             }
             else
             {
-                BossPiles.Draw(pcs, Math.Max(1, handSize));
+                // ★ 2026-12-03（华丽猎）：她的卡组顺序是**设计的一部分**（用户口径：「这里的卡牌顺序
+                //   也是每次洗牌后洗入抽牌堆的顺序」）⇒ 每回合抽牌前先把抽牌堆按设计表排一遍，
+                //   等价于「每次洗牌都按设计顺序」。其它 Boss 不排（`Matches` 为假时什么都不做）。
+                if (GrandFinaleSilentBrain.Matches(this))
+                {
+                    BossPiles.OrderDrawPile(pcs, GrandFinaleSilentScript.DrawOrder());
+                }
+
+                int drawCount = Math.Max(1, handSize);
+                if (GrandFinaleSilentBrain.Matches(this))
+                {
+                    // ★ 用户第 4 条：抽牌要正常触发「速行者」（每抽 1 张对所有敌人 2 点伤害）
+                    //   + 补战斗历史（谋杀按「她本场抽过几张」加伤）
+                    BossPiles.DrawWithHooks(this, pcs, drawCount, true, "回合起手");
+                    GrandFinaleSilentBrain.NoteDrawn(this, drawCount);
+                }
+                else
+                {
+                    BossPiles.Draw(pcs, drawCount);
+                }
             }
 
 #if STS2_111
@@ -436,6 +479,11 @@ public abstract partial class CharBossMonster
             {
                 Plan.AddRange(BossScriptPlanner.Plan(this, pcs, scriptedTurn, TurnNumber));
             }
+            else if (GrandFinaleSilentBrain.Matches(this))
+            {
+                // 华丽猎（真牌堆 Boss）：自己的 AI —— 凑「华丽收场」+ 贪心出牌（见 GrandFinaleSilentBrain）
+                Plan.AddRange(GrandFinaleSilentBrain.Plan(this, pcs, Def));
+            }
             else { Plan.AddRange(BossPlanner.Plan(this, pcs, Def)); }
 
             // BGM（用户 2026-10-28）：推进曲目分段 —— 现在只剩「女王一阶段 / 二阶段」
@@ -460,6 +508,8 @@ public abstract partial class CharBossMonster
             catch { /* 忽略 */ }
 
             CharacterBosses.UI.BossHandUi.Refresh(this);
+            // ★ 2026-12-03（华丽猎）：她的手牌区下方挂「抽牌堆 / 弃牌堆」按钮（只有真牌堆 Boss 才有）
+            try { CharacterBosses.UI.BossPileButtons.Refresh(this); } catch { /* 纯显示 */ }
 
             if (MoveStateMachine != null)
             {
@@ -622,6 +672,41 @@ public abstract partial class CharBossMonster
             try { BladesGrowth.RecomputeAll(this, Plan); } catch { /* 纯显示 */ }
             PublishVanillaIntents();
             try { CharacterBosses.UI.BossHandUi.RefreshForce(this); } catch { /* 纯显示 */ }
+        }
+        catch (Exception e) { Logger.Log($"[CharBoss] {why} 重规划失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// 按**她此刻的真实手牌**重算本回合计划并重发意图（华丽猎专用入口，2026-12-03）。
+    ///
+    /// 与 <see cref="ReplanForExtraEnergy"/> 的区别：那个是「能量变了、照剧本重排」，
+    /// 这个是「**手牌本身变了**」—— 她的特殊效果「本能反应」会在**玩家的回合里**丢弃 1 张、抽 1 张，
+    /// 手牌一变，这一回合要打什么就全变了（尤其「凑华丽」的计划）。
+    /// </summary>
+    internal void ReplanFromRealHand(string why)
+    {
+        var pcs = Shadow?.PlayerCombatState;
+        if (pcs == null) return;
+
+        try
+        {
+            if (Stunned) return;
+
+            var turn = Def.ScriptForAct(ActIndex)?.TurnAt(TurnNumber);
+            List<PlannedPlay> fresh;
+            if (turn != null) fresh = BossScriptPlanner.Plan(this, pcs, turn, TurnNumber, ScriptEnergySpent);
+            else if (GrandFinaleSilentBrain.Matches(this)) fresh = GrandFinaleSilentBrain.Plan(this, pcs, Def);
+            else fresh = BossPlanner.Plan(this, pcs, Def);
+
+            Plan.Clear();
+            Plan.AddRange(fresh);
+            Logger.Log($"[CharBoss] {why} ⇒ 按当前手牌 {pcs.Hand.Cards.Count} 张重规划第 {TurnNumber} 回合：" +
+                       $"{Plan.Count} 张 [{string.Join(",", Plan.ConvertAll(p => p.Card.Id.Entry))}]");
+
+            try { BladesGrowth.RecomputeAll(this, Plan); } catch { /* 纯显示 */ }
+            PublishVanillaIntents();
+            try { CharacterBosses.UI.BossHandUi.RefreshForce(this); } catch { /* 纯显示 */ }
+            try { CharacterBosses.UI.BossPileButtons.Refresh(this); } catch { /* 纯显示 */ }
         }
         catch (Exception e) { Logger.Log($"[CharBoss] {why} 重规划失败: " + e.Message); }
     }

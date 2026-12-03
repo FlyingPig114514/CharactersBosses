@@ -801,6 +801,13 @@ foreach ($a in @(1, 2, 3)) {
             }
             [void]$sb.AppendLine('')
         }
+        else {
+            # 2026-12-04: a real-pile boss (Grand Finale Silent) has no script, so say why the turn table is missing.
+            [void]$sb.AppendLine('> **No fixed script**: this boss plays from a **real deck** (her own draw pile / hand / discard pile,')
+            [void]$sb.AppendLine('> which you can click open). Every turn she really draws, discards and plays, and what she plays is decided')
+            [void]$sb.AppendLine('> by an AI looking at her current hand — so there is no turn table (the deck above is her whole deck).')
+            [void]$sb.AppendLine('')
+        }
     }
 }
 

@@ -65,8 +65,20 @@ public sealed class BossOstyUndyingPower : PowerModel
         catch { return false; }
     }
 
-    /// <summary>奥斯提要吃的伤害/失去生命，最多只能掉到 1 点。</summary>
-    private static decimal CapToLeaveOne(Creature? target, decimal amount)
+    /// <summary>
+    /// 奥斯提要吃的伤害/失去生命，最多只能掉到 1 点。
+    ///
+    /// ⚠⚠ v0.2.1086（用户 2026-12-03：「我不出牌 boss 怎么也自己掉血了」）：
+    ///   v0.2.1085 曾在这里**补一笔伤害把溢出转给她** —— **这是错的，已整段删除**。
+    ///   原因：这两个钩子（`ModifyHpLostBeforeOsty/AfterOsty`）**在伤害预览/数字试算里也会被调用**，
+    ///   从「算数字」的钩子里发起真实伤害 ⇒ 玩家什么都不做、甚至只是悬停刷新一下，她就会掉血。
+    ///   ⇒ 铁律：**「算数字」的钩子里绝不许发起真实伤害**。
+    ///
+    /// 现在的做法：溢出只在**确实是一次真实伤害**（<see cref="RealDamageGate.Inside"/>）时才补，
+    /// 预览/试算期间只做截断（和 v0.2.1085 之前完全一致，绝不会凭空掉血）。
+    /// </summary>
+    private static decimal CapToLeaveOne(Creature? target, decimal amount, ValueProp props,
+                                        Creature? dealer, CardModel? cardSource)
     {
         try
         {
@@ -74,20 +86,127 @@ public sealed class BossOstyUndyingPower : PowerModel
             if (!IsOwnBossOsty(target)) return amount;
             int hp = target!.CurrentHp;
             decimal allowed = Math.Max(0, hp - 1);
-            return Math.Min(amount, allowed);
+            if (amount <= allowed) return amount;
+
+            // ⚠ 预览/试算：只截断，绝不补伤害
+            if (!RealDamageGate.Inside) return allowed;
+
+            decimal overflow = amount - allowed;
+            HandOverflowToOwner(target, allowed, overflow, props, dealer, cardSource);
+            return allowed;
         }
         catch { return amount; }
+    }
+
+    /// <summary>
+    /// 防重入：**一直保持到那笔补的伤害真正结算完**（v0.2.1087 修）。
+    ///
+    /// ⚠ v0.2.1086 的写法是 `finally { HandingOverflow = false; }` —— 而 `CreatureCmd.Damage`
+    /// 是**异步**的，`finally` 在它还没结算时就跑了 ⇒ 那笔伤害打到她身上、又被「为你而死」转给奥斯提、
+    /// 奥斯提只剩 1 血 ⇒ 又触发本类的补溢出……**无限套娃**。日志实证（22:49:46）：
+    /// `OSTY −19` → 拆开补 14.75 → 她 −89.44（被伤害管道重新放大 ×6）→ 再拆 33.75 → 再 −89.44 → …
+    /// 她 435 → 333 → 231 → 8 血，一口气掉了 400 多。
+    /// ⇒ 现在用 Interlocked 闸门 + 在**任务结束时**才解锁。
+    /// </summary>
+    private static int _handingOverflow;
+
+    /// <summary>把「奥斯提吃不下」的那部分转给她（只在真实伤害里调用，见 <see cref="CapToLeaveOne"/>）。</summary>
+    private static void HandOverflowToOwner(Creature osty, decimal allowed, decimal overflow, ValueProp props,
+                                            Creature? dealer, CardModel? cardSource)
+    {
+        // 重入闸门：补的这一笔自己绝不再补（异步期间一直保持）
+        if (System.Threading.Interlocked.CompareExchange(ref _handingOverflow, 1, 0) != 0) return;
+        var owner = osty.PetOwner?.Creature;
+        if (owner == null || !owner.IsAlive) { _handingOverflow = 0; return; }
+
+        try
+        {
+            var ctx = new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext();
+            // ★ 必须用 `Unpowered`：
+            //   ① 「为你而死」只拦 `IsPoweredAttack` ⇒ 用 Unpowered 才不会被再转回奥斯提（那样又套娃）；
+            //   ② 力量 / 虚弱 / 易伤 / 致死性 这些倍率也都只对 PoweredAttack 生效 ⇒ 不会被**重复放大**
+            //      （v0.2.1086 就是因为带着原始 props 重跑，14.75 被放大成 89.44）。
+            var task = MegaCrit.Sts2.Core.Commands.CreatureCmd.Damage(
+                ctx, owner, overflow, ValueProp.Unpowered, dealer, cardSource, null);
+            _ = task.ContinueWith(t =>
+            {
+                _handingOverflow = 0;                      // 这一笔结算完才解锁
+                var ex = t.Exception?.GetBaseException();
+                if (ex != null) Logger.Log("[CharBoss] 不死：补溢出伤害异常: " + ex);
+            }, System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously);
+            Logger.Log($"[CharBoss] 不死：这一击按「奥斯提只吃到剩 1 血」拆开 ⇒ 奥斯提吃 {allowed}、" +
+                       $"溢出 {overflow} 点改由亡灵契约师承担（她 {owner.CurrentHp} 血；用 Unpowered 结算，" +
+                       "不会被「为你而死」再转走、也不会被倍率放大）");
+        }
+        catch (Exception e)
+        {
+            _handingOverflow = 0;
+            Logger.Log("[CharBoss] 不死：补溢出失败（按原版丢弃）: " + e.Message);
+        }
+    }
+
+    /// <summary>
+    /// 「现在确实在一次真实的 <c>CreatureCmd.Damage</c> 里」的闸门。
+    ///
+    /// 为什么需要它：`ModifyHpLostBeforeOsty/AfterOsty` 这些**算数字**的钩子也会在
+    /// 伤害预览/意图试算里被调用（v0.2.1085 就是从那里补伤害，导致「不出牌 boss 自己掉血」）。
+    /// 这里给 `CreatureCmd.Damage` 的全部重载套一个计数：**进入时 +1，返回的 Task 真正结束时 −1**，
+    /// 于是钩子里就能问「我在不在真实伤害里」。
+    /// </summary>
+    [HarmonyPatch]
+    internal static class RealDamageGate
+    {
+        internal static int Depth;
+        internal static bool Inside => Depth > 0;
+
+        internal static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            foreach (var m in typeof(MegaCrit.Sts2.Core.Commands.CreatureCmd)
+                         .GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            {
+                if (m.Name != "Damage") continue;
+                bool hasDecimal = false;
+                foreach (var p in m.GetParameters())
+                    if (p.ParameterType == typeof(decimal)) { hasDecimal = true; break; }
+                if (!hasDecimal) continue;
+                if (m.ReturnType != typeof(System.Threading.Tasks.Task<
+                        System.Collections.Generic.IEnumerable<MegaCrit.Sts2.Core.Entities.Creatures.DamageResult>>))
+                    continue;
+                yield return m;
+            }
+        }
+
+        private static void Prefix() => Depth++;
+
+        private static void Postfix(ref System.Threading.Tasks.Task<
+                                        System.Collections.Generic.IEnumerable<MegaCrit.Sts2.Core.Entities.Creatures.DamageResult>> __result)
+        {
+            try
+            {
+                if (__result == null || __result.IsCompleted) { Depth--; if (Depth < 0) Depth = 0; return; }
+                __result = Wrap(__result);
+            }
+            catch { Depth--; if (Depth < 0) Depth = 0; }
+        }
+
+        private static async System.Threading.Tasks.Task<
+            System.Collections.Generic.IEnumerable<MegaCrit.Sts2.Core.Entities.Creatures.DamageResult>> Wrap(
+            System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<MegaCrit.Sts2.Core.Entities.Creatures.DamageResult>> inner)
+        {
+            try { return await inner; }
+            finally { Depth--; if (Depth < 0) Depth = 0; }
+        }
     }
 
     /// <summary>Osty 分段：奥斯提吸收之前的这段（她挨打时用，这里主要是兜住「直接打到奥斯提」）。</summary>
     public override decimal ModifyHpLostBeforeOsty(Creature target, decimal amount, ValueProp props,
                                                    Creature dealer, CardModel cardSource)
-        => CapToLeaveOne(target, amount);
+        => CapToLeaveOne(target, amount, props, dealer, cardSource);
 
     /// <summary>Osty 分段：吸收之后（奥斯提自己挨打走这一段）。</summary>
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props,
                                                   Creature dealer, CardModel cardSource)
-        => CapToLeaveOne(target, amount);
+        => CapToLeaveOne(target, amount, props, dealer, cardSource);
 
     // ── Harmony：① 不会死；③ 只剩 1 点时改由她承担 ─────────────────
 

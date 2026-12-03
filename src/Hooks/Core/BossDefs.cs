@@ -447,11 +447,12 @@ public static class BossDefs
             },
             null,
         },
-        // ★ 三层静默猎手的**第三套设计「华丽猎」**（Key SILENT_GRAND_FINALE，用户 2026-11-09）。
+        // ★ 三层静默猎手的**第三套设计「华丽猎」**（Key SILENT_GRAND_FINALE）。
         //   一幕只能放一套 VariantsByAct（下标 2 已给炼药猎），第三套必须挂在 ExtraVariants：
         //   判定顺序 = 先 VariantsByAct 那一套（炼药猎），再按本表顺序；取第一个 Enabled() 为真的。
-        //   特殊效果「压制」= Powers/BossSuppressionPower（她打出华丽收场 ⇒ 所有玩家抽牌堆顶塞虚空），
-        //   剧本 = Core/GrandFinaleSilentScript.cs（10 回合，之后 8~10 循环）。
+        //   ★ 2026-12-03 重做：特殊效果「**本能反应**」= Powers/InstinctReactionPower
+        //     （你每打出一张攻击牌，她丢 1 张并抽 1 张）；**没有剧本** —— 她走真牌堆
+        //     （真抽牌堆/手牌/弃牌堆，玩家能点开看），出牌 AI 见 Core/GrandFinaleSilentBrain.cs。
         ExtraVariants = new Dictionary<int, List<BossVariant>>
         {
             [2] = new List<BossVariant>
@@ -460,27 +461,43 @@ public static class BossDefs
                 {
                     Key = "SILENT_GRAND_FINALE",
                     Enabled = Core.BossLineups.GrandFinaleActive,
+                    // ★ 2026-12-03 重做（用户口径见 docs/plans/silent-grand-finale-rework.md）：
+                    //   她现在是**真牌堆 Boss** —— 有真的抽牌堆/手牌/弃牌堆（玩家能点开看）、
+                    //   每回合真抽、真丢、真打。所以**不给剧本**（`Script` 留空 ⇒ 走
+                    //   `BossPiles.Draw` + `GrandFinaleSilentBrain`），也不再拦原版抽牌。
                     Deck = Core.GrandFinaleSilentScript.Deck(),
                     Relics = Core.GrandFinaleSilentScript.Relics(),
-                    Script = Core.GrandFinaleSilentScript.Build(),
-                    SpecialLoc = "SILENT_BOSS.suppression",       // 特殊效果「压制」
-                    // 2026-11-13（恐惧模式）：同名「压制」+「她打出华丽收场时给所有玩家 1 层昏鸣」
-                    SpecialLocDread = "SILENT_BOSS.suppression_dread",
-                    SpecialPower = typeof(Powers.BossSuppressionPower),
-                    // 用户 2026-11-09：「拦掉原版的抽牌」—— 剧本手牌写死了，杂技/肾上腺素不再真抽
+                    // ⚠ 这里**不能写 null**：`BossDefinition.ScriptForAct` 是
+                    //   `ActiveVariant(act)?.Script ?? ScriptByAct[...]` —— null 会**回落到主设计**，
+                    //   也就是三层刀猎的剧本（v0.2.1064 实测：她的手牌变成「余像 / 袖里藏刀」、
+                    //   意图全是小刀）。给一个**空的** BossScript：它的 `Turns.Count == 0`
+                    //   ⇒ `TurnAt` 返回 null ⇒ 走「无剧本」那条路（真抽牌 + 自己的 AI），
+                    //   同时又把回落这条路堵死。
+                    Script = new BossScript(),
+                    // 特殊效果「本能反应」：你每打出一张攻击牌，她丢 1 张并抽 1 张
+                    SpecialLoc = "SILENT_BOSS.instinct",
+                    // 恐惧模式：特殊效果不变（恐惧只多一条「升级华丽收场」，见下面的 DreadUpgrades）
+                    SpecialLocDread = "SILENT_BOSS.instinct_dread",
+                    SpecialPower = typeof(Powers.InstinctReactionPower),
+                    // ★ 2026-12-03：**要打开**这个开关，含义已经变了 —— 不是「不让她抽」，
+                    //   而是「**拦掉原版抽牌管线、改由我们自己搬牌**」：原版 `DrawInternal` 对影子玩家
+                    //   会抛异常 ⇒ 她的投掷匕首/生存者打出后 CardPlay 永不收尾、整回合卡死、
+                    //   抽牌一张都不进手（日志 `⚠ 出牌未完成 6.0s：card=DAGGER_THROW`）。
+                    //   `ShadowBossNoDraw.BlockAndCount` 里对华丽猎走 `BossPiles.DrawWithHooks`
+                    //   并把真抽到的牌**返回给原版调用方**（逃脱计划要检查「抽到的是不是技能牌」）。
                     BlocksVanillaDraw = true,
-                    // 用户 2026-11-09：「拦掉夜魇印牌，因为印的杂技我都在剧本里写好了」
-                    BlocksNightmareClones = true,
-                    // 用户 2026-11-09：「她的谋杀没有计算她抽牌的数量而增加伤害（这个和蛇眼猎的不一样）」
-                    MurderCountsDrawnCards = true,
-                    // 进阶（用户 2026-11-09）：8 = 升级中和；9 = 升级背刺、钢铁风暴、隐秘匕首。
-                    // （升级是**按类型**的 ⇒ 剧本里所有同名牌一起升级。）
+                    // 恐怖模式：升级「华丽收场」（用户 2026-12-03：「恐惧暂定为升级华丽收场」）
+                    DreadUpgrades = new List<Type> { typeof(GrandFinale) },
+                    // 进阶（用户 2026-12-03）：8 = 升级中和 / 触不可及 / 偏折；9 = 升级背刺 / 铭记死亡。
+                    // ★ v0.2.1066：**谋杀不在这张表里** —— 用户口径「全难度升级谋杀」，
+                    //   改由 `GrandFinaleSilentScript.PrepareCard` 建卡组时无条件升级。
                     AscensionUpgrades = new List<(int, Type)>
                     {
                         (8, typeof(Neutralize)),
+                        (8, typeof(Untouchable)),
+                        (8, typeof(Deflect)),
                         (9, typeof(Backstab)),
-                        (9, typeof(StormOfSteel)),
-                        (9, typeof(HiddenDaggers)),
+                        (9, typeof(MementoMori)),
                     },
                 },
             },

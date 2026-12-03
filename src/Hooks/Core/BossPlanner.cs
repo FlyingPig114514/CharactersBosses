@@ -78,6 +78,14 @@ public sealed class PlannedPlay
     /// </summary>
     public bool DimWhenShown { get; init; }
 
+    /// <summary>
+    /// 这条是「**虚意图**」（用户 2026-12-03，华丽猎）：
+    /// 牌会出现在手牌栏里，但它**不在本回合计划里、也不会被原版意图表发布**
+    /// （<see cref="Monsters.CharBossMonster.HollowPlays"/>），只是把「真会发生的那份伤害/格挡」
+    /// 提前画给玩家看 ⇒ 意图行画出来但**压淡**（虚的），薄荷尖塔也不会统计它。
+    /// </summary>
+    public bool HollowIntent { get; init; }
+
     /// <summary>「星位序列」那条：天际钻头每段多少伤害（0 = 这张牌不显示天际钻头的预告）。</summary>
     public int DrillPerHit { get; init; }
 

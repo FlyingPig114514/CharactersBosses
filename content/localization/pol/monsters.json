@@ -233,5 +233,7 @@
     "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards",
   "FOOL_TAROT_BOSS.name":  "Błazen",
   "FOOL_TAROT_BOSS.title":  "Błazen",
-  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Zagranie"
+  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Zagranie",
+    "SILENT_BOSS.instinct":  "Instynkt\nZa kazdym razem, gdy zagrasz [gold]Atak[/gold], Milczaca odrzuca 1 karte i dobiera 1 karte.\nMa prawdziwy [gold]stos doboru[/gold] i [gold]stos odrzuconych[/gold]: kliknij przyciski pod jej reka podczas walki.",
+    "SILENT_BOSS.instinct_dread":  "Instynkt\nZa kazdym razem, gdy zagrasz [gold]Atak[/gold], Milczaca odrzuca 1 karte i dobiera 1 karte.\nMa prawdziwy [gold]stos doboru[/gold] i [gold]stos odrzuconych[/gold]: kliknij przyciski pod jej reka podczas walki.\nGrozа: jej [gold]Wielki Final[/gold] jest ulepszony."
 }

@@ -233,5 +233,7 @@
     "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "出牌",
   "FOOL_TAROT_BOSS.name":  "愚者",
   "FOOL_TAROT_BOSS.title":  "愚者",
-  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "出牌"
+  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "出牌",
+    "SILENT_BOSS.instinct":  "本能反應\n你每打出一張[gold]攻擊牌[/gold]，靜默獵手就丟棄 1 張牌並抽 1 張牌。\n她有一套真正的[gold]抽牌堆[/gold]與[gold]棄牌堆[/gold]：戰鬥中點她手牌下方的按鈕可以點開查看。",
+    "SILENT_BOSS.instinct_dread":  "本能反應\n你每打出一張[gold]攻擊牌[/gold]，靜默獵手就丟棄 1 張牌並抽 1 張牌。\n她有一套真正的[gold]抽牌堆[/gold]與[gold]棄牌堆[/gold]：戰鬥中點她手牌下方的按鈕可以點開查看。\n恐懼模式：她的[gold]華麗收場[/gold]是升級版。"
 }

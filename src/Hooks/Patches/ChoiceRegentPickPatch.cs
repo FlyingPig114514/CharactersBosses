@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.CardSelection;
@@ -45,6 +46,30 @@ namespace CharacterBosses.Patches;
     })]
 internal static class ChoiceRegentPickPatch
 {
+    /// <summary>
+    /// ★★ v0.2.1075（用户 2026-12-03：「我记得之前是用了穷仔的尖塔搭子里面一个出现选牌切角色的东西，
+    ///   现在是因为版本这个出问题了吗？」）：
+    ///   **那个「选牌时自动切角色」的东西确实在，而且就是它挡住了我们这条路。**
+    ///   反编译 `AiTeammate` 0.2.8 实证：`AiTeammate.CommanderChoices` 是一个
+    ///   **`[HarmonyPriority(800)]`（最高档）的前缀**，`TargetMethods` = `CardSelectCmd` +
+    ///   `RelicSelectCmd` 里**所有返回 `Task&lt;T&gt;` 的方法**（含 `FromHand` / `FromChooseACardScreen` /
+    ///   `FromSimpleGrid`）。它做的事正是「选牌开始 ⇒ 切到那个座位」：
+    ///   <code>
+    ///   if (!CommanderMode.Active) return true;                       // 不是统帅模式 ⇒ 放行
+    ///   Player p = 参数里第一个 Player（没有就用第一张牌的 Owner）;
+    ///   if (p == null || !DuoSession.Local(p)) return true;           // ← 不是本机管的座位 ⇒ 放行
+    ///   __result = CommanderChoices.Choose&lt;T&gt;(…); return false;      // 接管：包一层 SelectionContext
+    ///   // SelectionContext.SignalPlayerChoiceBegun → SelectionLease.Acquire →
+    ///   //   CommanderMode.Switch(座位下标, forChoice: true)   ← 这就是「切角色」
+    ///   </code>
+    ///   而「抉择，抉择」这次选牌的 `Player` 是**她的影子玩家**（Boss 的假玩家，不在 `RunState.Players` 里）
+    ///   ⇒ `DuoSession.Local(影子玩家)` 为假 ⇒ **它的自动切角色根本不会为这一次触发**
+    ///   （所以你会觉得「以前是它帮我切的，现在不切了」—— 不是版本坏了，是这一条本来就不覆盖我们的场景）。
+    ///
+    ///   优先级必须压过它的 800，否则一旦哪天 `DuoSession.Local(影子玩家)` 变真，它会把这次选牌整个端走
+    ///   （`CommanderMode.Switch(影子玩家下标 = -1)` 必失败）⇒ 就是「它自己选」。
+    /// </summary>
+    [HarmonyPriority(900)]
     private static bool Prefix(PlayerChoiceContext context, Player player, CardSelectorPrefs prefs,
                                Func<CardModel, bool> filter, AbstractModel source,
                                ref Task<IEnumerable<CardModel>> __result)
@@ -141,11 +166,11 @@ internal static class ChoiceRegentPickPatch
             //     普通联机绝不会去抢别人的座位）。切成功了 `LocalContext.IsMe(chooser)` 才为真，
             //     原版界面才不会抛 `Cannot focus selection owner`。
             bool onOwner = Core.SeatSwitch.SwitchTo(chooser, "这次「抉择，抉择」要由他来选");
-            if (!onOwner)
-            {
-                Logger.Log("[CharBoss] 指导：本机不在被锁定玩家的座位上、也无法切过去 ⇒ 界面可能弹不出来" +
-                           "（统帅模式下请在那个座位按结束回合，或者让我们切视角）");
-            }
+
+            // ★★ v0.2.1074（用户 2026-12-03：「抉择储怎么还是自己选，而且我这次都换到被抉择储锁定的
+            //   玩家身上了还选？」）：光看那句「退回第一张」根本判断不出卡在哪 —— 下一次一定要能一眼看出
+            //   「是谁在选 / 本机是谁 / 界面为什么没出来」。所以弹界面前**打一行完整现场**。
+            LogScene(boss, chooser, candidates, onOwner, second);
 
             // ⚠ 她出牌期间栈顶压着自动选择器：原版每个选牌入口开头都是
             //   `if (Selector != null) ⇒ 用选择器`，不摘下来界面根本不会出现。摘完记得还回去。
@@ -163,13 +188,38 @@ internal static class ChoiceRegentPickPatch
         }
         catch (Exception e)
         {
-            Logger.Log("[CharBoss] 指导：选择界面出错，退回第一张: " + e.Message);
+            LogFullException("知识恶魔界面", e);
+        }
+
+        // ★★ v0.2.1074：**第二条通道** —— 知识恶魔那条路没给出选择（抛异常 / 返回 null）时，
+        //   先用原版**网格界面**再试一次，而不是直接退回第一张。
+        //   为什么值得再试：`FromSimpleGrid` 是原版正规入口，它自己会处理
+        //   「本机该不该选 / 要不要等远端」这一整套（`ShouldSelectLocalCard`），
+        //   比我们自己复刻的 `ChooseViaKnowledgeDemonAsync` 更不容易踩「视角/归属」的坑。
+        if (picked == null)
+        {
+            try
+            {
+                using (Core.SelectionCompat.SuspendForUi(chooser))
+                {
+                    picked = await ChooseViaGridAsync(context, candidates, chooser);
+                }
+                if (picked != null)
+                {
+                    Logger.Log($"[CharBoss] 指导：知识恶魔界面没给结果 ⇒ **改用原版网格界面**，玩家选了 {SafeEntry(picked)}");
+                }
+            }
+            catch (Exception e)
+            {
+                LogFullException("网格兜底", e);
+            }
         }
 
         if (picked == null)
         {
             picked = candidates[0];
-            Logger.Log($"[CharBoss] 指导：玩家没给出选择 ⇒ 退回第一张 {SafeEntry(picked)}");
+            Logger.Log($"[CharBoss] 指导：两条选牌界面都没拿到玩家的选择 ⇒ 退回第一张 {SafeEntry(picked)}" +
+                       "（这一行说明界面确实没弹出来 / 玩家没点；把上下 20 行日志发我可定位）");
         }
 
         try { ChoiceRegent.NotePick(boss, boss.TurnNumber, picked.GetType(), second); }
@@ -241,6 +291,8 @@ internal static class ChoiceRegentPickPatch
 
                 var screen = MegaCrit.Sts2.Core.Nodes.Screens.CardSelection.NChooseACardSelectionScreen
                     .ShowScreen(candidates, false);
+                Logger.Log("[CharBoss] 指导：知识恶魔界面已弹出（等你点一张牌）" +
+                           (screen != null ? string.Empty : " —— ⚠ ShowScreen 返回 null（界面没建出来）"));
                 var chosen = await screen.CardsSelected();
 
                 CardModel? first = null;
@@ -248,6 +300,9 @@ internal static class ChoiceRegentPickPatch
                 {
                     foreach (var c in chosen) { first = c; break; }
                 }
+                Logger.Log(first != null
+                    ? $"[CharBoss] 指导：玩家在界面上选了 {SafeEntry(first)}"
+                    : "[CharBoss] 指导：知识恶魔界面返回空（界面被关掉 / 没点就关了）");
                 int index = first == null ? -1 : candidates.IndexOf(first);
                 try
                 {
@@ -273,6 +328,130 @@ internal static class ChoiceRegentPickPatch
             catch { /* 忽略 */ }
         }
     }
+
+    /// <summary>
+    /// **第二条通道**：原版网格选牌界面（`CardSelectCmd.FromSimpleGrid`）。
+    ///
+    /// 用户 2026-12-03 的原话是「肯定用知识恶魔的界面」—— 那条路仍然是**首选**；
+    /// 这里只在它**没给出结果**（抛异常 / 返回 null）时再试一次，保证玩家还有机会自己选，
+    /// 而不是默默退回第一张（用户看到的「还是自己选」）。
+    ///
+    /// 为什么网格这条路更稳：`FromSimpleGrid` 是原版正规入口，它自己会按
+    /// `ShouldSelectLocalCard(player)` 判断「本机该不该弹界面 / 要不要等远端的选择」，
+    /// 不需要我们在外面替它对齐视角。
+    /// </summary>
+    private static async Task<CardModel?> ChooseViaGridAsync(PlayerChoiceContext context,
+                                                            List<CardModel> candidates, Player chooser)
+    {
+        var prefs = new CardSelectorPrefs(
+            new MegaCrit.Sts2.Core.Localization.LocString("gameplay_ui", "CHOOSE_CARD_HEADER"), 1);
+        var result = await CardSelectCmd.FromSimpleGrid(context, candidates, chooser, prefs);
+        if (result == null) return null;
+        foreach (var card in result) return card;      // 「抉择，抉择」只取第一张
+        return null;
+    }
+
+    /// <summary>
+    /// 弹界面前把「现场」打一行：谁在选 / 本机是谁 / 能不能切视角 / 候选几张。
+    /// 用户反复报「还是自己选」而日志里只有一句「退回第一张」时，靠这一行才能分清是
+    /// 「目标座位不对」「本机切不过去」还是「界面弹出来了但没人点」。
+    /// </summary>
+    private static void LogScene(Monsters.CharBossMonster boss, Player chooser,
+                                 List<CardModel> candidates, bool onOwner, bool second)
+    {
+        try
+        {
+            ulong? meNet = null;
+            bool isMe = false;
+            try
+            {
+                meNet = MegaCrit.Sts2.Core.Context.LocalContext.NetId;
+                isMe = MegaCrit.Sts2.Core.Context.LocalContext.IsMe(chooser);
+            }
+            catch { /* 忽略 */ }
+
+            bool canSwitch = false;
+            try { canSwitch = Core.SeatSwitch.CanSwitchSeats; } catch { /* 忽略 */ }
+
+            Logger.Log($"[CharBoss] 指导现场：要选的是 P#{SafeName(chooser)}(NetId={SafeNetId(chooser)})、" +
+                       $"本机 NetId={meNet?.ToString() ?? "?"}、IsMe={isMe}、能切视角={canSwitch}" +
+                       $"（本次切换结果={onOwner}）、候选 {candidates.Count} 张、恐惧第二挑={second}、" +
+                       $"自动选择器挂起={Core.SelectionCompat.IsSuspended(chooser)}" +
+                       $"｜搭子：{TeammateState(boss)}");
+        }
+        catch { /* 纯诊断 */ }
+    }
+
+    /// <summary>
+    /// 「穷仔的尖塔搭子」对这次选牌到底会不会插手（用户 2026-12-03 问的就是这件事）。
+    ///
+    /// 反编译 0.2.8：`CommanderChoices` 是个 `[HarmonyPriority(800)]` 前缀，挂在
+    /// `CardSelectCmd` 所有返回 `Task&lt;T&gt;` 的方法上；只有当
+    /// `CommanderMode.Active &amp;&amp; DuoSession.Local(参数里那个 Player)` 时才接管。
+    /// 这次选牌的 Player 是**她的影子玩家**、不是本机管的座位 ⇒ 它应当放行。
+    /// 这里把三个值都打出来（`CommanderMode.Active` / `DuoSession.Local(影子玩家)` / 有没有那个前缀），
+    /// 下一次日志就能一句话回答「是不是它把选牌端走了」。
+    /// </summary>
+    private static string TeammateState(Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            var asm = FindAssembly("AiTeammate");
+            if (asm == null) return "没装";
+
+            // ① CommanderMode.Active
+            string active = "?";
+            try
+            {
+                var t = asm.GetType("AiTeammate.CommanderMode");
+                var p = t?.GetProperty("Active", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                var v = p?.GetValue(null) ?? t?.GetField("Active",
+                    BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(null);
+                if (v is bool b) active = b.ToString();
+            }
+            catch { /* 忽略 */ }
+
+            // ② DuoSession.Local(她的影子玩家)
+            string local = "?";
+            try
+            {
+                var t = asm.GetType("AiTeammate.DuoSession");
+                var m = t?.GetMethod("Local", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+                var shadow = boss?.Shadow;
+                if (m != null && shadow != null) local = (m.Invoke(null, new object[] { shadow }) as bool?)?.ToString() ?? "?";
+            }
+            catch { /* 忽略 */ }
+
+            return $"Active={active}、DuoSession.Local(她的影子玩家)={local}（它只对本机真座位接管 ⇒ 我们这次应当由我们自己接管）";
+        }
+        catch (Exception e) { return "读不到: " + e.Message; }
+    }
+
+    private static System.Reflection.Assembly? FindAssembly(string name)
+    {
+        try
+        {
+            foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase)) return a;
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
+
+    /// <summary>把异常的**完整类型 + 栈**打出来（只记前 3 次，避免刷屏）。</summary>
+    private static void LogFullException(string where, Exception e)
+    {
+        try
+        {
+            if (_stackLogs++ >= 3) return;
+            Logger.Log($"[CharBoss] 指导：{where}出错（完整栈，第 {_stackLogs} 次）: {e}");
+        }
+        catch { /* 忽略 */ }
+    }
+
+    private static int _stackLogs;
 
     /// <summary>被锁定的玩家；拿不到就用第一个真人玩家。</summary>
     private static Player? ResolveChooser(Monsters.CharBossMonster boss)
@@ -311,5 +490,10 @@ internal static class ChoiceRegentPickPatch
     private static string SafeName(Player? player)
     {
         try { return player?.Creature?.Name ?? "?"; } catch { return "?"; }
+    }
+
+    private static ulong SafeNetId(Player? player)
+    {
+        try { return player?.NetId ?? 0UL; } catch { return 0UL; }
     }
 }

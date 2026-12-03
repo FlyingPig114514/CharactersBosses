@@ -233,5 +233,7 @@
     "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards",
   "FOOL_TAROT_BOSS.name":  "Fool",
   "FOOL_TAROT_BOSS.title":  "Fool",
-  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Gioca"
+  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Gioca",
+    "SILENT_BOSS.instinct":  "Istinto\nOgni volta che giochi un [gold]Attacco[/gold], la Silenziosa scarta 1 carta e pesca 1 carta.\nHa un vero [gold]mazzo di pesca[/gold] e [gold]mazzo degli scarti[/gold]: premi i pulsanti sotto la sua mano durante il combattimento.",
+    "SILENT_BOSS.instinct_dread":  "Istinto\nOgni volta che giochi un [gold]Attacco[/gold], la Silenziosa scarta 1 carta e pesca 1 carta.\nHa un vero [gold]mazzo di pesca[/gold] e [gold]mazzo degli scarti[/gold]: premi i pulsanti sotto la sua mano durante il combattimento.\nTerrore: il suo [gold]Gran Finale[/gold] e potenziato."
 }

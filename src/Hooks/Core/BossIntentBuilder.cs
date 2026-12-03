@@ -1034,16 +1034,19 @@ public static class BossIntentBuilder
             }
 
             // ★ v0.2.1016（用户 2026-11-30：「遗忘之魂的伤害应该像卡戎之灰那样显示在会烧牌的牌的下方」）：
-            //   遗忘之魂 = 每张消耗 → 对**随机一名**敌人 `Damage`（原版 1 点、Unpowered）。
-            //   随机目标没法在意图里指定是谁，所以**所有客户端都显示这条**（与卡戎之灰同一种画法：
-            //   一张消耗 N 张牌 ⇒ 显示 N 点 Raw 伤害）。
+            //   遗忘之魂 = 每张消耗 → 单体 `Damage`（原版 1 点、Unpowered）。
+            //   ★★ v0.2.1076（用户 2026-12-03：「添柴战的遗忘之魂多人时好像是随机打的」）：
+            //     原版是 `Rng.CombatTargets.NextItem(HittableEnemies)` 随机一名，但本模组对
+            //     「Boss 的随机敌人效果」一律收窄成她锁定的那位（见
+            //     `BossRelicHookBridge.RunForgottenSoulAsync` 的注释）⇒ 现在目标是**确定的**，
+            //     这条意图（一张消耗 N 张牌 ⇒ N 点 Raw 伤害）与真实承伤对得上。
             int soulPerHit = RelicDamagePerHit(card, "FORGOTTEN_SOUL", 1);
             if (soulPerHit > 0)
             {
                 int soulTotal = soulPerHit * exhausts;
                 intents.Add(new RawAttackIntent(BossDamagePredictor.ExtraRowDamage(card, soulTotal)));
                 Logger.Log($"[CharBoss] 遗忘之魂意图：{SafeEntry(card)} 这一次会消耗 {exhausts} 张牌" +
-                           $" ⇒ 随机单体 {soulTotal}（{soulPerHit}×{exhausts}，目标随机）");
+                           $" ⇒ 单体 {soulTotal}（{soulPerHit}×{exhausts}，打她锁定的那位）");
             }
         }
 

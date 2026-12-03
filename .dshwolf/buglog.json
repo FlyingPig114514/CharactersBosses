@@ -1706,6 +1706,83 @@
       "fix": "不是本模组的问题：我们给地图节点发的是一张 512×512 的白色剪影 PNG（tools\\art\\out_final\\silent_snakebite.png，骷髅+双刀+蛇头，游戏再染色），图标内部没有分层；那道青色虚线是**别的模组**画在地图上的覆盖层（用户 2026-12-01 确认「是别的模组搞的，不用管」）。以后再看到类似「我们图标上多了东西」的现象，先查是不是别的模组的地图/UI 覆盖层。",
       "file": "tools/art/out_final/silent_snakebite.png",
       "at": "2026-12-01T04:35:27.392Z"
+    },
+    {
+      "id": "bug-261-mx74prnt",
+      "error_message": "华丽猎的两个牌堆按钮（原版 NDrawPileButton/NDiscardPileButton 实例）数字停在「抽牌堆 18 / 弃牌堆 0」不动；日志里既没有「CountContainer/Count 没找到」也没有「写数字失败」⇒ 更新代码根本没被调用",
+      "fix": "根因：本项目自己 new 的 Godot 节点收不到 _Process/_Draw（老坑，见 Core/TimeWarpFx 顶部注释）⇒ PileWidget._Process 一行都不跑，数字/位置只在 Sync() 那一刻算过。修法（v0.2.1065）：把 _Process 的内容搬进 PileWidget.TickFrame()，新增 BossPileButtons.TickFor(boss) 作为帧驱动入口，由 BossFrameTickPatch 的每帧段（炸弹闪烁之后、4Hz 慢车道闸门之前）对 everyBoss 逐个调用；建好后当场也刷一次。数字变化时打「牌堆按钮：数字刷新 抽=N 弃=M」（本场前 5 次）。",
+      "file": "src/Hooks/UI/BossPileButtons.cs",
+      "at": "2026-12-03T05:43:31.145Z"
+    },
+    {
+      "id": "bug-262-mx74pro2",
+      "error_message": "install-mod.bat 跑到 [4/4] 打 pck 时 Godot 报 ERROR: Can't open file to write ...\\mods\\CharacterBosses\\CharacterBosses.pck（同时连 %APPDATA%\\Godot\\editor_settings-4.5.tres 都存不了），但游戏进程已退出、pck 也没被占用",
+      "fix": "这次不是「游戏开着」（buglog 旧结论）而是沙箱权限：workspace-write 模式不许写工作区外的路径（游戏目录 D:\\SteamLibrary\\... 与 %APPDATA%）。判定方法：close_sts2.ps1 报「游戏已退出」、部署目录里 pck 无锁，且 Godot 连自己的 editor_settings 都存不了 ⇒ 就是文件沙箱。修法：同一条 install-mod.bat 用 danger-full-access 重跑即过 → [verify] 两份实现的版本串 OK。区分口诀：只 pck 写失败 = 多半游戏开着；pck + Godot 自己的设置文件都写失败 = 沙箱。",
+      "file": "install-mod.bat",
+      "at": "2026-12-03T05:43:31.154Z"
+    },
+    {
+      "id": "bug-263-mx75e5h9",
+      "error_message": "华丽猎「本能反应」（玩家打出攻击牌 ⇒ 她丢1抽1）触发的那次抽牌不会触发速行者（SpeedsterPower），而她回合起手的抽牌有时会触发 ⇒ 用户报「速行者有的时候不会触发」。日志里 Hook.AfterCardDrawn 派发正常、无异常",
+      "fix": "反编译 MegaCrit.Sts2.Core.Models.Powers.SpeedsterPower.AfterCardDrawn：条件是 if (!fromHandDraw && card.Owner.Creature == Owner && card.Owner.Creature.CombatState.CurrentSide == card.Owner.Creature.Side) ⇒ 只在「她那一侧行动时」抽牌才结算 3 点无来源群伤（Unpowered，打 CombatState.HittableEnemies）。而本能反应的抽牌发生在玩家回合 ⇒ 那条钩子每次都进不去。修法（v0.2.1066）：BossPiles.GrantSpeedsterDamage 在 FireDrawn 里按**互补条件**补跑（仅当 CurrentSide != 她的 Side 时自己结算，绝不重复），伤害取 SpeedsterPower.Amount（本体 3），读 HittableEnemies 时用 HittableEnemiesSidePatch.ForceRelativeSide=true 强制解析成玩家侧。同类「原版只在己方行动侧结算、影子玩家在对面回合触发」的坑还有绷带（ToughBandages，见 GrantBandagesBlock）。",
+      "file": "src/Hooks/Core/BossPiles.cs",
+      "at": "2026-12-03T06:02:28.797Z"
+    },
+    {
+      "id": "bug-264-mx75e5hm",
+      "error_message": "华丽猎「可以打出华丽的窗口太少」：用户口径里 早有准备抽1 / 后空翻抽2 / 杂技抽3 的组合能覆盖 1~6 抽，华丽收场应该六种抽牌堆深度都打得出，实际只有三种",
+      "fix": "GrandFinaleSilentBrain.TryPlanGrandFinaleDraws 原来是「抽得多 → 便宜」的贪心：第一张先拿抽 3 的杂技、再拿抽 2 的后空翻（2 费），就算不出「杂技+早有准备 = 4 抽只花 1 费」这种更省的组合 ⇒ 能量不够时窗口白丢。v0.2.1066 改成子集搜索（手牌里抽牌牌最多 4~5 张 ⇒ ≤32 组合）：满足「抽数 ≥ 抽牌堆剩余」且「费用 + 华丽收场费用 ≤ 能量」的组合里，挑「最省能量 → 张数最少 → 抽得刚好」的那组。另核：GrandFinale 本体 0 费/60 群伤，IsPlayable 要求抽牌堆为空 ⇒ 只有「抽数够」「费用够」两个硬约束。",
+      "file": "src/Hooks/Core/GrandFinaleSilentBrain.cs",
+      "at": "2026-12-03T06:02:28.810Z"
+    },
+    {
+      "id": "bug-265-mx75oc64",
+      "error_message": "华丽猎的「谋杀」伤害离谱偏高：她本场只抽了 18 张，卡面/意图却显示 37 点（应为 1+18=19）",
+      "fix": "双重计数。反编译 Murder：CalculationBaseVar(1) + ExtraDamageVar(1) + CalculatedDamageVar(...).WithMultiplier(count of CardDrawnEntry where Actor == card.Owner.Creature)，而 CalculatedVar.Calculate() = CalculationBase + CalculationExtra×倍率 ⇒ 原版公式本身已经在按她抽到的张数加伤（她的每次抽牌都由 BossPiles.FireDrawn 写进战斗历史，CardDrawnEntry.Actor 就是她的生物）。GrandFinaleSilentBrain.Finish 又写了一次 CalculationBase = 1 + 抽牌数（v0.2.1064 第一版遗留，当时她的抽牌还没进历史）⇒ 实伤 (1+N)+1×N = 1+2N。修法（v0.2.1067）：删掉那次写入，只留日志。另记：谋杀+ 的升级只是 3 费→2 费（OnUpgrade = EnergyCost.UpgradeBy(-1)），不改伤害公式。凡是「CalculatedDamageVar + ExtraDamage×倍率」这类牌（出击/灰烬打击/完美打击/谋杀）想改总伤害，都要先确认倍率是不是已经被原版算过。",
+      "file": "src/Hooks/Core/GrandFinaleSilentBrain.cs",
+      "at": "2026-12-03T06:10:24.028Z"
+    },
+    {
+      "id": "bug-266-mx77p46j",
+      "error_message": "华丽猎手里同时有华丽收场(0费)和谋杀+(2费)、抽牌堆恰好为空时，她只打华丽收场一张就收手，2 点能量白白留着（两个都能出却不会一起出）",
+      "fix": "GrandFinaleSilentBrain.Plan 的第②步（drawLeft==0 ⇒ 打华丽收场）与第③步（凑华丽成功 ⇒ 打华丽收场）都是 if (TryAdd(...)) return Finish(boss,result) —— 把华丽收场加进计划就直接结束规划，剩下的能量既不补谋杀也不补格挡。修法（v0.2.1068）：两处改成只记 finalePlayed=true 并继续走价值序（PlayOrder 里 MURDER 第 3 位）⇒ 同一手「华丽收场 → 谋杀」连着打；华丽收场已打出去时第④′步不再打抽牌牌（牌堆刚空，抽只会在弃牌堆里翻）。教训：这个 AI 里凡是「已经拿到关键收益就 return」的地方都要想想「剩下的能量谁来花」。",
+      "file": "src/Hooks/Core/GrandFinaleSilentBrain.cs",
+      "at": "2026-12-03T07:06:59.563Z"
+    },
+    {
+      "id": "bug-267-mx79kib6",
+      "error_message": "华丽猎每回合结束时（= 玩家回合开始刷新手牌那一刻）玩家会吃到 3×3 点伤害（速行者被回合起手的 3 张抽牌各触发一次）",
+      "fix": "SpeedsterPower.AfterCardDrawn 的完整条件是 !fromHandDraw && card.Owner.Creature == Owner && CurrentSide == 她的 Side。v0.2.1066 的影子玩家补跑（BossPiles.GrantSpeedsterDamage）只补了「对面回合」那半，漏了 !fromHandDraw；而她回合起手抽牌用的是 DrawWithHooks(..., fromHandDraw: true, \"回合起手\") ⇒ 3 张 ×3 点 = 3×3，且发生在玩家回合开始那一刻（她的回合刚结束）看起来像「回合结束的伤害」。修法（v0.2.1069）：补上 if (fromHandDraw) return;。教训：给原版钩子做「影子玩家补跑」时，条件必须逐字照抄原版再取反，不能只凭印象补「缺的那一半」。",
+      "file": "src/Hooks/Core/BossPiles.cs",
+      "at": "2026-12-03T07:59:23.826Z"
+    },
+    {
+      "id": "bug-268-mx7eus61",
+      "error_message": "多人局「boss 意图卡牌半透明」看起来从没生效过（用户反复反馈「似乎一直都没有实现过」）",
+      "fix": "功能其实一直在（BossHandCard.ApplyCrowdedIntentFade），是门槛太高：旧判据 = 场上 ≥4 只我们的 Boss 且 max(Plan.Count, DisplayPlays.Count) > 3 且不是最左。实机 mod_log 里 24 条「意图半透明：」诊断只有 1 条真的设了 alpha 0.45，其余全是「牌数≤3」。v0.2.1070：① 最低 Boss 数 4→3；② 张数改成 Plan ∪ DisplayPlays 去重后的张数（= 手牌栏亮着的格子数，与用户「本回合展示的所有牌」同义）；③ 诊断从「每只 Boss 一辈子只打一次」改成「结论变化就打一行」——旧写法让第一句「牌数≤3」把后面真正生效的那次盖掉了，这才是「看不出糊没糊」的原因。教训：给这类\"看起来没做\"的功能做诊断时，不要用 HashSet 按实例只打一次，要按结论变化打。",
+      "file": "src/Hooks/UI/BossHandCard.cs",
+      "at": "2026-12-03T10:27:21.241Z"
+    },
+    {
+      "id": "bug-269-mx7gkq05",
+      "error_message": "装了「穷仔的尖塔搭子」(AiTeammate) 时，我们的 Boss 血条平时隐藏、只有鼠标悬停才显示（用户：鼠标移到 boss 上再移走血条就隐藏了）",
+      "fix": "AiTeammate 0.2.8 的 CommanderCreatureDisplay.Refresh 里：Player val = entity.Player ?? entity.PetOwner; bool flag = val != null && !LocalContext.IsMe(val); 命中就把 NCreature._isRemotePlayerOrPet 写成 true。我们的 Boss 是影子 Player（IsPlayer 但非本机玩家）⇒ 每次战斗状态变化都被改写成 true，而原版靠这个标志决定「血条只在悬停时显示」（_Ready 时它是 false，所以本来正常）。修法（v0.2.1072）：新增 Compat/AiTeammateBossHpBarCompat，BossFrameTick 每帧对我们自己的 Boss 节点把 _isRemotePlayerOrPet 改回 false，并补一次 _stateDisplay.AnimateInSimple()（尊重 NCombatUi.IsDebugHidingHpBar 与阵亡状态；没装该模组时空操作）。同一根因的另一半（它把 IsPlayer 一律当队友塞进「队伍状态」PartyBar）本轮没动。",
+      "file": "src/Hooks/Compat/AiTeammateBossHpBarCompat.cs",
+      "at": "2026-12-03T11:15:31.109Z"
+    },
+    {
+      "id": "bug-270-mx7k0qnj",
+      "error_message": "抉择储「指导」（抉择，抉择 的选牌）仍然自己选：知识恶魔界面弹不出来/返回空之后被默默退回 candidates[0]（HIDDEN_CACHE、BULWARK）；用户记得「以前是尖塔搭子帮忙切角色」，怀疑版本更新导致",
+      "fix": "查证：AiTeammate 0.2.8 的 CommanderChoices 是 [HarmonyPriority(800)] 前缀，TargetMethods = CardSelectCmd/RelicSelectCmd 里所有返回 Task<T> 的方法，做的正是「选牌开始 → SelectionContext.SignalPlayerChoiceBegun → SelectionLease.Acquire → CommanderMode.Switch(seat, forChoice:true) → 切到该座位」；但它只在 CommanderMode.Active && DuoSession.Local(args 里那个 Player) 时接管，而抉择，抉择 的 Player 参数是她的影子玩家（不在 RunState.Players）⇒ 历来不覆盖我们的场景，不是版本坏了。真正风险：它 800 优先级 vs 我们默认 400 ⇒ 若它真接管会调 CommanderMode.Switch(-1) 失败 ⇒ 看起来就是自己选。v0.2.1075：我们的前缀提到 HarmonyPriority(900)（稳压它），并在「指导现场」日志里打 Active / DuoSession.Local(影子玩家) 便于下次一句话定位。另：那句历史日志 Cannot focus selection owner 在当前所有二进制里都不存在（sts2.dll/exe/pck + 353 个 mod dll 全扫），来自更早的组合，排查时别被它带偏。",
+      "file": "src/Hooks/Patches/ChoiceRegentPickPatch.cs",
+      "at": "2026-12-03T12:51:57.295Z"
+    },
+    {
+      "id": "bug-271-mx7kkkoz",
+      "error_message": "添柴战（IRONCLAD_EMBER）的「遗忘之魂」（FORGOTTEN_SOUL，进阶 9 给的遗物）在多人局里随机打到某位玩家，看起来像 bug",
+      "fix": "反编译 ForgottenSoul.AfterCardExhausted：Creature c = RunState.Rng.CombatTargets.NextItem(Owner.Creature.CombatState.HittableEnemies) 然后 Damage(ctx, c, DynamicVars.Damage(1, Unpowered), Owner.Creature) —— 原版就是随机一名；我们 v0.2.1015 的桥 BossRelicHookBridge.RunForgottenSoulAsync（原版那条被 BossRelicSuppressForgottenSoulPatch 压掉）照抄了随机。v0.2.1076 改成不随机：优先 BossLockOn.TargetFor(boss)?.Creature，拿不到锁定关系时按玩家 NetId 升序确定性取一位（绝不掷 Rng.CombatTargets —— 共享 RNG 各端各掷一次容易联机分叉）。与本模组其它随机敌人效果（群蛇形态/暗黑球/招架盾/弹跳类）口径一致。",
+      "file": "src/Hooks/Patches/BossRelicHookBridge.cs",
+      "at": "2026-12-03T13:07:22.691Z"
     }
   ]
 }

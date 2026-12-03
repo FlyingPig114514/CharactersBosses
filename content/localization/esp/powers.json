@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "Cada vez que apliques [gold]Vulnerable[/gold], aplica 1 de [gold]Debilidad[/gold].",
   "PET_DEBUFF_IMMUNITY_POWER.title": "Impecable",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} no se ve afectado por efectos negativos.",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Esta invocación"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Esta invocación",
+    "INSTINCT_REACTION_POWER.title":  "Instinto",
+    "INSTINCT_REACTION_POWER.description":  "Cada vez que juegas un Ataque, la Silenciosa descarta 1 carta y roba 1 carta."
 }

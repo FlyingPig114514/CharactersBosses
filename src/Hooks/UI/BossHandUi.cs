@@ -98,6 +98,29 @@ public static class BossHandUi
                 return;
             }
 
+            // ★ 2026-12-03（华丽猎，用户：「抽牌卡会抽到的牌应该提前显示出来」）：
+            //   把「这一手打完会抽到哪几张」也画进来（它们是抽牌堆里的**真实实例**，
+            //   只是还没进手牌 ⇒ 面板里显示成「本回合不会打」的暗卡）。
+            List<MegaCrit.Sts2.Core.Models.CardModel>? handWithPeek = null;
+            try
+            {
+                var peek = Core.GrandFinaleSilentBrain.PeekedCards(boss);
+                if (peek.Count > 0)
+                {
+                    handWithPeek = new List<MegaCrit.Sts2.Core.Models.CardModel>(hand);
+                    foreach (var card in peek)
+                    {
+                        if (card == null) continue;
+                        // ★ v0.2.1066：她**真的把它抽上来**之后就不能再当预览画一遍
+                        //   （以前只在下一回合重规划时才清 ⇒ 同一张牌会同时出现在手牌与预览里）。
+                        if (hand.Any(c => ReferenceEquals(c, card))) continue;
+                        if (handWithPeek.Any(c => ReferenceEquals(c, card))) continue;
+                        handWithPeek.Add(card);
+                    }
+                }
+            }
+            catch { handWithPeek = null; }
+
             // ⚠ **手牌为空也要保留面板**（用户 2026-10-29）：
             //   「有的 boss 的界面在他打完本回合要打的牌就消失了（未打的牌、能量、遗物等），
             //     有的则保留。能不能统一成保留？」
@@ -114,7 +137,7 @@ public static class BossHandUi
             }
 
             var panel = EnsurePanel(tree, boss);
-            panel?.Rebuild(boss, hand);
+            panel?.Rebuild(boss, (IReadOnlyList<MegaCrit.Sts2.Core.Models.CardModel>?)handWithPeek ?? hand);
 
             // 球的激发数值：手里（计划里）有激发牌时，让原版把「将要被激发」的球显示激发值并变蓝
             BossOrbDisplay.HighlightEvokes(boss);

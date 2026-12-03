@@ -73,14 +73,42 @@ internal static class ShadowBossNoDraw
         }
     }
 
-    /// <summary>拦掉一次抽牌请求；灵魂骨那边还要把「她抽到了」记进账（自动化计数 / 死亡行军伤害）。</summary>
-    internal static void BlockAndCount(CharBossMonster boss, ICombatState combat,
-                                       PlayerChoiceContext ctx, bool fromHandDraw, decimal count)
+    /// <summary>
+    /// 拦掉一次抽牌请求。
+    ///   · **华丽猎**（真牌堆 Boss）：**改成我们自己搬牌**并返回真的抽到的那些牌 ——
+    ///     原版 `DrawInternal` 这条路对影子玩家会抛异常（v0.2.1064 实测：她的「投掷匕首 / 生存者」
+    ///     打出后 CardPlay 永不收尾、整回合卡死、抽牌一张都不进手，日志
+    ///     `⚠ 出牌未完成 6.0s：card=DAGGER_THROW` + `未观察的任务异常`）。
+    ///   · 灵魂绑定 / 剧本 Boss：老行为（只拦、不搬）。
+    /// </summary>
+    internal static List<CardModel>? BlockAndCount(CharBossMonster boss, ICombatState combat,
+                                                   PlayerChoiceContext ctx, bool fromHandDraw, decimal count)
     {
         int n;
         try { n = (int)Math.Round((double)count); }
-        catch { return; }
-        if (n <= 0) return;
+        catch { return null; }
+        if (n <= 0) return null;
+
+        // ★ 2026-12-03（华丽猎重做成真牌堆 Boss）：真抽 —— 自己搬牌 + 派发抽牌钩子，
+        //   并把抽到的牌**返回给原版调用方**（逃脱计划这类要检查「抽到的是不是技能牌」）。
+        if (Core.GrandFinaleSilentBrain.Matches(boss))
+        {
+            try
+            {
+                var pcs = boss.Shadow?.PlayerCombatState;
+                if (pcs == null) return null;
+                var drawn = Core.BossPiles.DrawWithHooks(boss, pcs, n, fromHandDraw, "她的牌要抽牌");
+                Logger.Log($"[CharBoss] 她的牌抽 {n} 张 ⇒ 由我们自己搬（拦掉原版 DrawInternal，避免影子玩家挂死）：" +
+                           $"[{string.Join(",", drawn.ConvertAll(c => SafeEntry(c)))}]");
+                Core.GrandFinaleSilentBrain.NoteDrawn(boss, drawn.Count);
+                return drawn;
+            }
+            catch (Exception e)
+            {
+                Logger.Log("[CharBoss] 华丽猎：自己搬牌失败（按原版放行）: " + e.Message);
+                return null;
+            }
+        }
 
         bool soulBound;
         try { soulBound = boss.Creature?.GetPower<BossSoulBoundPower>() != null; }
@@ -92,11 +120,17 @@ internal static class ShadowBossNoDraw
                                               $"拦掉她的原版抽牌 {n} 张（手牌由剧本给，牌堆不动）");
             // 意图里「本回合还会抽的牌」是提前补的 → 这里真的抽了，就要把预补的那份收回去
             boss.NoteHerOwnInTurnDraw(n);
-            return;
+            return null;
         }
 
         // 剧本已经把「抽上来的牌」写好了（物理机的超越光速）⇒ 只拦、不记账
         Logger.Log($"[CharBoss] 拦掉她自己的原版抽牌 {n} 张（手牌由剧本给，牌堆不动）");
+        return null;
+    }
+
+    private static string SafeEntry(CardModel? card)
+    {
+        try { return card?.Id.Entry ?? "?"; } catch { return "?"; }
     }
 }
 
@@ -119,9 +153,10 @@ public static class ShadowBossNoDrawInternalPatch
 
         try
         {
-            ShadowBossNoDraw.BlockAndCount(boss, combat, choiceContext, fromHandDraw, count);
-            __result = Task.FromResult<IEnumerable<CardModel>>(Array.Empty<CardModel>());
-            return false;   // 一张都不搬
+            var drawn = ShadowBossNoDraw.BlockAndCount(boss, combat, choiceContext, fromHandDraw, count);
+            __result = Task.FromResult<IEnumerable<CardModel>>(
+                drawn != null ? drawn : (IEnumerable<CardModel>)Array.Empty<CardModel>());
+            return false;   // 原版不会再搬（华丽猎由我们自己搬并返回结果）
         }
         catch (Exception e)
         {
@@ -157,9 +192,10 @@ public static class ShadowBossNoDrawLegacyPatch
 
         try
         {
-            ShadowBossNoDraw.BlockAndCount(boss, combat, choiceContext, fromHandDraw, count);
-            __result = Task.FromResult<IEnumerable<CardModel>>(Array.Empty<CardModel>());
-            return false;   // 一张都不搬
+            var drawn = ShadowBossNoDraw.BlockAndCount(boss, combat, choiceContext, fromHandDraw, count);
+            __result = Task.FromResult<IEnumerable<CardModel>>(
+                drawn != null ? drawn : (IEnumerable<CardModel>)Array.Empty<CardModel>());
+            return false;   // 原版不会再搬（华丽猎由我们自己搬并返回结果）
         }
         catch (Exception e)
         {
@@ -187,8 +223,8 @@ public static class ShadowBossNoDrawLegacySinglePatch
 
         try
         {
-            ShadowBossNoDraw.BlockAndCount(boss, combat, choiceContext, false, 1m);
-            __result = Task.FromResult<CardModel>(null!);
+            var drawnOne = ShadowBossNoDraw.BlockAndCount(boss, combat, choiceContext, false, 1m);
+            __result = Task.FromResult<CardModel>(drawnOne is { Count: > 0 } ? drawnOne[0] : null!);
             return false;
         }
         catch (Exception e)

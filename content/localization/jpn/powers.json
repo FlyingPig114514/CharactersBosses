@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]脆弱[/gold]を付与するたび、[gold]弱体[/gold]を1付与する。",
   "PET_DEBUFF_IMMUNITY_POWER.title": "無瑕",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}は負の効果を受けない。",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "この召喚物"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "この召喚物",
+    "INSTINCT_REACTION_POWER.title":  "本能的反応",
+    "INSTINCT_REACTION_POWER.description":  "あなたがアタックをプレイするたび、サイレントは1枚捨てて1枚ドローする。"
 }

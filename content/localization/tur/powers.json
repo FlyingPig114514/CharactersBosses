@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]Kırılgan[/gold] uyguladığında 1 [gold]Zayıflık[/gold] uygula.",
   "PET_DEBUFF_IMMUNITY_POWER.title": "Kusursuz",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} olumsuz etkilerden etkilenmez.",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Bu çağrı"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Bu çağrı",
+    "INSTINCT_REACTION_POWER.title":  "Ic gudusu",
+    "INSTINCT_REACTION_POWER.description":  "Her Saldiri oynadiginda Sessiz 1 kart atar ve 1 kart ceker."
 }

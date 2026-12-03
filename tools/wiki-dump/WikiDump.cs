@@ -535,7 +535,14 @@ internal static class WikiDump
             {
                 if (v == null) continue;
                 var dv = DumpVariant(v, act, IntAt(energy, act), IntAt(handSize, act));
-                if (dv["script"] != null) variants.Add(dv);
+                // ★ 2026-12-04（华丽猎重做成「真牌堆」Boss）：变体**没有剧本**也是真设计 ——
+                //   她的出牌顺序由 AI 按当下手牌现场决定（`GrandFinaleSilentBrain`），剧本是空的
+                //   （`new BossScript()`，只是为了不回落主设计的剧本）。
+                //   以前这里只留 `script != null` 的变体 ⇒ 重导出后华丽猎在**整张百科里消失**
+                //   （data.json 连 SILENT_GRAND_FINALE 都没有，网页 / 两张 markdown / Excel 全少一套设计）。
+                //   现在只要「有剧本」**或**「登记了卡组」就保留；剧本为空时各生成器自动省掉回合表。
+                var dvDeck = dv["deckRegistered"] as List<string>;
+                if (dv["script"] != null || (dvDeck != null && dvDeck.Count > 0)) variants.Add(dv);
             }
 
             if (script == null && deck.Count == 0 && variants.Count == 0) continue;

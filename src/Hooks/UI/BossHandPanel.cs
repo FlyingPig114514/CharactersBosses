@@ -227,7 +227,8 @@ public partial class BossHandPanel : Control
                 {
                     // 被击晕时 planned 一律当 null ⇒ 原地刷新也会把那一格的意图行清掉（不然会残留）
                     var planned = stunned ? null : (boss.Plan.FirstOrDefault(p => ReferenceEquals(p.Card, cell.Card))
-                                                   ?? boss.DisplayPlays.FirstOrDefault(p => ReferenceEquals(p.Card, cell.Card)));
+                                                   ?? boss.DisplayPlays.FirstOrDefault(p => ReferenceEquals(p.Card, cell.Card))
+                                                   ?? boss.HollowPlays.FirstOrDefault(p => ReferenceEquals(p.Card, cell.Card)));
                     BossHandCard.RefreshIntents(cell.Node, boss, planned);
                     cell.Bright = planned != null && !planned.DimWhenShown;
                 }
@@ -467,37 +468,45 @@ public partial class BossHandPanel : Control
     {
         try
         {
-            var plan = boss?.Plan;
             var owner = boss?.Creature;
-            if (plan == null || plan.Count == 0 || owner == null) return string.Empty;
+            if (owner == null) return string.Empty;
 
             var sb = new System.Text.StringBuilder();
-            foreach (var play in plan)
-            {
-                if (play?.Intents == null || play.Intents.Count == 0) continue;
-                var targets = new List<MegaCrit.Sts2.Core.Entities.Creatures.Creature>();
-                if (play.Target != null) targets.Add(play.Target);
-
-                foreach (var intent in play.Intents)
-                {
-                    if (intent == null) continue;
-                    switch (intent)
-                    {
-                        case MegaCrit.Sts2.Core.MonsterMoves.Intents.MultiAttackIntent multi:
-                            sb.Append(multi.GetTotalDamage(targets, owner)).Append('x').Append(multi.Repeats);
-                            break;
-                        case MegaCrit.Sts2.Core.MonsterMoves.Intents.SingleAttackIntent single:
-                            sb.Append(single.GetTotalDamage(targets, owner));
-                            break;
-                        default:
-                            sb.Append(intent.IntentType);
-                            break;
-                    }
-                    sb.Append(',');
-                }
-                sb.Append(';');
-            }
+            Append(boss?.Plan);
+            // ★ v0.2.1066（华丽猎）：「虚意图」也要进签名 —— 否则它的数字变了（力量 / 抽到的牌变了）
+            //   不会触发展开刷新，卡面下方会挂着旧数字。
+            Append(boss?.HollowPlays);
             return sb.ToString();
+
+            void Append(List<CharacterBosses.Core.PlannedPlay>? plays)
+            {
+                if (plays == null) return;
+                foreach (var play in plays)
+                {
+                    if (play?.Intents == null || play.Intents.Count == 0) continue;
+                    var targets = new List<MegaCrit.Sts2.Core.Entities.Creatures.Creature>();
+                    if (play.Target != null) targets.Add(play.Target);
+
+                    foreach (var intent in play.Intents)
+                    {
+                        if (intent == null) continue;
+                        switch (intent)
+                        {
+                            case MegaCrit.Sts2.Core.MonsterMoves.Intents.MultiAttackIntent multi:
+                                sb.Append(multi.GetTotalDamage(targets, owner)).Append('x').Append(multi.Repeats);
+                                break;
+                            case MegaCrit.Sts2.Core.MonsterMoves.Intents.SingleAttackIntent single:
+                                sb.Append(single.GetTotalDamage(targets, owner));
+                                break;
+                            default:
+                                sb.Append(intent.IntentType);
+                                break;
+                        }
+                        sb.Append(',');
+                    }
+                    sb.Append(';');
+                }
+            }
         }
         catch { return string.Empty; }
     }
@@ -541,8 +550,12 @@ public partial class BossHandPanel : Control
         var planned = boss.Plan.FirstOrDefault(p => ReferenceEquals(p.Card, card));
         // 展示牌（所向无敌）：不在 Plan 里，但「会打出去」并且要画它下面的意图
         var display = boss.DisplayPlays.FirstOrDefault(p => ReferenceEquals(p.Card, card));
+        // ★ v0.2.1066（华丽猎）：「虚意图」——奇巧攻击牌 / 这一手会抽到的牌。
+        //   牌**压暗**（本回合她不会主动打出）、意图行**压淡**，而且这份意图**不进原版意图表**
+        //   ⇒ 薄荷尖塔不会把它算进「本回合将受到的伤害」（用户口径：类似抉择储的天际钻头预告）。
+        var hollow = boss.HollowPlays.FirstOrDefault(p => ReferenceEquals(p.Card, card));
         // 被击晕：既压暗也不挂意图行（`BuildCell` 的 planned 为 null ⇒ 不建意图行；bright=false ⇒ 压暗）
-        var showAs = boss.Stunned ? null : (planned ?? display);
+        var showAs = boss.Stunned ? null : (planned ?? display ?? hollow);
         // ★ 2026-11-10：`DimWhenShown` 的展示牌要**画意图但压暗**（抉择储那 5 张候选技能牌）
         bool brightHere = showAs != null && !showAs.DimWhenShown;
         return new Cell

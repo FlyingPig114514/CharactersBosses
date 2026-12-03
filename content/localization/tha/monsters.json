@@ -233,5 +233,7 @@
     "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards",
   "FOOL_TAROT_BOSS.name":  "The Fool",
   "FOOL_TAROT_BOSS.title":  "The Fool",
-  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "เล่นการ์ด"
+  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "เล่นการ์ด",
+    "SILENT_BOSS.instinct":  "สัญชาตญาณ\nทุกครั้งที่คุณเล่น[gold]การ์ดโจมตี[/gold] Silent จะทิ้ง 1 ใบและจั่ว 1 ใบ\nเธอมี[gold]กองจั่ว[/gold]และ[gold]กองทิ้ง[/gold]จริง กดปุ่มใต้มือของเธอระหว่างต่อสู้เพื่อดู",
+    "SILENT_BOSS.instinct_dread":  "สัญชาตญาณ\nทุกครั้งที่คุณเล่น[gold]การ์ดโจมตี[/gold] Silent จะทิ้ง 1 ใบและจั่ว 1 ใบ\nเธอมี[gold]กองจั่ว[/gold]และ[gold]กองทิ้ง[/gold]จริง กดปุ่มใต้มือของเธอระหว่างต่อสู้เพื่อดู\nความหวาดกลัว: [gold]Grand Finale[/gold] ของเธอถูกอัปเกรด"
 }

@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "[gold]취약[/gold]을 부여할 때마다 [gold]약화[/gold]를 1 부여합니다.",
   "PET_DEBUFF_IMMUNITY_POWER.title": "무결",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}은(는) 부정적인 효과의 영향을 받지 않습니다.",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "이 소환물"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "이 소환물",
+    "INSTINCT_REACTION_POWER.title":  "본능 반응",
+    "INSTINCT_REACTION_POWER.description":  "당신이 공격 카드를 낼 때마다 사일런트가 카드 1장을 버리고 1장을 뽑습니다."
 }

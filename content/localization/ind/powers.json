@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "Setiap kali kamu memberikan [gold]Rentan[/gold], berikan 1 [gold]Lemah[/gold].",
   "PET_DEBUFF_IMMUNITY_POWER.title": "Tanpa Cela",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} tidak terpengaruh oleh efek negatif.",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Makhluk panggilan ini"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Makhluk panggilan ini",
+    "INSTINCT_REACTION_POWER.title":  "Naluri",
+    "INSTINCT_REACTION_POWER.description":  "Setiap kali kamu memainkan Serangan, Silent membuang 1 kartu dan menarik 1 kartu."
 }

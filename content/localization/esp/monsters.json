@@ -233,5 +233,7 @@
     "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards",
   "FOOL_TAROT_BOSS.name":  "El Juglar",
   "FOOL_TAROT_BOSS.title":  "El Juglar",
-  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Jugar"
+  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Jugar",
+    "SILENT_BOSS.instinct":  "Instinto\nCada vez que juegas un [gold]Ataque[/gold], la Silenciosa descarta 1 carta y roba 1 carta.\nTiene un [gold]mazo de robo[/gold] y un [gold]mazo de descartes[/gold] reales: pulsa los botones bajo su mano durante el combate.",
+    "SILENT_BOSS.instinct_dread":  "Instinto\nCada vez que juegas un [gold]Ataque[/gold], la Silenciosa descarta 1 carta y roba 1 carta.\nTiene un [gold]mazo de robo[/gold] y un [gold]mazo de descartes[/gold] reales: pulsa los botones bajo su mano durante el combate.\nTerror: su [gold]Gran Final[/gold] esta mejorada."
 }

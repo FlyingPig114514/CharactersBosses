@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "Jedes Mal, wenn du [gold]Verwundbar[/gold] anwendest, wende 1 [gold]Schwäche[/gold] an.",
   "PET_DEBUFF_IMMUNITY_POWER.title": "Makellos",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} wird von negativen Effekten nicht beeinflusst.",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Diese Beschwörung"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Diese Beschwörung",
+    "INSTINCT_REACTION_POWER.title":  "Instinkt",
+    "INSTINCT_REACTION_POWER.description":  "Immer wenn du einen Angriff spielst, wirft die Stille 1 Karte ab und zieht 1 Karte."
 }

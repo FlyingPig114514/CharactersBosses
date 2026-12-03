@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "Chaque fois que vous appliquez [gold]Vulnérable[/gold], appliquez 1 [gold]Faiblesse[/gold].",
   "PET_DEBUFF_IMMUNITY_POWER.title": "Immaculé",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} n'est pas affecté par les effets négatifs.",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Cette invocation"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Cette invocation",
+    "INSTINCT_REACTION_POWER.title":  "Instinct",
+    "INSTINCT_REACTION_POWER.description":  "Chaque fois que vous jouez une Attaque, la Silencieuse defausse 1 carte et pioche 1 carte."
 }

@@ -233,5 +233,7 @@
     "IRONCLAD_EMBER_BOSS.moves.CHARBOSS_PLAY.title":  "Play Cards",
   "FOOL_TAROT_BOSS.name":  "Шут",
   "FOOL_TAROT_BOSS.title":  "Шут",
-  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Розыгрыш"
+  "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Розыгрыш",
+    "SILENT_BOSS.instinct":  "Инстинкт\nКаждый раз, когда вы разыгрываете [gold]Атаку[/gold], Тишина сбрасывает 1 карту и берёт 1 карту.\nУ неё настоящая [gold]колода добора[/gold] и [gold]стопка сброса[/gold]: нажмите кнопки под её рукой во время боя.",
+    "SILENT_BOSS.instinct_dread":  "Инстинкт\nКаждый раз, когда вы разыгрываете [gold]Атаку[/gold], Тишина сбрасывает 1 карту и берёт 1 карту.\nУ неё настоящая [gold]колода добора[/gold] и [gold]стопка сброса[/gold]: нажмите кнопки под её рукой во время боя.\nУжас: её [gold]Гранд-финал[/gold] улучшен."
 }

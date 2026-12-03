@@ -1,6 +1,17 @@
 # Bug 报告：统帅模式下宝箱遗物投票记到了 1 号位（可直接转给作者 穷仔）
 
-> 对象：`AiTeammate`（穷仔的尖塔搭子）0.2.1，游戏 v0.114.0
+> **✅ 已修复（2026-12-03 复核）：作者在 AiTeammate 0.2.8 里自己修好了**，不用再转这份报告。
+> 实证（反编译 `steamapps\workshop\content\2868840\3845252903\AiTeammate\AiTeammate.dll`）：
+> `AiTeammate.CommanderLocalPlayer` 是个 Harmony 补丁，给 `EventSynchronizer` /
+> `RestSiteSynchronizer` / `RewardsSetSynchronizer` / `OneOffSynchronizer` /
+> **`TreasureRoomRelicSynchronizer`** 的 **`LocalPlayer` 属性 getter** 都装了前缀
+> （`Prefix(ref Player __result) { __result = CommanderMode.Selected; return false; }`），
+> 而原版 `PickRelicLocally` 用的正是这个属性（`new PickRelicAction(LocalPlayer, index, _currentRound)`）
+> ⇒ 票自然记在「当前视角那位」名下。
+> **我们的临时兼容** `Compat/AiTeammateTreasureCompat.cs` 已改为「检测到那条前缀就彻底停用」
+> （见 v0.2.1072 的 changelog），只给还装着老版本 AiTeammate 的人兜底。
+>
+> 对象：`AiTeammate`（穷仔的尖塔搭子）**0.2.1**（报告写于该版本），游戏 v0.114.0
 > 复现者：飞猪（存档 `ai_commander_run`，统帅模式，本机操控 2 席以上）
 > 我方临时兼容：CharacterBosses v0.2.970（`Compat/AiTeammateTreasureCompat.cs`），作者修好后可作废
 

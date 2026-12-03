@@ -1084,6 +1084,18 @@ public static class BossFrameTick
             try { BombBlink.Tick(everyBoss); } catch { /* 忽略 */ }
             Seg(9);   // 炸弹闪烁
 
+            // ①a2 ★ v0.2.1065（用户 2026-12-03：「牌堆按钮的数字要实时刷新」「抽牌堆再往左一些」）：
+            //   华丽猎那两个「抽牌堆 / 弃牌堆」按钮是**我们自己 `new` 的 Godot 节点** ⇒
+            //   **收不到 `_Process`**（本项目老坑，见 Core/TimeWarpFx 顶部注释：实机量过
+            //   `has_method(_input)=False`）⇒ 数字与位置只在创建那一刻算过一次，之后一直停着
+            //   （用户看到的就是「抽牌堆 18 / 弃牌堆 0」）。
+            //   现在改由这里（项目里唯一已经在每帧跑的 Harmony 路）驱动：
+            //   命中缓存时只做「一次字典查找 + 两次张数比对」，开销可忽略。
+            foreach (var each in everyBoss)
+            {
+                try { CharacterBosses.UI.BossPileButtons.TickFor(each); } catch { /* 纯显示 */ }
+            }
+
             // ①b2 「滚石」的滚向（用户 2026-11-15）：原版动画几何写死「向右滚」，她打出来是反的
             //     ⇒ 隐藏原贴图 + 一个镜像替身跟着它每帧对位（伤害仍由原版节点结算，不受影响）。
             //     滚石只有 0.113+ 的塔罗愚会打 ⇒ 这段只在 111 里编译。
@@ -1134,6 +1146,14 @@ public static class BossFrameTick
                 // 和格挡一样的银蓝色的」。
                 try { Core.BossBlockBarTint.Enforce(each); } catch { /* 纯显示，失败不影响 */ }
                 Seg(15);  // 血条着色
+
+                // ★ v0.2.1072（用户 2026-12-03：「敌方 boss 似乎会被判定成一种玩家，导致鼠标移到
+                //   boss 身上再移走血条就隐藏了」）：装「穷仔的尖塔搭子」（AiTeammate）时，它的
+                //   `CommanderCreatureDisplay.Refresh` 会把「IsPlayer 但不是本机玩家」的生物
+                //   （= 我们的影子玩家）重新标成 `NCreature._isRemotePlayerOrPet = true`，
+                //   而原版拿这个标志决定「血条只在悬停时显示」⇒ Boss 血条平时看不见。
+                //   这里每帧纠正回来（没装那个模组时是空操作）。
+                try { CharacterBosses.Compat.AiTeammateBossHpBarCompat.Enforce(each); } catch { /* 纯显示 */ }
             }
 
             Seg(5);   // 显示（面板跟手/炸弹/剑/随从/奥斯提/血条）段结束

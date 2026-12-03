@@ -84,6 +84,9 @@ public static class ShadowPlayerFactory
             {
                 try { if (!card.IsUpgraded) card.UpgradeInternal(); } catch { /* 忽略 */ }
             }
+            // ★ 2026-12-03（华丽猎重做成真牌堆 Boss）：天生就该是升级版 / 带附魔的牌在这里处理
+            //   （速行者+、附魔王室认证的华丽收场）。对其它 Boss 是空操作。
+            try { Core.GrandFinaleSilentScript.PrepareCard(card, boss); } catch { /* 忽略 */ }
             pcs.DrawPile.AddInternal(card, -1, true);
             deckNames.Add(canonical.Id.Entry + (card.IsUpgraded ? "+" : string.Empty));
             added++;

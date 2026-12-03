@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "每當你給予[gold]易傷[/gold]時，給予 1 層[gold]虛弱[/gold]。",
   "PET_DEBUFF_IMMUNITY_POWER.title": "無瑕",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}不會受到負面效果影響。",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "該召喚物"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "該召喚物",
+    "INSTINCT_REACTION_POWER.title":  "本能反應",
+    "INSTINCT_REACTION_POWER.description":  "你每打出一張攻擊牌，靜默獵手就丟棄 1 張牌並抽 1 張牌。"
 }

@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "ทุกครั้งที่คุณมอบ[gold]เปราะบาง[/gold] ให้มอบ[gold]อ่อนแอ[/gold] 1 ชั้น",
   "PET_DEBUFF_IMMUNITY_POWER.title": "ไร้ที่ติ",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}ไม่ได้รับผลกระทบจากผลเชิงลบ",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "สิ่งอัญเชิญนี้"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "สิ่งอัญเชิญนี้",
+    "INSTINCT_REACTION_POWER.title":  "สัญชาตญาณ",
+    "INSTINCT_REACTION_POWER.description":  "ทุกครั้งที่คุณเล่นการ์ดโจมตี Silent จะทิ้ง 1 ใบและจั่ว 1 ใบ"
 }

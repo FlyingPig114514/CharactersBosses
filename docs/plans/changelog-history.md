@@ -4,6 +4,980 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1087（2026-12-03）：修 v0.2.1085/1086 的**套娃**（不出牌一口气掉几百血 + 地精之角乱触发）
+
+用户：
+> 「？特殊效果让奥斯提不死，怎么又触发地精之角了？」
+
+顺带暴露了更严重的问题：**不出牌她也会一口气掉几百血**。
+
+**日志实证（22:49:46）**：
+
+```
+OSTY −19（20/37）                       ← 奥斯提吃满（留 1 血）
+不死：拆开 ⇒ 奥斯提吃 19、溢出 14.75 由她承担
+NECROBINDER_BOSS −89.44 → −89（435→346） ← 14.75 被伤害管道**重新放大 ×6**
+不死：奥斯提只剩 1 点生命 ⇒ 这一击改由她本人承受
+不死：拆开 ⇒ 溢出 33.75 由她承担（她 333 血）
+NECROBINDER_BOSS −89.44（333→244）
+… 她 435 → 333 → 231 → 8 血
+```
+
+两个错都在我：
+
+1. 补溢出的那笔**带着原始 `props`（PoweredAttack）重跑整条伤害管道** ⇒ 力量 / 易伤 / 致死性**又算了一遍**（14.75 → 89.44）；
+2. 重入闸门写在 `finally` 里，而 `CreatureCmd.Damage` 是**异步**的 ⇒ 闸门在结算前就解开了 ⇒ 那笔伤害被「为你而死」再转回奥斯提、奥斯提只剩 1 血 ⇒ **又触发补溢出**，无限套娃；每一次「本该死亡」还会打到地精之角之类的死亡触发上。
+
+**修法**：
+
+- 补溢出的那笔改用 **`ValueProp.Unpowered`**：
+  · 「为你而死」只拦 `IsPoweredAttack` ⇒ **不会被再转回奥斯提**（不套娃）；
+  · 力量/虚弱/易伤/致死性也只对 `PoweredAttack` 生效 ⇒ **不会被重复放大**（数值就是 `溢出` 本身）；
+- 重入闸门改成 `Interlocked`，并在**那笔伤害的 Task 真正结束时**才解锁。
+
+⇒ 现在一击 = 奥斯提吃 `min(数量, 血−1)` ＋ 她吃剩下的（数值不放大、不递归）。
+日志：`不死：… 溢出 X 点改由亡灵契约师承担（… 用 Unpowered 结算，不会被「为你而死」再转走、也不会被倍率放大）`。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1087  OK`、**没有**开游戏自测。
+
+### 打包 / 上传 / wiki
+
+- `.dist\CharacterBosses-v0.2.1087.zip`（19,184,286 B，两种实现都在里面，`[dist]` 版本串检查通过）；
+- 创意工坊：上传成功（条目 **3830639796**，上传器末行 `Successfully uploaded …` + `UPLOAD OK`；
+  收尾那步「打开工坊页面」让进程以 1 退出，上传本身是成功的）；
+- wiki 全链路重跑（`wiki-dump` → `apply-overrides` → `build-site` → `make-markdown` → `make-bosses-md`
+  → `make-markdown-en` → `make-xlsx`），**顺手修了三个工具侧的坑**（都影响整张百科）：
+
+  1. **华丽猎整套设计从百科里消失**：`tools/wiki-dump` 以前只保留 `script != null` 的变体，
+     而重做后的华丽猎「**没有剧本**」（`new BossScript()`，只为不回落刀猎的剧本）⇒ 重新导出后
+     `data.json` 里连 `SILENT_GRAND_FINALE` 都没有，网页 / 两张 markdown / Excel 全都少一套设计。
+     现在只要「有剧本」**或**「登记了卡组」就保留；剧本为空的档位在表里写一句
+     「**没有固定剧本**：走真牌堆，出什么牌由 AI 按当下手牌现场决定」。
+  2. **两条过期订正**：`tools/wiki/overrides.json` 里 `SILENT_GRAND_FINALE` 的
+     「删 杂技×3」「重写第 8 回合」是**旧剧本版**的补丁 —— 现在她的卡组就是代码登记的 23 张
+     （杂技本来就该有 1 张），这两条会把真卡删掉，已整条删除。
+  3. **两个 markdown 生成器被存成无 BOM 的 UTF-8**：Windows PowerShell 5.1 会按 GBK 读 ⇒ 直接语法报错，
+     已重新写回 **UTF-8 with BOM**（`make-markdown.ps1` / `make-markdown-en.ps1`）。
+  4. 英文表补一条卡组备注翻译（`代码登记卡组（该设计没有剧本）`）。
+
+  ⇒ 现在：网页 `docs/wiki/index.html` **43 套设计**（主 17 + 变体 26，7 角色 19 档）、
+  `docs/wiki/boss-table.md` 2320 行、`docs/wiki/boss-table.en.md` 2319 行、`docs/bosses.md` **45 档位**、
+  `玩家角色当Boss——Boss意图表.v2.xlsx` 43 行。
+
+---
+
+## v0.2.1086（2026-12-03）：**修 v0.2.1085 的严重副作用** —— 不出牌她也自己掉血
+
+用户：
+> 「？我不出牌 boss 怎么也自己掉血了」
+
+**这是我 v0.2.1085 写的锅。** 我在 `BossOstyUndyingPower.ModifyHpLostBeforeOsty/AfterOsty` 里
+「补一笔伤害把溢出转给她」，而这两个钩子是**算数字用的**——**伤害预览 / 意图试算时也会被调用**
+⇒ 只要数字被重算一次（悬停、刷新意图、我们自己的预测器跑一遍），她就真的掉一次血。
+
+**铁律（已记进 `.dshwolf/cerebrum.md` 的 Do-Not-Repeat）**：
+**「算数字」的钩子里绝对不许发起真实伤害 / 加格挡 / 挂能力。** 这些钩子会被预览反复调用。
+
+**改法**：新增 `RealDamageGate` —— 给 `CreatureCmd.Damage` 的**全部重载**套一个计数
+（进入 +1，返回的 `Task` 真正结束时 −1），于是钩子里可以问「我现在到底在不在一次真实伤害里」：
+
+```csharp
+if (!RealDamageGate.Inside) return allowed;      // 预览/试算：只截断（= 1085 之前的安全行为）
+HandOverflowToOwner(...);                        // 真实一击：才补溢出
+return allowed;
+```
+
+- 用户要的口径不变：**格挡先吃 → 奥斯提吃到剩 1 血 → 剩下的完整给她**（100−20−9 = 71）；
+- 预览期间一律只是"算数字"，**绝不会再凭空掉血**。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1086  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1085（2026-12-03）：不死 —— 奥斯提吃不下的一击溢出，**完整转给亡灵契约师**（⚠ 引入「不出牌也掉血」的副作用，已由 v0.2.1086 修正）
+
+用户看完录屏后的口径（逐字）：
+> 「我怎么感觉数值的上限就是手的血量 + 她的格挡，多余的数值全都被特殊效果拦住了？」
+> 「溢出的应该完整给亡灵契约师。比如她有 20 格挡，手有 10 血，我打一刀 100，
+>  她应该会收到 100-20-9（手留 1 血）= 71 点伤害，不应该有现在这样的类似限伤的效果」
+
+**用户判断正确，根因是两条规则叠出来的（反编译 + 日志双证）**：
+
+1. 原版 `DieForYouPower.ModifyUnblockedDamageTarget`：只要是 `IsPoweredAttack` 打她，
+   **把伤害整体改指向她的奥斯提**（`return Owner`，Owner 就是那只宠物）；
+2. 我们的 `BossOstyUndyingPower.CapToLeaveOne` 又把奥斯提的血截在「当前生命 − 1」。
+⇒ **奥斯提吃满 `min(伤害, 生命−1)` 之后，剩下的差额没有人接、直接消失**，表现得就像「限伤」。
+日志实证（22:21:49 那场，她 117 层灾厄 ⇒ 本应 175）：`OSTY −9`（它 10/57 → 1）、她只 `−13`。
+
+**改法**（只动我们自己的 power，**不碰原版卡牌与 `DieForYouPower`**）：
+`CapToLeaveOne` 拆成两段 ——
+
+```csharp
+decimal allowed  = Math.Max(0, hp - 1);        // 奥斯提最多吃到剩 1 血
+decimal overflow = amount - allowed;           // 剩下的
+HandOverflowToOwner(target, allowed, overflow, props, dealer, cardSource);   // ← 立刻作为第二笔打给她
+return allowed;
+```
+
+- 第二笔走同一条 `CreatureCmd.Damage(ctx, owner, overflow, props, dealer, cardSource, null)`，
+  保留原始 `props` / dealer / cardSource；
+- `HandingOverflow`（ThreadStatic）防「她 → 奥斯提 → 她」递归；
+- 格挡在到达这段之前就已结算（这里拿到的是**未被格挡**的数量）⇒ 与用户的算例一致：`100 − 20(格挡) − 9(手留 1 血) = 71`；
+- 日志：`不死：这一击按「奥斯提只吃到剩 1 血」拆开 ⇒ 奥斯提吃 X、溢出 Y 点改由亡灵契约师承担（她 Z 血）`。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1085  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1084（2026-12-03）：查「大限已至」—— 卡面那个数是原版的**无目标回落值**，伤害要查「进管道的 amount」
+
+用户：
+> 「我就搞不懂了为什么原版的卡牌会受到影响，还是不对，你好好查查到底是哪里出了问题！」
+
+**继续自己读日志，有两条新实证：**
+
+1. **卡面那个 15 / 16 / 18 不是「她的灾厄」，也不是我们改了原版卡。**
+   `大限已至探针·卡面文本`（22:33:48~22:34:17，连续 30 次）每次拿到的目标都是 **null**：
+
+   ```
+   大限已至探针·卡面文本：它拿到的目标=null（灾厄=0）、牌主=真人玩家
+   ```
+
+   ⇒ 「（造成 N 点伤害）」是**没有目标**时算出来的回落显示；真正锁定目标（悬停/拖动）时才会按目标重算。
+   v0.2.1082 那段往卡里写值的代码已经删除，现在原版这张牌一个字节都没被我们改。
+
+2. **出牌时的掉血顺序（22:21:49）**：
+
+   ```
+   效果追踪 HP  OSTY −9（格挡 0 HP 10/57）        ← 打到她的奥斯提，被「不死」截到剩 1 血
+   效果追踪 HP  NECROBINDER_BOSS −0
+   效果追踪 HP  NECROBINDER_BOSS −13             ← 9 + 13 = 22
+   ```
+
+   ⇒ 实际总共只结算了 **22**，而且 22 正好等于「她 **22 层**灾厄时算出来的 22」（22:20:27 的试算行），
+   而不是出牌那一刻的 **117**。所以唯一要确定的就是：**出牌那一刻进伤害管道的 amount 到底是 22 还是 117。**
+
+**探针修正**：v0.2.1083 只挂了 `CreatureCmd.Damage` 的「8 参数」重载，而 `AttackCommand` 实际调的是
+**7 参数**那个 ⇒ 一条都没记到。本版把**所有带 `decimal` 的 `Damage` 重载**都挂上（纯只读），
+运行时按类型取 `amount` / 目标列表 / dealer。
+
+下一次打这张牌，日志会出现：
+
+```
+大限已至探针·伤害入口：amount=…、目标=[…]、dealer=…
+```
+
+- `amount=117` 而掉血只有 22 ⇒ 管道里被改小（我去查 `ModifyDamage` / 不死那套）；
+- `amount=22` ⇒ 出牌那一刻算出来的就是旧数（那就是刷新时机的问题，我按刷新链查）。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1084  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1083（2026-12-03）：**撤销** v0.2.1082 对原版「大限已至」的写操作，改为两个只读探针
+
+用户：
+> 「这 37 层灾厄显示是 18 是何意味，你不会是吧原版的这张牌的逻辑改了然后在这里瞎算吧」
+
+**对，v0.2.1082 那段是我基于猜测往原版卡里写值，已整段删除。** 现在 `TimesUpDamageTracePatch` 恢复成
+**纯只读**（一行状态都不改），「大限已至」的数值逻辑回到游戏原版。
+
+**同时纠正我上一个错误结论**：反编译 `AttackCommand` 第 514 行——
+
+```csharp
+amount: (_calculatedDamageVar == null) ? _damagePerHit : _calculatedDamageVar.Calculate(singleTarget)
+```
+
+⇒ 出牌时**确实会按目标重算**，所以「卡上存着旧值」这个理论也不成立。真凶只剩两种：
+**① 算出来的数在伤害管道里被改小**；**② 目标在这条管道里被换掉**。
+
+新增两个**只读**探针来分辨这两种：
+
+| 探针 | 位置 | 记录什么 |
+|---|---|---|
+| `大限已至探针·伤害入口` | `CreatureCmd.Damage`（8 参数重载）前缀 | `amount` / `props` / 目标列表 / dealer |
+| `大限已至探针·卡面文本` | `CardModel.GetDescriptionForPile(pileType, Creature)` 后缀 | 卡面那行「（造成 N 点伤害）」当时拿到的**目标是谁、几层灾厄** |
+
+⇒ 下一份日志里：`amount=175 但只掉 22` ⇒ 是 ①（管道里被改小）；`amount=22 且目标不是她` ⇒ 是 ②（换靶）；
+`卡面文本：目标=null/别人、灾厄=16` ⇒ 卡面那个数根本不是按她算的（原版在"没有目标"时的回落显示）。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1083  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1082（2026-12-03）：大限已至 —— 出牌时按真实目标重算（⚠ **已被 v0.2.1083 整段撤销**）
+
+基于「卡上存着旧的伤害值」这个（后来被证伪的）猜测，在 `TimesUp.OnPlay` 之前用真实目标重算这张牌的
+`DynamicVars`。用户实测卡面数字反而变成另一个对不上的数（37 层灾厄显示 16）⇒ **证明这条路是错的，
+已删除**。教训：**不要去改原版卡的数值逻辑**，先把「谁在什么时候算、算完又经过了哪些管道」用只读探针摊开。
+
+---
+
+## v0.2.1081（2026-12-03）：大限已至 —— 收回「打到奥斯提」的错误猜测，探针直接打出卡面记着的目标
+
+用户第四次反馈并纠正：
+> 「我选中的是亡灵契约师本人，跟奥斯提没关系，它身上不可能有灾厄。我都说了是我身上有 15 灾厄你在瞎分析什么？」
+
+⇒ v0.2.1080 里「可能是打到她的奥斯提」的猜测**是错的，已收回**。奥斯提在本模组里免疫负面效果
+（`Boss 随从免疫负面效果：跳过 DOOM_POWER`），身上根本不会有灾厄。
+
+**当前确凿事实**：他自己 15 层灾厄、选中她、`TimesUp` 卡面 = 15；她 92/135 层没被读。
+结合 `NCard.UpdateVisuals` 的 `Creature target = _previewTarget ?? Model.CurrentTarget`，
+**卡面目标被写成了「玩家自己」**（或某个当时 15 层的生物）—— 这是下一步唯一要确认的点。
+
+**本版（仍只读、不改数值）**：新增 `CardFaceTargetTracePatch` ——
+挂在 `NCard.UpdateVisuals` 上，只对 `TIMES_UP`，每次刷卡面都打一行：
+
+```
+卡面目标探针：TIMES_UP（牌主=<名字>/真人玩家）
+｜_previewTarget=<名字>（灾厄=N）｜CurrentTarget=<名字>（灾厄=N）｜CalculatedDamage.PreviewValue=X
+```
+
+⇒ **不需要真的打出去**，这张牌在手牌里被刷新一次就能看出是哪个字段被写成了「玩家自己」；
+再结合 v0.2.1080 的 `set_CurrentTarget` 探针（同侧目标会打 ⚠ + 翻侧状态），就能定位到是谁写的。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1081  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1080（2026-12-03）：继续追「大限已至」—— 卡面数字来自 `_previewTarget ?? CurrentTarget`，加第二个只读探针
+
+用户第三次反馈（截图：她 298/546、灾厄很高，她的奥斯提 10/57，「大限已至」还是写「造成 15 点伤害」，
+实伤也不对）。
+
+**这一轮的新证据**（反编译 `NCard`）：
+
+```csharp
+private Creature? _previewTarget;
+public void SetPreviewTarget(Creature? creature) { if (_previewTarget != creature) { _previewTarget = creature; UpdateVisuals(...); } }
+public void UpdateVisuals(PileType pileType, CardPreviewMode previewMode)
+{
+    Creature target = _previewTarget ?? Model.CurrentTarget;    // ← 卡面数字用的就是这两个字段
+    Model.UpdateDynamicVarPreview(previewMode, target, Model.DynamicVars);
+    … // 卡面文本同理
+}
+```
+
+⇒ 问题**不在伤害公式**，而在「这张牌记着的目标是谁」。三个候选：
+
+1. **她的奥斯提**：同一场里它被打到 1 血、溢出才落到她身上（`不死` 的规则），说明那一下**可能本来就冲着奥斯提去的**；
+   若奥斯提身上正好有 15 层灾厄，就与「预览 15」完全吻合（`TimesUp` = 目标身上的灾厄层数）。
+2. **玩家自己**（15 层）：需要「同侧生物被当成敌人」，即翻侧被改坏 —— v0.2.1079 已按阵营锚定堵掉主要来源；
+3. **池化 `NCard` 复用**带过来的旧 `_previewTarget`（`NCard` 是 `IPoolable`）。
+
+**本版只加探针（不改任何状态与数值）**：
+
+- 新增 `PlayerCardTargetTracePatch`：`NCard.SetPreviewTarget` 与 `CardModel.set_CurrentTarget` 的后缀 ——
+  一旦出现「**真人玩家的牌 + 同一侧生物**」这种原版不可能的组合就打一行，并带上当时的翻侧状态（≤20 行/场）；
+- `大限已至探针·出牌` 那行补上「牌上留着的 `CurrentTarget` 是谁、它有几层灾厄」。
+
+下次复现时，这几行会直接点名「目标是奥斯提还是她自己」，就能定位到 ① 还是 ②。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1080  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1079（2026-12-03）：把「翻侧开关泄漏」从根上收掉（删掉 3 秒计时器 → 按阵营锚定 + 速行者不再借用全局开关）
+
+用户：
+> 「你怎么这么喜欢什么 3 秒 5 秒的开关，这我要打牌打快了是不是就不生效了，能不能从根上解决？」
+
+—— 说得对，**v0.2.1078 的 3 秒计时器是个糊弄人的补丁**：它按时间清状态，手快就可能误清。已删除。
+
+**根上的问题是什么**：`HittableEnemiesSidePatch.ForceRelativeSide` 是个**全局 bool**，
+正确寿命依赖调用方的 `finally`。只要有一条 await 链被取消/挂死，它就永久为 `true`
+⇒ 之后**玩家自己的牌**在预览/选靶时问「谁是敌人」，答案变成玩家侧
+（用户遇到的「大限已至按玩家自己的 15 层灾厄算」，两步都是同一类污染）。
+
+**本版两处结构性改动（都不用时钟）**：
+
+1. **按阵营锚定**（`UpdateForceSide`）：`ForceRelativeSide` 只在「**它被设上时的那一侧**」仍然有效。
+   一旦 `CombatState.CurrentSide` 换过，这条开关就一定是「finally 没跑到」的残留（她的遗物/药水效果
+   都在同一侧内结算完，从不跨阵营）⇒ 忽略并复位，并打一行
+   `翻侧开关 ForceRelativeSide 跨了阵营（设开关时=…、现在已换侧）⇒ 判定为残留，忽略并复位`（每场前 5 次）。
+   - 判据只与「回合有没有换过」有关，**与手速 / 帧数 / 时间完全无关**；
+   - 于是这类泄漏**最多活到本侧结束**，不可能污染下一回合玩家自己的牌。
+2. **速行者补跑不再借用全局开关**（`BossPiles.GrantSpeedsterDamage`）：直接把
+   `BossLockOn.RealPlayers(combat)` 的列表算出来传给 `CreatureCmd.Damage` ——
+   既不翻 `HittableEnemies`，也就不存在「忘了复位」这种可能。
+   （它是唯一一条会在**玩家回合**里设这个开关的路径，收掉它之后，玩家回合里的翻侧只可能来自
+   `BossActingDepth > 0`（她的牌）/ `ForceRelativeHold`（摸牌堆自动打出）这两种**确实属于她**的情况。）
+
+v0.2.1077 的只读探针（`大限已至探针·试算 / ·出牌`，含当时的翻侧状态）保留，用来验这次到底有没有修到。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1079  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1078（2026-12-03）：大限已至按**玩家自己的**灾厄算 —— 翻侧开关加 3 秒自愈 + 探针带上翻侧状态
+
+用户第二次实测（比第一次更干净）：**她 135 层灾厄**，玩家自己 15 层（精神过载）、50 层致死性、1 力，
+「大限已至」预览又是 **15**、实打 **20~30**（= 15 × 1.5 致死性）。
+
+两次战斗（她 92 层 / 135 层）里预览数字**都恰好等于玩家自己的灾厄层数**
+⇒ 算伤害那一刻拿到的 `target` 不是她，而是**玩家这一侧**的生物，
+伤害 = `1 × 那个目标身上的 DoomPower`（`TimesUp` 的 multiplier，反编译已核）。
+
+**本模组里唯一能让「玩家自己的牌」看到错误阵营的机制**就是 `HittableEnemies` 的翻侧
+（`Patches/CombatSidePatches.cs` 的 `HittableEnemiesSidePatch`）：
+
+```csharp
+if (!ForceRelativeSide && ForceRelativeHold <= 0 && BossActingDepth <= 0
+    && __instance.CurrentSide != CombatSide.Enemy) return true;   // ← 否则就翻成玩家侧
+```
+
+`ForceRelativeSide` 是个 **bool**，全靠调用方 `finally` 复位
+（`BossPiles.GrantSpeedsterDamage` / `BossPotions.DrinkAsync` / `BossHookBridge` 战斗开始那条）。
+只要有一条 **await 链被取消或挂死**（本项目「出牌未完成」挂死不止一次），`finally` 就不会跑
+⇒ 它会**永远为 true** ⇒ 玩家回合里问「谁是敌人」会问到自己那一侧 ⇒ 目标解析/伤害预览一起错。
+
+**本版做两件事**：
+
+1. **自愈**（`SanitizeStaleForceRelativeSide`，挂在 `HittableEnemies` 前缀最前面）：
+   `ForceRelativeSide` 连续为 true 超过 **3 秒**、且她并不在出手
+   （`BossActingDepth == 0 && ForceRelativeHold == 0`）⇒ 自动复位 + 打一行
+   `⚠ 翻侧开关 ForceRelativeSide 卡住超过 3 秒（某条 await 链的 finally 没跑到）⇒ 已自动复位`（每场前 5 次）。
+   正常使用时它只在「刚设好、立刻读」的窗口里为 true，3 秒上限碰不到。
+2. **探针补翻侧状态**：`大限已至探针·试算` 那行现在会带上
+   `｜翻侧状态：回合=Player、BossActingDepth=…、ForceRelativeHold=…、ForceRelativeSide=…`
+   ⇒ 下一份日志能直接确认是不是这条。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1078  OK`、**没有**开游戏自测。
+
+⚠ 如果下一场预览还是 15，请把 `大限已至探针·试算` 那一行（含 `翻侧状态`）与
+`⚠ 翻侧开关…卡住` 那行（若有）发我 —— 那就说明目标不是被翻侧带偏的，我再顺着
+`CalculatedDamage.UpdateCardPreview → Hook.ModifyDamage` 那条管道查。
+
+---
+
+## v0.2.1077（2026-12-03）：诊断 —— 「大限已至」为什么按**别人的**灾厄算伤害（加只读探针）
+
+用户（亡灵契约师 vs 我们的亡灵契约师 Boss）：她身上 **92 层灾厄**，玩家自己因「精神过载」有 **15 层**
+（另有 1 力、50 层「致死性」）。玩家打出本回合第一张攻击牌「大限已至」，卡面写「造成 **15** 点伤害」，
+实打出去也按 ~15 结算（×致死性 ≈22）：她的奥斯提被吸收到 1 血、她本体 336 → 323。
+
+**反编译核对（先把事实钉死）**：
+
+```csharp
+// TimesUp（大限已至）
+new CalculationBaseVar(0m), new ExtraDamageVar(1m),
+new CalculatedDamageVar(ValueProp.Move).WithMultiplier((CardModel _, Creature? target) =>
+    target?.GetPowerAmount<DoomPower>() ?? 0)          // ← 伤害 = **传入的那个目标**身上的灾厄层数
+// LethalityPower.ModifyDamageMultiplicative：只对「本回合第一张带 PoweredAttack 的牌」
+//   返回 (1 + 层数/100) ⇒ 50 层 = ×1.5 —— 与实测「15 → ~22」吻合，说明**倍率读到的是 15**。
+```
+
+⇒ 只剩两种可能：
+
+1. **目标传错了**：引擎把 `target` 传成了某个「身上正好 15 层灾厄」的生物（玩家自己的灾厄恰好 15 层）；
+2. **倍率没错**：其实读到了 92，但卡面预览 / 真实结算在 `Hook.ModifyDamage` 那一段被压到了 15
+   （那样卡面数字与实伤会一起变小，也和观察一致）。
+
+现有日志里没有那一场（`TIMES_UP` 只有一条 12:52 的自动出牌记录），无法判定，所以本版**只加探针**：
+
+- `TimesUpDamageTracePatch`：
+  - `CalculatedVar.Calculate(Creature)` **后缀**打一行
+    `大限已至探针·试算：目标=<名字(侧/类型)>、它身上的灾厄=N、牌主=… ⇒ 算出 X`（卡面预览与结算都走这里）；
+  - `TimesUp.OnPlay` **前缀**打一行 `大限已至探针·出牌：目标=…、目标身上的灾厄=N、牌主=…`；
+  - 各上限 20 行/场，**不改任何状态、不改任何数值**。
+
+⇒ 下一份日志里：
+- 若「试算」行显示**目标=她、灾厄=92，但算出 15** ⇒ 是第 ② 种（伤害管道里有东西在压），我按管道查；
+- 若「试算」行显示**目标是别人、灾厄=15** ⇒ 是第 ① 种（目标解析/翻侧残留），我按选靶查。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1077  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1076（2026-12-03）：添柴战的「遗忘之魂」不再随机挑人 —— 只打她锁定的那位
+
+用户：「添柴战的遗忘之魂多人时好像是随机打的」。
+
+**查证**：反编译 `ForgottenSoul.AfterCardExhausted`（游戏 0.114）：
+
+```csharp
+if (card.Owner == Owner) {
+    Flash();
+    Creature creature = Owner.RunState.Rng.CombatTargets.NextItem(Owner.Creature.CombatState.HittableEnemies);
+    if (creature != null) await CreatureCmd.Damage(ctx, creature, DynamicVars.Damage /* 1, Unpowered */, Owner.Creature);
+}
+```
+
+⇒ **原版本来就是「随机一名」**，而我们在 v0.2.1015 给她写的那条桥
+（`BossRelicHookBridge.RunForgottenSoulAsync`，原版那条已被 `BossRelicSuppressForgottenSoulPatch` 压掉）
+**照抄了这个随机** ⇒ 多人局里确实会随机落到某位玩家身上。
+
+**为什么改成不随机**（本模组一贯口径）：
+
+1. 「Boss 的随机敌人效果」在这个模组里一律收窄成**她锁定的那位** —— 群蛇形态
+   （`SerpentFormLockOnPatch`）、暗黑球（`DarkOrbLockOnPatch`）、招架盾（`ParryShieldBossPatch`）、
+   弹跳类全是这条规则；`BossDamagePredictor.ExtraRowDamage` 的注释里也早写着
+   「随机攻击在跟踪锁定下也只打他」。不统一的话，玩家会看到「意图/锁定显示打他、实际掉血在别人身上」。
+2. **不再消耗 `Rng.CombatTargets`** —— 那是整局共享的 RNG，各客户端在各自那条桥上各掷一次
+   很容易在联机里分叉（本项目历史上因为类似的 fire-and-forget 查过好几轮，
+   见 `docs/plans/desync-2026-11-06-review.md`）。
+
+**改法**（`Patches/BossRelicHookBridge.cs`）：
+
+- 优先 `Core.BossLockOn.TargetFor(boss)?.Creature`（存活且在可命中表里）；
+- 拿不到锁定关系时**按玩家 `NetId` 升序**确定性取一位（再退到名字序），**绝不掷随机数**，并打一行日志说明；
+- 日志与意图文案同步改成 `… → 对 <玩家> 造成 N 点伤害（她锁定的那位；不再随机）` /
+  `遗忘之魂意图：…⇒ 单体 N（…，打她锁定的那位）`。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1076  OK`、**没有**开游戏自测。
+
+⚠ 取舍待确认：卡面上写的是「随机一名敌人」；如果你更想保留「随机」或改成「对所有玩家各 N 点」，
+说一声我换（改一行即可）。
+
+---
+
+## v0.2.1075（2026-12-03）：抉择储选牌 —— 查清「尖塔搭子选牌切角色」的真相，把我们的前缀压到它之上
+
+用户：
+> 「我记得之前是用了穷仔的尖塔搭子里面一个出现选牌切角色的东西，现在是因为版本这个出问题了吗？」
+
+**答案：那东西还在，而且我把它挖出来了 —— 但它历来就不覆盖我们的场景。**
+
+反编译 `AiTeammate` **0.2.8** 实证：`AiTeammate.CommanderChoices` 是一个
+**`[HarmonyPriority(800)]`**（最高档）的 Harmony 前缀，`TargetMethods` 是
+`CardSelectCmd` + `RelicSelectCmd` 里**所有返回 `Task<T>` 的方法**（含 `FromHand` /
+`FromChooseACardScreen` / `FromSimpleGrid`）。它做的就是「选牌开始 ⇒ 切到那个座位」：
+
+```csharp
+if (!CommanderMode.Active) return true;                       // 不是统帅模式 ⇒ 放行
+Player p = 参数里第一个 Player（没有就用第一张牌的 Owner）;
+if (p == null || !DuoSession.Local(p)) return true;           // ← 不是本机管的座位 ⇒ 放行
+__result = CommanderChoices.Choose<T>(…); return false;        // 接管：
+//   SelectionContext.SignalPlayerChoiceBegun → SelectionLease.Acquire →
+//   CommanderMode.Switch(座位下标, forChoice: true)   ← 这就是你记得的「切角色」
+```
+
+而「抉择，抉择」这次选牌的 `Player` 参数是**她的影子玩家**（Boss 的假玩家，不在 `RunState.Players` 里）
+⇒ `DuoSession.Local(影子玩家)` 为假 ⇒ **它历来就不会为这一次触发**（不是版本坏了，
+是这条自动切角色只服务「本机真座位」的选牌）。所以那一次永远得由我们自己弹界面、自己切视角。
+
+**本版改的一处真风险**：它是 `HarmonyPriority(800)`，我们的前缀原来是默认 **400** ⇒
+一旦哪天它真接管（例如它改了 `DuoSession.Local` 的判定，或影子玩家被判成本机座位），
+它会把这次选牌整个端走，然后 `CommanderMode.Switch(影子玩家下标 = -1)` 必然失败 ⇒ 就是「它自己选」。
+现在我们的前缀改成 **`[HarmonyPriority(900)]`**（稳压它），并在「指导现场」日志里补上：
+
+```
+… ｜搭子：Active=True、DuoSession.Local(她的影子玩家)=False（它只对本机真座位接管 ⇒ 我们这次应当由我们自己接管）
+```
+
+⇒ 下一次日志能一句话回答「是不是尖塔搭子把选牌端走了」。
+
+（v0.2.1074 的「知识恶魔界面没结果 ⇒ 改用原版网格界面再问一次」+ 完整现场/栈日志全部保留。）
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1075  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1074（2026-12-03）：抉择储「指导」—— 界面没给结果时改用**原版网格界面**再问一次 + 弹界面前打完整现场
+
+用户：
+> 「抉择储怎么还是自己选，而且我这次都换到被抉择储锁定的玩家身上了还选？」
+
+**查证过程与结论**：
+
+1. **补丁确实在跑**：`ChoiceRegentPickPatch` 挂的是
+   `CardSelectCmd.FromHand(PlayerChoiceContext, Player, CardSelectorPrefs, Func<CardModel,bool>, AbstractModel)`，
+   0.114 的 `CardSelectCmd`（命名空间 `MegaCrit.Sts2.Core.Commands`）里这个 5 参数重载**签名一致** ⇒ 不是没挂上。
+2. **日志看到了真凶**（`mod_log.txt`，2026-12-02 20:37 / 20:40，储君第 1 回合、恐惧模式两挑）：
+
+   ```
+   指导：储君打出「抉择，抉择」⇒ 让 P#f104d4 从 5 张里挑一张（HIDDEN_CACHE,BULWARK,ALIGNMENT,RESONANCE,SHOCKWAVE）
+   指导：选择界面出错，退回第一张: Cannot focus selection owner
+   指导：玩家没给出选择 ⇒ 退回第一张 HIDDEN_CACHE        ← 玩家看到的「它自己选了隐秘藏品」
+   指导：储君打出「抉择，抉择」⇒ 让 P#f104d4 从 4 张里挑一张（恐惧模式·第二次）（…）
+   指导：选择界面出错，退回第一张: Cannot focus selection owner
+   指导：玩家没给出选择 ⇒ 退回第一张 BULWARK             ← 第二次「自己选了铸墙」
+   ```
+   ⇒ 界面那一步失败之后我们**默默退回 `candidates[0]`**，表现就是「它自己选」。
+3. 顺带查清：那句 `Cannot focus selection owner` **在现在装的所有二进制里都找不到**
+   （sts2.dll / SlayTheSpire2.exe / SlayTheSpire2.pck / 全部 353 个 mod DLL / mod pck 全扫过，0 命中）
+   ⇒ 那条日志来自更早的组合（游戏或某个 mod 的小版本），**当前失败原因可能不同**，
+   而旧代码只打 `e.Message`、看不出是谁抛的。
+
+**改法**（都在 `Patches/ChoiceRegentPickPatch.cs`）：
+
+1. **新增第二条通道**：知识恶魔界面（`NChooseACardSelectionScreen`）仍是**首选**；
+   它抛异常或返回空时，先用**原版正规入口** `CardSelectCmd.FromSimpleGrid(ctx, candidates, chooser, prefs)`
+   再问一次（它自己按 `ShouldSelectLocalCard(player)` 处理「本机该不该弹 / 要不要等远端」，
+   不需要我们在外面替它对齐视角）；**只有两条都不给结果**才退回第一张，并且明确打日志说明。
+2. **弹界面前打一行「现场」**：
+   `指导现场：要选的是 P#X(NetId=…)、本机 NetId=…、IsMe=…、能切视角=…（本次切换结果=…）、候选 N 张、恐惧第二挑=…、自动选择器挂起=…`
+3. **异常打完整类型 + 栈**（前 3 次），不再只有 `e.Message`。
+4. 界面侧新增三行：`知识恶魔界面已弹出（等你点一张牌）` / `玩家在界面上选了 X` / `知识恶魔界面返回空（界面被关掉 / 没点就关了）`。
+
+⇒ 下一次复现时，日志能直接回答「是目标座位不对」「本机切不过去」「界面弹不出来」还是「弹出来了但被立刻关掉」。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1074  OK`、**没有**开游戏自测。
+⚠ 本版**不一定**已经修好「还是自己选」—— 但一定能让下一次复现的日志说清楚卡在哪一步；
+如果这次仍然自己选，请把 `指导现场` / `指导：…完整栈` / `指导：知识恶魔界面…` 这几行连同上下 20 行发我。
+
+---
+
+## v0.2.1073（2026-12-03）：意图半透明 → 改成「**卡牌**半透明」（半透明的应该是上面的卡，不是下面的意图）
+
+用户截图 + 订正：
+> 「我是希望**上面的卡牌**是半透明的而不是**下面的意图**是半透明的」
+
+**根因：糊错了对象。** 用户 2026-11-28 的原话本来就是「意图中的牌数量大于 3 时**卡牌**应该半透明」，
+而我从 v0.2.998 到 v0.2.1072 一直把 alpha 0.45 设在**意图行**（`row.Modulate`）上 ——
+伤害/格挡数字被糊掉，卡面却没事。这也解释了为什么用户反复觉得「似乎一直没实现」：
+他要的效果（卡面变淡、数字照旧清晰）从来没出现过。
+
+**改法**（`BossHandCard.ApplyCrowdedIntentFade` + 新助手 `ApplyCardFade` / `CardNodeOf`）：
+
+- 半透明只作用在**卡面节点**：`NCard.Modulate.a × 0.45`；
+  **意图行保持完全不透明**（`row.Modulate` 一个字节都不动，所以华丽猎的「虚意图」0.5 也不受影响）；
+- 基数与 `BuildCardFace` 那一套**完全一致**（亮牌 = 纯白、不打的牌 = 那层灰蓝 `0.42/0.42/0.48/0.85`），
+  于是条件不再满足时（她这一手变少了 / 换了新回合）能**原样还原**，不会把该压暗的牌刷成纯白；
+- 判据不变：场上 **≥3 只**我们的 Boss + 该 Boss 本回合**展示超过 3 张牌**（亮的暗的都算）+ **最左侧那只豁免**；
+- 诊断行相应改口径：`⇒ 已把**卡牌**设为半透明 0.45（意图行保持清晰）`。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1073  OK`、**没有**开游戏自测。
+⚠ `.dist\CharacterBosses-v0.2.1072.zip` 是上一轮打的包，**本版还没打包**（要发的时候说一声）。
+
+---
+
+## v0.2.1072（2026-12-03）：兼容「穷仔的尖塔搭子」—— Boss 血条只在悬停时显示（已修）+ 宝箱投票补丁停用（作者已修）
+
+用户：
+> 「本模组好像和穷仔的尖塔搭子有一些不兼容，敌方 boss 似乎会被判定成一种玩家导致玩家鼠标移到 boss 身上
+> 再移走血条就隐藏了，想要看就必须把鼠标一直放在 boss 身上」
+> 「另外我记得以前本模组给这个模组做过补丁，比如开宝箱会卡住，你看看作者是不是已经修好了，
+> 修好了是不是就可以把补丁删了？」
+
+### ① 血条：Boss 被 AiTeammate 标成「远端玩家/宠物」（**已修**）
+
+反编译 `AiTeammate` **0.2.8**（`steamapps\workshop\content\2868840\3845252903`）的
+`CommanderCreatureDisplay.Refresh` 实证：
+
+```csharp
+Player val = entity.Player ?? entity.PetOwner;            // 我们的 Boss：影子 Player ⇒ 非 null
+bool flag = val != null && !LocalContext.IsMe(val);        // 我们这只不是本机玩家 ⇒ true
+if (val != null && Remote.Invoke(current) != flag)
+    Remote.Invoke(current) = flag;                         // Remote = NCreature._isRemotePlayerOrPet
+```
+
+而原版 `NCreature` 拿这个标志决定血条怎么显示：
+
+```csharp
+// _Ready:  _isRemotePlayerOrPet = Entity.IsPlayer && !LocalContext.IsMe(Entity) ⇒ HideImmediately()
+// 悬停进:  if (_isRemotePlayerOrPet) { _stateDisplay.AnimateIn(FromHidden); ZIndex = 1; }
+// 悬停出:  if (_isRemotePlayerOrPet) { _stateDisplay.AnimateOut(); HideNameplate(); }
+```
+
+我们的 Boss 在 `NCreature._Ready` 那一刻 `Entity.Player` 还是 null（影子玩家是 `AfterAddedToRoom` 才绑的，
+见 `SkinReadyPatchReplay` 的注释）⇒ 原版当时算出 **false**、血条正常显示；AiTeammate 之后每次战斗状态变化
+都重算一次，把它改成了 **true** ⇒ 从此变「只有悬停才看得见」。
+
+**改法**：新增 `Compat/AiTeammateBossHpBarCompat`，由 `BossFrameTick` 每帧对**我们自己的 Boss 节点**调用：
+
+- 只在装了 `AiTeammate` 时动作（没装时那个标志本来就是 false，原版行为一个字节不动）；
+- 发现 `_isRemotePlayerOrPet == true` ⇒ 改回 false，并补一次 `_stateDisplay.AnimateInSimple()`
+  （血条可能已被上一次悬停出的 `AnimateOut` 隐藏掉）；
+- 尊重「隐藏血条」调试开关（`NCombatUi.IsDebugHidingHpBar`）与她已阵亡的状态；
+- 日志（前 8 次）：`搭子血量栏兼容：<Boss> 被 AiTeammate 标成了「远端玩家/宠物」⇒ 已改回普通敌人`。
+
+### ② 宝箱投票补丁：**作者已经修好了 ⇒ 我们的接管停用**
+
+反编译实证（AiTeammate 0.2.8）：`AiTeammate.CommanderLocalPlayer` 是一个 Harmony 补丁，给
+`EventSynchronizer` / `RestSiteSynchronizer` / `RewardsSetSynchronizer` / `OneOffSynchronizer` /
+**`TreasureRoomRelicSynchronizer`** 的 **`LocalPlayer` 属性 getter** 都装了前缀：
+
+```csharp
+private static bool Prefix(ref Player __result)
+{
+    if (!CommanderMode.Active) return true;
+    __result = CommanderMode.Selected;      // ← 当前视角那位
+    return false;
+}
+```
+
+而原版（游戏 0.114，实测反编译）宝箱投票用的**正是这个属性**：
+
+```csharp
+private Player LocalPlayer => _runState.GetPlayer(_localPlayerId);
+public void PickRelicLocally(int? index) { …
+    _actionQueueSynchronizer.RequestEnqueue(new PickRelicAction(LocalPlayer, index, _currentRound)); }
+```
+
+⇒ 票本来就记在「当前视角那位」名下了，我们当年报告的那个 bug（票被记到 1 号位 ⇒ 宝箱卡住）**不复存在**。
+
+**改法**：`AiTeammateTreasureCompat.Install()` 里新增 `DetectAuthorFix()`：用
+`Harmony.GetPatchInfo(TreasureRoomRelicSynchronizer.get_LocalPlayer)` 看有没有来自 `AiTeammate` 程序集的前缀；
+**有 ⇒ `_authorFixed = true`，`SeatOverride` 直接返回 null，我们一个字节都不改**（只留一行日志）：
+
+```
+宝箱投票兼容：**作者已修好**（AiTeammate 对 LocalPlayer 装了前缀 ⇒ 票会记在当前视角那位名下）⇒ 我们的接管逻辑停用
+```
+
+没检测到那条前缀（= 玩家还装着老版本 AiTeammate）时，老接管逻辑照旧兜底。**不直接删文件**的理由就是这个。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1072  OK`、**没有**开游戏自测。
+⚠ 待实机确认：① Boss 血条在 AiTeammate 的统帅模式下应该一直可见（不再只在悬停时出现）；
+② 宝箱日志应该出现「作者已修好 ⇒ 停用」；③ 顺带看一眼「队伍状态」栏里还会不会把 Boss 列成队友
+（那是同一个根因的另一半：AiTeammate 的 `CommanderCreatureDisplay.PartyBar` 对 `IsPlayer` 一律返回 true）——
+本轮**没有**动它，如果看着别扭再说。
+
+---
+
+### 打包（2026-12-03 · v0.2.1072，**未上传**）
+
+用户：「打包。」
+
+- `.dist\CharacterBosses-v0.2.1072.zip` = **19,167,962 B**（18.28 MB），
+  sha256 `97DC2CB139A4C51E31569E105869B34C1E49046C2487F51AF8D6946483B286EE`；
+  zip 内顶层是 `CharacterBosses\`，6 个文件：
+  `CharacterBosses.dll` 16,384 / `Impl111.dll.bin` 1,847,296 / `Impl113.dll.bin` 1,930,240 /
+  `CharacterBosses.json` 994 / `CharacterBosses.pck` 18,981,996 / `安装说明.txt` 118,619；
+- 打包护栏通过：两份实现的版本串都是 **v0.2.1072**（`pack-dist.ps1` 的混版检查）；
+- 三份二进制**逐一 SHA256 一致**（游戏 `mods\CharacterBosses` / `workshop\content\CharacterBosses` /
+  `.dist\CharacterBosses`）：dll `887C4A545C57` / Impl111 `39D01D0CB54C` / Impl113 `890A0AEA9384` /
+  json `17D54C5581EF` / pck `84BF8ACA1BB0`（`安装说明.txt` 按设计只在 workshop 与 .dist 里，两边一致 `BAC746477235`）；
+- `workshop\changenote.txt` 重写成 **v0.2.1072 玩家向公告**（覆盖 0.2.1064~0.2.1072：华丽猎重做 /
+  谋杀伤害翻倍修复 / 速行者与 3×3 修复 / 意图半透明 / 尖塔搭子兼容），
+  `workshop\workshop.json` 用 `tools\mk-workshop-json.ps1` 重新生成（note 1,038 字符）⇒ 下次说上传时直接可用；
+- **没有**上传创意工坊（条目 3830639796 仍是 **v0.2.1063**）、**没有**推 GitHub、手机仍是旧版本。
+
+---
+
+## v0.2.1071（2026-12-03）：意图半透明 -- 张数按「手牌栏一共展示了几张牌」算（亮的暗的都算）
+
+用户订正（v0.2.1070 当天）：
+> 「不是亮着的牌数，是它一共展示的牌数，亮的暗的都算」
+
+v0.2.1070 我按 `Plan ∪ DisplayPlays`（只有**亮着**的那些）算，口径不对。现在 `ShownCardCount` 数的是
+**手牌栏真正摆出来的格子数**：
+- 她的**整副手牌**（本回合要打的 + 不打的，暗的也算）；
+- 外加「这一手会抽到的牌」那几张**预览暗卡**（华丽猎；已经在手里的不重复数，
+  与 `BossHandUi.Refresh` 里剔重的那一套一致）。
+- 拿不到手牌时退回 `Plan ∪ DisplayPlays` 的张数（兜底，不比以前更死）。
+
+不变的三条：最低 Boss 数仍是 **3**、「展示的牌数 **> 3**」阈值不变、**最左那只继续豁免**、
+作用域仍是该 Boss 的**所有**意图行（alpha 0.45）。诊断行仍是「结论变化就打一行」：
+
+```
+意图半透明：Boss=SILENT_BOSS（场上 3 只、本回合展示 5 张牌、最左=True）⇒ 最左侧不受限
+意图半透明：Boss=DEFECT_BOSS（场上 3 只、本回合展示 5 张牌、最左=False）⇒ 已设为半透明 0.45
+```
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1071  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1070（2026-12-03）：修 —— 多人「意图半透明」几乎不触发（最低 Boss 数 4 → 3，张数改「展示的所有牌」）
+
+用户：「我上上个会话让你做的多人时满足一定条件 boss 意图卡牌半透明似乎一直都没有实现过，你去找找」
+⇒ 找完汇报后用户定口径：「4 人联机时这种情况挺常见的，把 **boss 最低数量调成 3**，
+但 **boss 本回合展示的所有牌 > 3** 这个阈值不变（**最左边的还是豁免**）」。
+
+**查证（不是没实现，是门槛太高）**：功能一直在 `BossHandCard.ApplyCrowdedIntentFade`（v0.2.989 加、v0.2.994 改口径、
+v0.2.998 修「Plan 为空」）。但旧判据是三层 AND：
+`场上活着的我们的 Boss ≥ 4 只` + `max(Plan.Count, DisplayPlays.Count) > 3` + `不是最左那只`。
+实机日志（`mod_log.txt` 的 `意图半透明：…` 诊断行）**24 条里只有 1 条真的设过 alpha 0.45**：
+
+```
+16:21:29  … REGENT_BOSS（场上 4 只、本回合 4 张牌、最左=False）⇒ 已设为半透明 0.45
+16:21:29  … IRONCLAD_BOSS（场上 4 只、本回合 3 张牌、最左=False）⇒ 牌数≤3
+16:38:04  … SILENT_BOSS / DEFECT_BOSS / IRONCLAD_BOSS / REGENT_BOSS ⇒ 全部「牌数≤3」
+```
+
+**改动**：
+1. 最低数量 **4 → 3**（`AliveBossCount(boss) < 3` 才不启用）。
+2. 张数判据从 `max(Plan, DisplayPlays)` 改成 **`Plan` ∪ `DisplayPlays` 去重后的张数**
+   （= 手牌栏里**亮着的格子数**，与用户说的「本回合展示的所有牌」同义；见新助手 `ShownCardCount`）。
+3. **最左那只继续豁免**、作用域仍是「该 Boss 的所有意图行」（alpha 0.45）。
+4. 诊断日志改成「**结论变化就打一行**」（原来是「每只 Boss 一辈子只打一次」——
+   日志里 24 条全是早期那句 `牌数≤3`，把后面真正生效的盖掉了，所以连我自己都看不出糊没糊）。
+   现在格式：`意图半透明：Boss=<key>（场上 N 只、本回合展示 K 张牌、最左=…）⇒ 已设为半透明 0.45 / 展示牌数≤3 / 最左侧不受限`。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1070  OK`、**没有**开游戏自测。
+⚠ 实机验证要点：3/4 人局里，只要某只 Boss 本回合亮着 **4 张以上**牌、且它不是最左那只，
+它的**整排意图应该明显变淡**；日志里对应一行 `⇒ 已设为半透明 0.45`。
+
+---
+
+## v0.2.1069（2026-12-03）：修 —— 她的**回合起手抽牌**不该触发速行者（上一版补跑漏抄 `!fromHandDraw`）
+
+用户：「为什么她的回合结束时会有 3×3 的伤害？你让她回合开始时的抽牌也触发速行者了？」
+
+**根因（是我 v0.2.1066 那个补跑的错）**：反编译 `SpeedsterPower.AfterCardDrawn` 的**完整**条件是
+
+```csharp
+if (!fromHandDraw && card.Owner.Creature == Owner
+    && card.Owner.Creature.CombatState.CurrentSide == card.Owner.Creature.Side)
+```
+
+三条缺一不可。我在 `BossPiles.GrantSpeedsterDamage` 里只抄了「对面回合」那半（补「本能反应」在玩家回合抽牌的情况），
+**漏了 `!fromHandDraw`**。而她的回合起手抽牌是用 `DrawWithHooks(this, pcs, drawCount, fromHandDraw: true, "回合起手")`
+抽的（见 `CharBossMonster.PrepareTurn`）⇒ 每回合起手 3 张各打 3 点 = **3×3**；
+又因为她的手牌刷新发生在**玩家回合开始那一刻**（她的回合刚结束），看起来就是「她回合结束时冒出来的伤害」。
+
+**修法**：`GrantSpeedsterDamage` 补上 `if (fromHandDraw) return;` —— 与原版条件完全互补，不再自己发明规则。
+⇒ 现在会触发速行者的只剩两种：① 她在**自己回合里**用抽牌卡抽的（`杂技/后空翻/逃脱计划/投掷匕首/早有准备`，由原版结算，
+意图里也画了 `3×N` 群伤）；② 「**本能反应**」的抽牌（玩家回合，`fromHandDraw = false`，由补跑结算，用户上一轮点名要的）。
+**回合起手的手牌刷新一律不给这份群伤。**
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1069  OK`、**没有**开游戏自测。
+日志可核对：起手刷新那几行**只**有 `她的牌抽 N 张 ⇒ 由我们自己搬…`，不该再出现 `速行者：她抽到 … ⇒ 对所有玩家 3 点群伤`。
+
+---
+
+## v0.2.1068（2026-12-03）：华丽猎 —— 华丽收场出手优先级最高，且不再「打了华丽就不打别的」
+
+用户口径（逐字）：
+> ① 华丽的出手优先级应该是最高的，高于谋杀。可以为了凑华丽让华丽打出而不出谋杀。
+> ② 并且华丽是 0 费，谋杀+ 是 2 费，有的时候他俩都可以出（她抽牌堆恰好为空），但是不会一起出，这又是为什么？
+
+**根因（②的真正原因）**：`GrandFinaleSilentBrain.Plan` 里有两处**早返回**：
+- 第 ② 步「抽牌堆已经空了 + 手里有华丽收场 ⇒ 直接打」——`if (TryAdd(...)) return Finish(boss, result);`
+- 第 ③ 步「凑华丽成功 ⇒ 华丽收场」——同样 `return Finish(boss, result);`
+
+⇒ 只要华丽收场被加进计划，**这一手的规划就此结束**：剩下的能量既不补谋杀、也不补防御/格挡。
+「她抽牌堆恰好为空」正好命中第 ② 步 ⇒ 她只打华丽收场一张（0 费），手里那张谋杀+
+（2 费）和满手能量一起留在手上 —— 这就是「两个都能出却不会一起出」。
+
+**修法**：
+1. 两处都改成只记 `bool finalePlayed = true` 并**继续往下走**价值序（`PlayOrder` 里谋杀仍排第 3 位）
+   ⇒ 同一手会「**华丽收场 → 谋杀**」连着打（华丽 0 费，先打它不影响后面）。
+2. 华丽收场**已经打出去**时，第 ④′ 步不再打抽牌牌 —— 她的抽牌堆刚被抽空，
+   这时候抽只会在弃牌堆里翻（白花能量），剩下的能量交给 ④″ 补格挡/输出。
+3. 关于①：「凑华丽」整段本来就排在价值序**之前**，所以「只要凑得出华丽收场，
+   谋杀等牌一张都不会先被打掉」这条口径现在成立得很干净（本轮没改顺序，只是把早返回去掉后
+   它能真的落实到整只手，而不是「打完华丽就收手」）。
+
+日志可核对：`华丽猎 AI：凑华丽 ⇒ 选这 N 张 [...]` → `华丽猎 AI：价值序 ⇒ 打 MURDER（2 费，剩 X）`。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1068  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1067（2026-12-03）：修 —— 华丽猎的「谋杀」伤害**翻倍**（1+2N 而不是 1+N）
+
+用户截图实测：「这谋杀的伤害怎么这么离谱，这还没洗过牌呢她也就抽了十几张，怎么就 30+ 伤害了」
+（截图：谋杀+ 卡面写「造成 37 点伤害……每抽过一张牌额外造成 1 点伤害」，意图 36）。
+
+**根因（双重计数，反编译逐项核对）**：
+- `Murder` 的三个 DynamicVar：`CalculationBaseVar(1)`、`ExtraDamageVar(1)`、
+  `CalculatedDamageVar(...).WithMultiplier((card, _) => History.Entries.OfType<CardDrawnEntry>()
+  .Count(e => e.Actor == card.Owner.Creature))`；
+- `CalculatedVar.Calculate()` = **`CalculationBase.BaseValue + CalculationExtra.BaseValue × 倍率`**
+  ⇒ 原版公式**本身就已经在按她抽到的张数加伤**了；
+- 而她的每一次抽牌（回合起手 5/3/3、本能反应、她自己牌抽的）都由 `BossPiles.FireDrawn` 写了战斗历史，
+  且反编译 `CardDrawnEntry` 的 `Actor` 就是 `card.Owner.Creature` = 她的生物 ⇒ 原版那一份是**对的、完整的**；
+- `GrandFinaleSilentBrain.Finish` 里又写了 `CalculationBase = 1 + 抽牌数`（v0.2.1064 第一版留下的，
+  当时她的抽牌还没进战斗历史）⇒ 实伤 = `(1+N) + 1×N` = **1 + 2N**。N=18 时正好 **37**，与截图一致。
+
+**修法**：删掉那次 `CalculationBase` 写入，只保留一行日志
+`华丽猎 AI：谋杀按她本场真实抽到的 N 张 ⇒ 伤害 1+N（原版公式 CalculationBase(1) + ExtraDamage(1) × 抽牌数，不再重复写进 CalculationBase）`。
+⇒ 伤害回到卡面写的规则：**1 + 本场抽到的张数**（同一局面 37 → 19）。
+
+顺带记两条查证事实（以后别再来回改）：
+- **谋杀+ 的升级只是「费用 3 → 2」**（`OnUpgrade` 里 `EnergyCost.UpgradeBy(-1)`），**不改伤害公式** ——
+  所以 v0.2.1066 的「全难度升级谋杀」不会让伤害变高，只会让她更打得出来；
+- 她在**剧本**路子（蛇眼猎等其它设计）的谋杀加伤走的是另一套（`BossScript.cs` 里的
+  `MurderDrawProgress`，只在「她保留着谋杀」的回合累计）—— 那套与本次改动无关，没动。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1067  OK`、**没有**开游戏自测。
+
+---
+
+## v0.2.1066（2026-12-03）：华丽猎第 5 轮 —— 手牌「虚意图」/ 速行者补跑 / 谋杀全难度升级 / 凑华丽子集搜索
+
+用户口径（逐字）：
+> ① 对于华丽猎，翻越撑击、连续反弹、铭记死亡在**手牌内**就要显示其攻击意图，如果是**没有费并且本回合不会出**的牌，
+> 显示的意图应该是**虚的**（类似抉择储第一回合天际钻头的意图，显示伤害但**不被薄荷尖塔计算**）
+> （不过玩家如果再出攻击牌，就会因为这张牌被丢弃而打出造成伤害）；
+> ② 当逃脱计划会抽到偏折的时候，偏折**不会被显示为要打出**，但如果再打一张攻击牌让她真的把偏折抽上来就正常了；
+> ③ **速行者有的时候不会触发**（在触发她的特殊效果时）；
+> ④ **全难度升级谋杀**，**提高谋杀的出手优先级**，**降低它被丢弃的优先级（降到 0）**；
+> ⑤ 可以打出华丽的**窗口有点儿少**，按理说那三张抽牌卡（早有准备抽1、后空翻抽2、杂技抽3）在不同排列组合下
+> 可以覆盖 1～6 抽，也就是说华丽应该在**六种**情况下都可以被打出，但实际上只有**三种**。
+
+落地：
+
+1. **手牌「虚意图」**（新增 `CharBossMonster.HollowPlays`，`GrandFinaleSilentBrain.NoteHollowPlays` /
+   `AddHollow`，`BossHandPanel` / `BossHandCard` 各两处）：
+   - 反编译实证这三张都带 `CardKeyword.Sly`（奇巧）：`FlickFlack` 7 群伤、`Ricochet` 3×N、`MementoMori` 19；
+     而她的丢弃优先级是 98 / 99 / 100（最先被「本能反应」丢掉）⇒ **玩家再打一张攻击牌，它们就会被打出来**。
+     所以不在本回合计划里也要把那份攻击意图画出来。
+   - 这份意图进的是**新的 `HollowPlays`**（不是 `DisplayPlays`）：`PublishVanillaIntents` 只发
+     `Plan` + `DisplayPlays` ⇒ 它**不会**进原版 `MoveState.Intents` / `NextMove.Intents`
+     ⇒ **薄荷尖塔不会统计**（与抉择储「天际钻头预告」同一个做法，见 `BossHandCard.AddDrillGainIntent` 的注释）。
+   - 牌面**压暗**（`DimWhenShown = true`）+ 意图行**压淡到 alpha 0.5**（`PlannedPlay.HollowIntent`）＝「虚的」。
+   - 她**真的**会在本回合打这张牌时它本来就在 `Plan` 里 ⇒ 走原来的亮牌 + 实意图，不会变成虚的。
+2. **「这一手会抽到的牌」也显示意图**：`NotePeek` 算出的那几张（例如逃脱计划会抽到的**偏折**）同样登记成虚意图。
+   顺手修掉一个观感 bug：她**真的把预览里的牌抽上来**之后，`BossHandUi` 现在会把预览里的那一份剔掉
+   （以前只在下一回合重规划时才清 ⇒ 同一张牌会同时出现在手牌与预览里）。
+3. **速行者补跑**（`BossPiles.GrantSpeedsterDamage`，由 `FireDrawn` 调）：
+   反编译 `SpeedsterPower.AfterCardDrawn` 的条件是
+   `!fromHandDraw && card.Owner.Creature == Owner && CurrentSide == card.Owner.Creature.Side`
+   —— **只有她那一侧行动时抽牌才结算 3 点群伤**；而「本能反应」的抽牌发生在**你的回合**
+   ⇒ 原版那条每次都进不去（这就是「有的时候不触发」）。现在按「绷带」同一个做法补跑：
+   **只在原版那条进不去时**（`CurrentSide != 她的 Side`）自己结算一份，不重复；伤害取 `SpeedsterPower.Amount`（本体 3），
+   读 `HittableEnemies` 时用 `ForceRelativeSide` 强制解析成玩家侧。
+4. **谋杀**：① `GrandFinaleSilentScript.PrepareCard` 建卡组时**无条件升级**（「全难度升级谋杀」，
+   走路子与速行者+ 一致）；② `GrandFinaleSilentBrain.PlayOrder` 里从「投掷匕首之后」提到
+   **中和 / 背刺之后（第 3 位）**（「提高出手优先级」）；③ `DiscardPriority("MURDER")` 8 → **0**
+   （「降低被丢弃的优先级到 0」＝ 本能反应永不丢它）。
+5. **凑华丽改成子集搜索**（`TryPlanGrandFinaleDraws` 重写）：手牌里的抽牌牌最多 4~5 张 ⇒ 直接把所有
+   非空子集枚举一遍（≤32 个组合），挑「抽数 ≥ 抽牌堆剩余 **且** 费用 + 华丽收场 ≤ 能量」里
+   **最省能量 → 张数最少 → 抽得刚好** 的那一组。原来的贪心是「抽得多 → 便宜」一张张往下拿，
+   第一张选错（例如抽牌堆只剩 4 张却先拿抽 3 的杂技、再拿抽 2 的后空翻 = 花 2 费）
+   就算不出「杂技 + 早有准备 = 4 抽只花 1 费」这种更省的组合 ⇒ 窗口白丢。
+   日志会打出「选这 N 张 [...]（共 X 抽 / Y 费，抽牌堆 R 张 ⇒ 见底后还剩 Z 费打华丽收场）」或凑不出来的完整原因。
+   （反编译核对：华丽收场本体 **0 费**、60 群伤，`IsPlayable` 要求抽牌堆为空 ⇒ 只有「抽数够」与「费用够」两个约束。）
+
+自检：
+- 三构建 0 错误（`-p:Sts2Target=111` / `=113` / `=111 -p:PhoneBuild=1`）；
+- `install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1066  OK`；
+- **没有**开游戏自测（按用户口径：只读日志）。
+- ⚠ 待实机确认的取舍：虚意图只对**华丽猎**生效；抽到的牌如果是攻击牌（例如预览里是打击），
+  它的虚攻击意图**不代表一定会打出来**（计划里没有它），只是「抽上来会长这样」的预览；
+  铭记死亡的预览目标是 `BossPlanner.ChooseTarget` 挑的，而本体自己会挑血量最低的 —— 数字可能差易伤那一点。
+
+---
+
+## v0.2.1065（2026-12-03）：华丽猎收尾 —— 牌堆按钮数字实时刷新 / 抽牌堆图标再往左 / 预览抽牌改成每手都记一行
+
+用户口径（逐字，见 `docs/plans/handover-grand-finale-rework.md` §4.1 / §4.2）：
+> ① 牌堆按钮的数字要实时刷新（根因我自己写在报告里了：我们自己 new 的 Godot 节点收不到 `_Process`，
+> 改成由 `BossFrameTickPatch` 每帧驱动 `BossPileButtons`）；
+> ② 抽牌堆图标再往左一些（`LayoutAround` 里给左边单独加大偏移）；
+> ③ 顺带在实机日志里确认一次「这一手会抽到的牌」预览。
+
+落地：
+1. **牌堆按钮数字实时刷新**（`UI/BossPileButtons.cs` + `Patches/BossFrameTickPatch.cs`）：
+   - 真因坐实（交接报告 §4.1 已排除「取不到数字」）：`PileWidget._Process` **一行都不会跑** ——
+     本项目老坑，自己 `new` 的 Godot 节点收不到 `_Process`/`_Draw`（`Core/TimeWarpFx` 顶部注释里记着）。
+     所以数字与位置只在 `Sync()` 那一次算过，之后永远停在「抽牌堆 18 / 弃牌堆 0」。
+   - 把 `_Process` 的活整体搬进新的 `PileWidget.TickFrame()`（`_Process` 只留一句 `=> TickFrame()`，
+     万一哪天引擎又派发了也不会做两遍不同的事）；
+     新增 `BossPileButtons.TickFor(boss)` 作为**帧驱动入口**（只对华丽猎生效、幂等、命中缓存时
+     只是一次字典查找 + 两次张数比对），由 `BossFrameTick.Tick` 的**每帧段**（炸弹闪烁之后、
+     4Hz 慢车道闸门之前）对 `everyBoss` 逐个调用。
+   - 顺带：**建好当场就刷一次**（`widget.TickFrame()`），不再等下一帧，数字不会再有一帧的旧值。
+   - 日志：数字真的变了就打一行 `牌堆按钮：数字刷新 抽=N 弃=M（帧驱动写入；本场只记前 5 次）`
+     —— 下一份实机日志能直接看出这条链路在跑，不用再猜。
+2. **抽牌堆图标再往左**（`LayoutAround`）：两侧改成**各自独立的偏移** —— 弃牌堆仍是
+   `cx + 62`（用户认可不动），抽牌堆变成 `cx - (62 + 44) - 宽度`，即左边单独多退 44px。
+3. **「这一手会抽到的牌」预览改成每手都记一行**（`Core/GrandFinaleSilentBrain.NotePeek`）：
+   原来只在「真的会抽到牌」时才打日志，而 v0.2.1064 那几场实机**全都停在第 1 回合**
+   （计划固定是 速行者+ → 背刺，抽牌 0 张）⇒ 那一行一条都没出现，看着像没实现。
+   现在无论有没有抽牌牌都打一行（没有时写「这一手的计划里没有抽牌牌 ⇒ 手牌栏不追加预览暗卡」），
+   同内容不重复打（本能反应每触发一次就会重规划一遍，内容往往完全一样）。
+
+**核对结论（第 ③ 条，只读日志、不开游戏）**：
+- `mod_log.txt`（63.5 MB，最后一场 13:36）与 `mod_log.old.txt`（33.9 MB）里 `会抽到` / `提前显示` **各 0 条**；
+  最后一次实机（13:36，v0.2.1064 已含本功能）每场都停在第 1 回合 —— 手牌恒为
+  `[SPEEDSTER,BACKSTAB,GRAND_FINALE,…]`、能量 2 打完这两张就归零 ⇒ 计划里永远没有抽牌牌。
+- 但预览的**取值前提**已经在真实日志里对上：
+  13:36:50 的 `牌堆：抽牌堆已按设计顺序排好（23 张）：[SPEEDSTER,BACKSTAB,GRAND_FINALE,STRIKE_SILENT,…]`
+  与同一秒的 `手牌 5 张 [SPEEDSTER,BACKSTAB,GRAND_FINALE,STRIKE_SILENT,STRIKE_SILENT]` 完全一致
+  ⇒ `DrawPile.Cards[0]` 就是「下一张会抽到的牌」，`NotePeek` 里 `pile[cursor++]` 的顺序是对的；
+  13:36:55 的 `抽 1 张 [DEFEND_SILENT]` 也正好是排好序的抽牌堆当时的下一位。
+- ⇒ 本版把那一行改成「每手都打」，**下一场进到第 2 回合（手里有抽牌牌）就能一眼确认**。
+
+自检：
+- 三构建 0 错误（`-p:Sts2Target=111` / `=113` / `=111 -p:PhoneBuild=1`，各 183/208/183 警告、0 错误）；
+- `install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1065  OK`；
+  部署目录实测 `CharacterBosses.json` 的 `"version": "0.2.1065"`、两个 `.dll.bin` 与 pck 时间戳 13:41~13:42；
+- **没有**开游戏自测（按用户口径：只读日志）。
+- ⚠ 踩坑（环境类，非代码）：首次跑 `install-mod.bat` 时给它的是 workspace-write 沙箱 ⇒
+  Godot 打 pck 报 `Can't open file to write …CharacterBosses.pck`、连
+  `%APPDATA%\Godot\editor_settings-4.5.tres` 都存不了。**不是游戏没关**（`close_sts2.ps1` 已 `游戏已退出`、
+  部署目录里的 pck 也没被锁），是沙箱不许写工作区外的路径 ⇒ 用 danger-full-access 重跑即过
+  （与 `.dshwolf/buglog.json` 里那条「Can't open file to write」的旧结论「游戏开着」要分清）。
+
+---
+
+## v0.2.1064（2026-12-03）：华丽猎重做 —— 真牌堆 Boss + 特殊效果「本能反应」
+
+用户口径（逐字见 `docs/plans/silent-grand-finale-rework.md` §1）：
+> 特殊效果「本能反应」（单体）：你每打出一张攻击牌，静默猎手就丢弃 1 张牌并抽 1 张牌；
+> 为她建立真正的抽牌堆 / 手牌 / 弃牌堆（能让玩家点开看）；遗物把水银沙漏换成**锚**；
+> 进阶 8 升**中和 / 触不可及 / 偏折**，进阶 9 升**背刺 / 铭记死亡**，恐惧暂定**升级华丽收场**。
+
+落地：
+1. **不再用剧本**（`ScriptByAct`/变体 `Script` 留空）⇒ 她走架构里本来就有的「无剧本 Boss」那条路：
+   `BossPiles.Draw` 真抽牌 + `GrandFinaleSilentBrain` 出牌 AI，`BlocksVanillaDraw = false`。
+2. **卡组 24 张按设计顺序**（`GrandFinaleSilentScript.Deck/DrawOrder`）：速行者+、背刺、华丽收场（附魔**王室认证**）、
+   打击、防御、翻越撑击、逃脱计划、偏折、触不可及、扫腿、投掷匕首、谋杀、隐秘匕首、残影、生存者、
+   铭记死亡、中和、杂技、早有准备、后空翻、连续反弹、打击、突然一拳、防御。
+   每回合抽牌前用 `BossPiles.OrderDrawPile` 按这张表排序（= 每次洗牌都按设计顺序）。
+3. **出牌 AI**（`Core/GrandFinaleSilentBrain`）：第 1 回合必出速行者+、背刺；抽牌堆空了就打华丽收场；
+   手里有华丽收场且抽牌堆只剩几张时「凑华丽」——先按抽得多打杂技(3)/后空翻(2)/逃脱计划·早有准备(1)，
+   只有能把抽牌堆抽到 0、且之后还有能量打华丽收场才打，凑不出来一张都不打；剩下能量按价值序贪心。
+   华丽收场进手就打上「保留」，回合结束留在手里（`BossPiles.DiscardHandKeepingRetain`）。
+4. **特殊效果「本能反应」**（`Powers/InstinctReactionPower`）：`AfterCardPlayed` 里认「真人玩家 + 攻击牌 +
+   被她锁定的那位」，触发 ⇒ 按**丢弃优先级表**（0 = 永不丢，100 = 最先丢；`GrandFinaleSilentScript.DiscardPriority`）
+   丢她手里最高优先级的那张 + `BossPiles.Draw(pcs, 1)` 真抽 1 张，然后 `ReplanFromRealHand` 当场重算本回合计划与意图。
+5. **牌堆可见**（`UI/BossPileButtons`）：战斗里在她手牌区下方生成「抽牌堆 N」「弃牌堆 M」两个按钮，
+   点击走 `NCardPileScreen.ShowScreen(她的牌堆, …)`（反编译实证这个入口收的是**牌堆本身**）。
+6. 遗物 7 件：蛇之戒指 / 涅奥的祝福 / 弹珠袋 / 佩尔之肉 / 绷带 / 布质果实 / **锚**（换掉水银沙漏）。
+7. 进阶 8 = 中和 + 触不可及 + 偏折；进阶 9 = 背刺 + 铭记死亡；恐惧模式 = 华丽收场升级。
+8. 16 语言新增 `SILENT_INSTINCT_POWER.title/.description`、`SILENT_BOSS.instinct`、`SILENT_BOSS.instinct_dread`。
+**第 2 轮修正（同日，用户 5 条口径）**：
+① **隐秘匕首从卡组删除**（「容易给华丽丢了」）⇒ 卡组 23 张；
+② 「本能反应」只对被锁定的那位玩家生效（原本就是这个口径）；
+③ 能量 / 抽牌写死：第 1、2 回合 **2 费**，第 3 回合起 **3 费**（佩尔的肉）；第 1 回合抽 **5**（蛇之戒指）、之后每回合抽 **3**；
+④ 她的抽 / 弃**真的走钩子**（`BossPiles.DrawWithHooks` / `DiscardOneByPriorityWithHooks`）：抽 ⇒ `History.CardDrawn` + `Hook.AfterCardDrawn` + 她遗物钩子（**速行者**生效）；弃 ⇒ `Hook.AfterCardDiscarded` + 她遗物钩子（**绷带**给格挡）+ 带 `CardKeyword.Sly` 的牌 `CardCmd.AutoPlay(AutoPlayType.SlyDiscard)`（**奇巧**自动打出）；
+⑤ **谋杀**加伤改读战斗历史里「`CardDrawnEntry.Actor == 她`」的全部条数（回合起手 / 本能反应 / 她自己牌抽的都算）。
+⑥ **修**（同日，启动失败）：v0.2.1064 首次启动报 `Encountered error on game startup!` ——
+   真因是我写文案的脚本把 `SILENT_BOSS.instinct` / `instinct_dread` 的**字面换行**直接塞进了 JSON 字符串，
+   而 Godot 用的是严格 JSON 解析器：`Failed to parse language file: res://CharacterBosses/localization/eng/monsters.json`
+   → `'0x0A' is invalid within a JSON string`。现在 16 语言改成 `\n` 转义（`tools/add-instinct-loc.ps1` 也修了同一坑），
+   `node JSON.parse` 全量校验通过、并核对过打出来的 `CharacterBosses.pck` 里没有裸换行。
+⑦ **修**（同日，实机）：她的意图 / 手牌全是**刀猎**的 —— 根因 `BossDefinition.ScriptForAct` 是
+   `ActiveVariant(act)?.Script ?? ScriptByAct[...]`，我给的 `Script = null` **回落到主设计**（三层刀猎剧本）⇒
+   日志 `turn 1: ... 剧本=True`、手牌 `[AFTERIMAGE,CLOAK_AND_DAGGER,NEUTRALIZE,DEFEND_SILENT,DEFEND_SILENT]`、能量被剧本改写回 3。
+   现在给一个**空的** `BossScript`（`Turns.Count == 0` ⇒ `TurnAt` 返回 null ⇒ 走真牌堆那条路，同时堵死回落）。
+⑧ **修**（同日，实机）：特殊效果面板显示原始 key `powers.INSTINCT_REACTION_POWER.title` —— power 的本地化 entry
+   是按类名走的（`INSTINCT_REACTION_POWER`），我写成了 `SILENT_INSTINCT_POWER`。16 语言 powers.json 已改名。
+⑨ **修**：两个牌堆按钮**叠在一起**（只给第二个设了坐标，之前只能看到「弃牌堆 0」）⇒ 现在并排，并贴到她**手牌栏节点**的正下方。
+⑩ **修**（同日，实机）：「抽上来的逃脱计划为什么不出？」—— 之前**所有**抽牌牌都被「凑华丽」闸门挡着，
+   没在凑华丽时一张都不打。现在改成：抽牌牌**平时照常打**（杂技 → 后空翻 → 逃脱计划 → 早有准备），
+   只有「手里有华丽收场 **且** 抽牌堆 ≤ 8 张」才进入「打不打这几张」的判断（凑得出来就打、凑不出来整组留着）。
+⑪ **改**（同日，实机）：「抽牌堆和弃牌堆用原版的贴图，不要自己创造」—— 不再自绘按钮：
+   从战斗 UI 借一个原版 `NDrawPileButton` / `NDiscardPileButton` 节点拿 `SceneFilePath`，用**同一个场景**实例化，
+   再 `NCombatCardPile.Initialize(她的影子玩家)`（它就是「`Pile.GetPile(player)` + 订阅增减 + 刷新计数」），
+   点击仍走原版 `OnRelease → NCardPileScreen.ShowScreen(她的牌堆)` ⇒ 贴图 / 计数 / 交互全是原版的。
+   （拿不到原版场景时才退回自绘文本框。）
+⑫ **修**（同日，实机）：她的**抽牌卡全都不抽**、投掷匕首/生存者**卡在半空**、整回合卡死（日志
+   `⚠ 出牌未完成 6.0s：card=DAGGER_THROW`、`turn ... 停在「回合收尾完成」`、`未观察的任务异常`）——
+   原版 `CardPileCmd.DrawInternal` 这条路对影子玩家会抛异常 ⇒ CardPlay 永不收尾。现在这一套设计**打开**
+   `BlocksVanillaDraw`（含义变成「拦原版、我们自己搬」）：`ShadowBossNoDraw.BlockAndCount` 里对华丽猎走
+   `BossPiles.DrawWithHooks`，并把**真抽到的牌返回给原版调用方**（逃脱计划要检查「抽到的是不是技能牌」）。
+⑬ **修**：**华丽收场被扔进弃牌堆** —— 她回合结束的 `DiscardHand` 是全清，把带「保留」的华丽收场也丢了。
+   现在华丽猎走 `DiscardHandKeepingRetain`（回合开始那一处同样处理）。
+⑭ **修**：**弃牌触发奇巧却不打出**（日志 `奇巧自动打出异常: Object reference not set`，于是「触不可及」被丢掉
+   却没有格挡）—— `CardCmd.AutoPlay` 必须传**目标**并 `skipCardPileVisuals: true`（影子玩家没有卡牌节点）。
+⑮ **修**：牌堆按钮还是自绘的 —— 反编译 `NCombatCardPile.Initialize` 会 `_countLabel.SetTextAutoSize(...)`，
+   而 `_countLabel` 是 `_Ready → ConnectSignals` 里才 `GetNode` 的；我先 `Initialize` 再进树 ⇒ NRE。改成**先进树、再 Initialize**。
+⑯ **新**：把「这一手打完会抽到哪几张」提前算出来，作为暗卡画进她的手牌栏（用户：「抽牌卡会抽到的牌应该提前显示出来」）。
+⑰ **改**（同日，用户第 B 条口径）：**绷带对她每次弃牌都给格挡**（含「本能反应」在你回合里的弃牌），
+   但**她自己回合结束时的弃牌不算**。原版 `ToughBandages` 的条件是
+   `card.Owner == Owner && Owner.Creature.Side == CurrentSide`（只在「她自己那一侧行动」时给），
+   而「本能反应」发生在玩家回合 ⇒ 永远不给。现在在 `BossPiles.GrantBandagesBlock` 里**直接补一份**
+   （绕过那半个条件）；回合结束走 `DiscardHand*`（不调 `FireDiscarded`）⇒ 天然不算，符合口径。
+⑱ **修**（同日，实机）：原版牌堆按钮上的**数量不更新**（抽牌堆 18 / 弃牌堆 0 一直不动）——
+   `NCombatCardPile.Initialize` 只是订阅 `DrawPile.CardAddFinished / CardRemoveFinished`，
+   而她的牌堆是**静默搬**的（`RemoveInternal` / `AddInternal` 不发事件）⇒ 数字停在初始化那一刻。
+   现在每帧比对真实张数，变了就反射写原版 `_countLabel.SetTextAutoSize(...)`（并同步 `_currentCount`）。
+⑲ **改**：两个牌堆按钮改成**以猎人为中线左右对称**、落在她脚下的空里（右 = 弃牌堆、左 = 抽牌堆），
+   不再压在她立绘上；取不到她的 `NCreature` 节点时退回手牌栏中心。
+⑳ **修/改**（同日，实机）：牌堆按钮①**跑到屏幕底下**、②两个**挨太近**、③**数字仍不实时更新**。
+   ① 高度退回原位（贴她手牌栏正下方），只有**水平**以猎人为中线对称（中线到内边缘 62px）；
+   ② 上一版中线两侧只留 6px ⇒ 两个图标几乎贴在一起；
+   ③ 反射写 `_countLabel` 那条路静默失败，改成按原版路径
+   `GetNodeOrNull<MegaLabel>("CountContainer/Count").SetTextAutoSize(...)`（外加递归兜底找 `MegaLabel`），
+   并同步 `_currentCount`；失败会打 `牌堆按钮：原版节点的 CountContainer/Count 没找到`。
+
+
 ### 发布（2026-11-30 · v0.2.1017，**打包 / 装手机 / 上传工坊 / GitHub 全部完成**）
 
 用户：「打包，装手机，上传创意工坊和github」。
@@ -438,7 +1412,8 @@ BossLossMessagePatches.ApplyEchoSweepMessage：涂毒猎遭遇 + 死亡那一场
 三分支 → ECHO_SWEEP.team / .pet / .squad。列表「两个用『与』、三个以上『、』+最后『与』」，
 召唤物名取 MonsterModel.Title、队友名取 CharacterModel.Title；代词优先反射读 PronounPossessive
 （0.111 的 CharacterModel 上没有这个公开属性，编译实测 CS1061），取不到退回 loc；地精小队特判「它们」。
-16 语言 elics.json 新增 7 个 ECHO_SWEEP.* 键，只有「静默猎手」「回响斩击」标 [gold]。
+16 语言 
+elics.json 新增 7 个 ECHO_SWEEP.* 键，只有「静默猎手」「回响斩击」标 [gold]。
 
 ### 同一批（v0.2.1046～1052）的其它改动
 

@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "Каждый раз, когда вы накладываете [gold]уязвимость[/gold], накладывайте 1 [gold]слабость[/gold].",
   "PET_DEBUFF_IMMUNITY_POWER.title": "Безупречность",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} не подвержен негативным эффектам.",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Этот призыв"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Этот призыв",
+    "INSTINCT_REACTION_POWER.title":  "Инстинкт",
+    "INSTINCT_REACTION_POWER.description":  "Каждый раз, когда вы разыгрываете Атаку, Тишина сбрасывает 1 карту и берёт 1 карту."
 }

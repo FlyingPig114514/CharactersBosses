@@ -235,6 +235,15 @@ public static partial class BossHandCard
         //   薄荷尖塔（读 `NextMove.Intents` 统计本回合总伤害）不会把它算进去（用户要求只改这一点）。
         try { AddDrillGainIntent(boss, planned, targets, row); }
         catch (Exception e) { Logger.Log("[CharBoss] 天际钻头预告意图失败: " + e.Message); }
+        // ★ v0.2.1066（华丽猎）：**虚意图** —— 画出来但压淡（用户口径：「显示的意图应该是虚的，
+        //   类似抉择储第一回合天际钻头的意图，显示伤害但不被薄荷尖塔计算」）。
+        //   「不被薄荷尖塔计算」不靠这里，靠的是它**不在 Plan / DisplayPlays 里**
+        //   （`CharBossMonster.HollowPlays`，见 `PublishVanillaIntents` 只发那两份）。
+        try
+        {
+            if (planned.HollowIntent) row.Modulate = new Color(1f, 1f, 1f, 0.5f);
+        }
+        catch { /* 纯显示 */ }
         try { ApplyIntentShift(boss, row); } catch { /* 忽略 */ }
         try { ApplyCrowdedIntentFade(boss, planned, row); } catch { /* 忽略 */ }
 
@@ -243,16 +252,20 @@ public static partial class BossHandCard
     }
 
     /// <summary>
-    /// **Boss ≥ 4 只时，本回合要打 4 张以上牌的 Boss，其意图行半透明**（用户 2026-11-28 二次订正）：
-    /// > 「大于等于 4 个 boss 时，除了最左侧 boss，其它 boss 的**意图中的牌数量大于 3** 时**卡牌**应该半透明」
+    /// **Boss ≥ 3 只、且某只本回合展示超过 3 张牌时，把它的「卡牌」压成半透明**
+    /// （用户 2026-11-28 二次订正 + v0.2.1070/1071/1073 三次改口径）：
+    /// > 「大于等于 4 个 boss 时，除了最左侧 boss，其它 boss 的意图中的牌数量大于 3 时**卡牌**应该半透明」
+    /// > 2026-12-03：「把 boss 最低数量调成 3」「boss 本回合展示的所有牌 > 3」「亮的暗的都算」
+    /// > 2026-12-03 二次订正：**「我是希望上面的卡牌是半透明的而不是下面的意图是半透明的」**
     ///
-    /// ⇒ 判据（不是「第 4 张及以后」，而是**整只 Boss 的意图行**）：
-    ///   1. 场上活着的我们的 Boss **≥ 4 只**（原来我写成 >4，错了）；
-    ///   2. 这只 Boss 本回合计划**超过 3 张牌**（`boss.Plan.Count > 3`），
-    ///      —— 原来我用「这一格对应第几张牌」判，而意图行常常来自 `DisplayPlays`（所向无敌等），
-    ///         `Plan` 里找不到那张牌 ⇒ index = -1 ⇒ **一次都没生效**（用户：「似乎没有实现」）；
-    ///   3. **最左侧那只 Boss 不做**（用户要求）；
-    ///   4. 半透明作用在该 Boss **所有**意图行上（每张牌下面那一行都设 alpha 0.45）。
+    /// ⇒ 判据（不是「第 4 张及以后」，而是**整只 Boss 的所有卡**）：
+    ///   1. 场上活着的我们的 Boss **≥ 3 只**；
+    ///   2. 这只 Boss 本回合**一共展示超过 3 张牌**（手牌栏里所有格子：亮的暗的都算，
+    ///      见 <see cref="ShownCardCount"/>）；
+    ///   3. **最左侧那只 Boss 不做**；
+    ///   4. ★ v0.2.1073：半透明作用在**卡面节点**（`NCard.Modulate.a *= 0.45`）上，
+    ///      **意图行保持完全不透明** —— 玩家要看的就是那排伤害/格挡数字，糊掉就没意义了
+    ///      （v0.2.998~1072 一直糊的是意图行，所以用户说「似乎没实现」其实是「糊错了东西」）。
     /// 只在重建意图行时算一次，不是每帧。
     /// </summary>
     internal static void ApplyCrowdedIntentFade(CharBossMonster boss, PlannedPlay? planned, Control row)
@@ -260,34 +273,122 @@ public static partial class BossHandCard
         try
         {
             if (boss == null || row == null || !GodotObject.IsInstanceValid(row)) return;
+            var cell = row.GetParent() as Control;
 
+            bool wantFade = false;
             int bossCount = AliveBossCount(boss);
-            if (bossCount < 4) return;                          // ≥4 只才启用
-
-            // ★★ v0.2.998（用户 2026-11-28：「我之前提的意图卡牌满足一定条件半透明似乎没有实现」）：
-            //   上一版用 `boss.Plan.Count > 3` 当判据 —— **`Plan` 在显示阶段常常已经空了**
-            //   （面板真正画的是 `DisplayPlays`：`BossHandPanel.Rebuild` 里那句
-            //    `boss.Plan.FirstOrDefault(...) ?? boss.DisplayPlays.FirstOrDefault(...)`）。
-            //   ⇒ `Plan.Count` 是 0 ⇒ 永远不满足 ⇒ 一次都没糊过。
-            //   现在取两者的**较大值**（她要打几张牌 = 计划 + 展示牌），再看是否 > 3。
-            int cards = Math.Max(SafeCount(boss.Plan), SafeCount(boss.DisplayPlays));
-            if (cards <= 3)
+            if (bossCount >= 3)
             {
-                DiagOnce(boss, bossCount, cards, false, "牌数≤3");
-                return;
+                int cards = ShownCardCount(boss);
+                if (cards <= 3)
+                {
+                    DiagOnce(boss, bossCount, cards, false, "展示牌数≤3");
+                }
+                else if (IsLeftmostBoss(boss))
+                {
+                    DiagOnce(boss, bossCount, cards, true, "最左侧不受限");
+                }
+                else
+                {
+                    wantFade = true;
+                    DiagOnce(boss, bossCount, cards, false, "已把**卡牌**设为半透明 0.45（意图行保持清晰）");
+                }
             }
 
-            bool leftmost = IsLeftmostBoss(boss);
-            if (leftmost)
-            {
-                DiagOnce(boss, bossCount, cards, true, "最左侧不受限");
-                return;
-            }
-
-            row.Modulate = new Color(1f, 1f, 1f, 0.45f);
-            DiagOnce(boss, bossCount, cards, false, "已设为半透明 0.45");
+            ApplyCardFade(cell, planned, row, wantFade);
         }
         catch { /* 纯表现层，出问题就按原样显示 */ }
+    }
+
+    /// <summary>卡牌半透明时的不透明度（用户口径：卡面糊、意图不糊）。</summary>
+    private const float CardFadeAlpha = 0.45f;
+
+    /// <summary>
+    /// 把这一格的**卡面节点**设成半透明 / 还原。
+    ///
+    /// ⚠ 基数必须和 <see cref="BuildCardFace"/> 里那一套一致（亮牌 = 纯白；不打的牌 = 那层灰蓝），
+    /// 否则「还原」时会把本来该压暗的牌刷成纯白。
+    /// </summary>
+    private static void ApplyCardFade(Control? cell, PlannedPlay? planned, Control row, bool wantFade)
+    {
+        try
+        {
+            if (cell == null || !GodotObject.IsInstanceValid(cell)) return;
+
+            var cardNode = CardNodeOf(cell, row);
+            if (cardNode == null) return;
+
+            bool bright = planned != null && !planned.DimWhenShown;
+            var baseColor = bright ? Colors.White : new Color(0.42f, 0.42f, 0.48f, 0.85f);
+            cardNode.Modulate = wantFade
+                ? new Color(baseColor.R, baseColor.G, baseColor.B, baseColor.A * CardFadeAlpha)
+                : baseColor;
+        }
+        catch { /* 纯表现 */ }
+    }
+
+    /// <summary>这一格里的卡面节点（优先 `NCard`；退到自绘占位那种第一块不是意图行的 Control）。</summary>
+    private static Control? CardNodeOf(Control cell, Control row)
+    {
+        try
+        {
+            foreach (var child in cell.GetChildren())
+            {
+                if (child is MegaCrit.Sts2.Core.Nodes.Cards.NCard card && GodotObject.IsInstanceValid(card))
+                    return card;
+            }
+            foreach (var child in cell.GetChildren())
+            {
+                if (child is Control c && GodotObject.IsInstanceValid(c) && !ReferenceEquals(c, row))
+                    return c;
+            }
+        }
+        catch { /* 纯表现 */ }
+        return null;
+    }
+
+    /// <summary>
+    /// 这只 Boss 本回合**一共展示了几张牌**（手牌栏里所有格子，**亮的暗的都算**）。
+    ///
+    /// ★ v0.2.1071（用户订正）：「不是亮着的牌数，是它一共展示的牌数，亮的暗的都算」
+    /// ⇒ 就数手牌栏真正摆出来的那些卡：她的**整副手牌**（本回合要打的和不打的都在上面），
+    ///   再加上「这一手会抽到的牌」那几张**预览暗卡**（华丽猎；已在手里的不重复数，
+    ///   与 `BossHandUi.Refresh` 里剔重的那一套保持一致）。
+    /// 拿不到手牌时退回 `Plan ∪ DisplayPlays`（至少不会比以前更死）。
+    /// </summary>
+    private static int ShownCardCount(CharBossMonster boss)
+    {
+        try
+        {
+            var hand = boss.Shadow?.PlayerCombatState?.Hand.Cards;
+            if (hand == null) return Math.Max(SafeCount(boss.Plan), SafeCount(boss.DisplayPlays));
+
+            int n = 0;
+            var shown = new System.Collections.Generic.HashSet<MegaCrit.Sts2.Core.Models.CardModel>();
+            foreach (var card in hand)
+            {
+                if (card == null) continue;
+                shown.Add(card);
+                n++;
+            }
+
+            // 预览暗卡（她这一手会抽到的牌）也算「展示出来的牌」
+            try
+            {
+                foreach (var card in Core.GrandFinaleSilentBrain.PeekedCards(boss))
+                {
+                    if (card == null) continue;
+                    if (shown.Add(card)) n++;
+                }
+            }
+            catch { /* 纯显示 */ }
+
+            return n;
+        }
+        catch
+        {
+            return Math.Max(SafeCount(boss.Plan), SafeCount(boss.DisplayPlays));
+        }
     }
 
     private static int SafeCount(System.Collections.Generic.List<PlannedPlay>? list)
@@ -295,17 +396,27 @@ public static partial class BossHandCard
         try { return list?.Count ?? 0; } catch { return 0; }
     }
 
-    /// <summary>每只 Boss 只打一次诊断（用户报「似乎没实现」时，这行能直接说明卡在哪一步）。</summary>
-    private static readonly System.Collections.Generic.HashSet<int> _fadeLogged = new();
+    /// <summary>
+    /// 每只 Boss **只在结论变化时**打一行诊断（用户报「似乎没实现」时，这行能直接说明卡在哪一步）。
+    ///
+    /// ★ v0.2.1070：原来是「每只 Boss 一辈子只打一次」—— 于是第一次那句 `牌数≤3` 把后面
+    /// 真正生效的那次盖掉了（实机日志里 24 条全是早期的 `牌数≤3`，看不出后来到底糊没糊）。
+    /// 现在按结论变化打：`≥3 只` 时每次从「不糊」跳到「糊」都会留一行。
+    /// </summary>
+    private static readonly System.Collections.Generic.Dictionary<CharBossMonster, string> _fadeLast = new();
+
+    private static int _fadeLogs;
 
     private static void DiagOnce(CharBossMonster boss, int bossCount, int cards, bool leftmost, string what)
     {
         try
         {
-            int id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(boss);
-            if (!_fadeLogged.Add(id)) return;
-            Logger.Log($"[CharBoss] 意图半透明：Boss={SafeName(boss)}（场上 {bossCount} 只、本回合 {cards} 张牌、" +
-                       $"最左={leftmost}）⇒ {what}");
+            string line = $"场上 {bossCount} 只、本回合展示 {cards} 张牌、最左={leftmost}）⇒ {what}";
+            if (_fadeLast.TryGetValue(boss, out var prev) && string.Equals(prev, line, StringComparison.Ordinal))
+                return;
+            _fadeLast[boss] = line;
+            if (_fadeLogs++ > 200) return;
+            Logger.Log($"[CharBoss] 意图半透明：Boss={SafeName(boss)}（{line}");
         }
         catch { /* 纯诊断 */ }
     }

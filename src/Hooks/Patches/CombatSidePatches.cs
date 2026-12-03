@@ -624,6 +624,13 @@ public static class HittableEnemiesSidePatch
     {
         try
         {
+            // ★★ v0.2.1079：`ForceRelativeSide` 改成**按「阵营」锚定**（不再用计时器）。
+            //   用户：「你怎么这么喜欢什么 3 秒 5 秒的开关，这我要打牌打快了是不是就不生效了，能不能从根上解决？」
+            //   ⇒ 计时器确实会误伤（打快了就得清），已经删掉。现在改成**语义判据**：
+            //   这个开关只在「它被设上时的那一侧」仍然有效；一旦战斗的 `CurrentSide` 换了，
+            //   它就一定是一条**没来得及复位**的残留（她的遗物/药水效果都在同一侧内结算完），
+            //   于是直接忽略并复位 —— 与手速无关，只与「回合有没有换过」有关。
+            bool forceSide = UpdateForceSide(__instance);
             // ⓪ 「只打被锁定的那位」（群蛇形态的随机敌人）：优先级最高，直接给那一个。
             //    作用域版（Push/Pop）现在只剩兼容用；真正生效的是**一次性**版，
             //    这样它不会串到别人的牌上（播种只打一个人那次事故）。
@@ -710,7 +717,8 @@ public static class HittableEnemiesSidePatch
             //   AutoPlay 整条 await 链）和「摸牌堆自动打出」窗口（`ForceRelativeHold > 0`）也要翻
             //   —— 否则「倾泻」这类延迟结算的自动出牌会在阵营已经翻回玩家之后才选靶，
             //   于是按敌方阵营解析 ⇒ 打她自己。
-            if (!ForceRelativeSide && ForceRelativeHold <= 0
+            // ★ v0.2.1079：这里读的是 `forceSide`（已按阵营锚定校验过的那个），不是裸的 bool。
+            if (!forceSide && ForceRelativeHold <= 0
                 && BossActingDepth <= 0
                 && __instance.CurrentSide != CombatSide.Enemy) return true;
 
@@ -721,7 +729,7 @@ public static class HittableEnemiesSidePatch
             //      · **联机时它会变成不同步的源头** —— 只要有一台机器没装本模组 / 版本不同 /
             //        本模组没加载成功，两端在敌方回合算出来的目标就不是同一批 ⇒ 战斗状态必然分叉。
             //    正常 Boss 战不受影响（她一定在 `Enemies` 里）；普通战斗现在 100% 走原版。
-            if (!ForceRelativeSide && ForceRelativeHold <= 0 && BossActingDepth <= 0
+            if (!forceSide && ForceRelativeHold <= 0 && BossActingDepth <= 0
                 && !CharacterBosses.Core.BossShadowPets.BossFightActive(__instance))
             {
                 if (_noBossSkipLogged++ < 3)
@@ -765,6 +773,72 @@ public static class HittableEnemiesSidePatch
         {
             return true;
         }
+    }
+
+    private static CombatSide? _forceSideAnchor;
+    private static bool _forceSideSeen;
+    private static int _forceSideStaleLogs;
+
+    /// <summary>
+    /// 读一次 `ForceRelativeSide`，并**按阵营锚定**（v0.2.1079，取代 v0.2.1078 那个 3 秒计时器）。
+    ///
+    /// 用户：「你怎么这么喜欢什么 3 秒 5 秒的开关，这我要打牌打快了是不是就不生效了，能不能从根上解决？」
+    /// —— 对，计时器会误伤。这里换成**纯语义**判据，和手速 / 帧数 / 时间都无关：
+    ///
+    /// 这个开关只服务于「她自己的遗物 / 药水效果在**同一侧的行动窗口内**结算」
+    /// （`BossPotions.DrinkAsync`、`BossHookBridge` 战斗开始的遗物钩子）。
+    /// 这类效果**绝不跨阵营** ⇒ 只要 `CombatState.CurrentSide` 从「设开关时那一侧」变了，
+    /// 那条开关就一定是**没跑到 finally 的残留**（唯一的例外是跨 await 的挂死），忽略并复位。
+    ///
+    /// 这样：手快手慢都无影响（同一侧内一直有效）；残留最多活到「本侧结束」，
+    /// 不会再污染下一回合玩家自己的牌（用户遇到的「大限已至按玩家自己的灾厄算」就是污染下一回合的样子）。
+    /// </summary>
+    private static bool UpdateForceSide(CombatState state)
+    {
+        try
+        {
+            if (!ForceRelativeSide)
+            {
+                _forceSideSeen = false;      // 下一次被设上时重新锚定
+                _forceSideAnchor = null;
+                return false;
+            }
+
+            if (!_forceSideSeen)
+            {
+                _forceSideSeen = true;
+                _forceSideAnchor = state.CurrentSide;   // 刚被设上 ⇒ 钉住当时的阵营
+                return true;
+            }
+
+            if (_forceSideAnchor.HasValue && _forceSideAnchor.Value != state.CurrentSide)
+            {
+                ClearStaleForceRelativeSide();
+                return false;
+            }
+            return true;
+        }
+        catch { return ForceRelativeSide; }
+    }
+
+    /// <summary>阵营换过 ⇒ 这条开关是残留，复位并记一行（每场前 5 次）。</summary>
+    private static void ClearStaleForceRelativeSide()
+    {
+        try
+        {
+            var anchor = _forceSideAnchor;
+            ForceRelativeSide = false;
+            _forceSideAnchor = null;
+            _forceSideSeen = false;
+            if (_forceSideStaleLogs++ < 5)
+            {
+                Logger.Log($"[CharBoss] 翻侧开关 ForceRelativeSide 跨了阵营（设开关时={anchor?.ToString() ?? "?"}、" +
+                           "现在已换侧）⇒ 判定为「finally 没跑到」的残留，忽略并复位。" +
+                           "若不复位，玩家自己的牌在预览/选靶时会把「敌人」解析成玩家侧" +
+                           "（用户 2026-12-03：大限已至读成了玩家自己的灾厄层数）");
+            }
+        }
+        catch { /* 纯兜底 */ }
     }
 
     /// <summary>玩家侧的**真人玩家**生物（排除宠物/召唤物）。</summary>

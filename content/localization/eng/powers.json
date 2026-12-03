@@ -185,5 +185,7 @@
   "IRONCLAD_CHAMPION_BELT_POWER.description": "Whenever you apply [gold]Vulnerable[/gold], apply 1 [gold]Weak[/gold].",
   "PET_DEBUFF_IMMUNITY_POWER.title": "Flawless",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} is unaffected by negative effects.",
-  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "This summon"
+  "PET_DEBUFF_IMMUNITY_POWER.pet_default": "This summon",
+    "INSTINCT_REACTION_POWER.title":  "Instinct",
+    "INSTINCT_REACTION_POWER.description":  "Whenever you play an Attack, the Silent discards 1 card and draws 1 card."
 }

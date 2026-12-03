@@ -339,6 +339,23 @@ public abstract partial class CharBossMonster : MonsterModel
     internal readonly List<PlannedPlay> DisplayPlays = new();
 
     /// <summary>
+    /// 本回合的「**虚意图**」：手牌里**会出现在面板上、但不会被她主动打出**的牌，
+    /// 仍然要把它的意图画出来（用户 2026-12-03 对华丽猎的两条口径）：
+    ///   · **奇巧 / Sly 攻击牌**（翻越撑击 / 连续反弹 / 铭记死亡）：她的「本能反应」会按丢弃优先级把它们丢掉，
+    ///     一被丢掉就**自动打出** ⇒ 玩家有权在**你出牌之前**看到那份伤害。没有费、本回合不会主动出时，
+    ///     这份意图是「虚的」（画出来但压淡）；
+    ///   · **这一手会抽到的牌**（预览暗卡，例如逃脱计划会抽到的偏折）：抽上来之后会打的格挡/伤害也要能看见。
+    ///
+    /// ⚠ 与 <see cref="DisplayPlays"/> 的关键区别：**这一份绝不进原版意图表**
+    /// （<see cref="PublishVanillaIntents"/> 只发 `Plan` + `DisplayPlays`），
+    /// 所以「薄荷尖塔」这类读 `NextMove.Intents` 统计本回合伤害的模组**不会**把它算进去
+    /// —— 与抉择储第一回合那张「天际钻头预告」同一个做法（见 `BossHandCard.AddDrillGainIntent` 的注释）。
+    ///
+    /// 由 <see cref="Core.GrandFinaleSilentBrain"/> 每回合（以及每次重规划）重填；其它 Boss 恒为空。
+    /// </summary>
+    internal readonly List<PlannedPlay> HollowPlays = new();
+
+    /// <summary>
     /// 本回合**还没发生的「印牌事件」次数**（共鸣：她回合开始 1 次 + 本回合打君权自授/发现各 1 次）。
     ///
     /// 用途：「超质量体」的伤害按"自己生成过几张牌"加伤，而意图要**提前**把这回合还会发生的
@@ -1530,7 +1547,18 @@ public abstract partial class CharBossMonster : MonsterModel
         PlanReady = false;
         MarkStage($"出牌阶段结束(第{TurnNumber}回合)");   // v0.2.872 诊断标记
         var swDiscard = System.Diagnostics.Stopwatch.StartNew();
-        BossPiles.DiscardHand(pcs);
+        // ★ 2026-12-03（华丽猎）：她回合结束时**认「保留」**（否则华丽收场会被一起丢进弃牌堆 ——
+        //   用户实测「华丽收场怎么被扔进弃牌堆了」）。其它 Boss 仍走原来的全清。
+        if (GrandFinaleSilentBrain.Matches(this))
+        {
+            BossPiles.DiscardHandKeepingRetain(pcs, out int keptAtEnd);
+            if (keptAtEnd > 0)
+                Logger.Log($"[CharBoss] 华丽猎：回合结束时留下 {keptAtEnd} 张「保留」的牌（华丽收场）没弃");
+        }
+        else
+        {
+            BossPiles.DiscardHand(pcs);
+        }
 
         // 用户 2026-10-29：「炸弹/冰雹风暴的结算在最后一个 Boss 出完牌后又隔了快 2 秒」
         // ⇒ 这一行把**我们这边**回合收尾的每一段耗时都摊开；日志里「炸弹巡检」那行的时间戳
