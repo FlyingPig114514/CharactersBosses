@@ -64,6 +64,16 @@ NECROBINDER_BOSS −89.44（333→244）
   `docs/wiki/boss-table.md` 2320 行、`docs/wiki/boss-table.en.md` 2319 行、`docs/bosses.md` **45 档位**、
   `玩家角色当Boss——Boss意图表.v2.xlsx` 43 行。
 
+### GitHub
+
+- 提交 `c3f5311`（80 个文件）+ 附注标签 **v0.2.1087**，`git push origin main --tags` 成功
+  （⚠ 沙箱 workspace-write 下 git 凭据助手起不来：`sh.exe: couldn't create signal pipe, Win32 error 5`
+  ⇒ 推送要 `danger-full-access`）。
+- Release：<https://github.com/FlyingPig114514/CharactersBosses/releases/tag/v0.2.1087>
+  资产 `CharacterBosses-v0.2.1087.zip`（19,184,286 B）。
+- Pages 已上线：<https://flyingpig114514.github.io/CharactersBosses/wiki/>（498,049 B，
+  抓取校验 `SILENT_GRAND_FINALE` ×4 / `华丽猎` ×1 ⇒ 华丽猎已回到线上百科）。
+
 ---
 
 ## v0.2.1086（2026-12-03）：**修 v0.2.1085 的严重副作用** —— 不出牌她也自己掉血
