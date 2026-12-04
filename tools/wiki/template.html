@@ -26,7 +26,13 @@
   --sans:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+/* ⚠ 不要写 scroll-behavior:smooth（2026-12-04 用户报「点 boss 名 URL 多了 # 但页面没动」的根因）：
+   这个页面有 43 × 2 千多 px ≈ 86,000 px 高，smooth 会把「点目录」变成一段按距离正比的动画
+   （从顶部点最底下那只实测要 ~3 秒）。而 Chromium/Edge 的 smooth 滚动**会被任何键盘输入打断**
+   ——实测：点完之后 250ms 按一下 ↓，URL 变成 #d-SILENT_GRAND_FINALE-a3、页面停在 y=10627（应为 76099）。
+   用户看到的正是「URL 变了但没跳过去」。跳转菜单本来也不需要动画，所以这里保持默认的瞬时跳转；
+   定位留白由 .design 的 scroll-margin-top 负责。 */
+html{scroll-behavior:auto}
 body{
   margin:0;
   background:
@@ -1237,7 +1243,8 @@ window.BOSS_LOSS = /*__BOSS_LOSS__*/;
         if (ev.key === 'Escape') { q.value = ''; applyFilter(''); }
         if (ev.key === 'Enter') {
           var first = document.querySelector('.design:not([style*="none"])');
-          if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+          /* 同样不要 smooth：长距离动画会被键盘/滚轮打断（见文件顶部 CSS 那段注释） */
+          if (first) { first.scrollIntoView({ behavior: 'auto', block: 'start' }); }
         }
       });
     }

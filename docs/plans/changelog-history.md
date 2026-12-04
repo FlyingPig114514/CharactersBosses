@@ -74,6 +74,22 @@ NECROBINDER_BOSS −89.44（333→244）
 - Pages 已上线：<https://flyingpig114514.github.io/CharactersBosses/wiki/>（498,049 B，
   抓取校验 `SILENT_GRAND_FINALE` ×4 / `华丽猎` ×1 ⇒ 华丽猎已回到线上百科）。
 
+### 又修：百科页「点 Boss 名不跳转」（用户：「URL 多了 # 但页面没动」）
+
+**根因**：`tools/wiki/template.html` 的 CSS 写了 `html{scroll-behavior:smooth}`。
+这张页有 43 张卡、**86,404 px** 高 ⇒ 每次点目录都变成一段**按距离成正比**的动画
+（用 headless Edge + CDP 实测：从顶部点最底下那只「华丽猎」，300ms 时才到 y=15,533 / 目标 76,099，
+全程约 3 秒）；而 Chromium/Edge 的 smooth 滚动**会被键盘输入打断** ——
+实测「点完 250ms 后按一下 ↓」：URL 已经变成 `#d-SILENT_GRAND_FINALE-a3`，页面却停在 y=8,718/10,627。
+用户看到的就是「URL 变了但没跳过去」。
+
+**修法**：`html{scroll-behavior:auto}`（跳转菜单不需要动画），搜索框回车那颗 `scrollIntoView` 同样改 `auto`；
+定位留白仍由 `.design{scroll-margin-top:96px}` 负责。
+
+**验证**（headless Edge 158 + CDP 真实点击，本地与线上都跑）：
+6 个不同 boss 连点，每张卡 `getBoundingClientRect().top` 都 = **96**（标题没被吸顶栏盖住）、
+`location.hash` 与目标 id 一致；「点完立即按 ↓ / 滚一下滚轮」也不再丢失跳转（只多滚了那一下的量）。
+
 ---
 
 ## v0.2.1086（2026-12-03）：**修 v0.2.1085 的严重副作用** —— 不出牌她也自己掉血
