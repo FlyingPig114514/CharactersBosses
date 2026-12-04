@@ -4,6 +4,49 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1092（2026-12-04）：铁甲战士**吼叫时同时说一句**
+
+用户：
+> 「让战士说话的条件和他打出攻击牌时『吼叫』的条件相同（也就是叫的同时『说话』），每次说的内容从下列中随机选一句：敌人……／杀戮……、杀戮……、……受死。死亡时不『说话』（之前的『吼叫』保留不变）」
+
+### 它和吼叫为什么能严格同步
+
+吼叫本来就有两个点配合（见 `Patches/IroncladBossAttackVoicePatch`）：
+
+1. **挂标记**：`CardCmd.AutoPlay` 前缀 —— 牌的主人是铁甲战士 Boss、entry 在 `Core/BossVoice.AttackVoiceCards`
+   那 8 张里（痛击 / 完美打击 / 突破 / 全身撞击 / 巨石 / 彼岸咆哮 / 闪电霹雳 / 欺凌）、本回合还没喊过；
+2. **真出声**：`Hook.AfterDamageGiven` 前缀 —— **伤害落地那一刻**才喊，多段牌只喊第一段。
+
+气泡就加在第 2 步 `PlayAttackVoice(...)` 的**下一行** ⇒ 「叫」和「说」永远同一刻，条件完全一致。
+
+### 实现
+
+- `BossDefinition` 新增 `RoarLines`（多条就随机挑一条，空 = 不说）；三条挂在 `IRONCLAD_BOSS` 上：
+  `monsters:IRONCLAD_BOSS.line.roar_1/2/3`（16 个语言都翻了；`roar_1` 是两个换行的两句）。
+- `CharBossMonster.SayRoarLine()`：挑选用**确定性哈希**（回合号 + 第几次吼），**不用 `Random`** ——
+  多人两端必须挑到同一句，而且不能消耗战斗 RNG（否则会把玩法结算带偏）。
+  日志：`[CharBoss] 台词（吼叫（第 N 次，挑中第 k/3 条））：monsters:IRONCLAD_BOSS.line.roar_*`。
+- **死亡不经过这里** ⇒ 死亡时只有原来的吼叫（`IroncladBossDeathVoicePatch`）、不说话。
+- 一回合最多一句的总闸门不变（`SayLine` 里的 `_lineSaidTurn`）。
+
+### 文案（zhs / eng）
+
+| key | 中文 | English |
+|---|---|---|
+| `IRONCLAD_BOSS.line.roar_1` | 敌人……⏎杀戮…… | Enemy...⏎Kill... |
+| `IRONCLAD_BOSS.line.roar_2` | 杀戮…… | Kill... |
+| `IRONCLAD_BOSS.line.roar_3` | ……受死 | ...Die |
+
+> 英文那两个短语用的是游戏本体对同一句话的官方英文译法（`Enemy...` / `Kill...`），保持同一口气。
+
+### 自检
+
+- 三构建（111 / 113 / 手机）0 错误；`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1092  OK`；
+- 从**装好的 pck** 导出 `localization/{zhs,eng}/monsters.json` 核对：三条都在，`roar_1` 里确实是换行；
+- **没有开游戏自测**（按惯例）。进游戏后打一张「痛击」并让它造成伤害，应看到气泡 + 日志那一行。
+
+---
+
 ## v0.2.1091（2026-12-04）：补上**黑球机**的「冰川 / 休眠」台词（更正 v0.2.1090 的漏项）
 
 用户：

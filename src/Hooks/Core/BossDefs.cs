@@ -77,6 +77,19 @@ public static class BossDefs
         Key = "IRONCLAD_BOSS",
         VisualScene = "ironclad",
         CharacterType = typeof(MegaCrit.Sts2.Core.Models.Characters.Ironclad),
+        // ★ 2026-12-04（用户）：「让战士说话的条件和他打出攻击牌时『吼叫』的条件相同（叫的同时说话），
+        //   每次从这三句里随机挑一句；死亡时不说话（原来的死亡吼叫保留）」。
+        //   吼叫的判据在 `Core/BossVoice.AttackVoiceCards`：每回合**第一次**打出
+        //   痛击/完美打击/突破/全身撞击/巨石/彼岸咆哮/闪电霹雳/欺凌 之一，且**伤害落地那一刻**才响
+        //   （`Patches/IroncladBossAttackVoicePatch` 的 `Hook.AfterDamageGiven` 前缀）。
+        //   我们把气泡挂在同一个位置 ⇒ 「叫」和「说」永远同时发生。
+        //   第 1 条是两个换行的两句（和官方那种两行台词一样），渲染时分行显示。
+        RoarLines = new List<(string Table, string Key)>
+        {
+            ("monsters", "IRONCLAD_BOSS.line.roar_1"),   // 敌人……\n杀戮……
+            ("monsters", "IRONCLAD_BOSS.line.roar_2"),   // 杀戮……
+            ("monsters", "IRONCLAD_BOSS.line.roar_3"),   // ……受死
+        },
         // 基础血量 = 角色起始血量（统一，不按幕递增；逐幕变强只靠涅奥祝福：拾起 +120、每进一幕 +180）。运行时直接读 CharacterModel.StartingHp
         Hp = new[] { 80, 80, 80, 80 },
         HandSize = new[] { 5, 5, 6, 6 },

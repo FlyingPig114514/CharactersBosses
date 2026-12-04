@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1091 / 2026-12-04（补上黑球机的「冰川 / 休眠」台词 —— 更正上一版的漏项）。用户：「我记得黑球机多人也会把冰川换休眠啊」—— 确实：MultiplayerCardSwap.Table 里 Glacier→Hibernate 有**两条**，幕下标 0（一层黑球机）和 2（三层能力机），上一版只挂了第三幕。黑球机的剧本也真打「冰川」两次，现在两层都挂同一条 DEFECT_BOSS.line.freeze_protect（FREEZE PROTECT 的十六进制），多人换牌后的「休眠」共用。其它不变：能力机 偏差认知/缓冲/冰川·休眠、状态机 散射炮、物理机+事件机 超能光束；一回合最多一句（每个 Boss 各自计）。前一版：v0.2.1090（故障机器人全部台词改十六进制 + 抖动；能力机换天鹅绒颈圈、死亡提示 1→一）。";
+    public const string Tag = "v0.2.1092 / 2026-12-04（铁甲战士**吼叫时同时说一句**）。用户：「让战士说话的条件和他打出攻击牌时『吼叫』的条件相同（也就是叫的同时『说话』），每次说的内容从下列中随机选一句：敌人……／杀戮……、杀戮……、……受死；死亡时不说话（之前的吼叫保留不变）」。做法：BossDefinition 新增 RoarLines（多条则随机挑一条），三句挂在 IRONCLAD_BOSS 上（monsters 表 IRONCLAD_BOSS.line.roar_1/2/3，16 语言都翻了；roar_1 是两个换行的两句）；调用点就在 IroncladBossAttackVoicePatch 的 Hook.AfterDamageGiven 前缀里、紧跟 PlayAttackVoice ⇒ 「叫」和「说」永远同一刻（每回合第一次打出那 8 张之一、伤害落地才响，多段牌只响第一段）。挑选用**确定性哈希**（回合号 + 第几次吼），不用 Random：多人两端必须挑同一句，更不能消耗战斗 RNG。死亡不经过这里 ⇒ 死亡只有吼叫（IroncladBossDeathVoicePatch），不说话。一回合最多一句的总闸门不变。";
 
     private static bool _logged;
 

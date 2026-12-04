@@ -3226,6 +3226,40 @@ public abstract partial class CharBossMonster : MonsterModel
         }
     }
 
+    /// <summary>
+    /// **「吼叫」时同时说一句**（★ 2026-12-04 用户：「让战士说话的条件和他打出攻击牌时『吼叫』的条件相同
+    /// （也就是叫的同时『说话』），每次说的内容从这三句里随机选一句」）。
+    ///
+    /// 调用点 = `Patches.IroncladBossAttackVoicePatch` 的 `Hook.AfterDamageGiven` 前缀，紧跟在
+    /// <c>Core.BossVoice.PlayAttackVoice</c> 后面 ⇒ 「叫」和「说」永远同时发生（每回合最多一次，多段牌只响第一段）。
+    /// **死亡不经过这里**（死亡吼叫由 `IroncladBossDeathVoicePatch` 管，用户要求死亡时不说话）。
+    ///
+    /// 挑选用**确定性哈希**（回合号 + 第几次吼），不用 `Random`：
+    ///   · 多人两端必须挑到同一句（虽然只是气泡，但两端不一致会显得像 bug）；
+    ///   · 更不能消耗战斗 RNG —— 那会把玩法结算带偏。
+    /// </summary>
+    internal void SayRoarLine()
+    {
+        try
+        {
+            var lines = Def?.RoarLines;
+            if (lines == null || lines.Count == 0) return;
+
+            _roarSpoken++;
+            uint h = unchecked((uint)TurnNumber * 2654435761u ^ (uint)_roarSpoken * 40503u);
+            int pick = (int)(h >> 8) % lines.Count;
+            var line = lines[pick];
+            SayLine(line.Table, line.Key, $"吼叫（第 {_roarSpoken} 次，挑中第 {pick + 1}/{lines.Count} 条）");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 吼叫台词跳过: " + e.Message);
+        }
+    }
+
+    /// <summary>本场已经「吼叫 + 说话」了几次（只用于台词挑选，不参与任何玩法判定）。</summary>
+    private int _roarSpoken;
+
     /// <summary>打出某张牌时的台词：卡牌 entry 命中 <see cref="BossDefinition.CardPlayLines"/> 才说。</summary>
     private void SayCardPlayLine(MegaCrit.Sts2.Core.Models.CardModel? card)
     {
@@ -3246,8 +3280,7 @@ public abstract partial class CharBossMonster : MonsterModel
     }
 
     /// <summary>「瓶中精灵」救了她一命之后的台词（<see cref="BossDefinition.FairySavedLine"/>）。</summary>
-    internal void SayFairySavedLine()
-    {
+    internal void SayFairySavedLine()    {
         try
         {
             var line = Def?.FairySavedLine;

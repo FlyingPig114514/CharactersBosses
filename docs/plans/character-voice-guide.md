@@ -29,6 +29,10 @@
 - **标点**：省略号切分短语；句末常用感叹号；几乎不用问号（用时也是质问，不是询问）。
 - **可用意象**：部落、军械/剑、火焰、敌人、杀戮、复仇对象（建筑师）、抹不掉的天命。
 - **代词**：他 / 他的。
+- **我们的用法（v0.2.1092，用户点名）**：他**每一回合第一次打出那 8 张攻击牌之一、并且伤害落地**时会「吼叫」
+  （`Core/BossVoice.AttackVoiceCards`：痛击 / 完美打击 / 突破 / 全身撞击 / 巨石 / 彼岸咆哮 / 闪电霹雳 / 欺凌），
+  **吼叫的同一刻**头顶气泡说一句，内容从 `BossDefinition.RoarLines` 里挑（目前 3 句，见 §4）。
+  **死亡不经过这条路径** ⇒ 死亡只有吼叫、不说话。
 - **禁忌**：长句、敬语、比喻、幽默、说教、解释动机、自我怀疑的长篇独白。
 - **验证法**：把台词念出来，如果需要换气超过一次 → 太长。
 
@@ -126,6 +130,9 @@
 
 | key | 表 | 内容 | 用在 |
 |---|---|---|---|
+| `IRONCLAD_BOSS.line.roar_1` | `monsters` | 敌人……⏎杀戮…… | 铁甲战士吼叫时（3 句里随机一条） |
+| `IRONCLAD_BOSS.line.roar_2` | `monsters` | 杀戮…… | 同上 |
+| `IRONCLAD_BOSS.line.roar_3` | `monsters` | ……受死 | 同上 |
 | `SILENT_BOSS.line.silence` | `monsters` | 「……」 | 静默猎手打出 飞镖 / 连续反弹 / 回响斩击 / 华丽收场 / 谋杀 / 刀扇 / 终结技 |
 | `SILENT_BREWER.line.fairy` | `monsters` | 「……」 | 炼药猎被「瓶中精灵」救活 |
 | `DEFECT_BOSS.line.i_am_the_most_powerful` | `monsters` | 十六进制 `I AM THE MOST POWERFUL CHARACTER` | 能力机第 1 回合打「偏差认知+」（梗：1 代偏差认知测试画风他把自己排在尖塔强度表第一） |

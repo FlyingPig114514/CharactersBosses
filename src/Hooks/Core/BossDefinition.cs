@@ -202,6 +202,14 @@ public sealed class BossDefinition
     public (string Table, string Key)? FirstTurnLine;
 
     /// <summary>
+    /// **「吼叫」时同时说的一句**（多条则每次随机挑一条；空 = 不说）。
+    /// 触发点与攻击语音完全一致（每回合第一次打出那 8 张之一、**伤害落地**那一刻），
+    /// 见 `Patches.IroncladBossAttackVoicePatch`。**死亡时不经过这里**（死亡吼叫由
+    /// `IroncladBossDeathVoicePatch` 单独管，用户 2026-12-04：「死亡时不说话，之前的吼叫保留」）。
+    /// </summary>
+    public List<(string Table, string Key)> RoarLines = new();
+
+    /// <summary>
     /// **打出指定牌**时她说的一句话：卡牌 entry（如 <c>"FINISHER"</c>）→ LocString 的表名 + key。
     /// 空 = 一张都不说。目前只有静默猎手填了（用户 2026-12-04：她的台词全是「……」）。
     ///

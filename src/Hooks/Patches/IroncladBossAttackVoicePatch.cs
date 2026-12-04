@@ -73,6 +73,11 @@ internal static class IroncladBossAttackVoicePatch
                 boss.VoiceArmed = false;          // 多段牌只在第一段响
                 boss.VoiceFiredThisTurn = true;   // 本回合不再喊
                 Core.BossVoice.PlayAttackVoice(dealer);
+                // ★ 2026-12-04（用户）：「让战士说话的条件和他打出攻击牌时『吼叫』的条件相同
+                //   （也就是叫的同时『说话』）」⇒ 就在吼叫这一行后面加气泡，两者永远同步。
+                //   挑哪一句由 `CharBossMonster.SayRoarLine` 决定（确定性哈希，不动战斗 RNG）。
+                //   死亡不走这里 ⇒ 死亡时只有吼叫、不说话（用户要求）。
+                boss.SayRoarLine();
             }
             catch (Exception e)
             {

@@ -8355,3 +8355,14 @@ Chronological action log.
 | 2026-12-04 12:54 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
 | 2026-12-04 12:54 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-04 12:55 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-04 12:55 | write | `.tmp/show-hex.mjs` | ok | 0 |
+| 2026-12-04 13:16 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-04 13:16 | edit | `src/Hooks/Core/BossDefinition.cs` | ok | 0 |
+| 2026-12-04 13:16 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-04 13:16 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-04 13:16 | edit | `src/Hooks/Patches/IroncladBossAttackVoicePatch.cs` | ok | 0 |
+| 2026-12-04 13:16 | write | `.tmp/add-ironclad-roar-loc.mjs` | ok | 0 |
+| 2026-12-04 13:18 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-04 13:21 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-04 13:21 | edit | `docs/plans/character-voice-guide.md` | ok | 0 |
+| 2026-12-04 13:21 | edit | `docs/plans/character-voice-guide.md` | ok | 0 |
