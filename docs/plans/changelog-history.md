@@ -58,13 +58,18 @@
 2. **气泡颜色取角色自己的 `SpeechBubbleColor`**（`Shadow.Character.SpeechBubbleColor`，拿不到才退回紫色）——
    原版就是这么给角色上气泡底色的（见 `TheArchitect.ShowSpeechBubble`）；静默猎手那套颜色跟紫色差得挺明显。
 3. 文案表沿用**已有的 `monsters` 表**：`LocManager.LoadTablesFromPath` 只合并**本体已有的 json 文件名**，
-   新开 `dialogue.json` 不会被加载、`new LocString("dialogue", …)` 直接抛 `LocException`（见
-   `docs/plans/ancients-dialogue.md` §6.2）。16 个语言目录都加了这两个 key（值是「……」，语言无关）。
+   新开 `dialogue.json` 不会被加载、`new LocString("dialogue", …)` 直接抛 `LocException`
+   （证据见 `docs/plans/character-voice-guide.md` §3）。16 个语言目录都加了这两个 key（值是「……」，语言无关）。
 
-### 语气依据
+### 语气依据（原文**不进仓库**）
 
-`docs/plans/ancients-dialogue.md` §4.2：静默猎手在官方 9 段先古对话里有 **6 段台词就是一个「……」**，
-其余是 `[i]静默猎手从阴影中走了出来……[/i]` 这种舞台指示 ⇒ 她的台词用「……」永远不会 OOC。
+- 语气的依据来自游戏本体的先古之民对话全本。那份**逐字原文**（306 行台词 + 角色自述/引语）
+  是 MegaCrit 的本地化文本，**只留本机**（`docs/plans/ancients-dialogue.md`，已加进 `.gitignore`，
+  结构化版在 `tools/tmp/ancient/dialogues.json`）。用户 2026-12-04：「这玩意推 github 干嘛」。
+- 仓库里放的是**我们自己的分析**：`docs/plans/character-voice-guide.md`（六个角色的语气规格 +
+  先古之民标记法 + 技术事实，不含任何一句原文）。
+- 结论（只描述形态、不复述原文）：静默猎手在官方那段对话里**多数段落她根本不开口**，
+  开口也只是一个省略号；其余是「她从阴影里走出来」这种动作描写 ⇒ 她的台词用「……」永远不会 OOC。
 
 ### 自检
 
