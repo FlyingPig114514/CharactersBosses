@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1093 / 2026-12-04（塔罗愚按牌叫三声）。用户：「打出正义、月亮、战车、死亡、塔时说『哇！』；打出节制时说『啾！』；打出神话形态、魔术师、审判、恋人时说『叽！』」。实现 = BossDefinition.CardPlayLines（愚者只有一套设计，直接挂定义上）：JUSTICE / THE_MOON / THE_CHARIOT / DEATH / THE_TOWER → FOOL_BOSS.line.wah（哇！）；TEMPERANCE → .cho（啾！）；MYTHIC_FORM / THE_MAGICIAN / JUDGEMENT / THE_LOVERS → .ki（叽！）。⚠「死亡」这张牌的中文卡名其实是「死神」（entry = DEATH），查的是 entry 不是中文名。16 语言：中文照写，其它语言用官方的音译 Ki / Cho / Wah（游戏本体就是这么写的），日/韩/泰给了本地写法。文案带官方那种全角引号「“哇！”」，不想要可以去掉。一回合最多一句的总闸门不变 ⇒ 同一回合连打几张只叫一声。";
+    public const string Tag = "v0.2.1094 / 2026-12-04（补上电球机打「缓冲」时的台词）。用户：「我记得电球机也会打缓冲吧」—— 确实：`DefectThunderScript` 第 69 行打「缓冲」，卡组里还有两张（进阶 8 还会升级它）。上一版漏了，根因是我用 `typeof(Buffer)` 搜卡归属，而能力机与电球机写的都是**全限定** `MegaCrit.Sts2.Core.Models.Cards.Buffer` ⇒ 搜不到；已改成按裸类名重查了六张牌（偏差认知 / 缓冲 / 冰川 / 休眠 / 超能光束 / 散射炮），其余归属无变化。修法：给 DEFECT_THUNDER 变体挂 CardPlayLines（BUFFER → DEFECT_BOSS.line.protect，与能力机同一条）。现在「缓冲」的三家都齐了：能力机（act3 主设计，按幕表）+ 电球机（一层变体）。";
 
     private static bool _logged;
 

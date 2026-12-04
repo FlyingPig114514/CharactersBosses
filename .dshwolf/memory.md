@@ -8376,3 +8376,6 @@ Chronological action log.
 | 2026-12-04 22:35 | edit | `docs/plans/character-voice-guide.md` | error | 0 |
 | 2026-12-04 22:35 | edit | `docs/plans/character-voice-guide.md` | ok | 0 |
 | 2026-12-04 22:35 | edit | `docs/plans/character-voice-guide.md` | ok | 0 |
+| 2026-12-04 22:51 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-04 22:51 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-04 22:53 | edit | `docs/plans/changelog-history.md` | ok | 0 |

@@ -4,6 +4,34 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1094（2026-12-04）：补上**电球机**打「缓冲」时的台词（PROTECT）
+
+用户：
+> 「我记得电球机也会打缓冲吧」
+
+对，而且是我上一版漏的：`DefectThunderScript.cs` 第 69 行就打出「缓冲」，卡组里还有**两张**
+（进阶 8 还会把它升级）。
+
+**漏的根因**（记下来别再犯）：我当时是拿 `typeof(Buffer)` 去搜卡归属，而**能力机和电球机写的都是全限定写法**
+`MegaCrit.Sts2.Core.Models.Cards.Buffer` ⇒ 一条都搜不到。这次改成按**裸类名** `Buffer` 重查了六张牌
+（偏差认知 / 缓冲 / 冰川 / 休眠 / 超能光束 / 散射炮），其余归属核对无变化：
+
+| 牌 | 谁有 | 结论 |
+|---|---|---|
+| `BIASED_COGNITION` 偏差认知 | 能力机 | 不变 |
+| `BUFFER` 缓冲 | **能力机 + 电球机** | **补齐电球机** |
+| `GLACIER` 冰川 | 黑球机（×2）+ 能力机 | 不变（多人换休眠也两层都挂了） |
+| `HYPERBEAM` 超能光束 | 物理机（×2）+ 事件机 | 不变 |
+| `FLAK_CANNON` 散射炮 | 状态机 | 不变 |
+| `HIBERNATE` 休眠 | 只由多人换牌产生 | 不变 |
+
+修法：给 `DEFECT_THUNDER` 变体挂 `CardPlayLines`（`BUFFER → monsters:DEFECT_BOSS.line.protect`，
+和能力机同一条 —— 都是「缓冲」→ `PROTECT`）。取用顺序仍是 **变体 > 按幕 > 角色通用**。
+
+自检：三构建 0 错误；`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1094  OK`；没有开游戏自测。
+
+---
+
 ## v0.2.1093（2026-12-04）：塔罗愚按牌叫三声（哇！／啾！／叽！）
 
 用户：

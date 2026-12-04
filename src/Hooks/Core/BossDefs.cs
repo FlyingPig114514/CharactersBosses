@@ -689,6 +689,14 @@ public static class BossDefs
                     (9, typeof(SweepingBeam)),
                     (9, typeof(FocusedStrike)),
                 },
+                // ★ 2026-12-04（用户：「我记得电球机也会打缓冲吧」—— 确实，`DefectThunderScript` 第 69 行
+                //   就打出「缓冲」，卡组里还有两张）⇒ 打出「缓冲」时说那句 PROTECT 的十六进制。
+                //   ⚠ 上一版漏了：我当时用 `typeof(Buffer)` 搜，而这里（以及能力机）写的是**全限定**
+                //   `MegaCrit.Sts2.Core.Models.Cards.Buffer` ⇒ 搜不到。以后查卡归属一律按裸类名搜。
+                CardPlayLines = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+                {
+                    ["BUFFER"] = ("monsters", "DEFECT_BOSS.line.protect"),
+                },
             },
             // ⚠ 下标 = **幕下标（0 起）**：0 = 第一幕（电球机，上面那段）、1 = 第二幕、2 = 第三幕。
             //   ★ v0.2.447（用户 2026-11-06「怎么还是打能力机？」）—— 又是同一个坑：
