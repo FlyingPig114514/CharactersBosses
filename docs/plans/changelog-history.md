@@ -30,6 +30,21 @@
 
 自检：三构建 0 错误；`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1094  OK`；没有开游戏自测。
 
+### 打包 / 创意工坊 / GitHub / wiki（v0.2.1094 全渠道）
+
+- **打包**：`tools\pack-dist.ps1` → `.dist\CharacterBosses-v0.2.1094.zip`（19,191,826 B，
+  sha256 `66BA1EA8…F202BEE`）；两份实现的版本串都过了 `[dist]` 校验（Impl111 / Impl113 都是 v0.2.1094）；
+  同时镜像到 `workshop\content\CharacterBosses\` 与 `.dist\CharacterBosses\`（pck 18,995,692 B）。
+- **创意工坊**：`tools\upload-workshop.ps1` → `Successfully uploaded … with id 3830639796` + `UPLOAD OK`
+  （新 `changenote.txt` 覆盖 v0.2.1088→1094 的玩家向摘要，1,041 字；`workshop.json` 由 `mk-workshop-json.ps1` 重生成）。
+- **GitHub**：提交 `5a55c7d` + 附注标签 **v0.2.1094**，已推送；
+  Release：<https://github.com/FlyingPig114514/CharactersBosses/releases/tag/v0.2.1094>
+  （资产 `CharacterBosses-v0.2.1094.zip`，19,191,826 B）。
+- **wiki**：全链路重跑（`wiki-dump` → `apply-overrides` → `build-site` → `make-markdown` → `make-bosses-md`
+  → `make-markdown-en` → `make-xlsx`）：43 套设计 / 45 档位 / `boss-table.md` 2320 行 / xlsx 43 行。
+  Pages 已重新构建（API：`pages/builds/latest` = **built**，commit `5a55c7d`）；抓线上页面核对
+  `generatedAt = 2026-12-04 22:56` 与本地一致，且「天鹅绒颈圈」「每一张牌」都在。
+
 ---
 
 ## v0.2.1093（2026-12-04）：塔罗愚按牌叫三声（哇！／啾！／叽！）
