@@ -1263,6 +1263,26 @@ public static class BossDefs
         DeckByAct = new List<Type>?[] { null, null, TarotFoolScript.Deck(), null },
         RelicsByAct = new List<Type>?[] { null, null, TarotFoolScript.Relics(), null },
         ScriptByAct = new BossScript?[] { null, null, TarotFoolScript.Build(), null },
+        // ★ 2026-12-04（用户）：愚者**只会叫** —— 打出不同塔罗牌对应不同叫声（三选一，按牌分）。
+        //   依据是官方给他的台词本来就全是拟声词（叽 / 啾 / 哇；英文写作 Ki / Cho / Wah）。
+        //   ⚠ 「死亡」这张牌的中文卡名是「**死神**」，entry = DEATH。
+        //   一回合最多一句（SayLine 的总闸门），所以同一回合连打几张也只叫一声。
+        CardPlayLines = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+        {
+            // 哇！ —— 正义 / 月亮 / 战车 / 死亡 / 塔
+            ["JUSTICE"] = ("monsters", "FOOL_BOSS.line.wah"),
+            ["THE_MOON"] = ("monsters", "FOOL_BOSS.line.wah"),
+            ["THE_CHARIOT"] = ("monsters", "FOOL_BOSS.line.wah"),
+            ["DEATH"] = ("monsters", "FOOL_BOSS.line.wah"),
+            ["THE_TOWER"] = ("monsters", "FOOL_BOSS.line.wah"),
+            // 啾！ —— 节制
+            ["TEMPERANCE"] = ("monsters", "FOOL_BOSS.line.cho"),
+            // 叽！ —— 神话形态 / 魔术师 / 审判 / 恋人
+            ["MYTHIC_FORM"] = ("monsters", "FOOL_BOSS.line.ki"),
+            ["THE_MAGICIAN"] = ("monsters", "FOOL_BOSS.line.ki"),
+            ["JUDGEMENT"] = ("monsters", "FOOL_BOSS.line.ki"),
+            ["THE_LOVERS"] = ("monsters", "FOOL_BOSS.line.ki"),
+        },
         // 用户口径：「拦掉所有原版抽牌、印牌、捞牌」
         BlocksVanillaDraw = true,
         // ★ 2026-11-14（用户）：「第九回合的费用应该够打虚空形态吧，有 2 张皇帝，上回合有 2 张星星，

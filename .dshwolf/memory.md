@@ -8366,3 +8366,13 @@ Chronological action log.
 | 2026-12-04 13:21 | edit | `docs/plans/changelog-history.md` | ok | 0 |
 | 2026-12-04 13:21 | edit | `docs/plans/character-voice-guide.md` | ok | 0 |
 | 2026-12-04 13:21 | edit | `docs/plans/character-voice-guide.md` | ok | 0 |
+| 2026-12-04 22:32 | edit | `src/Hooks/Core/BossDefs.cs` | error | 0 |
+| 2026-12-04 22:32 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-04 22:32 | write | `.tmp/add-fool-loc.mjs` | ok | 0 |
+| 2026-12-04 22:32 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-04 22:33 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-04 22:35 | edit | `docs/plans/changelog-history.md` | error | 0 |
+| 2026-12-04 22:35 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-04 22:35 | edit | `docs/plans/character-voice-guide.md` | error | 0 |
+| 2026-12-04 22:35 | edit | `docs/plans/character-voice-guide.md` | ok | 0 |
+| 2026-12-04 22:35 | edit | `docs/plans/character-voice-guide.md` | ok | 0 |
