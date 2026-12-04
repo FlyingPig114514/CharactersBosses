@@ -8379,3 +8379,5 @@ Chronological action log.
 | 2026-12-04 22:51 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
 | 2026-12-04 22:51 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-04 22:53 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-04 22:56 | write | `workshop/changenote.txt` | error | 0 |
+| 2026-12-04 22:56 | write | `workshop/changenote.txt` | ok | 0 |
