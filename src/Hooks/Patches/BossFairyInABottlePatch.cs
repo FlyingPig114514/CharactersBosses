@@ -134,6 +134,15 @@ public static class BossFairyInABottlePatch
             int after = creature.CurrentHp;
             Logger.Log($"[CharBoss] 瓶中精灵：丢弃药水={consumed} → 回复 {heal:0} 点生命（现在 {after}/{maxHp}）");
 
+            // ★ 2026-12-04（用户：第二条触发时机「炼药猎触发瓶中精灵」）：复活成功了就说一句。
+            //   文案在 `BossDefinition.FairySavedLine`（静默猎手 = 「……」，这是她官方的说话方式）。
+            //   放在这里而不是后面那段 await 里：复活在**这一行就已经完成**，气泡要跟着复活出现。
+            if (after > 0)
+            {
+                try { boss.SayFairySavedLine(); }
+                catch (Exception se) { Logger.Log("[CharBoss] 瓶中精灵台词失败: " + se.Message); }
+            }
+
             if (after <= 0)
             {
                 // 回血真没成 ⇒ 不要拦「不许死」，让原版按它自己的路子处理（宁可她死，也不要卡在 0 血）

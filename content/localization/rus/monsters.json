@@ -7,6 +7,8 @@
     "NECROBINDER_BOSS.name":  "Призывающая",
     "REGENT_BOSS.name":  "Наследник",
     "SILENT_BOSS.title":  "Безмолвная",
+    "SILENT_BOSS.line.silence":  "……",
+    "SILENT_BREWER.line.fairy":  "……",
     "REGENT_BOSS.title":  "Наследник",
     "IRONCLAD_BOSS.title":  "Латоносец",
     "NECROBINDER_BOSS.title":  "Призывающая",

@@ -4,6 +4,79 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1089（2026-12-04）：静默猎手台词加「**一回合最多一句**」
+
+用户：
+> 「限制一回合一次，但你说的两个问题实际上都不存在」
+
+- `CharBossMonster.SayLine` 顶部用 `_lineSaidTurn`（= `TurnNumber`，初值 `int.MinValue` 保证第 1 回合也能说）
+  挡掉**同一回合**的第二句；命中时日志写
+  `[CharBoss] 台词跳过（本回合第 N 回合已经说过一句）：…`。
+- 判据放在**判死之后**：她死着的时候不该占用本回合这一次。
+- 为什么需要：她一手可能连着打出好几张名单里的牌（华丽猎的「华丽收场」+「谋杀」同回合），
+  而文案都是同一句「……」，第二个气泡只会糊成一团。
+
+**更正我上一条里的两处误判**（用户：「你说的两个问题实际上都不存在」，核对后确实是我错）：
+
+1. 我说「刀扇/终结技在刀猎手里几乎每回合都打」——**错**：`SilentScript.cs` 里
+   `FanOfKnives` 只出现 2 次、`Finisher` 只出现 3 次（整套剧本约 10 回合），不会每回合冒泡；
+2. 我说「蛇咬猎/蛇眼猎没有这 7 张牌，所以不会说话」——**错**：`SnakeBiteSilentScript.cs` 有
+   `Flechettes`（飞镖）×3、`SnakeEyesSilentScript.cs` 有 `Murder`（谋杀）×1 ⇒ 那两套本来就会说话。
+
+自检：三构建 0 错误、`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1089  OK`、没有开游戏自测。
+
+---
+
+## v0.2.1088（2026-12-04）：**角色 Boss 开始说话** —— 静默猎手第 1 批台词（全是「……」）
+
+用户：
+> 「猎人的台词全是『……』最简单，先搞这个。触发时机：1.打出下列卡牌：飞镖、连续反弹、回响斩击、华丽收场、谋杀、刀扇、终结技；2.炼药猎触发瓶中精灵」
+
+### 做了什么
+
+- 新机制（数据驱动，不写死在出牌逻辑里）：
+  · `BossDefinition.CardPlayLines`：**卡牌 entry → 本地化表/key**，打出这张牌就说这句；
+  · `BossDefinition.FairySavedLine`：「瓶中精灵」救了她一命之后说的一句。
+- 静默猎手（`SILENT_BOSS`，7 套设计共用）填了 7 张牌，文案统一是 `monsters:SILENT_BOSS.line.silence` =「……」：
+  `FLECHETTES`（飞镖，蛇咬猎）/ `RICOCHET`（连续反弹，奇巧猎·涂毒猎·华丽猎）/
+  `ECHOING_SLASH`（回响斩击，涂毒猎）/ `GRAND_FINALE`（华丽收场，华丽猎）/ `MURDER`（谋杀，华丽猎·蛇眼猎）/
+  `FAN_OF_KNIVES`（刀扇，刀猎）/ `FINISHER`（终结技，刀猎）。
+  升级版（`+`）与本体共用 entry ⇒ 不用单列。
+- 炼药猎的那条：`FairySavedLine = monsters:SILENT_BREWER.line.fairy` =「……」。
+
+### 触发点（都写在注释里）
+
+| 时机 | 代码位置 | 为什么是这里 |
+|---|---|---|
+| 她打出名单里的牌 | `CharBossMonster.PlayOne` 里在 `CardCmd.AutoPlay` **之前** | 气泡跟她这一手同时冒出来，而不是等结算完才出现；`PlayOne` 是她所有出牌的唯一收口（含回合末补打的小刀） |
+| 瓶中精灵救活她 | `Patches/BossFairyInABottlePatch`，**复活回血成功之后**（`after > 0`） | 复活在那一行就已经同步完成，气泡要跟着复活出现；失败的路径（回血没生效）不说 |
+
+### 两个实现细节（都是反编译/实测得出的，不是拍的）
+
+1. **时长必须显式给 `VfxDuration.Short`（1.5 秒）**。`TalkCmd.Play` 默认 `VfxDuration.Custom` 是
+   `字数 × 0.12s`，一句「……」只有 2 个字 ⇒ `Math.Max(0.5, 0.24)` = **0.5 秒**，玩家基本看不见。
+2. **气泡颜色取角色自己的 `SpeechBubbleColor`**（`Shadow.Character.SpeechBubbleColor`，拿不到才退回紫色）——
+   原版就是这么给角色上气泡底色的（见 `TheArchitect.ShowSpeechBubble`）；静默猎手那套颜色跟紫色差得挺明显。
+3. 文案表沿用**已有的 `monsters` 表**：`LocManager.LoadTablesFromPath` 只合并**本体已有的 json 文件名**，
+   新开 `dialogue.json` 不会被加载、`new LocString("dialogue", …)` 直接抛 `LocException`（见
+   `docs/plans/ancients-dialogue.md` §6.2）。16 个语言目录都加了这两个 key（值是「……」，语言无关）。
+
+### 语气依据
+
+`docs/plans/ancients-dialogue.md` §4.2：静默猎手在官方 9 段先古对话里有 **6 段台词就是一个「……」**，
+其余是 `[i]静默猎手从阴影中走了出来……[/i]` 这种舞台指示 ⇒ 她的台词用「……」永远不会 OOC。
+
+### 自检
+
+- 三构建（111 / 113 / 手机）**0 错误**；`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1088  OK`；
+- 从**装好的 pck** 里把 `res://CharacterBosses/localization/{zhs,eng}/monsters.json` 导出来核对：
+  两个 key 都在、值都是「……」（243 个 key），确认不是只改了源码里的 json；
+- **没有开游戏自测**（按惯例）；进游戏后日志里应能看到
+  `[CharBoss] 台词（打出 FINISHER）：monsters:SILENT_BOSS.line.silence` 与
+  `[CharBoss] 台词（瓶中精灵救了她一命）：monsters:SILENT_BREWER.line.fairy`。
+
+---
+
 ## v0.2.1087（2026-12-03）：修 v0.2.1085/1086 的**套娃**（不出牌一口气掉几百血 + 地精之角乱触发）
 
 用户：

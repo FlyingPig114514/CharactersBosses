@@ -7,6 +7,8 @@
     "NECROBINDER_BOSS.name":  "Die Totenbinderin",
     "REGENT_BOSS.name":  "Der Regent",
     "SILENT_BOSS.title":  "Die Stille",
+    "SILENT_BOSS.line.silence":  "……",
+    "SILENT_BREWER.line.fairy":  "……",
     "REGENT_BOSS.title":  "Der Regent",
     "IRONCLAD_BOSS.title":  "Der Eiserne",
     "NECROBINDER_BOSS.title":  "Die Totenbinderin",

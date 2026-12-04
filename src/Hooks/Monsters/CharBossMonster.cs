@@ -2173,6 +2173,10 @@ public abstract partial class CharBossMonster : MonsterModel
                     Logger.Log($"[CharBoss] 塔罗愚出牌：第 {TurnNumber} 回合 {SafeEntryOf(play.Card)}");
             }
             catch { /* 诊断而已 */ }
+            // ★ 2026-12-04：她打出名单里的牌时说一句（<see cref="BossDefinition.CardPlayLines"/>）。
+            //   放在 AutoPlay **之前** —— 气泡跟她这一手同时出现，而不是等结算完才冒出来。
+            //   目前只有静默猎手填了这张表（用户：「猎人的台词全是『……』」）。
+            SayCardPlayLine(play.Card);
             try { playTask = CardCmd.AutoPlay(ctx, play.Card, target, AutoPlayType.Default); }
             catch
             {
@@ -3160,6 +3164,98 @@ public abstract partial class CharBossMonster : MonsterModel
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 第一回合台词播放失败: " + e.Message);
+        }
+    }
+
+    // ── 台词（★ 2026-12-04，用户：「猎人的台词全是『……』最简单，先搞这个」） ───────────────
+    //   两条触发时机：
+    //     ① 打出 <see cref="BossDefinition.CardPlayLines"/> 里列的那几张牌（`PlayOne` 里、AutoPlay 之前）；
+    //     ② 「瓶中精灵」救了她一命（<see cref="BossDefinition.FairySavedLine"/>，由
+    //        `Patches.BossFairyInABottlePatch` 在复活成功之后调）。
+    //   文案表沿用**已有的** `monsters` 表（模组**不能新开表名**：`LocManager.LoadTablesFromPath`
+    //   只合并本体已有的 json 文件名，新开 `dialogue.json` 会被 `LocString` 直接抛 LocException）。
+    //   语气依据见 docs/plans/ancients-dialogue.md §4：静默猎手在官方对话里**基本不说话**
+    //   —— 9 段里 6 段台词就是一个「……」，其余是 `[i]静默猎手从阴影中走了出来……[/i]` 这种舞台指示。
+
+    /// <summary>
+    /// 上一次说台词的**回合号**（<see cref="TurnNumber"/>）。
+    /// ★ 2026-12-04（用户：「限制一回合一次」）：一回合最多冒一个气泡 —— 她这一手可能连着打出
+    /// 好几张名单里的牌（例如华丽猎的「华丽收场」+「谋杀」同回合），文案又都是同一句「……」，
+    /// 再冒第二个气泡只会糊成一团。初始值用 <c>int.MinValue</c>，保证第 1 回合也能说。
+    /// </summary>
+    private int _lineSaidTurn = int.MinValue;
+
+    /// <summary>
+    /// 说一句（气泡）。气泡颜色取**角色自己的** `SpeechBubbleColor`（原版角色有各自的底色；
+    /// 拿不到就退回紫色）。注意 <c>TalkCmd.Play</c> 对**已死亡**的生物直接返回 null，所以先判死。
+    /// </summary>
+    internal void SayLine(string table, string key, string why)
+    {
+        if (string.IsNullOrEmpty(table) || string.IsNullOrEmpty(key)) return;
+        var creature = Creature;
+        if (creature == null || creature.IsDead) return;
+
+        // 一回合一次（见字段注释）。放在判死之后：她死着的时候不该占用本回合这一次。
+        if (_lineSaidTurn == TurnNumber)
+        {
+            Logger.Log($"[CharBoss] 台词跳过（本回合第 {TurnNumber} 回合已经说过一句）：{table}:{key}（{why}）");
+            return;
+        }
+        _lineSaidTurn = TurnNumber;
+
+        var color = MegaCrit.Sts2.Core.Nodes.Vfx.VfxColor.Purple;
+        try
+        {
+            var fromChar = Shadow?.Character;
+            if (fromChar != null) color = fromChar.SpeechBubbleColor;
+        }
+        catch { /* 拿不到就用紫色 */ }
+
+        try
+        {
+            var loc = new LocString(table, key);
+            // Short = 1.5 秒（`TalkCmd.GetDuration`）。这里不用默认的 Custom：那是按字数算的，
+            // 一句「……」只有 2 个字 ⇒ 0.5 秒，玩家基本看不到（见 TalkCmd 反编译）。
+            MegaCrit.Sts2.Core.Commands.TalkCmd.Play(
+                loc, creature, color, MegaCrit.Sts2.Core.Nodes.Vfx.VfxDuration.Short);
+            Logger.Log($"[CharBoss] 台词（{why}）：{table}:{key}");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 台词播放失败: " + e.Message);
+        }
+    }
+
+    /// <summary>打出某张牌时的台词：卡牌 entry 命中 <see cref="BossDefinition.CardPlayLines"/> 才说。</summary>
+    private void SayCardPlayLine(MegaCrit.Sts2.Core.Models.CardModel? card)
+    {
+        try
+        {
+            var lines = Def?.CardPlayLines;
+            if (lines == null || lines.Count == 0 || card == null) return;
+            string entry = SafeEntryOf(card);
+            if (string.IsNullOrEmpty(entry)) return;
+            if (!lines.TryGetValue(entry, out var line)) return;
+            SayLine(line.Table, line.Key, "打出 " + entry);
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 出牌台词跳过: " + e.Message);
+        }
+    }
+
+    /// <summary>「瓶中精灵」救了她一命之后的台词（<see cref="BossDefinition.FairySavedLine"/>）。</summary>
+    internal void SayFairySavedLine()
+    {
+        try
+        {
+            var line = Def?.FairySavedLine;
+            if (line == null) return;
+            SayLine(line.Value.Table, line.Value.Key, "瓶中精灵救了她一命");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 瓶中精灵台词跳过: " + e.Message);
         }
     }
 

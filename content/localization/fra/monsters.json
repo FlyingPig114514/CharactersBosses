@@ -7,6 +7,8 @@
     "NECROBINDER_BOSS.name":  "La Tisse-Mort",
     "REGENT_BOSS.name":  "Le Régent",
     "SILENT_BOSS.title":  "La Silencieuse",
+    "SILENT_BOSS.line.silence":  "……",
+    "SILENT_BREWER.line.fairy":  "……",
     "REGENT_BOSS.title":  "Le Régent",
     "IRONCLAD_BOSS.title":  "Le Soldat de Fer",
     "NECROBINDER_BOSS.title":  "La Tisse-Mort",

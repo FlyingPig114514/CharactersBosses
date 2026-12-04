@@ -7,6 +7,8 @@
     "NECROBINDER_BOSS.name":  "La Vinculahuesos",
     "REGENT_BOSS.name":  "El Regente",
     "SILENT_BOSS.title":  "La Silenciosa",
+    "SILENT_BOSS.line.silence":  "……",
+    "SILENT_BREWER.line.fairy":  "……",
     "REGENT_BOSS.title":  "El Regente",
     "IRONCLAD_BOSS.title":  "El Blindado",
     "NECROBINDER_BOSS.title":  "La Vinculahuesos",

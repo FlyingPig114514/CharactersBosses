@@ -202,6 +202,23 @@ public sealed class BossDefinition
     public (string Table, string Key)? FirstTurnLine;
 
     /// <summary>
+    /// **打出指定牌**时她说的一句话：卡牌 entry（如 <c>"FINISHER"</c>）→ LocString 的表名 + key。
+    /// 空 = 一张都不说。目前只有静默猎手填了（用户 2026-12-04：她的台词全是「……」）。
+    ///
+    /// ⚠ entry 是**卡牌的 entry**（`ModelDb` 里那个 UPPER_SNAKE），不是中文名；
+    /// 查询走 <c>CharBossMonster.SayCardPlayLine</c>（在 `PlayOne` 里、真正 AutoPlay 之前触发）。
+    /// 同一个 entry 只配一句；升级版（`+`）与本体**共用**同一个 entry ⇒ 不用单列。
+    /// </summary>
+    public Dictionary<string, (string Table, string Key)> CardPlayLines = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// **「瓶中精灵」救了她一命**之后说的一句话（表名 + key）。null = 不说。
+    /// 目前只有炼药猎的初始药水里有瓶中精灵（见 <see cref="SilentBrewerScript.InitialPotions"/>），
+    /// 所以这条挂在静默猎手（<c>SILENT_BOSS</c>）的定义上。
+    /// </summary>
+    public (string Table, string Key)? FairySavedLine;
+
+    /// <summary>
     /// 是否携带「涅奥的祝福」（默认带）。带了就：最大生命 +120（拾起）/ +180（每进一幕）、每回合少抽 2 张牌、少 1 点能量。
     /// 这是给 Boss 的高血量一个合理说法、同时压低其强度的机制，见 <c>Relics/NeowBlessing.cs</c>。
     /// </summary>

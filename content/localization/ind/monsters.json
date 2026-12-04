@@ -7,6 +7,8 @@
     "NECROBINDER_BOSS.name":  "Si Necrobinder",
     "REGENT_BOSS.name":  "Si Regent",
     "SILENT_BOSS.title":  "Si Silent",
+    "SILENT_BOSS.line.silence":  "……",
+    "SILENT_BREWER.line.fairy":  "……",
     "REGENT_BOSS.title":  "Si Regent",
     "IRONCLAD_BOSS.title":  "Si Ironclad",
     "NECROBINDER_BOSS.title":  "Si Necrobinder",

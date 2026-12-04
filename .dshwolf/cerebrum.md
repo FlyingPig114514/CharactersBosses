@@ -14,6 +14,7 @@ Learned preferences, project conventions, and corrections.
 - 打包（Compress-Archive 出 .dist\CharacterBosses-vX.zip）必须等用户明确要求，默认不打包；只构建 + 装进游戏。
 ## Conventions
 
+- 先古之民对话：本地化表 localization/<lang>/ancients.json，key = `<先古>.talk.<角色|ANY|firstVisitEver>.<段>-<行>[r].<ancient|char>`，`.next` 是按钮文字；段落由代码 AncientDialogueSet.GetValidDialogues 按 VisitIndex 选（0/1r/4；建筑师按通关次数且无 ANY）。角色语气：故障机器人只会 `<…>` 拟声、静默猎手只会 `……`/动作、铁甲战士破碎短句、亡灵契约师完整冷静句、储君话痨、愚者叽/啾。模组本地化**不能新开表名**（LocManager 只合并本体已有的 json 文件名）。
 - Godot mono（tools\godot\..._console.exe）跑 --import / --script 前必须把 `tools\dotnet` 加进 PATH 且设 `DOTNET_ROOT`，否则报「ERROR: .NET Sdk not found. The required version is '9.0.8'」；它还会往 stderr 打无害噪音（root certificate store / editor_settings 保存失败被沙箱挡）⇒ 包它的脚本不能是 ErrorActionPreference=Stop，要临时降级为 Continue。
 - 地图图标别指望 SD1.5 img2img「润色」：本机 ComfyUI 只有 `v1-5-pruned-emaonly` + `control_v11p_sd15_lineart`、**没装任何自定义节点**（无 IPAdapter / CLIP-vision，喂参考图学风格这条路不存在）。实测 denoise 0.45~0.50 几乎原样返回、0.70 把战士角盔重画成黑盾、0.85 直接画成恶魔脸、蛇头匕首变爪子 ⇒ 风格细节来自**素材自带的内部线稿**，正确做法是结构拼接出 icon 规格（保留 alpha 镂空细节），不要过 AI。
 - 创意工坊页面显示的更新日志来自 workshop\workshop.json 的 changeNote 字段（上传器 SubmitItemUpdate 只读它）；workshop\changenote.txt 只是人读副本，改它不会上线。上传前两处都要同步。
@@ -49,6 +50,7 @@ Learned preferences, project conventions, and corrections.
 - 本 mod 里 Boss 的影子 Player 也满足 Creature.IsPlayer（Creature.Player != null）⇒ 会出现在 CombatState.Players 里；凡「玩家」判定必须用 BossLockOn.RealPlayers（Creature.Monster == null 过滤），判断是否多人要用 MultiBossPlan.WantsSecondBoss（读 RunState.Players）。
 ## Do-Not-Repeat
 
+- 改 tools\wiki\*.ps1 后必须把文件写回 **UTF-8 with BOM**：edit/write 工具会写无 BOM 的 UTF-8，Windows PowerShell 5.1 按 GBK 读会直接语法报错（现象：`Missing ')' in method call` / 中文变 `锛?`）。改完用 [System.IO.File]::WriteAllText(path, text, UTF8Encoding($true)) 补回。
 - 【Do-Not-Repeat】绝不在「算数字」的钩子里发起真实伤害/加格挡/挂能力 —— `PowerModel.ModifyHpLostBeforeOsty/AfterOsty`、`ModifyDamage*`、`Calculate`、`GetDescriptionForPile` 这些**在伤害预览与意图试算时也会被反复调用**。2026-12-03 我在 ModifyHpLostBeforeOsty 里补了一笔 CreatureCmd.Damage 把「溢出」转给 Boss 本人 ⇒ 玩家不出牌、只是悬停刷新，Boss 就自己掉血（用户：「我不出牌 boss 怎么也自己掉血了」）。要产生真实效果必须换到「确认是真实一次伤害」的位置：本项目用 BossOstyUndyingPower.RealDamageGate —— 给 CreatureCmd.Damage 的全部重载套计数（Prefix +1、返回 Task 真正结束时 -1），钩子里用 Inside 判断，预览期间只做纯算术。
 - 【Do-Not-Repeat】绝不用「3 秒/5 秒」这类计时器去清理本模组的全局状态（如 HittableEnemiesSidePatch.ForceRelativeSide）。用户 2026-12-03 明确否掉：「你怎么这么喜欢什么 3 秒 5 秒的开关，这我要打牌打快了是不是就不生效了，能不能从根上解决？」计时器会误伤手快的局，而且掩盖了真问题。正确做法：① 需要「翻侧」的效果尽量**直接把目标列表算出来传进去**（例如 BossPiles.GrantSpeedsterDamage 改用 BossLockOn.RealPlayers），不要借用全局开关；② 不得不保留的全局开关，用**语义锚定**（设开关时记下 CombatState.CurrentSide，换侧即视为「finally 没跑到的残留」并复位）——与手速/帧数/时间无关；③ 拿不准就先加只读探针（例如 TimesUpDamageTracePatch），把「目标是谁/几层/算出多少/当时的翻侧状态」打出来，再改。
 - 【Do-Not-Repeat】新增任何**落盘文件**（characterbosses_trace / _stall / _desync / scene_tree / 导出 zip 的附带文件）都必须在写之前过 `Core.Redact.Text`：`Redact` 只有两个调用点（LogRedactPatch 挂 Logger.Log + Telemetry），直接 File.WriteAllText/StreamWriter 的地方全都绕过它 —— v0.2.980 实测 trace.txt 有 16 处 C:\Users\<名字> + 3 处 SteamID、desync.txt 有 117 处 SteamID，而 F8 的 zip 会把这三份一起发给作者。另：`Redact` 的路径正则必须同时认反斜杠和正斜杠（Godot 的 OS.GetUserDataDir() 给 C:/Users/...），否则整条漏网。
@@ -76,3 +78,7 @@ Learned preferences, project conventions, and corrections.
 - StS2 伤害取整是**向下取整**，不是四舍五入：AttackIntent.GetSingleDamage 用 (int)num，Creature.LoseHpInternal 用 (int)Math.Clamp(amount,0,…)。我们自己的预览计算一律用 (int)Math.Floor（BossDamagePredictor.FloorToInt），别用 Math.Round，否则 .5 时比原版多 1 点。
 - 炼药贼（SilentBrewerScript）第 2、第 7 回合与初始 8 瓶药水里那一瓶是「爆炸药水」= 游戏正式名「爆炸安瓿」= ExplosiveAmpoule（对所有敌人=对所有玩家造成伤害），不是火焰药水 FirePotion。用户强调过多次，别再改。
 - 本模组里**新增任何 AbstractModel 派生类（Power/Card/Relic/Encounter/Monster）前，先用 ilspycli types 查原版有没有同名类型**：模型 ID 是按类名 Slugify 算的，撞名会让 ModelDb 初始化抛 DuplicateModelException，整个游戏起不来（2026-10-27 的 CoolantPower 就踩了，原版已有 POWER.COOLANT_POWER）。同类已用命名前缀规避：BossSoulBoundPower / BossCoolantPower / BrewModPower / CometBossPower。
+
+## Tooling
+
+- 要实测网页行为（点击/滚动/DOM）时，可以用 headless Edge + CDP：`Start-Process msedge.exe --headless=new --remote-debugging-port=9333 --user-data-dir=.tmp\edge-profile`（需 danger-full-access，否则 mojo 命名管道被拒），然后 node 用原生 WebSocket 连 ws://127.0.0.1:9333 发 Runtime.evaluate / Input.dispatchKeyEvent。长页面别用 html{scroll-behavior:smooth}：86k px 的跳转动画要 3 秒且会被键盘输入打断，用户看到的是「URL 有 # 但没跳」。

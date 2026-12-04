@@ -101,3 +101,14 @@ mod_log*.txt
 godot*.log
 # 本地私有笔记（社区运营 / 群公告这类，不进公开仓库）
 .private/
+
+# ─────────────────────────────────────────────────────────────
+# 从游戏本体导出的**原文**（版权内容，只留本机，绝不进公开仓库）
+# ─────────────────────────────────────────────────────────────
+# `docs/plans/ancients-dialogue.md` = 先古之民 × 角色对话的逐字原文（306 行台词）+
+# 角色自述/引语原表。用户 2026-12-04：「这玩意推 github 干嘛」。
+# ⇒ 语气规格（我们自己的分析，不含原文）在 `docs/plans/character-voice-guide.md`，那个可以进仓库。
+/docs/plans/ancients-dialogue.md
+/docs/plans/ancients-dialogue-*.md
+/tools/tmp/ancient/
+

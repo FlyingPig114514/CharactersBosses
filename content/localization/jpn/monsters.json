@@ -7,6 +7,8 @@
     "NECROBINDER_BOSS.name":  "ネクロバインダー",
     "REGENT_BOSS.name":  "リージェント",
     "SILENT_BOSS.title":  "サイレント",
+    "SILENT_BOSS.line.silence":  "……",
+    "SILENT_BREWER.line.fairy":  "……",
     "REGENT_BOSS.title":  "リージェント",
     "IRONCLAD_BOSS.title":  "アイアンクラッド",
     "NECROBINDER_BOSS.title":  "ネクロバインダー",

@@ -300,6 +300,25 @@ public static class BossDefs
         Hp = new[] { 70, 70, 70, 70 },
         Energy = new[] { 3, 3, 3, 4 },
         HandSize = new[] { 5, 5, 6, 6 },
+        // ★ 2026-12-04（用户：「猎人的台词全是『……』最简单，先搞这个」）：
+        //   她打出这 7 张牌时各说一句「……」。语气依据见 docs/plans/ancients-dialogue.md §4.2
+        //   （官方里她 9 段对话有 6 段台词就是一个「……」，其余是舞台指示）。
+        //   entry = 卡牌 entry（`飞镖 FLECHETTES` / `连续反弹 RICOCHET` / `回响斩击 ECHOING_SLASH` /
+        //   `华丽收场 GRAND_FINALE` / `谋杀 MURDER` / `刀扇 FAN_OF_KNIVES` / `终结技 FINISHER`）；
+        //   升级版与本体共用 entry ⇒ 不用单列。
+        CardPlayLines = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+        {
+            ["FLECHETTES"] = ("monsters", "SILENT_BOSS.line.silence"),
+            ["RICOCHET"] = ("monsters", "SILENT_BOSS.line.silence"),
+            ["ECHOING_SLASH"] = ("monsters", "SILENT_BOSS.line.silence"),
+            ["GRAND_FINALE"] = ("monsters", "SILENT_BOSS.line.silence"),
+            ["MURDER"] = ("monsters", "SILENT_BOSS.line.silence"),
+            ["FAN_OF_KNIVES"] = ("monsters", "SILENT_BOSS.line.silence"),
+            ["FINISHER"] = ("monsters", "SILENT_BOSS.line.silence"),
+        },
+        // 「瓶中精灵」救了她一命之后的一句（用户 2026-12-04 的第二条触发时机；
+        // 只有炼药猎的初始药水里带这瓶药，见 Core/SilentBrewerScript.InitialPotions）。
+        FairySavedLine = ("monsters", "SILENT_BREWER.line.fairy"),
         // 第一幕：**奇巧猎**（用户 2026-10-26 晚设计，奇巧/弃牌轴，剧本见 Core/SilentSlyScript.cs）
         // 第二幕：涂毒猎（毒流，剧本见 Core/SilentPoisonScript.cs）
         // 第三幕：刀猎（小刀流，剧本见 Core/SilentScript.cs；能量由剧本逐回合写死 2）

@@ -1783,6 +1783,20 @@
       "fix": "反编译 ForgottenSoul.AfterCardExhausted：Creature c = RunState.Rng.CombatTargets.NextItem(Owner.Creature.CombatState.HittableEnemies) 然后 Damage(ctx, c, DynamicVars.Damage(1, Unpowered), Owner.Creature) —— 原版就是随机一名；我们 v0.2.1015 的桥 BossRelicHookBridge.RunForgottenSoulAsync（原版那条被 BossRelicSuppressForgottenSoulPatch 压掉）照抄了随机。v0.2.1076 改成不随机：优先 BossLockOn.TargetFor(boss)?.Creature，拿不到锁定关系时按玩家 NetId 升序确定性取一位（绝不掷 Rng.CombatTargets —— 共享 RNG 各端各掷一次容易联机分叉）。与本模组其它随机敌人效果（群蛇形态/暗黑球/招架盾/弹跳类）口径一致。",
       "file": "src/Hooks/Patches/BossRelicHookBridge.cs",
       "at": "2026-12-03T13:07:22.691Z"
+    },
+    {
+      "id": "bug-272-mx7pf4ev",
+      "error_message": "tools/wiki-dump 重新导出后，wiki 里整套「华丽猎」(SILENT_GRAND_FINALE) 消失：data.json 里连 key 都没有，网页/两张 markdown/Excel 都少一套设计",
+      "fix": "DumpDefinition 里变体过滤条件原本是 `if (dv[\"script\"] != null)`，而华丽猎重做成真牌堆 Boss 后 Script = new BossScript()（空剧本 ⇒ DumpScript 的 turns.Count==0 返回 null）⇒ 变体被整条丢掉。改成「有剧本 或 deckRegistered 非空」才丢。同时删掉 overrides.json 里旧的 SILENT_GRAND_FINALE 订正（会把真卡「杂技」删掉），并在两个 markdown 生成器里给无剧本档位加一句「没有固定剧本（真牌堆 Boss）」说明。",
+      "file": "tools\\wiki-dump\\WikiDump.cs",
+      "at": "2026-12-03T15:23:06.392Z"
+    },
+    {
+      "id": "bug-273-mx8d4ziv",
+      "error_message": "百科页点侧边栏 Boss 名，URL 多了 #… 但页面完全不滚动（用户 Edge）",
+      "fix": "根因是 CSS `html{scroll-behavior:smooth}`：页面 86,404 px 高，跳转被变成按距离正比的动画（实测从顶部点最底部那只 300ms 才到 15,533/76,099，全程 ~3s），而 Chromium/Edge 的 smooth 滚动会被键盘输入打断 —— 实测点完 250ms 按一下 ↓，URL 已是 #d-SILENT_GRAND_FINALE-a3 但页面停在 y=8,718。改成 `html{scroll-behavior:auto}`（瞬时跳转），搜索框回车的 scrollIntoView 同样改 auto；定位留白仍靠 .design{scroll-margin-top:96px}。验证手段：headless Edge（--remote-debugging-port=9333）+ node 原生 WebSocket 走 CDP，点击后读 getBoundingClientRect().top 与 location.hash。",
+      "file": "tools\\wiki\\template.html",
+      "at": "2026-12-04T02:27:04.279Z"
     }
   ]
 }

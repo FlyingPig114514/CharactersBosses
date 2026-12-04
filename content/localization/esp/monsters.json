@@ -7,6 +7,8 @@
     "NECROBINDER_BOSS.name":  "La Necrodescarte",
     "REGENT_BOSS.name":  "El Monarca",
     "SILENT_BOSS.title":  "La Silenciosa",
+    "SILENT_BOSS.line.silence":  "……",
+    "SILENT_BREWER.line.fairy":  "……",
     "REGENT_BOSS.title":  "El Monarca",
     "IRONCLAD_BOSS.title":  "El Blindado",
     "NECROBINDER_BOSS.title":  "La Necrodescarte",
