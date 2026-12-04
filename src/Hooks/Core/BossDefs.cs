@@ -623,8 +623,15 @@ public static class BossDefs
         //   ⚠ 因为故障机器人三幕是**三套不同设计**，这里按幕挂（变体还可以再覆盖，见 CardPlayLinesForAct）：
         CardPlayLinesByAct = new Dictionary<string, (string, string)>?[]
         {
-            // 一层 黑球机：暂时没有台词（它也打「冰川」，但冰川那句只给能力机）
-            null,
+            // 一层 黑球机：它也打「冰川」×2，而多人换牌里 **第一幕** 那条 `(0, DefectBoss, Glacier, Hibernate)`
+            //   同样把她的冰川换成「休眠」⇒ 两句共用同一条台词（v0.2.1091 用户指出：
+            //   「我记得黑球机多人也会把冰川换休眠啊」——确实，`MultiplayerCardSwap.Table` 里
+            //   幕下标 0 和 2 各有一条，上一版我只挂了第三幕）。
+            new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+            {
+                ["GLACIER"] = ("monsters", "DEFECT_BOSS.line.freeze_protect"),
+                ["HIBERNATE"] = ("monsters", "DEFECT_BOSS.line.freeze_protect"),
+            },
             // 二层 物理机 —— 超能光束 ⇒ OVERLOAD（**故意坏了 2 处**：R→NUL、A→'4'）
             new Dictionary<string, (string, string)>(StringComparer.Ordinal)
             {

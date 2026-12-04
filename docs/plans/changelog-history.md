@@ -4,6 +4,29 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1091（2026-12-04）：补上**黑球机**的「冰川 / 休眠」台词（更正 v0.2.1090 的漏项）
+
+用户：
+> 「我记得黑球机多人也会把冰川换休眠啊」
+
+确实是我漏了：`Core/MultiplayerCardSwap.cs` 的 `Table` 里 **Glacier → Hibernate 有两条**：
+
+```csharp
+(2, typeof(DefectBoss), typeof(Glacier), typeof(Hibernate)),   // 三层 能力机
+(0, typeof(DefectBoss), typeof(Glacier), typeof(Hibernate)),   // 一层 黑球机（A6 条目，用户 2026-10-27）
+```
+
+而黑球机的剧本也真打「冰川」两次（`DarkOrbBossScript` 第 1、4 回合附近）。
+上一版只把 `GLACIER`/`HIBERNATE` 挂在**第三幕**那一格 ⇒ 黑球机（单人/多人）都不会说这句。
+
+现在改成两层都挂同一条 `DEFECT_BOSS.line.freeze_protect`（`FREEZE PROTECT` 的十六进制）。
+其余不变：能力机（偏差认知 / 缓冲 / 冰川·休眠）、状态机（散射炮）、物理机 + 事件机（超能光束）；
+一回合最多一句，且每个 Boss 各自计。
+
+自检：三构建 0 错误；`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1091  OK`；没有开游戏自测。
+
+---
+
 ## v0.2.1090（2026-12-04）：故障机器人改说**十六进制 + 抖动**；能力机换遗物、死亡提示改中文数字
 
 用户：

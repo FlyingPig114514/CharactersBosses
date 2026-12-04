@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1090 / 2026-12-04（故障机器人开始用**十六进制 + 抖动**说话；能力机换掉低语耳环、死亡提示改中文数字）。用户：「故障机器人说的话就全都用16进制（就像多人时催促的那一条），并且抖动吧」。① 编码法与官方那条多人催场完全一致（4 字节一组 0xXXXXXXXX、组间空格、外面套 [jitter]），文案不翻译、16 个语言放同一串；② 能力机第 1 回合打「偏差认知+」⇒ I AM THE MOST POWERFUL CHARACTER（梗：1 代偏差认知测试画风他把自己排在尖塔强度表第一）；③ 状态机打「散射炮」⇒ BURN OUT（取自 1 代崩坠 AUTOMATON-BURN_OUT）；④ 缓冲 ⇒ PROTECT；⑤ 冰川 / 休眠（多人换牌）⇒ FREEZE PROTECT；⑥ 超能光束 ⇒ OVERLOAD，**故意坏 2 处**（R→NUL、A→'4'）⇒ 物理机 + 事件机；⑦ 能力机遗物 低语耳环 → 天鹅绒颈圈（都是加费，她每回合最多 4 张、加刀猎 2 张也够不着 6 张上限）；副作用是它不再在第一回合结束说「这样才对」，别处带低语耳环的 Boss 不变；⑧ 能力机死亡提示「每1张牌」→「每一张牌」（zht 同步）。为支持按设计分派台词，BossDefinition 新增 CardPlayLinesByAct、BossVariant 新增 CardPlayLines，取用顺序 变体 > 按幕 > 角色通用；一回合最多一句的限制仍在（每个 Boss 各自计，多人时几只 Boss 可以各说一句）。";
+    public const string Tag = "v0.2.1091 / 2026-12-04（补上黑球机的「冰川 / 休眠」台词 —— 更正上一版的漏项）。用户：「我记得黑球机多人也会把冰川换休眠啊」—— 确实：MultiplayerCardSwap.Table 里 Glacier→Hibernate 有**两条**，幕下标 0（一层黑球机）和 2（三层能力机），上一版只挂了第三幕。黑球机的剧本也真打「冰川」两次，现在两层都挂同一条 DEFECT_BOSS.line.freeze_protect（FREEZE PROTECT 的十六进制），多人换牌后的「休眠」共用。其它不变：能力机 偏差认知/缓冲/冰川·休眠、状态机 散射炮、物理机+事件机 超能光束；一回合最多一句（每个 Boss 各自计）。前一版：v0.2.1090（故障机器人全部台词改十六进制 + 抖动；能力机换天鹅绒颈圈、死亡提示 1→一）。";
 
     private static bool _logged;
 
