@@ -212,6 +212,13 @@ public sealed class BossDefinition
     public Dictionary<string, (string Table, string Key)> CardPlayLines = new(StringComparer.Ordinal);
 
     /// <summary>
+    /// **按幕**的「打出某张牌就说一句」表（下标 = 幕下标 0 起；null = 这一幕不说）。
+    /// 优先于 <see cref="CardPlayLines"/>，但**让位给变体**自己的 <see cref="BossVariant.CardPlayLines"/>。
+    /// 例：故障机器人 = 一层黑球机 / 二层物理机 / 三层能力机，三套设计各有各的台词。
+    /// </summary>
+    public Dictionary<string, (string Table, string Key)>?[]? CardPlayLinesByAct;
+
+    /// <summary>
     /// **「瓶中精灵」救了她一命**之后说的一句话（表名 + key）。null = 不说。
     /// 目前只有炼药猎的初始药水里有瓶中精灵（见 <see cref="SilentBrewerScript.InitialPotions"/>），
     /// 所以这条挂在静默猎手（<c>SILENT_BOSS</c>）的定义上。
@@ -490,6 +497,40 @@ public sealed class BossDefinition
         try { return ActiveVariant(act)?.HpBonus ?? 0; }
         catch { return 0; }
     }
+
+    /// <summary>
+    /// ★ 2026-12-04：这一幕**打出某张牌时要说的那句台词**（卡牌 entry → 表/key），没有就 null。
+    ///
+    /// 取用顺序（先窄后宽）：
+    ///   ① **变体**自己的 <see cref="BossVariant.CardPlayLines"/>（状态机 / 事件机这种）；
+    ///   ② 主定义的按幕表 <see cref="CardPlayLinesByAct"/>（黑球机 / 物理机 / 能力机各一幕）；
+    ///   ③ 角色通用的 <see cref="CardPlayLines"/>（静默猎手那 7 张，7 套设计共用）。
+    ///
+    /// 为什么要按幕：故障机器人三幕是**三套不同设计**（黑球机 / 物理机 / 能力机），
+    /// 而「冰川」这种牌 黑球机 也打 ⇒ 只挂角色通用表的话，能力机那句会漏到黑球机身上。
+    /// </summary>
+    public Dictionary<string, (string Table, string Key)>? CardPlayLinesForAct(int act)
+    {
+        try
+        {
+            var fromVariant = ActiveVariant(act)?.CardPlayLines;
+            if (fromVariant != null && fromVariant.Count > 0) return fromVariant;
+        }
+        catch { /* 变体判定失败 ⇒ 继续往下取 */ }
+
+        try
+        {
+            var byAct = CardPlayLinesByAct;
+            if (byAct != null && byAct.Length > 0)
+            {
+                var one = byAct[Clamp(act, byAct.Length)];
+                if (one != null && one.Count > 0) return one;
+            }
+        }
+        catch { /* 忽略 */ }
+
+        return CardPlayLines.Count > 0 ? CardPlayLines : null;
+    }
     // ── 设计变体（同一角色同一幕有两套设计时用；目前只有三层「刀猎 / 炼药猎」） ──
 
     /// <summary>
@@ -598,6 +639,14 @@ public sealed class BossVariant
     /// 例：二层「王储」= 升级「王者之拳」。
     /// </summary>
     public List<Type>? DreadUpgrades { get; init; }
+
+    /// <summary>
+    /// ★ 2026-12-04：**这套设计自己**的「打出某张牌就说一句」表（卡牌 entry → 表/key）。
+    /// 非空时**取代**主定义在那一幕的 <see cref="BossDefinition.CardPlayLinesByAct"/>。
+    /// 例：三层故障机器人的「状态机」打出「散射炮」时说一句，
+    /// 而同一角色的其它设计（能力机 / 物理机 / 事件机）各说各的 ⇒ 只能挂在变体上。
+    /// </summary>
+    public Dictionary<string, (string Table, string Key)>? CardPlayLines { get; init; }
 
     /// <summary>
     /// 这套设计额外的**最大生命加成**（用户 2026-11-03 的三层「事件机」：+20）。

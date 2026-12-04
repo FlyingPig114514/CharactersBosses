@@ -91,7 +91,13 @@ public static class DefectScript
         typeof(Permafrost),       // 本场第一次打出能力牌时给 7 格挡
         typeof(DustyTome),        // 说明卡组里「偏差认知」的来源
         typeof(SturdyClamp),      // 格挡跨回合保留
-        typeof(WhisperingEarring),// 低语耳环：每回合 +1 能量（正好抵消涅奥祝福的 -1，净 3 费）
+        // ★ v0.2.1090（用户 2026-12-04）：低语耳环 → **天鹅绒颈圈**。
+        //   两件都是加费遗物（+1 能量），所以她的能量一点没变；而天鹅绒颈圈那条「每回合最多 6 张牌」
+        //   对她**没有影响** —— 本剧本每回合最多打 4 张（实测 `node` 数过 DefectScript 的 Turn：
+        //   第 1~4 回合 3 张、第 5~11 回合 4 张、第 12 回合 1 张），即使刀猎给她塞 2 把小刀也只有 6 张。
+        //   换掉低语耳环的**目的**是让她不再在第一回合结束时说那句「这样才对」
+        //   （`SayFirstTurnLine` 会查身上有没有 WHISPERING_EARRING）。别处带低语耳环的 Boss 不受影响。
+        typeof(VelvetChoker),     // 天鹅绒颈圈：每回合 +1 能量（每回合最多 6 张牌，她够不着）
         typeof(TungstenRod),      // 钨合金棍
     };
 

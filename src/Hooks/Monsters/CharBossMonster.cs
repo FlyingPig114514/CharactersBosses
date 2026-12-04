@@ -3231,7 +3231,8 @@ public abstract partial class CharBossMonster : MonsterModel
     {
         try
         {
-            var lines = Def?.CardPlayLines;
+            // 取用顺序 = 变体 > 按幕 > 角色通用（见 BossDefinition.CardPlayLinesForAct 的注释）
+            var lines = Def?.CardPlayLinesForAct(ActIndex);
             if (lines == null || lines.Count == 0 || card == null) return;
             string entry = SafeEntryOf(card);
             if (string.IsNullOrEmpty(entry)) return;

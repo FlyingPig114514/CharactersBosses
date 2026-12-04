@@ -49,6 +49,14 @@
 - **情绪只能靠形容词区分**：好奇 / 坚决 / 羞赧 / 恐惧 / 安静 / 问候 / 抗议 ……（自己新增也行，必须是「声音的性质」）。
 - **崩溃/无法表达时的写法**：一句「随机混乱的词句」那种。
 - **特殊形态**：可以整行写二进制或十六进制（原版就有这种「机器语言」写法）。
+- **★ 我们现在的用法（v0.2.1090，用户点名）**：故障机器人的台词**一律用十六进制 + 抖动**，
+  模仿官方「多人催场」那条的做法 ——
+  · 编码：把英文串按 **4 个 ASCII 字节一组**写成 `0xXXXXXXXX`，组间一个空格；
+    不足 4 字节时用空格（`0x20`）补满（例：`PROTECT` 7 字节 ⇒ 末组补一个空格）；
+  · 外面必须套 `[jitter]…[/jitter]`（游戏里会抖）；
+  · **不翻译**：16 个语言目录放同一串十六进制；
+  · 想要「信号损坏」的观感就故意改 1～2 个字节（我们那条 `OVERLOAD` 就把 `R` 换成 `0x00`、`A` 换成 `4`）；
+  · 编码/校验脚本：`.tmp/mk-hex.mjs`（会把每句解码回来核对，别手抄）。
 - **禁忌**：口语、完整句、感叹号式人话、拟人化的温柔。
 
 ### 1.4 亡灵契约师（`NECROBINDER`）
@@ -120,6 +128,15 @@
 |---|---|---|---|
 | `SILENT_BOSS.line.silence` | `monsters` | 「……」 | 静默猎手打出 飞镖 / 连续反弹 / 回响斩击 / 华丽收场 / 谋杀 / 刀扇 / 终结技 |
 | `SILENT_BREWER.line.fairy` | `monsters` | 「……」 | 炼药猎被「瓶中精灵」救活 |
+| `DEFECT_BOSS.line.i_am_the_most_powerful` | `monsters` | 十六进制 `I AM THE MOST POWERFUL CHARACTER` | 能力机第 1 回合打「偏差认知+」（梗：1 代偏差认知测试画风他把自己排在尖塔强度表第一） |
+| `DEFECT_BOSS.line.burn_out` | `monsters` | 十六进制 `BURN OUT` | 状态机打「散射炮」（英文取自 1 代崩坠 `AUTOMATON-BURN_OUT`「燃烧殆尽」） |
+| `DEFECT_BOSS.line.protect` | `monsters` | 十六进制 `PROTECT` | 能力机打「缓冲」 |
+| `DEFECT_BOSS.line.freeze_protect` | `monsters` | 十六进制 `FREEZE PROTECT` | 能力机打「冰川」/「休眠」（多人换牌会把冰川换成休眠） |
+| `DEFECT_BOSS.line.overload` | `monsters` | 十六进制 `OVER<NUL>LO4D`（**故意坏 2 处**） | 物理机 / 事件机打「超能光束」 |
+
+> 台词挂在哪：`BossDefinition.CardPlayLines`（角色通用）/ `CardPlayLinesByAct`（按幕，故障三幕是三套设计）/
+> `BossVariant.CardPlayLines`（变体，如状态机 / 事件机）。取用顺序 **变体 > 按幕 > 角色通用**。
+> 一回合最多一句（每个 Boss 各自计；多人时几只 Boss 可以各说一句）。
 
 ---
 

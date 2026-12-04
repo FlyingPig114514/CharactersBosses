@@ -611,7 +611,38 @@ public static class BossDefs
             (9, 3, typeof(DataDisk), null),   // 能力机（三层）：进阶 9
         },
         // 第一回合出完牌后说一句低语耳环的「这样才对」（红字 + 抖动，气泡紫色）
+        // ⚠ v0.2.1090（用户）：三层能力机的遗物从低语耳环换成了天鹅绒颈圈 ⇒ 现在**没有**任何
+        //   故障机器人身上有低语耳环，这一句自然不会再触发（`SayFirstTurnLine` 会查遗物）。
+        //   别的角色（易伤战等）仍带低语耳环，照旧会说。
         FirstTurnLine = ("relics", "WHISPERING_EARRING.approval"),
+        // ★ 2026-12-04（用户）：「故障机器人说的话就全都用 16 进制（就像多人时催促的那一条），并且抖动」。
+        //   编码法与官方那条 `DEFECT.banter.alive.endTurnPing` 完全一致：
+        //   每 4 个 ASCII 字节一组、写成 `0xXXXXXXXX`、组间空格、整串外面套 `[jitter]`（抖动）。
+        //   文案里**不翻译**（机器语言），16 个语言目录放的是同一串。
+        //   编码/校验脚本：`.tmp/mk-hex.mjs`（`node .tmp/mk-hex.mjs` 会把每句解码回来核对）。
+        //   ⚠ 因为故障机器人三幕是**三套不同设计**，这里按幕挂（变体还可以再覆盖，见 CardPlayLinesForAct）：
+        CardPlayLinesByAct = new Dictionary<string, (string, string)>?[]
+        {
+            // 一层 黑球机：暂时没有台词（它也打「冰川」，但冰川那句只给能力机）
+            null,
+            // 二层 物理机 —— 超能光束 ⇒ OVERLOAD（**故意坏了 2 处**：R→NUL、A→'4'）
+            new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+            {
+                ["HYPERBEAM"] = ("monsters", "DEFECT_BOSS.line.overload"),
+            },
+            // 三层 能力机
+            new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+            {
+                // 第 1 回合打「偏差认知+」⇒ I AM THE MOST POWERFUL CHARACTER
+                //（梗：1 代「偏差认知」的测试画风是他列了张尖塔强度表、把自己排第一）
+                ["BIASED_COGNITION"] = ("monsters", "DEFECT_BOSS.line.i_am_the_most_powerful"),
+                // 缓冲 ⇒ PROTECT
+                ["BUFFER"] = ("monsters", "DEFECT_BOSS.line.protect"),
+                // 冰川 / 休眠 ⇒ FREEZE PROTECT（多人换牌会把她的「冰川」换成「休眠」，两句共用）
+                ["GLACIER"] = ("monsters", "DEFECT_BOSS.line.freeze_protect"),
+                ["HIBERNATE"] = ("monsters", "DEFECT_BOSS.line.freeze_protect"),
+            },
+        },
         VariantsByAct = new BossVariant?[]
         {
             // ★ 一层故障机器人的**第二套设计「电球机」**（Key `DEFECT_THUNDER`，用户 2026-11-05）：
@@ -681,6 +712,12 @@ public static class BossDefs
                 Deck = Core.EventMachineScript.Deck(),
                 Relics = Core.EventMachineScript.Relics(),
                 Script = Core.EventMachineScript.Build(),
+                // ★ 2026-12-04：打出「超能光束」时说一句（十六进制 + 抖动，故意有 2 处损坏）。
+                //   事件机的超能光束是剧本里 Free<Hyperbeam>() 打的，一样走 PlayOne。
+                CardPlayLines = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+                {
+                    ["HYPERBEAM"] = ("monsters", "DEFECT_BOSS.line.overload"),
+                },
                 SpecialLoc = "DEFECT_BOSS.one_for_all",        // 特殊效果「一心化万」
                 SpecialPower = typeof(Powers.BossAllForOnePower),
         // 2026-11-13 (dread): 同名「一心化万」，第 4、9 回合多打一张疯狂进食+'
@@ -717,6 +754,12 @@ public static class BossDefs
                     Deck = Core.StatusDefectScript.Deck(),
                     Relics = Core.StatusDefectScript.Relics(),
                     Script = Core.StatusDefectScript.Build(),
+                    // ★ 2026-12-04（用户）：状态机打出「散射炮」时说「Burn Out」的十六进制编码。
+                    //   那句英文取自 1 代崩坠「铜质机械人偶」的金卡 AUTOMATON-BURN_OUT（效果与散射炮相近）。
+                    CardPlayLines = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+                    {
+                        ["FLAK_CANNON"] = ("monsters", "DEFECT_BOSS.line.burn_out"),
+                    },
                     SpecialLoc = "DEFECT_BOSS.status",
         // ★ 恐惧模式：同名「状态机」；用户给的恐惧版正文与现有实现一致 ⇒ 只备一份同文案
         SpecialLocDread = "DEFECT_BOSS.status_dread",

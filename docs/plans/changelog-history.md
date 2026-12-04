@@ -4,6 +4,61 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1090（2026-12-04）：故障机器人改说**十六进制 + 抖动**；能力机换遗物、死亡提示改中文数字
+
+用户：
+> 「故障机器人说的话就全都用16进制（就像多人时催促的那一条），并且抖动吧」
+> ＋ 能力机第 1 回合「偏差认知+」⇒「我是最强大的角色」的英文（梗：1 代偏差认知测试画风他列了张尖塔强度表、把自己排第一）
+> ＋ 能力机死亡提示「1」→「一」＋ 能力机遗物 低语耳环 → 天鹅绒颈圈（目的就是让它不再说「这样才对」）
+> ＋ 状态机散射炮 / 缓冲 / 冰川·休眠 / 超能光束 各说一句，超能光束**故意搞 1～2 处损坏**，每回合最多 1 次
+
+### 编码法（和官方那条多人催场一模一样）
+
+每 4 个 ASCII 字节一组写成 `0xXXXXXXXX`、组间空格、整串套 `[jitter]`，**不翻译**（16 个语言同一串）。
+生成/校验脚本 `.tmp/mk-hex.mjs`（每句都会解码回来核对）。我们用的 5 句：
+
+| key | 解码后 | 触发 |
+|---|---|---|
+| `DEFECT_BOSS.line.i_am_the_most_powerful` | `I AM THE MOST POWERFUL CHARACTER` | 能力机 第 1 回合「偏差认知+」 |
+| `DEFECT_BOSS.line.burn_out` | `BURN OUT` | 状态机「散射炮」（英文 = 1 代崩坠 `AUTOMATON-BURN_OUT`「燃烧殆尽」） |
+| `DEFECT_BOSS.line.protect` | `PROTECT` | 能力机「缓冲」 |
+| `DEFECT_BOSS.line.freeze_protect` | `FREEZE PROTECT` | 能力机「冰川」/「休眠」 |
+| `DEFECT_BOSS.line.overload` | `OVE<NUL>LO4D`（故意坏 2 处：`R`→`0x00`、`A`→`4`） | 物理机 / 事件机「超能光束」 |
+
+### 台词挂在哪：新增两层作用域
+
+原来 `CardPlayLines` 只有**角色通用**一层，而故障机器人三幕是**三套不同设计**、冰川这种牌黑球机也打
+⇒ 只挂通用表的话，能力机那句会漏到黑球机身上。现在改成三层（取用顺序 **变体 > 按幕 > 角色通用**）：
+
+- `BossVariant.CardPlayLines`：状态机（散射炮）、事件机（超能光束）；
+- `BossDefinition.CardPlayLinesByAct`：二层物理机（超能光束）、三层能力机（偏差认知 / 缓冲 / 冰川 / 休眠）；
+- `BossDefinition.CardPlayLines`：角色通用（静默猎手那 7 张）。
+- 解析方法 `BossDefinition.CardPlayLinesForAct(act)`，调用点仍是 `CharBossMonster.PlayOne`（AutoPlay 之前）。
+
+一回合最多一句的限制保持不变，而且是**每个 Boss 各自计**（`_lineSaidTurn` 是实例字段）⇒ 多人时几只 Boss 可以各说一句。
+
+### 能力机：遗物 + 死亡提示
+
+- `Core/DefectScript.Relics()`：**低语耳环 → 天鹅绒颈圈**（`VelvetChoker`）。两件都是 +1 能量的加费遗物
+  ⇒ 她的能量一点没变。「每回合最多 6 张牌」对她**没有影响** —— 实测剧本每回合最多 4 张
+  （数过 `DefectScript` 的 Turn：1~4 回合 3 张、5~11 回合 4 张、12 回合 1 张），
+  即便刀猎塞 2 把小刀也只有 6 张。
+  换掉的**目的**是让她不再在第一回合结束说「这样才对」——`SayFirstTurnLine` 会查身上有没有
+  `WHISPERING_EARRING`，现在故障机器人一个都没有它了。**别处带低语耳环的 Boss 不变**（易伤战仍在用）。
+- 死亡提示：`DEFECT_AI_BOSS_ENCOUNTER.loss` 的「每**1**张牌」→「每**一**张牌」（zht 同步改）。
+
+### 自检
+
+- 三构建（111 / 113 / 手机）0 错误；`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1090  OK`；
+- 从**装好的 pck** 里导出 `CharacterBosses/localization/{zhs,eng}/{monsters,encounters}.json` 核对：
+  5 个十六进制 key 都在、死亡提示已是「每一张牌」；
+- wiki 全链路重跑：`data.json` 里能力机的遗物已是「天鹅绒颈圈」，`boss-table.md` 的死亡提示也同步；
+  易伤战的低语耳环保持原样；
+- **没有开游戏自测**（按惯例）。进游戏后日志应能看到
+  `[CharBoss] 台词（打出 BIASED_COGNITION）：monsters:DEFECT_BOSS.line.i_am_the_most_powerful` 等。
+
+---
+
 ## v0.2.1089（2026-12-04）：静默猎手台词加「**一回合最多一句**」
 
 用户：
