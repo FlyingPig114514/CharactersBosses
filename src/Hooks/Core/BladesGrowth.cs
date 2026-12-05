@@ -32,6 +32,50 @@ public static class BladesGrowth
     private const string ShurikenEntry = "SHURIKEN";
     private const int AttacksPerTrigger = 3;
 
+    // ── 精准（Accuracy）───────────────────────────────────────────────────────
+    //
+    // 用户 2026-12-05：「恐惧模式刀猎开精准那回合刀的伤害预览没有计算精准，导致每把刀都少算了 6」。
+    //
+    // 反编译依据（`Accuracy` / `AccuracyPower`）：
+    //   · 牌：1 费能力，`PowerVar<AccuracyPower>(4m)`，`OnUpgrade` 再 `UpgradeValueBy(2m)` ⇒ 精准+ = **6**；
+    //   · `AccuracyPower.ModifyDamageAdditive`：`dealer == Owner && props.IsPoweredAttack() &&
+    //     cardSource.Tags.Contains(CardTag.Shiv)` ⇒ 只加小刀。
+    //   ⇒ 只要我们能把**真的 Shiv 卡实例**交给伤害管道（`BossIntentBuilder.ShivDamagePerHit` 就是这么做的），
+    //     power **一上身**就自动算得进去；漏的只有「她本回合才打出精准」的那一回合 ——
+    //     规划期 / 它结算之前，power 还没上身。
+    //   所以这里按**幻影之刃同一套口径**补：只有那张精准**还在她手里**（= 本回合还没打出去）时，
+    //   才把它牌面的层数当作 pending 往后传；真打出去之后它就不在手里了 ⇒ pending 归零，
+    //   由原版管道自己加，绝不双计。
+    private const string AccuracyEntry = "ACCURACY";
+
+    /// <summary>牌面那条 <c>PowerVar&lt;AccuracyPower&gt;</c> 的键名（= 类型名去 `Power`）。</summary>
+    private const string AccuracyVarKey = "AccuracyPower";
+
+    /// <summary>精准预览的日志条数上限（意图每帧重算，别刷屏）。</summary>
+    private static int AccuracyLogs;
+
+    private static bool IsAccuracyCard(MegaCrit.Sts2.Core.Models.CardModel? card)
+    {
+        try { return card != null && SafeEntry(card) == AccuracyEntry; }
+        catch { return false; }
+    }
+
+    /// <summary>「精准」此刻还**在她手里**（= 本回合还没打出去）。</summary>
+    private static bool AccuracyStillInHand(CharBossMonster boss)
+    {
+        try
+        {
+            var hand = boss.Shadow?.PlayerCombatState?.Hand.Cards;
+            if (hand == null) return false;
+            foreach (var handCard in hand)
+            {
+                if (IsAccuracyCard(handCard)) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
     /// <summary>「终结技打的是别人 ⇒ 对本地玩家显示 0」这条日志的上限（多人时免得刷屏）。</summary>
     private static int FinisherZeroLogs;
 
@@ -239,6 +283,10 @@ public static class BladesGrowth
             // 由 <paramref name="rise"/> 那套"还没到账的力量"负责，不会重复也不会漏（用户要求）。
             bool prowessSeen = false;
 
+            // 精准（Accuracy）：本回合还没打出去的精准，它之后的小刀每把 +N（见文件头的说明）。
+            bool accuracyInHand = AccuracyStillInHand(boss);
+            int accuracyPending = 0;
+
             // 「星星点点+」（Patter）= 获得 3 点**活力**（VigorPower）。活力只加**第一张**攻击牌的伤害。
             // 但意图节点自己会跑 Hook.ModifyDamage，只要她身上有活力，**每张**攻击意图都会被加 3。
             // 所以：
@@ -308,6 +356,23 @@ public static class BladesGrowth
                     int layers = BurstCardLayers(card);
                     if (layers > 0) burstLeft += layers;
                 }
+
+                // 这张牌就是「精准」，而且她本回合还没打出去它 ⇒ 它**之后**的小刀每把 +N。
+                // 牌面 `PowerVar<AccuracyPower>`：普通 4、精准+ 6（`OnUpgrade` +2）。
+                // 被复制药水/爆发打两次就加两次（`playCount`）——和 `Apply` 两次同义。
+                if (accuracyInHand && IsAccuracyCard(card))
+                {
+                    int perCard = VarInt(card, AccuracyVarKey);
+                    accuracyPending += Math.Max(0, perCard) * Math.Max(1, playCount);
+                    accuracyInHand = false;
+                    if (AccuracyLogs++ < 12)
+                    {
+                        Logger.Log($"[CharBoss] 精准预览：{SafeEntry(card)}（×{playCount}）本回合还没打出 ⇒ " +
+                                   $"之后每把小刀 +{accuracyPending}（牌面 {perCard}）");
+                    }
+                }
+                // 定格到这张牌上：别的重算路径（`CharBossMonster` 那条）也按它来算小刀预览
+                play.PendingAccuracy = accuracyPending;
 
                 // 精确切击按「**这张牌**打出那一刻」的手牌数算：
                 //   · 规划期：开局手牌 − 前面那些牌造成的收缩（含它们额外的弃牌/抽牌）；
@@ -445,6 +510,8 @@ public static class BladesGrowth
                         // ★ v0.2.691：姿态倍率 / 前面那张点穴叠的印记 —— 规划期定格在 PlannedPlay 里，这里原样再用
                         stanceMul: Math.Max(1, play.StanceMul),
                         pendingMarks: Math.Max(0, play.PendingMarks),
+                        // 精准：到这张牌出手时、本回合已打出的精准会加多少层（见 PendingAccuracy 的说明）
+                        pendingAccuracy: Math.Max(0, accuracyPending),
                         // 幻影之刃：这张牌印出来的**第一把小刀** +9（其余刀不加）
                         shivBonus: phantomHere,
                         shivBonusBakedIn: phantomOnHer,

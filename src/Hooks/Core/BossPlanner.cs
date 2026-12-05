@@ -67,6 +67,18 @@ public sealed class PlannedPlay
     /// <summary>本回合排在它前面、会生成的状态牌张数 —— 散射炮的段数要加这一笔。</summary>
     public int PendingStatusCards { get; init; }
 
+    /// <summary>
+    /// ★ v0.2.1101（用户 2026-12-05：「恐惧模式刀猎开精准那回合刀的伤害预览没有计算精准」）：
+    /// 到这张牌出手那一刻为止、**本回合已经打出去的「精准」（`Accuracy`）会给她多少层 AccuracyPower**。
+    ///
+    /// 由 <see cref="Core.BladesGrowth"/> 在按计划走一遍时算好（和 `StarHits`/`PendingMarks` 一样
+    /// 「规划期定死、重算原样复用」），`BossIntentBuilder` 把它加进小刀的基础伤害：
+    /// 精准是能力牌，power 一上身原版管道（`AccuracyPower.ModifyDamageAdditive`）自己会算，
+    /// 只有「她本回合才打出精准」的那一回合、在它真正结算之前，预览得先补上这一笔。
+    /// 0 = 这张牌之前没有精准要上身。
+    /// </summary>
+    public int PendingAccuracy { get; set; }
+
     // ───────── ★ 2026-11-10：三层「抉择储」的展示牌（那 5 张候选技能牌） ─────────
 
     /// <summary>

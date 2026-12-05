@@ -777,6 +777,9 @@ public abstract partial class CharBossMonster
                     // ★ v0.2.691：姿态倍率 / 本回合前面点穴叠的印记（规划期定格）
                     stanceMul: Math.Max(1, play.StanceMul),
                     pendingMarks: Math.Max(0, play.PendingMarks),
+                    // ★ v0.2.1101：精准（`Accuracy`）本回合到这张牌出手时会上身多少层小刀加伤 ——
+                    //   规划期由 `BladesGrowth` 按计划走一遍算好存进 `PendingAccuracy`，这里原样复用
+                    pendingAccuracy: Math.Max(0, play.PendingAccuracy),
                     playCount: Math.Max(1, play.PlayCount),   // 回响形态重打（群蛇那条要 ×2）
                     aoeFromCaller: true);
                 // ★ 2026-11-10（用户：「暴风雨激发电球的 8×2 意图被吃掉了（回合开始时闪了一下）」）：

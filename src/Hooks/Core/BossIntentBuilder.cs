@@ -107,7 +107,7 @@ public static class BossIntentBuilder
                                                   bool aoeFromCaller = false, bool minionSummon = false,
                                                   int shivOverride = 0, int etherealBefore = 0,
                                                   int starHits = -1,
-        int stanceMul = 1, int pendingMarks = 0)
+        int stanceMul = 1, int pendingMarks = 0, int pendingAccuracy = 0)
     {
         int savedBake = StanceBake;
         StanceBake = stanceMul > 1 ? stanceMul : 0;
@@ -122,7 +122,7 @@ public static class BossIntentBuilder
                 shivBonus, shivBonusBakedIn, handAtPlay, serpentDamage, playCount, discardsThisTurn,
                 bodySlamBlock, strengthBonus, playsBeforeThisTurn, smokePerHit, smokeHits, letterOpenerHit,
                 pendingStatusCards, aoeFromCaller, minionSummon, shivOverride, etherealBefore, starHits,
-                stanceMul, pendingMarks);
+                stanceMul, pendingMarks, pendingAccuracy);
         }
         finally { StanceBake = savedBake; }
     }
@@ -138,7 +138,7 @@ public static class BossIntentBuilder
                                                   bool aoeFromCaller = false, bool minionSummon = false,
                                                   int shivOverride = 0, int etherealBefore = 0,
                                                   int starHits = -1,
-        int stanceMul = 1, int pendingMarks = 0)
+        int stanceMul = 1, int pendingMarks = 0, int pendingAccuracy = 0)
     {
         var intents = new List<AbstractIntent>();
 
@@ -1117,6 +1117,17 @@ public static class BossIntentBuilder
             //   （反编译 `HiddenDaggers.OnPlay`：`if (hiddenDaggers.IsUpgraded) CardCmd.Upgrade(current);`），
             //   而 `Shiv` 是 4 点、升级 +2 ⇒ 6 点。以前这里把 `ShivBaseDamage = 4` 写死 ⇒ 升级版少算 2 点/刀。
             int shivBase = ShivBaseDamage + (GeneratesUpgradedShivs(card) ? 2 : 0);
+            // ★ v0.2.1101（用户 2026-12-05：「恐惧模式刀猎开精准那回合刀的伤害预览没有计算精准，
+            //   导致每把刀都少算了 6」）：
+            //   精准（`Accuracy`）是**能力牌**，`AccuracyPower.ModifyDamageAdditive` 的条件是
+            //   `dealer == Owner && props.IsPoweredAttack() && cardSource.Tags.Contains(Shiv)`
+            //   ⇒ power 一上身，这条管道（我们把真的 Shiv 卡实例交给 `ShivDamagePerHit`）自己会算进去；
+            //   但「她本回合才打出精准」的那一回合，规划期 / 它结算之前的重算里 power 还没上身
+            //   ⇒ 每把小刀少 N（恐惧模式剧本第 4 回合是**精准+** = 6 点）。
+            //   `BladesGrowth` 会按幻影之刃同一套口径把「本回合还没打出去的精准」算成 pending 传进来，
+            //   打出之后 pending 归零（power 已上身）⇒ 不会双计。加在 `shivBase` 上 ⇒ 下面的
+            //   `ShivDamagePerHit` / `CleanShivDamage`（含「第一把」那条）全都自动带上。
+            if (pendingAccuracy > 0) shivBase += pendingAccuracy;
             // 幻影之刃（shivBonus > 0）：每回合**第一把**小刀 +N（见 PhantomShivs）；
             // 拆成「第一把」+「其余 N-1 把」两条，不能整排画成「(4+9)×N」（用户 2026-10-28 的口径）。
             // ⚠ 剩下只有 1 把时也必须是单段（否则「隐秘匕首」2 把刀会显示成 16、7×1）。

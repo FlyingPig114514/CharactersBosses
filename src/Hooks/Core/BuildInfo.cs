@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1100 / 2026-12-05（华丽猎的牌堆按钮也跟着避开「子弹时间」的整层淡出）。用户：「让华丽猎的牌堆按钮也能正常显示」。承接 v0.2.1099：SilentFX 的子弹时间把 `NCombatUi.PlayContainer` 的 `Modulate.a` 推到 0（持续到本回合结束），而 `IsVisibleInTree()` 不看 alpha。`BossHandUi.EnsureParentFresh()` 已处理手牌栏/卡面意图，但华丽猎那两个「抽牌堆 / 弃牌堆」按钮（`BossPileButtons.PileWidget`）只在**创建时**挑过一次父节点 ⇒ 冻结期间整回合看不见。改动：`BossPileButtons` 新增同款 `EnsureParentFresh()`（比较 `BossHudLayer.Resolve()` 的结果，变了就 `Reparent`，保留全局坐标），由 `BossFrameTick` 每帧调一次；淡出结束自动搬回 PlayContainer。";
+    public const string Tag = "v0.2.1101 / 2026-12-05（恐惧模式刀猎：打出精准的那一回合，小刀预览补上精准的加伤）。用户：「恐惧模式刀猎开精准那回合刀的伤害预览没有计算精准，导致每把刀都少算了6」。反编译依据：精准 = `Accuracy`（1 费能力，`PowerVar<AccuracyPower>(4m)`，`OnUpgrade` +2 ⇒ 精准+ = 6），`AccuracyPower.ModifyDamageAdditive` 的条件是 `dealer == Owner && props.IsPoweredAttack() && cardSource.Tags.Contains(Shiv)` ⇒ 只要把**真的 Shiv 卡实例**交给管道，power 一上身就自动算得进去；漏的只是「她本回合才打出精准」的那一回合（规划期与它结算之前，power 还没上身）。恐惧模式刀猎第 4 回合正是把幻影之刃换成**精准+**（`MultiplayerCardSwap.DreadTable` + `ForcesUpgrade`），随后隐秘匕首印两把刀 ⇒ 每把少 6。改动：`BladesGrowth` 新增 `AccuracyEntry`/`AccuracyVarKey`/`IsAccuracyCard`/`AccuracyStillInHand`，按计划走一遍时把「本回合还没打出去的精准」的层数（×复制/爆发次数）累加成 pending，写进新的 `PlannedPlay.PendingAccuracy`；`BossIntentBuilder.IntentsFor` 新增 `pendingAccuracy` 参数并加进小刀的 `shivBase`（`ShivDamagePerHit` / `CleanShivDamage` / 「第一把刀」三条支路全覆盖）；`CharBossMonster` 那条重算路径复用同一个定格值。精准真打出去之后它就不在她手里 ⇒ pending 归零，由原版管道自己加，不双计。";
 
     private static bool _logged;
 

@@ -4,6 +4,46 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1101（2026-12-05）：恐惧模式刀猎打出「精准」那一回合，小刀预览补上精准的加伤
+
+用户：
+> 「恐惧模式刀猎开精准那回合刀的伤害预览没有计算精准，导致每把刀都少算了6」
+
+### 反编译依据
+
+- **精准** = `Accuracy`：1 费能力牌，`PowerVar<AccuracyPower>(4m)`，`OnUpgrade` 再 `UpgradeValueBy(2m)`
+  ⇒ **精准+ = 6**（对上用户说的「每把刀少 6」）。
+- `AccuracyPower.ModifyDamageAdditive` 的判据是
+  `dealer == Owner && props.IsPoweredAttack() && cardSource.Tags.Contains(CardTag.Shiv)`
+  ⇒ 只要我们能把**真的 `Shiv` 卡实例**交给伤害管道（`BossIntentBuilder.ShivDamagePerHit` 一直都是这么做的），
+  power 一上身就自动算得进去。
+- 所以漏的只是**「她本回合才打出精准」的那一回合**：规划期 / 它真正结算之前，power 还没上身。
+  恐惧模式刀猎第 4 回合正是把幻影之刃换成**精准+**（`MultiplayerCardSwap.DreadTable` + `ForcesUpgrade`），
+  紧接着「隐秘匕首」印两把刀 ⇒ 每把少 6。
+
+### 改动
+
+- `Core/BladesGrowth.cs`：新增 `AccuracyEntry` / `AccuracyVarKey` / `IsAccuracyCard` / `AccuracyStillInHand`；
+  按计划走一遍时，遇到**还不在她手里**（= 本回合还没打出）的精准牌就把它牌面的层数
+  （× 复制药水 / 爆发的次数）累加成 pending，写进新的 `PlannedPlay.PendingAccuracy`
+  —— 和既有 `phantomInHand`（幻影之刃）同一套口径。
+- `Core/BossPlanner.cs`：`PlannedPlay` 新增 `PendingAccuracy`（规划期定格、重算原样复用）。
+- `Core/BossIntentBuilder.cs`：`IntentsFor` / `IntentsForCore` 新增 `pendingAccuracy` 参数，
+  加进小刀的 `shivBase` ⇒ `ShivDamagePerHit` / `CleanShivDamage` / 「第一把刀」三条支路全覆盖。
+- `Monsters/CharBossMonster.Turn.cs`：另一条重算路径复用同一个定格值。
+
+精准真打出去之后它就不在她手里了 ⇒ pending 归零，改由原版管道自己加，**不会双计**。
+
+### 验证方式
+
+日志（限 12 条）：
+
+```
+[CharBoss] 精准预览：ACCURACY（×1）本回合还没打出 ⇒ 之后每把小刀 +6（牌面 6）
+```
+
+恐惧模式第三幕刀猎第 4 回合：隐秘匕首的两把刀应从 4/4 变成 **10/10**（含精准+ 的 6），
+第 5 回合刀扇起 power 已在身上，数字不变。
 ## v0.2.1100（2026-12-05）：华丽猎的牌堆按钮也避开「子弹时间」的整层淡出
 
 用户：
