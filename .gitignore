@@ -95,6 +95,9 @@ mod_log*.txt
 !/tools/wiki/**
 !/tools/wiki-dump/
 !/tools/wiki-dump/**
+# 计划任务用的「无窗口」启动器（每小时拉飞书群数据）——很小，进仓库便于复现
+!/tools/feishu-group-pull-hidden.cmd
+!/tools/feishu-group-pull-hidden.vbs
 # 玩家的诊断日志（copy 进仓库时别提交）
 characterbosses_trace.txt
 mod_log*.txt
