@@ -1,9 +1,52 @@
-# 构建日志（BuildInfo.Tag 历史）
+﻿# 构建日志（BuildInfo.Tag 历史）
 
 > 2026-11-22 从 `BuildInfo.Tag` 搬出来单独保存（Tag 里只留最近一条 + 指向本文件）。
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1098（2026-12-05）：兼容「弹幕尖塔」—— 玩家侧宠物不再被记成「击杀怪物」
+
+用户：
+> 「你能不能兼容你说的反馈作者的部分」
+
+### 背景（先排除了我们自己的嫌疑）
+
+弹幕尖塔（DanmakuSpire 1.2.2.1，工坊 3779807977）有一条规则 **A4 `Reconviction`**
+（词条：二审维持原判 / 二审维持原判了 / 再审维持原判 / 这集结局看过了 / 往期嘉宾退场）。
+它的判定是「**本场击杀的怪物类型集合** ∩ **本局之前击杀过的类型集合** ≠ 空」。
+用户反馈玩亡灵契约师时几乎每场打完都会刷这几句。
+
+反编译 + trace 定位（`%APPDATA%\SlayTheSpire2\DanmakuSpire\coverage\trace-*.jsonl`）：
+
+- 它的 `GameIntegration.Rules.DeathRulesPatch+InvokeDiedEventPatch.Prefix(Creature)` 挂在原版
+  `Creature.InvokeDiedEvent()` 上，用 **`Creature.IsMonster`** 判断「这是不是怪物死亡」；
+  而原版 `IsMonster => Monster != null`（`Creature.cs:154`）**只看模型、不看阵营**，
+  亡灵契约师的爪牙奥斯提本身就是 `MonsterModel` ⇒ 玩家自己的随从倒下也被记一次 `OSTY`。
+- 实测：玩家本体是亡灵契约师的那局（`"sourceCharacterId":"NECROBINDER"`）20 场战斗 A4 命中 **18** 次，
+  其中 **16** 次 `matched=OSTY`；敌阵只有 `PHROG_PARASITE` 的那场也出现了
+  `{"factType":"CreatureDeathConfirmedFact","creatureId":"OSTY","isPlayer":false}`。
+- 对照：同一台机器上玩静默猎手的 9 局，A4 全程只命中 1 次，且是 `EXOSKELETON`（普通怪真的重复）。
+
+顺带核清两件与本模组无关的事：
+① 单人**不会**出现同角色 Boss（`BossLineups.cs:448`「主 Boss 的角色整局不重复」生效）；
+② 同角色的不同档位确实共用同一个 `ModelId`（`GenerateMonsters` 走 `ModelDb.Monster<TMonster>()`，
+档位只写在 `SpawnVariantKey` 上），但单人一局不重复角色 ⇒ 没有实际触发路径，这次不动。
+
+### 改动
+
+新增 `src/Hooks/Patches/DanmakuSpireDeathFactsCompat.cs`：
+
+- 反射找 `DanmakuSpire...DeathRulesPatch+InvokeDiedEventPatch.Prefix(Creature)`，
+  用 transpiler 把它里面那一个 `Creature.get_IsMonster` 调用点换成
+  `IsMonster && Side == CombatSide.Enemy`（玩家侧奥斯提阵营是 `CombatSide.Player`，不再计数；
+  敌方仆从 / 敌方的奥斯提仍是 Enemy，照旧统计）。
+- 装不上就**安静跳过**：没装弹幕尖塔、类型/方法/参数签名对不上、transpiler 找不到调用点
+  （对方已自行修好或重构）⇒ 各记一行日志、不生效，绝不影响任何一方。
+- 安装时机：`BuildInfo.LogOnce` 第一帧（那时所有程序集都到位）；
+  另有一个挂在 `Creature.InvokeDiedEvent` 上、优先级 `First` 的懒安装兜底
+  （我们和弹幕尖塔的初始化先后顺序不确定，两条路任一生效即可）。
+
+这是**兼容层**，不是替对方修 bug：对方若日后把阵营判定补进自己的代码，本补丁会变成等价实现或被记一行 ⚠ 后跳过。
 ## v0.2.1097（2026-12-05）：削弱「故障机器人的支配」—— 敌方人工制品 **1/2/3 → 1/1/2**
 
 用户：

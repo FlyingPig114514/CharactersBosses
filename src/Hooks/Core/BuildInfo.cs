@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1097 / 2026-12-05（削弱「故障机器人的支配」：敌方人工制品 1/2/3 → **1/1/2**）。用户：「削弱故障机器人的支配，给敌方的人工制品层数下降至 1/1/2（即 2、3 幕各少一层）」。改动：`DreadActScaling` 新增 `DefectDominionArtifact()`（第 1/2/3 幕 = 1/1/2），两处同源引用 —— ① `CharDominions.GiveArtifactAsync` 实发层数（原来直接用 `ActNumber()` = 1/2/3）；② `DominionDescriptionActScalingPatch` 里支配描述的 `{Artifact}` 占位符。多人那部分不动：`PowerCmd.Apply` 里原版 `ArtifactPower.GetScaledAmountForMultiplayer` 仍按「+ 人数 − 1」加（单人 1/1/2、2 人 2/2/3、3 人 3/3/4）。wiki 生成器里写死的支配表文案（make-markdown / make-markdown-en / template.html）也同步改成 1 / 1 / 2。";
+    public const string Tag = "v0.2.1098 / 2026-12-05（兼容「弹幕尖塔」：玩家侧宠物不再被记成「击杀怪物」）。用户：「你能不能兼容你说的反馈作者的部分」。背景：弹幕尖塔的 `DeathRulesPatch.InvokeDiedEventPatch` 用原版 `Creature.IsMonster`（= `Monster != null`，只看模型不看阵营）判「怪物死亡」，而亡灵契约师的爪牙奥斯提本身就是 MonsterModel ⇒ 玩亡灵契约师时几乎每场打完都会刷 A4「二审维持原判 / 再审维持原判」（实测：那一局 20 场战斗命中 18 次、16 次 matched=OSTY；同一台机器上玩静默猎手的 9 局只命中 1 次，且是普通怪真的重复）。改动：新增 `Patches/DanmakuSpireDeathFactsCompat.cs` —— 反射找到它那个嵌套补丁类的 `Prefix(Creature)`，用 transpiler 把这一个 `get_IsMonster` 调用点换成 `IsMonster && Side == CombatSide.Enemy`；没装弹幕尖塔 / 类型签名对不上 / 找不到调用点 ⇒ 只写一行日志、不生效，绝不影响任何一方。安装时机：`BuildInfo.LogOnce` 第一帧（另有挂在 `Creature.InvokeDiedEvent` 上的 First 优先级懒安装兜底）。";
 
     private static bool _logged;
 
@@ -101,6 +101,16 @@ public static class BuildInfo
         // 所以等所有程序集都到位后再反射挂补丁（拿不到就安静跳过）。
         try { Core.MintySpireDamagePreviewCompat.TryInstall(); }
         catch (Exception e) { try { Logger.Log("[CharBoss] 薄荷尖塔兼容安装失败（忽略）: " + e.Message); } catch { } }
+
+        // ★ v0.2.1098（用户 2026-12-05「你能不能兼容你说的反馈作者的部分」）：
+        //   弹幕尖塔（DanmakuSpire）把**玩家侧宠物**当成「被击杀的怪物」——它判的是原版
+        //   `Creature.IsMonster`（`Monster != null`，只看模型、不看阵营），
+        //   而亡灵契约师的爪牙奥斯提本身就是 MonsterModel ⇒ 玩亡灵契约师时几乎每场打完都刷
+        //   A4「二审维持原判 / 再审维持原判」。等所有程序集到位后反射挂它那个死亡补丁
+        //   （没装弹幕尖塔 = 一行日志安静跳过；版本对不上也跳过）。详见
+        //   `Patches/DanmakuSpireDeathFactsCompat.cs`。
+        try { Patches.DanmakuSpireDeathFactsCompat.TryInstall(); }
+        catch (Exception e) { try { Logger.Log("[CharBoss] 弹幕尖塔兼容安装失败（忽略）: " + e.Message); } catch { } }
 
         // ★★ v0.2.903（用户 2026-11-23「疾风观」订正时发现）：
         //   `Core.WatcherRuntimePatches.TryInstall()` **一直没有调用点** —— 和上面 v0.2.533 记的那四个
