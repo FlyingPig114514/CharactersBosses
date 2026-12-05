@@ -226,6 +226,14 @@ public static class BossFrameTick
         //   `%PlayContainer` 下的面板与意图行会跟着旧父节点丢掉。这里每帧比一次 NetId，
         //   变了就收掉旧面板并请求重建（帧驱动按「每帧 1 只」重新挂回来）。
         try { CharacterBosses.UI.BossUiSession.EnsurePerspective(); } catch { /* 忽略 */ }
+        // ★ v0.2.1099（用户 2026-12-05：「和 SilentFX 刃雨毒潮 有一点兼容问题，打出子弹时间后
+        //   boss 的意图会消失」）：对方的「子弹时间」把 `NCombatUi.PlayContainer` 的 `Modulate.a`
+        //   推到 0（整层淡出，持续到本回合结束），而 `IsVisibleInTree()` 不看 alpha ⇒ 我们挂在
+        //   PlayContainer 下面的手牌栏 / 卡面意图 / 牌堆按钮整回合都看不见。
+        //   这里每帧比一次「想要的父节点」（`BossHudLayer.Resolve` 已把淡出算成不可用），
+        //   淡出时临时搬去 CombatUi 根节点，特效结束自动搬回。零重建、只搬节点。
+        try { Core.TickSteps.Enter("手牌栏父节点自检"); } catch { /* 忽略 */ }
+        try { CharacterBosses.UI.BossHandUi.EnsureParentFresh(); } catch { /* 忽略 */ }
         // 场景树导出器（按 F9 导出，幂等挂载；用户 2026-11-11 要「能看各种节点」）
         try { Core.TickSteps.Enter("场景树/日志导出器挂载"); } catch { /* 忽略 */ }
         try { Core.SceneTreeDumper.Ensure(); } catch { /* 忽略 */ }

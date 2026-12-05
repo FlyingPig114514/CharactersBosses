@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1098 / 2026-12-05（兼容「弹幕尖塔」：玩家侧宠物不再被记成「击杀怪物」）。用户：「你能不能兼容你说的反馈作者的部分」。背景：弹幕尖塔的 `DeathRulesPatch.InvokeDiedEventPatch` 用原版 `Creature.IsMonster`（= `Monster != null`，只看模型不看阵营）判「怪物死亡」，而亡灵契约师的爪牙奥斯提本身就是 MonsterModel ⇒ 玩亡灵契约师时几乎每场打完都会刷 A4「二审维持原判 / 再审维持原判」（实测：那一局 20 场战斗命中 18 次、16 次 matched=OSTY；同一台机器上玩静默猎手的 9 局只命中 1 次，且是普通怪真的重复）。改动：新增 `Patches/DanmakuSpireDeathFactsCompat.cs` —— 反射找到它那个嵌套补丁类的 `Prefix(Creature)`，用 transpiler 把这一个 `get_IsMonster` 调用点换成 `IsMonster && Side == CombatSide.Enemy`；没装弹幕尖塔 / 类型签名对不上 / 找不到调用点 ⇒ 只写一行日志、不生效，绝不影响任何一方。安装时机：`BuildInfo.LogOnce` 第一帧（另有挂在 `Creature.InvokeDiedEvent` 上的 First 优先级懒安装兜底）。";
+    public const string Tag = "v0.2.1099 / 2026-12-05（兼容 SilentFX「刃雨毒潮」：子弹时间期间 Boss 意图不再消失）。用户：「和这个猎人卡牌动画模组有一点兼容问题，打出子弹时间后 boss 的意图会消失」，并按要求在特效生效中/结束后各按一次 F9 导出场景树（`%APPDATA%/SlayTheSpire2/scene_tree_combat.txt`）。根因：对方 `SilentFX.Cards.TimeFreeze`（子弹时间特效）把 `NCombatUi.PlayContainer` 的 `Modulate` 的 a 推到 0（`_playArea.Modulate = new Color(r,g,b,0f)`，持续到本回合结束才还原），而我们把 Boss 手牌栏 / 卡面意图 / 牌堆按钮挂在 `PlayContainer` 下，且 Godot 的 `IsVisibleInTree()` **不看 alpha** ⇒ 整回合不可见；场景树里该路径完整存在、父节点 alpha 为 0，即为此。改动：`BossHudLayer` 新增 `FadedOut` / `EffectiveAlpha`（父链 Modulate.A 相乘，< 0.02 视为不可用），`Resolve` 在「PlayContainer 被淡出」时改判 CombatUi 根节点（同为 0,0 全屏，新挂的子节点排在同级最后 ⇒ 画在 PlayContainer 之上），切换时各打一行日志；`BossHandUi` 新增 `EnsureParentFresh()`，由 `BossFrameTick` 每帧调一次（零重建，只搬节点），特效结束自动搬回 PlayContainer。`CombatUiVisible()` 语义不动（特殊效果说明框不会被误切到自绘面板）。";
 
     private static bool _logged;
 

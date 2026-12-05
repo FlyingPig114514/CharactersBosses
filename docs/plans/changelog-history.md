@@ -4,6 +4,57 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1099（2026-12-05）：兼容 SilentFX「刃雨毒潮」—— 子弹时间期间 Boss 意图不再消失
+
+用户：
+> 「和这个猎人卡牌动画模组有一点兼容问题，打出子弹时间后boss的意图会消失」
+> 并按提示在「子弹时间生效中」和「效果结束后」各按一次 F9 导出场景树。
+
+### 根因（F9 场景树 + 反编译双向确认）
+
+SilentFX（工坊 3817850774）的子弹时间特效模块 `SilentFX.Cards.TimeFreeze`：
+
+- 起手就记 `_playArea = NCombatUi.PlayContainer`，冻结期间把它的 **`Modulate` 的 a 推到 0**
+  （`_playArea.Modulate = new Color(r, g, b, 0f)`），并打一行
+  `Bullet Time: time stopped until the end of the turn` —— **冻结持续到本回合结束**才还原；
+- 另外盯住战斗房前后两个 VFX 容器的 `ChildEnteredTree`，期间新加进去的节点一律 `Visible = false`
+  （唯一豁免是带 meta `silentfx_live` 的节点）。
+
+而我们把 Boss 手牌栏 / 卡面意图 / 牌堆按钮**挂在了 `PlayContainer` 下面**：
+
+```
+CombatUi/PlayContainer/@Control@5933 (BossHandPanel)
+  ├ BossStatusRow …
+  └ …/Intents/Intent      ← 卡面下方的意图图标
+```
+
+Godot 的 `IsVisibleInTree()` **只看 `Visible`、不看 alpha**，所以 `BossHudLayer.Resolve()` 一直
+认为 PlayContainer「可用」⇒ 整个冻结回合我们的 UI 都被父节点的 alpha=0 吞掉。
+用户截图正是这个状态：Boss 头顶没有原版意图（我们的模组按设计把她头顶的 `NIntent` 隐掉，
+改在手牌栏画），手牌栏又被淡出 ⇒ **两处都看不到**。
+
+### 改动
+
+- `UI/BossHudLayer.cs`：新增 `EffectiveAlpha()`（沿父链把 `Modulate.A` 相乘）与 `FadedOut()`
+  （< 0.02 视为不可用）；`Resolve()` 在「PlayContainer 被淡出」时改判 **`NCombatUi` 根节点**
+  （同样是 (0,0) 1920x1080 全屏、alpha=1，新挂的子节点排在同级最后 ⇒ 画在 PlayContainer 之上），
+  并在「淡出 ↔ 恢复」切换时各打一行日志。
+- `UI/BossHandUi.cs`：新增 `EnsureParentFresh()`（零重建，只比父节点、变了就 `Reparent`）。
+- `Patches/BossFrameTickPatch.cs`：帧驱动里每帧调一次 `EnsureParentFresh()`（和已有的
+  `BossUiSession.EnsurePerspective()` 同一个位置、同一种思路），特效结束自动搬回 PlayContainer。
+- `CombatUiVisible()` **语义不动**（它还被「特殊效果说明框走原版还是自绘」用着，
+  不能因为一次淡出就把说明框切成自绘样式）。
+
+### 验证方式（下次进游戏）
+
+打出一张子弹时间，看 `mod_log.txt`：
+
+```
+[CharBoss] hand ui：PlayContainer 被整层淡出（Modulate.a=0.00，子弹时间这类特效） ⇒ 手牌栏/意图临时改挂 CombatUi 根节点，特效结束自动挂回去
+[CharBoss] hand ui：PlayContainer 恢复可见 ⇒ 手牌栏/意图挂回战斗房 UI 层
+```
+
+两行都在 ⇒ 生效；且冻结期间卡面意图应当**看得见**。
 ## v0.2.1098（2026-12-05）：兼容「弹幕尖塔」—— 玩家侧宠物不再被记成「击杀怪物」
 
 用户：

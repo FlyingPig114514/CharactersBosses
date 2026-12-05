@@ -267,6 +267,35 @@ public static class BossHandUi
     /// </summary>
     private static Node? ResolveParent(SceneTree tree, out string why) => BossHudLayer.Resolve(out why);
 
+    /// <summary>
+    /// **每帧**确认面板还挂在「想要的父节点」下面，变了就搬过去。
+    ///
+    /// 用户 2026-12-05：SilentFX（刃雨毒潮）的「子弹时间」把 `NCombatUi.PlayContainer` 的
+    /// `Modulate.a` 推到 **0**（整层淡出，持续到本回合结束），而 `IsVisibleInTree()` **不看 alpha**
+    /// ⇒ 之前只在面板**重建**时才判父节点，冻结期间没有任何重建 ⇒ 手牌栏与卡面意图整回合不可见。
+    /// 现在帧驱动里每帧比一次（`BossHudLayer.Resolve` 已经把「淡出」算成不可用），
+    /// 淡出时搬去 `CombatUi` 根节点，特效结束自动搬回 `PlayContainer`。
+    /// </summary>
+    public static void EnsureParentFresh()
+    {
+        try
+        {
+            if (Panels.Count == 0) return;
+            var want = ResolveParent(null!, out _);
+            if (want == null || !GodotObject.IsInstanceValid(want)) return;
+            foreach (var panel in Panels.Values)
+            {
+                if (panel == null || !GodotObject.IsInstanceValid(panel)) continue;
+                if (panel.GetParent() == want) continue;
+                panel.Reparent(want);
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] hand ui 父节点自检失败: " + e.Message);
+        }
+    }
+
     private static string SafeKey(CharBossMonster boss)
     {
         try { return boss.Id.Entry + "_" + boss.ActIndex; } catch { return "boss"; }
