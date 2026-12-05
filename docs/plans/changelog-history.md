@@ -4,6 +4,51 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1096（2026-12-05）：**原版修复 —— 滑溜（Slippery）一层只顶一次**
+
+用户（配了「给敌人格挡」的海克斯符文后满地都是）：
+> 「那个滑溜 1 层就能免疫多段攻击（应该只能使一次伤害降低至 1，但它的一层能让怪承受 3 次中毒伤害
+>   一滴血都不掉）…… 根据描述，它实际应该和缓冲类似，不应当降低被格挡的伤害。修了吧
+>   （不过不作为海克斯兼容，作为原版的修复）」
+
+### 根因（反编译 0.114 实证）
+
+| | 滑溜 `SlipperyPower` | 缓冲 `BufferPower`（用户要求对齐的那个） |
+|---|---|---|
+| 减伤写在 | `ModifyHpLostAfterOsty`（**早期**相位） | `ModifyHpLostAfterOstyLate`（**后期**相位） |
+| 扣层写在 | `AfterDamageReceived`，条件 `result.UnblockedDamage >= 1` | `AfterModifyingHpLostAfterOsty`，只要**真的改到了 HP 损失**就扣 |
+
+伤害管道（`CreatureCmd.GetDamageResults`）的实际顺序：
+**先扣格挡** → `ModifyHpLost(BeforeOsty)` → 「为你而死」改目标 → `ModifyHpLost(AfterOsty)`（滑溜把 HP 损失压成 1）
+→ **同一相位的其它减伤**（钨合金棍 `TungstenRod` 就是 `Math.Max(0, amount - 1)`）→ 真正扣血。
+
+所以只要那一笔最后**没真掉血**——被格挡吃掉、或被钨合金棍再减到 0——`UnblockedDamage` 就是 0 ⇒
+**原版不扣层** ⇒ 那一层永久挂着，把后面**每一次**伤害都压成 1（带格挡的敌人 = 一点血都不掉）。
+缓冲没有这个问题，因为它的语义是「归零 + 真的改到才扣层」。
+
+### 修法（纯 Harmony，对所有生物生效，不碰别的减伤/格挡）
+
+新增 `src/Hooks/Patches/VanillaSlipperyFixPatch.cs`：
+
+1. `SlipperyPower.ModifyHpLostAfterOsty` **后置**：`amount >= 1` 且结果 `< amount` ⇒ 记账「这一笔真的被滑溜压小过」；
+2. `SlipperyPower.AfterDamageReceived` **后置**：若记了账而原版因 `UnblockedDamage < 1` 没扣层 ⇒
+   把 `PowerCmd.Decrement` 接在 `__result` 后面**补扣一次**（原版已扣过就只清账，**绝不重复扣**）；
+3. 每次 `CreatureCmd.Damage` 入口**清一次账**，残留不带进下一笔。
+
+⇒ 完全被格挡的伤害**压根不会被压**（那时 HP 损失本来就是 0，`amount < 1` 直接返回）⇒ 不记账、不扣层，
+正是用户要的「和缓冲类似，不降低被格挡的伤害」；而「压过就必须扣一层」保证一层只顶一次。
+日志：`[CharBoss] 原版修复「滑溜」：…`
+
+### 顺带说明（用户问过「和本模组有关吗」）
+
+- 现象本身是**原版**的行为，跟本模组无关；只是被上滑溜的敌人正是我们的角色 Boss（日志里是疾风观 / 故障机器人），
+  而**故障机器人的遗物里就有钨合金棍**，正好凑齐「压成 1 再被减到 0」的第二种情形。
+- 日志实证（15:08:00 疾风观）：`−0 格挡1`（整笔被格挡）之后紧接着 `−1`（同一层又压了一次）—— 一层顶了两次。
+
+自检：三构建 0 错误；`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1096  OK`；没有开游戏自测。
+
+---
+
 ## v0.2.1095（2026-12-04）：华丽猎 —— 能力面板改「不定」+ 特殊效果新增「洗牌 +1 力量」
 
 用户：

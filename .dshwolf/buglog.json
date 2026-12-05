@@ -1797,6 +1797,13 @@
       "fix": "根因是 CSS `html{scroll-behavior:smooth}`：页面 86,404 px 高，跳转被变成按距离正比的动画（实测从顶部点最底部那只 300ms 才到 15,533/76,099，全程 ~3s），而 Chromium/Edge 的 smooth 滚动会被键盘输入打断 —— 实测点完 250ms 按一下 ↓，URL 已是 #d-SILENT_GRAND_FINALE-a3 但页面停在 y=8,718。改成 `html{scroll-behavior:auto}`（瞬时跳转），搜索框回车的 scrollIntoView 同样改 auto；定位留白仍靠 .design{scroll-margin-top:96px}。验证手段：headless Edge（--remote-debugging-port=9333）+ node 原生 WebSocket 走 CDP，点击后读 getBoundingClientRect().top 与 location.hash。",
       "file": "tools\\wiki\\template.html",
       "at": "2026-12-04T02:27:04.279Z"
+    },
+    {
+      "id": "bug-274-mxa4fkvh",
+      "error_message": "原版 滑溜（SlipperyPower）一层能反复把伤害压成 1：带格挡/带钨合金棍的敌人几乎完全免疫后续所有伤害（中毒 3 跳一点血不掉）",
+      "fix": "根因：SlipperyPower 在早期相位 ModifyHpLostAfterOsty 把 HP 损失压成 1，但扣层挂在 AfterDamageReceived 且要求 result.UnblockedDamage >= 1；只要那一笔最后没真掉血（被格挡吃掉 / 被同一相位的 TungstenRod 再减到 0），层数就不扣 ⇒ 那层永久挂住。BufferPower 没这问题：它用后期钩子 ModifyHpLostAfterOstyLate 归零 + AfterModifyingHpLostAfterOsty 扣层。修法（纯 Harmony）：① ModifyHpLostAfterOsty 后置记账「真的被压小过」；② AfterDamageReceived 后置：记了账且原版没扣（UnblockedDamage<1）就把 PowerCmd.Decrement 接在 __result 后补扣一次，原版已扣只清账；③ 每次 CreatureCmd.Damage 入口清账。完全被格挡的伤害压根不会进滑溜（amount<1 提前 return）。",
+      "file": "src\\Hooks\\Patches\\VanillaSlipperyFixPatch.cs",
+      "at": "2026-12-05T07:58:54.317Z"
     }
   ]
 }

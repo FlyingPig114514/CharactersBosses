@@ -8395,3 +8395,6 @@ Chronological action log.
 | 2026-12-05 14:49 | write | `.tmp/add-shuffle-line-loc.mjs` | ok | 0 |
 | 2026-12-05 14:49 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-05 14:51 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-05 15:55 | write | `src/Hooks/Patches/VanillaSlipperyFixPatch.cs` | ok | 0 |
+| 2026-12-05 15:57 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-05 15:58 | edit | `docs/plans/changelog-history.md` | ok | 0 |
