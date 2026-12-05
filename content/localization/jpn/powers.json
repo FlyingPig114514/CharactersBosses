@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}は負の効果を受けない。",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "この召喚物",
     "INSTINCT_REACTION_POWER.title":  "本能的反応",
-    "INSTINCT_REACTION_POWER.description":  "あなたがアタックをプレイするたび、サイレントは1枚捨てて1枚ドローする。"
+    "INSTINCT_REACTION_POWER.description":  "あなたがアタックをプレイするたび、サイレントは1枚捨てて1枚ドローする。\n彼女が山札をシャッフルするたび、[gold]筋力[/gold]を [blue]1[/blue] 得る。"
 }

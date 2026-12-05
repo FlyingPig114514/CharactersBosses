@@ -247,6 +247,6 @@
   "FOOL_TAROT_BOSS.name":  "Soytarı",
   "FOOL_TAROT_BOSS.title":  "Soytarı",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Oyna",
-    "SILENT_BOSS.instinct":  "Ic gudusu\nHer [gold]Saldiri[/gold] oynadiginda Sessiz 1 kart atar ve 1 kart ceker.\nGercek bir [gold]cekme destesi[/gold] ve [gold]atilan kartlar destesi[/gold] var: savas sirasinda elinin altindaki dugmelere bas.",
-    "SILENT_BOSS.instinct_dread":  "Ic gudusu\nHer [gold]Saldiri[/gold] oynadiginda Sessiz 1 kart atar ve 1 kart ceker.\nGercek bir [gold]cekme destesi[/gold] ve [gold]atilan kartlar destesi[/gold] var: savas sirasinda elinin altindaki dugmelere bas.\nDehset: [gold]Grand Finale[/gold] gelismis."
+    "SILENT_BOSS.instinct":  "Ic gudusu\nHer [gold]Saldiri[/gold] oynadiginda Sessiz 1 kart atar ve 1 kart ceker.\nDestedestesini her karıştırdığında [blue]1[/blue] [gold]Güç[/gold] kazanır.\nGercek bir [gold]cekme destesi[/gold] ve [gold]atilan kartlar destesi[/gold] var: savas sirasinda elinin altindaki dugmelere bas.",
+    "SILENT_BOSS.instinct_dread":  "Ic gudusu\nHer [gold]Saldiri[/gold] oynadiginda Sessiz 1 kart atar ve 1 kart ceker.\nDestedestesini her karıştırdığında [blue]1[/blue] [gold]Güç[/gold] kazanır.\nGercek bir [gold]cekme destesi[/gold] ve [gold]atilan kartlar destesi[/gold] var: savas sirasinda elinin altindaki dugmelere bas.\nDehset: [gold]Grand Finale[/gold] gelismis."
 }

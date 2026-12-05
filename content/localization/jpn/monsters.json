@@ -247,6 +247,6 @@
   "FOOL_TAROT_BOSS.name":  "フール",
   "FOOL_TAROT_BOSS.title":  "フール",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "プレイ",
-    "SILENT_BOSS.instinct":  "本能的反応\nあなたが[gold]アタック[/gold]をプレイするたび、サイレントは1枚捨てて1枚ドローする。\n彼女は本物の[gold]山札[/gold]と[gold]捨て札[/gold]を持っている：戦闘中に彼女の手札の下のボタンを押すと見られる。",
-    "SILENT_BOSS.instinct_dread":  "本能的反応\nあなたが[gold]アタック[/gold]をプレイするたび、サイレントは1枚捨てて1枚ドローする。\n彼女は本物の[gold]山札[/gold]と[gold]捨て札[/gold]を持っている：戦闘中に彼女の手札の下のボタンを押すと見られる。\n戦慄：彼女の[gold]グランドフィナーレ[/gold]は強化されている。"
+    "SILENT_BOSS.instinct":  "本能的反応\nあなたが[gold]アタック[/gold]をプレイするたび、サイレントは1枚捨てて1枚ドローする。\n彼女が山札をシャッフルするたび、[gold]筋力[/gold]を [blue]1[/blue] 得る。\n彼女は本物の[gold]山札[/gold]と[gold]捨て札[/gold]を持っている：戦闘中に彼女の手札の下のボタンを押すと見られる。",
+    "SILENT_BOSS.instinct_dread":  "本能的反応\nあなたが[gold]アタック[/gold]をプレイするたび、サイレントは1枚捨てて1枚ドローする。\n彼女が山札をシャッフルするたび、[gold]筋力[/gold]を [blue]1[/blue] 得る。\n彼女は本物の[gold]山札[/gold]と[gold]捨て札[/gold]を持っている：戦闘中に彼女の手札の下のボタンを押すと見られる。\n戦慄：彼女の[gold]グランドフィナーレ[/gold]は強化されている。"
 }

@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} tidak terpengaruh oleh efek negatif.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Makhluk panggilan ini",
     "INSTINCT_REACTION_POWER.title":  "Naluri",
-    "INSTINCT_REACTION_POWER.description":  "Setiap kali kamu memainkan Serangan, Silent membuang 1 kartu dan menarik 1 kartu."
+    "INSTINCT_REACTION_POWER.description":  "Setiap kali kamu memainkan Serangan, Silent membuang 1 kartu dan menarik 1 kartu.\nSetiap kali dia mengocok tumpukan tariknya, dia mendapat [blue]1[/blue] [gold]Kekuatan[/gold]."
 }

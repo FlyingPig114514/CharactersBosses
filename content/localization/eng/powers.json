@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} is unaffected by negative effects.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "This summon",
     "INSTINCT_REACTION_POWER.title":  "Instinct",
-    "INSTINCT_REACTION_POWER.description":  "Whenever you play an Attack, the Silent discards 1 card and draws 1 card."
+    "INSTINCT_REACTION_POWER.description":  "Whenever you play an Attack, the Silent discards 1 card and draws 1 card.\nWhenever she shuffles her draw pile, she gains [blue]1[/blue] [gold]Strength[/gold]."
 }

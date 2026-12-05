@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} не подвержен негативным эффектам.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Этот призыв",
     "INSTINCT_REACTION_POWER.title":  "Инстинкт",
-    "INSTINCT_REACTION_POWER.description":  "Каждый раз, когда вы разыгрываете Атаку, Тишина сбрасывает 1 карту и берёт 1 карту."
+    "INSTINCT_REACTION_POWER.description":  "Каждый раз, когда вы разыгрываете Атаку, Тишина сбрасывает 1 карту и берёт 1 карту.\nКаждый раз, когда она перемешивает свою колоду, она получает [blue]1[/blue] [gold]Силы[/gold]."
 }

@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} olumsuz etkilerden etkilenmez.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Bu çağrı",
     "INSTINCT_REACTION_POWER.title":  "Ic gudusu",
-    "INSTINCT_REACTION_POWER.description":  "Her Saldiri oynadiginda Sessiz 1 kart atar ve 1 kart ceker."
+    "INSTINCT_REACTION_POWER.description":  "Her Saldiri oynadiginda Sessiz 1 kart atar ve 1 kart ceker.\nDestedestesini her karıştırdığında [blue]1[/blue] [gold]Güç[/gold] kazanır."
 }

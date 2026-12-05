@@ -4,6 +4,46 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1095（2026-12-04）：华丽猎 —— 能力面板改「不定」+ 特殊效果新增「洗牌 +1 力量」
+
+用户：
+> 「更改华丽猎的能力面板：循环：不定 / 单体能力：极强 / 群攻能力：极强 / 单体高压回合：不定 /
+>   群体高压回合：不定 / 特殊效果类型：单体」
+> 「增强华丽猎，在她的特殊效果中加上一条：每当她洗牌时，她获得 1 点力量。」
+
+### ① 能力面板（`Core/BossInfoTable.cs`）
+
+`["SILENT_GRAND_FINALE"]` 六行照抄用户原文。原来写的是「循环 8～10 / 单体高压 2、3、8、9 / 群体高压 9 /
+特殊效果类型 **全局**」—— 那是她**还有剧本**时的数据；重做成真牌堆 + AI 之后出手顺序由手牌决定，
+循环与高压回合都没法固定列出，所以改成「不定」，特殊效果类型也从「全局」纠正为「单体」
+（「本能反应」只对被锁定的那位玩家生效）。
+
+### ② 洗牌 +1 力量（机制）
+
+- 新增 `Powers/InstinctReactionPower.OnSheShuffled(boss)`：她洗一次牌 ⇒ 原版 `StrengthPower` **+1（永久）**。
+- 接在**两个真洗牌点**上（都验过是「她真的洗了一次牌」）：
+  · `Core/BossPiles.Reshuffle` —— 抽牌堆抽空、把弃牌堆洗回抽牌堆（真牌堆 Boss 的日常洗牌；
+    「本能反应」抽到空、她回合起手抽到空都走这里）；
+  · `CharBossMonster.DoScriptedShuffleAsync` —— 剧本点名 `ShuffleDrawPile` 的那一次（原版 `CardPileCmd.Shuffle`）。
+- 只有华丽猎生效（`GrandFinaleSilentScript.IsGrandFinale` 判定），别的 Boss 洗牌一点不受影响；
+  为此 `BossPiles.Draw` 多了一个**可选** `boss` 参数，`CharBossMonster.Turn.cs` 的调用点传了 `this`，
+  其它老调用点不用改。
+- ⚠ 只用 `PowerCmd.Apply<StrengthPower>`，**不碰**任何「算数字」的钩子（`ModifyHpLoss*` / `Calculate` /
+  `GetDescriptionForPile` 里落真实效果是踩过的坑）；也**不**在这个方法里调 `ReplanFromRealHand`
+  （触发它的两条路径随后自己会重算，在这里再算只会重复，而 `Reshuffle` 可能在算计划的过程中被调到）。
+
+### ③ 文案（3 个 key × 16 语言）
+
+`monsters:SILENT_BOSS.instinct`、`monsters:SILENT_BOSS.instinct_dread`、
+`powers:INSTINCT_REACTION_POWER.description` 各插一行「每当她洗牌时，她获得 1 点力量。」
+（英文 `Whenever she shuffles her draw pile, she gains 1 Strength.`，其余 14 语言同步翻译）。
+
+自检：三构建 0 错误；`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1095  OK`；
+wiki 全链路重跑后 `boss-table.md` 里华丽猎的「能力面板」六行已是「不定」、特殊效果里也有新那条；
+**没有开游戏自测**。进游戏后日志应有 `[CharBoss] 本能反应：她洗了一次牌 ⇒ +1 力量（现在 N，本场第 k 次洗牌）`。
+
+---
+
 ## v0.2.1094（2026-12-04）：补上**电球机**打「缓冲」时的台词（PROTECT）
 
 用户：

@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} wird von negativen Effekten nicht beeinflusst.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Diese Beschwörung",
     "INSTINCT_REACTION_POWER.title":  "Instinkt",
-    "INSTINCT_REACTION_POWER.description":  "Immer wenn du einen Angriff spielst, wirft die Stille 1 Karte ab und zieht 1 Karte."
+    "INSTINCT_REACTION_POWER.description":  "Immer wenn du einen Angriff spielst, wirft die Stille 1 Karte ab und zieht 1 Karte.\nImmer wenn sie ihren Nachziehstapel mischt, erhält sie [blue]1[/blue] [gold]Stärke[/gold]."
 }

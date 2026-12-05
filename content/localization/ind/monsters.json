@@ -247,6 +247,6 @@
   "FOOL_TAROT_BOSS.name":  "Fool",
   "FOOL_TAROT_BOSS.title":  "Fool",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Mainkan",
-    "SILENT_BOSS.instinct":  "Naluri\nSetiap kali kamu memainkan [gold]Serangan[/gold], Silent membuang 1 kartu dan menarik 1 kartu.\nDia punya [gold]tumpukan tarik[/gold] dan [gold]tumpukan buang[/gold] sungguhan: klik tombol di bawah tangannya saat bertarung.",
-    "SILENT_BOSS.instinct_dread":  "Naluri\nSetiap kali kamu memainkan [gold]Serangan[/gold], Silent membuang 1 kartu dan menarik 1 kartu.\nDia punya [gold]tumpukan tarik[/gold] dan [gold]tumpukan buang[/gold] sungguhan: klik tombol di bawah tangannya saat bertarung.\nTeror: [gold]Grand Finale[/gold]-nya sudah diupgrade."
+    "SILENT_BOSS.instinct":  "Naluri\nSetiap kali kamu memainkan [gold]Serangan[/gold], Silent membuang 1 kartu dan menarik 1 kartu.\nSetiap kali dia mengocok tumpukan tariknya, dia mendapat [blue]1[/blue] [gold]Kekuatan[/gold].\nDia punya [gold]tumpukan tarik[/gold] dan [gold]tumpukan buang[/gold] sungguhan: klik tombol di bawah tangannya saat bertarung.",
+    "SILENT_BOSS.instinct_dread":  "Naluri\nSetiap kali kamu memainkan [gold]Serangan[/gold], Silent membuang 1 kartu dan menarik 1 kartu.\nSetiap kali dia mengocok tumpukan tariknya, dia mendapat [blue]1[/blue] [gold]Kekuatan[/gold].\nDia punya [gold]tumpukan tarik[/gold] dan [gold]tumpukan buang[/gold] sungguhan: klik tombol di bawah tangannya saat bertarung.\nTeror: [gold]Grand Finale[/gold]-nya sudah diupgrade."
 }

@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} n'est pas affecté par les effets négatifs.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Cette invocation",
     "INSTINCT_REACTION_POWER.title":  "Instinct",
-    "INSTINCT_REACTION_POWER.description":  "Chaque fois que vous jouez une Attaque, la Silencieuse defausse 1 carte et pioche 1 carte."
+    "INSTINCT_REACTION_POWER.description":  "Chaque fois que vous jouez une Attaque, la Silencieuse defausse 1 carte et pioche 1 carte.\nChaque fois qu'elle mélange sa pioche, elle gagne [blue]1[/blue] de [gold]Force[/gold]."
 }

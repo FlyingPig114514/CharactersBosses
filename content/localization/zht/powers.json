@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}不會受到負面效果影響。",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "該召喚物",
     "INSTINCT_REACTION_POWER.title":  "本能反應",
-    "INSTINCT_REACTION_POWER.description":  "你每打出一張攻擊牌，靜默獵手就丟棄 1 張牌並抽 1 張牌。"
+    "INSTINCT_REACTION_POWER.description":  "你每打出一張攻擊牌，靜默獵手就丟棄 1 張牌並抽 1 張牌。\n每當她[gold]洗牌[/gold]時，她獲得 [blue]1[/blue] 點[gold]力量[/gold]。"
 }

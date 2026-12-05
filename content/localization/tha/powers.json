@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}ไม่ได้รับผลกระทบจากผลเชิงลบ",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "สิ่งอัญเชิญนี้",
     "INSTINCT_REACTION_POWER.title":  "สัญชาตญาณ",
-    "INSTINCT_REACTION_POWER.description":  "ทุกครั้งที่คุณเล่นการ์ดโจมตี Silent จะทิ้ง 1 ใบและจั่ว 1 ใบ"
+    "INSTINCT_REACTION_POWER.description":  "ทุกครั้งที่คุณเล่นการ์ดโจมตี Silent จะทิ้ง 1 ใบและจั่ว 1 ใบ\nทุกครั้งที่เธอสับกองจั่ว เธอจะได้รับ [gold]พลังโจมตี[/gold] [blue]1[/blue]"
 }

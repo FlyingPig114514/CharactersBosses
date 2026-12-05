@@ -247,6 +247,6 @@
   "FOOL_TAROT_BOSS.name":  "Der Narr",
   "FOOL_TAROT_BOSS.title":  "Der Narr",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Ausspielen",
-    "SILENT_BOSS.instinct":  "Instinkt\nImmer wenn du einen [gold]Angriff[/gold] spielst, wirft die Stille 1 Karte ab und zieht 1 Karte.\nSie hat einen echten [gold]Ziehstapel[/gold] und [gold]Ablagestapel[/gold]: Klicke im Kampf auf die Schaltflaechen unter ihrer Hand.",
-    "SILENT_BOSS.instinct_dread":  "Instinkt\nImmer wenn du einen [gold]Angriff[/gold] spielst, wirft die Stille 1 Karte ab und zieht 1 Karte.\nSie hat einen echten [gold]Ziehstapel[/gold] und [gold]Ablagestapel[/gold]: Klicke im Kampf auf die Schaltflaechen unter ihrer Hand.\nFurcht: ihr [gold]Grosses Finale[/gold] ist verbessert."
+    "SILENT_BOSS.instinct":  "Instinkt\nImmer wenn du einen [gold]Angriff[/gold] spielst, wirft die Stille 1 Karte ab und zieht 1 Karte.\nImmer wenn sie ihren Nachziehstapel mischt, erhält sie [blue]1[/blue] [gold]Stärke[/gold].\nSie hat einen echten [gold]Ziehstapel[/gold] und [gold]Ablagestapel[/gold]: Klicke im Kampf auf die Schaltflaechen unter ihrer Hand.",
+    "SILENT_BOSS.instinct_dread":  "Instinkt\nImmer wenn du einen [gold]Angriff[/gold] spielst, wirft die Stille 1 Karte ab und zieht 1 Karte.\nImmer wenn sie ihren Nachziehstapel mischt, erhält sie [blue]1[/blue] [gold]Stärke[/gold].\nSie hat einen echten [gold]Ziehstapel[/gold] und [gold]Ablagestapel[/gold]: Klicke im Kampf auf die Schaltflaechen unter ihrer Hand.\nFurcht: ihr [gold]Grosses Finale[/gold] ist verbessert."
 }

@@ -2891,6 +2891,10 @@ public abstract partial class CharBossMonster : MonsterModel
         {
             await MegaCrit.Sts2.Core.Commands.CardPileCmd.Shuffle(ctx, shadow);
             Logger.Log("[CharBoss] 剧本洗牌：已洗她的抽牌堆（大抱抱会因此生成煤灰）");
+            // ★ 2026-12-04（用户）：「每当她洗牌时，她获得 1 点力量」—— 剧本点名的洗牌也算法。
+            //   只有华丽猎会真的加（方法里判变体），其它 Boss 洗牌一点不受影响。
+            try { Powers.InstinctReactionPower.OnSheShuffled(this); }
+            catch (Exception e3) { Logger.Log("[CharBoss] 剧本洗牌：加力量失败（不影响战斗）: " + e3.Message); }
             // ★ v0.2.731（用户 2026-11-17）：洗牌 → 大抱抱生成 1 张煤灰 → 烟囱打一次全体。
             //   这一笔已经结算 ⇒ 最左列那条「大抱抱（煤灰，全体）」意图当场撤掉（下一回合再出现）。
             try

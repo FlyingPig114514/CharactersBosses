@@ -247,6 +247,6 @@
   "FOOL_TAROT_BOSS.name":  "愚者",
   "FOOL_TAROT_BOSS.title":  "愚者",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "出牌",
-    "SILENT_BOSS.instinct":  "本能反应\n你每打出一张[gold]攻击牌[/gold]，静默猎手就丢弃 1 张牌并抽 1 张牌。\n她有一套真正的[gold]抽牌堆[/gold]与[gold]弃牌堆[/gold]：战斗中点她手牌下方的按钮可以点开查看。",
-    "SILENT_BOSS.instinct_dread":  "本能反应\n你每打出一张[gold]攻击牌[/gold]，静默猎手就丢弃 1 张牌并抽 1 张牌。\n她有一套真正的[gold]抽牌堆[/gold]与[gold]弃牌堆[/gold]：战斗中点她手牌下方的按钮可以点开查看。\n恐惧模式：她的[gold]华丽收场[/gold]是升级版。"
+    "SILENT_BOSS.instinct":  "本能反应\n你每打出一张[gold]攻击牌[/gold]，静默猎手就丢弃 1 张牌并抽 1 张牌。\n每当她[gold]洗牌[/gold]时，她获得 [blue]1[/blue] 点[gold]力量[/gold]。\n她有一套真正的[gold]抽牌堆[/gold]与[gold]弃牌堆[/gold]：战斗中点她手牌下方的按钮可以点开查看。",
+    "SILENT_BOSS.instinct_dread":  "本能反应\n你每打出一张[gold]攻击牌[/gold]，静默猎手就丢弃 1 张牌并抽 1 张牌。\n每当她[gold]洗牌[/gold]时，她获得 [blue]1[/blue] 点[gold]力量[/gold]。\n她有一套真正的[gold]抽牌堆[/gold]与[gold]弃牌堆[/gold]：战斗中点她手牌下方的按钮可以点开查看。\n恐惧模式：她的[gold]华丽收场[/gold]是升级版。"
 }

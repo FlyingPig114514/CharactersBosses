@@ -247,6 +247,6 @@
   "FOOL_TAROT_BOSS.name":  "The Fool",
   "FOOL_TAROT_BOSS.title":  "The Fool",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Play",
-    "SILENT_BOSS.instinct":  "Instinct\nWhenever you play an [gold]Attack[/gold], the Silent discards 1 card and draws 1 card.\nShe has a real [gold]draw pile[/gold] and [gold]discard pile[/gold]: click the buttons under her hand during combat to look at them.",
-    "SILENT_BOSS.instinct_dread":  "Instinct\nWhenever you play an [gold]Attack[/gold], the Silent discards 1 card and draws 1 card.\nShe has a real [gold]draw pile[/gold] and [gold]discard pile[/gold]: click the buttons under her hand during combat to look at them.\nDread: her [gold]Grand Finale[/gold] is upgraded."
+    "SILENT_BOSS.instinct":  "Instinct\nWhenever you play an [gold]Attack[/gold], the Silent discards 1 card and draws 1 card.\nWhenever she shuffles her draw pile, she gains [blue]1[/blue] [gold]Strength[/gold].\nShe has a real [gold]draw pile[/gold] and [gold]discard pile[/gold]: click the buttons under her hand during combat to look at them.",
+    "SILENT_BOSS.instinct_dread":  "Instinct\nWhenever you play an [gold]Attack[/gold], the Silent discards 1 card and draws 1 card.\nWhenever she shuffles her draw pile, she gains [blue]1[/blue] [gold]Strength[/gold].\nShe has a real [gold]draw pile[/gold] and [gold]discard pile[/gold]: click the buttons under her hand during combat to look at them.\nDread: her [gold]Grand Finale[/gold] is upgraded."
 }

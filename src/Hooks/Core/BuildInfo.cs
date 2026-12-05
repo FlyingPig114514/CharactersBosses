@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1094 / 2026-12-04（补上电球机打「缓冲」时的台词）。用户：「我记得电球机也会打缓冲吧」—— 确实：`DefectThunderScript` 第 69 行打「缓冲」，卡组里还有两张（进阶 8 还会升级它）。上一版漏了，根因是我用 `typeof(Buffer)` 搜卡归属，而能力机与电球机写的都是**全限定** `MegaCrit.Sts2.Core.Models.Cards.Buffer` ⇒ 搜不到；已改成按裸类名重查了六张牌（偏差认知 / 缓冲 / 冰川 / 休眠 / 超能光束 / 散射炮），其余归属无变化。修法：给 DEFECT_THUNDER 变体挂 CardPlayLines（BUFFER → DEFECT_BOSS.line.protect，与能力机同一条）。现在「缓冲」的三家都齐了：能力机（act3 主设计，按幕表）+ 电球机（一层变体）。";
+    public const string Tag = "v0.2.1095 / 2026-12-04（华丽猎：能力面板改成「不定」+ 特殊效果新增「每当她洗牌时，她获得 1 点力量」）。用户：「更改华丽猎的能力面板（循环 不定 / 单体能力 极强 / 群攻能力 极强 / 单体高压回合 不定 / 群体高压回合 不定 / 特殊效果类型 单体）」+「增强华丽猎，在她的特殊效果中加上一条：每当她洗牌时，她获得1点力量」。① BossInfoTable 的 SILENT_GRAND_FINALE 六行照抄用户原文（她走真牌堆 + AI，出手顺序由手牌决定 ⇒ 循环/高压回合都不固定）；② 机制：InstinctReactionPower.OnSheShuffled —— 挂在 BossPiles.Reshuffle（抽牌堆抽空、弃牌堆洗回抽牌堆）与 CharBossMonster.DoScriptedShuffleAsync（剧本点名洗牌）两个真洗牌点上，只有华丽猎生效（IsGrandFinale 判定），用原版 StrengthPower 加永久力量、不碰任何「算数字」的钩子；③ 文案：monsters 的 SILENT_BOSS.instinct / instinct_dread、powers 的 INSTINCT_REACTION_POWER.description 三个 key × 16 语言各插一行。注意 BossPiles.Draw 多了可选的 boss 参数（Turn.cs 的调用点已传 this），老调用点不受影响。";
 
     private static bool _logged;
 

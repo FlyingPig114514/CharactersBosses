@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} non è influenzato dagli effetti negativi.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Questa evocazione",
     "INSTINCT_REACTION_POWER.title":  "Istinto",
-    "INSTINCT_REACTION_POWER.description":  "Ogni volta che giochi un Attacco, la Silenziosa scarta 1 carta e pesca 1 carta."
+    "INSTINCT_REACTION_POWER.description":  "Ogni volta che giochi un Attacco, la Silenziosa scarta 1 carta e pesca 1 carta.\nOgni volta che rimescola il suo mazzo di pesca, ottiene [blue]1[/blue] di [gold]Forza[/gold]."
 }

@@ -122,6 +122,55 @@ public sealed class InstinctReactionPower : PowerModel
         return Task.CompletedTask;
     }
 
+    // ── ★ 2026-12-04（用户）：增强华丽猎 —— 「每当她洗牌时，她获得 1 点力量。」 ────────────
+
+    private static int _shuffleLogs;
+
+    /// <summary>
+    /// **她洗一次牌 ⇒ 获得 1 点力量**（用户 2026-12-04 给「本能反应」追加的一条）。
+    ///
+    /// 调用点两处，都是「她真的洗了一次牌」：
+    ///   · <see cref="Core.BossPiles"/> 的 `Reshuffle`：抽牌堆抽空 ⇒ 把弃牌堆洗回抽牌堆
+    ///     （真牌堆 Boss 的日常洗牌；「本能反应」抽牌、她回合起手抽牌都可能触发）；
+    ///   · `CharBossMonster.DoScriptedShuffleAsync`：剧本点名 `ShuffleDrawPile` 的那一次
+    ///     （走原版 `CardPileCmd.Shuffle`）。
+    ///
+    /// ⚠ 用原版 `StrengthPower`（永久力量，跟「斋戒」那张牌同一个 API），**不碰**任何
+    ///   「算数字」的钩子（`ModifyHpLoss*` / `Calculate` / `GetDescriptionForPile` 里落真实效果是踩过的坑）。
+    /// ⚠ 这里**不**调 `ReplanFromRealHand`：触发它的两条路径（本能反应 / 回合起手抽牌）随后自己会重算，
+    ///   在这里再算一次只会重复；而且 `Reshuffle` 可能在算计划的过程里被调到，重入没必要。
+    /// </summary>
+    public static void OnSheShuffled(Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            if (boss == null) return;
+            if (!Core.GrandFinaleSilentScript.IsGrandFinale(boss)) return;   // 只有华丽猎有这一条
+            var creature = boss.Creature;
+            if (creature == null || creature.IsDead) return;
+
+            var ctx = new BlockingPlayerChoiceContext();
+            _ = MegaCrit.Sts2.Core.Commands.PowerCmd
+                    .Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(ctx, creature, 1m, creature, null)
+                    .ContinueWith(t => Logger.Log("[CharBoss] 本能反应：洗牌 +1 力量失败: "
+                                                  + t.Exception?.GetBaseException().Message),
+                                  TaskContinuationOptions.OnlyOnFaulted);
+
+            _shuffleLogs++;
+            if (_shuffleLogs <= 40)
+            {
+                int now = 0;
+                try { now = creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(); }
+                catch { /* 取不到就不写具体数字 */ }
+                Logger.Log($"[CharBoss] 本能反应：她洗了一次牌 ⇒ +1 力量（现在 {now}，本场第 {_shuffleLogs} 次洗牌）");
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 本能反应：洗牌加力量异常（不影响战斗）: " + e.Message);
+        }
+    }
+
     /// <summary>这只 Boss 现在锁定的是谁（与 `BossTimeWarpPower` 同一套取法）。</summary>
     private static Player? ResolveVictim(Monsters.CharBossMonster boss)
     {

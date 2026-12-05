@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}不会受到负面效果影响。",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "该召唤物",
     "INSTINCT_REACTION_POWER.title":  "本能反应",
-    "INSTINCT_REACTION_POWER.description":  "你每打出一张攻击牌，静默猎手就丢弃 1 张牌并抽 1 张牌。"
+    "INSTINCT_REACTION_POWER.description":  "你每打出一张攻击牌，静默猎手就丢弃 1 张牌并抽 1 张牌。\n每当她[gold]洗牌[/gold]时，她获得 [blue]1[/blue] 点[gold]力量[/gold]。"
 }

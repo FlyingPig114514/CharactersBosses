@@ -247,6 +247,6 @@
   "FOOL_TAROT_BOSS.name":  "L'Insensé",
   "FOOL_TAROT_BOSS.title":  "L'Insensé",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Jouer",
-    "SILENT_BOSS.instinct":  "Instinct\nChaque fois que vous jouez une [gold]Attaque[/gold], la Silencieuse defausse 1 carte et pioche 1 carte.\nElle a une vraie [gold]pioche[/gold] et une vraie [gold]defausse[/gold] : cliquez sur les boutons sous sa main pendant le combat.",
-    "SILENT_BOSS.instinct_dread":  "Instinct\nChaque fois que vous jouez une [gold]Attaque[/gold], la Silencieuse defausse 1 carte et pioche 1 carte.\nElle a une vraie [gold]pioche[/gold] et une vraie [gold]defausse[/gold] : cliquez sur les boutons sous sa main pendant le combat.\nEffroi : son [gold]Grand Final[/gold] est ameliore."
+    "SILENT_BOSS.instinct":  "Instinct\nChaque fois que vous jouez une [gold]Attaque[/gold], la Silencieuse defausse 1 carte et pioche 1 carte.\nChaque fois qu'elle mélange sa pioche, elle gagne [blue]1[/blue] de [gold]Force[/gold].\nElle a une vraie [gold]pioche[/gold] et une vraie [gold]defausse[/gold] : cliquez sur les boutons sous sa main pendant le combat.",
+    "SILENT_BOSS.instinct_dread":  "Instinct\nChaque fois que vous jouez une [gold]Attaque[/gold], la Silencieuse defausse 1 carte et pioche 1 carte.\nChaque fois qu'elle mélange sa pioche, elle gagne [blue]1[/blue] de [gold]Force[/gold].\nElle a une vraie [gold]pioche[/gold] et une vraie [gold]defausse[/gold] : cliquez sur les boutons sous sa main pendant le combat.\nEffroi : son [gold]Grand Final[/gold] est ameliore."
 }

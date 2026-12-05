@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} nie jest podatny na negatywne efekty.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Ta przywołana istota",
     "INSTINCT_REACTION_POWER.title":  "Instynkt",
-    "INSTINCT_REACTION_POWER.description":  "Za kazdym razem, gdy zagrasz Atak, Milczaca odrzuca 1 karte i dobiera 1 karte."
+    "INSTINCT_REACTION_POWER.description":  "Za kazdym razem, gdy zagrasz Atak, Milczaca odrzuca 1 karte i dobiera 1 karte.\nZa każdym razem, gdy tasuje swoją talię do dobierania, zyskuje [blue]1[/blue] [gold]Siły[/gold]."
 }

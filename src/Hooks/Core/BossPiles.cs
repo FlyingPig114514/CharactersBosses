@@ -43,11 +43,11 @@ public static class BossPiles
     }
 
     /// <summary>抽 N 张；抽牌堆空了就先把弃牌堆洗回去。</summary>
-    public static void Draw(PlayerCombatState pcs, int count)
+    public static void Draw(PlayerCombatState pcs, int count, Monsters.CharBossMonster? boss = null)
     {
         for (int i = 0; i < count; i++)
         {
-            if (pcs.DrawPile.IsEmpty) Reshuffle(pcs);
+            if (pcs.DrawPile.IsEmpty) Reshuffle(pcs, boss);
             if (pcs.DrawPile.IsEmpty) return;
 
             var card = pcs.DrawPile.Cards[0];
@@ -56,13 +56,20 @@ public static class BossPiles
         }
     }
 
-    private static void Reshuffle(PlayerCombatState pcs)
+    /// <summary>
+    /// 把弃牌堆洗回抽牌堆。
+    /// ★ 2026-12-04（用户：「每当她洗牌时，她获得 1 点力量」）：这里就是真牌堆 Boss 的「洗牌」，
+    ///   所以洗完照会一声 —— 只有华丽猎会真的加力量（<c>InstinctReactionPower.OnSheShuffled</c> 里判变体）。
+    ///   <paramref name="boss"/> 允许为 null（老的调用点不需要这个副作用）。
+    /// </summary>
+    private static void Reshuffle(PlayerCombatState pcs, Monsters.CharBossMonster? boss = null)
     {
         foreach (var card in pcs.DiscardPile.Cards.ToList())
         {
             pcs.DiscardPile.RemoveInternal(card, true);
             pcs.DrawPile.AddInternal(card, -1, true);
         }
+        try { Powers.InstinctReactionPower.OnSheShuffled(boss); } catch { /* 忽略 */ }
     }
 
     // ── 2026-12-03（华丽猎重做成真牌堆 Boss）新增的三个操作 ─────────────────────
@@ -216,7 +223,7 @@ public static class BossPiles
         if (pcs == null) return drawn;
         for (int i = 0; i < count; i++)
         {
-            if (pcs.DrawPile.IsEmpty) Reshuffle(pcs);
+            if (pcs.DrawPile.IsEmpty) Reshuffle(pcs, boss);
             if (pcs.DrawPile.IsEmpty) return drawn;
 
             var card = pcs.DrawPile.Cards[0];

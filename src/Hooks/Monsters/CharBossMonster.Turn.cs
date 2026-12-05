@@ -410,7 +410,7 @@ public abstract partial class CharBossMonster
                 }
                 else
                 {
-                    BossPiles.Draw(pcs, drawCount);
+                    BossPiles.Draw(pcs, drawCount, this);   // 传 this：抽空了要洗牌 ⇒ 华丽猎 +1 力量
                 }
             }
 

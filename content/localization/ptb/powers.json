@@ -187,5 +187,5 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} não é afetado por efeitos negativos.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Esta invocação",
     "INSTINCT_REACTION_POWER.title":  "Instinto",
-    "INSTINCT_REACTION_POWER.description":  "Sempre que voce joga um Ataque, a Silenciosa descarta 1 carta e compra 1 carta."
+    "INSTINCT_REACTION_POWER.description":  "Sempre que voce joga um Ataque, a Silenciosa descarta 1 carta e compra 1 carta.\nSempre que ela embaralha o monte de compra, ganha [blue]1[/blue] de [gold]Força[/gold]."
 }

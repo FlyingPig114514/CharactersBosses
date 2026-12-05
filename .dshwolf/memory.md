@@ -8381,3 +8381,17 @@ Chronological action log.
 | 2026-12-04 22:53 | edit | `docs/plans/changelog-history.md` | ok | 0 |
 | 2026-12-04 22:56 | write | `workshop/changenote.txt` | error | 0 |
 | 2026-12-04 22:56 | write | `workshop/changenote.txt` | ok | 0 |
+| 2026-12-04 22:58 | write | `.tmp/release-notes-0.2.1094.md` | ok | 0 |
+| 2026-12-04 23:00 | write | `.tmp/verify-pages-1094.mjs` | ok | 0 |
+| 2026-12-04 23:02 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-05 14:47 | edit | `src/Hooks/Core/BossInfoTable.cs` | error | 0 |
+| 2026-12-05 14:47 | edit | `src/Hooks/Core/BossInfoTable.cs` | ok | 0 |
+| 2026-12-05 14:49 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-05 14:49 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-05 14:49 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-05 14:49 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-05 14:49 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | error | 0 |
+| 2026-12-05 14:49 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-05 14:49 | write | `.tmp/add-shuffle-line-loc.mjs` | ok | 0 |
+| 2026-12-05 14:49 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-05 14:51 | edit | `docs/plans/changelog-history.md` | ok | 0 |
