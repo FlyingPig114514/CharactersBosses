@@ -1,4 +1,12 @@
 ﻿# 构建日志（BuildInfo.Tag 历史）
+## 发布记录：v0.2.1105 全渠道（2026-12-05 晚）
+
+- **打包**：`.dist\CharacterBosses-v0.2.1105.zip`（18.32 MB），工坊目录 `workshop\content\CharacterBosses` 同步到 1105
+- **创意工坊**：item **3830639796** 已更新（`ModUploader upload -w workshop`；`Successfully uploaded`，含 changeNote v0.2.1105）
+  ⚠ 上传器是 net8.0 目标，本机只有 9.x 运行时 ⇒ 必须 `DOTNET_ROLL_FORWARD=LatestMajor` 才能启动
+- **GitHub**：main 推到 `fa8c3e6`，tag `v0.2.1105`，Release
+  https://github.com/FlyingPig114514/CharactersBosses/releases/tag/v0.2.1105
+  资产 `CharacterBosses-v0.2.1105.zip`（19,207,781 B）
 
 > 2026-11-22 从 `BuildInfo.Tag` 搬出来单独保存（Tag 里只留最近一条 + 指向本文件）。
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
