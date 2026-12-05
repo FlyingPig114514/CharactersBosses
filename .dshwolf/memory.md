@@ -8398,3 +8398,9 @@ Chronological action log.
 | 2026-12-05 15:55 | write | `src/Hooks/Patches/VanillaSlipperyFixPatch.cs` | ok | 0 |
 | 2026-12-05 15:57 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-05 15:58 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-05 16:32 | edit | `src/Hooks/Core/DreadActScaling.cs` | error | 0 |
+| 2026-12-05 16:32 | edit | `src/Hooks/Core/DreadActScaling.cs` | ok | 0 |
+| 2026-12-05 16:32 | edit | `src/Hooks/Core/CharDominions.cs` | error | 0 |
+| 2026-12-05 16:32 | edit | `src/Hooks/Core/CharDominions.cs` | ok | 0 |
+| 2026-12-05 16:32 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-05 16:39 | edit | `docs/plans/changelog-history.md` | ok | 0 |

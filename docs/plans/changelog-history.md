@@ -4,6 +4,25 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1097（2026-12-05）：削弱「故障机器人的支配」—— 敌方人工制品 **1/2/3 → 1/1/2**
+
+用户：
+> 「削弱故障机器人的支配，给敌方的人工制品层数下降至 1/1/2（即 2、3 幕各少一层）」
+
+- `DreadActScaling` 新增 `DefectDominionArtifact()`：第 1 / 2 / 3 幕 = **1 / 1 / 2**（原来直接拿 `ActNumber()` = 1/2/3）。
+- 两处同源引用，不会写歪：
+  · `CharDominions.GiveArtifactAsync` —— **实发层数**（`int amount = DreadActScaling.DefectDominionArtifact();`）；
+  · `DominionDescriptionActScalingPatch` —— 支配描述里的 `{Artifact}` 占位符。
+- **多人那部分不动**：`PowerCmd.Apply` 里原版 `ArtifactPower.GetScaledAmountForMultiplayer` 仍按「+ 人数 − 1」加，
+  所以实际是：单人 1/1/2、2 人 2/2/3、3 人 3/3/4。
+- wiki 生成器里**写死**的支配表文案同步（`make-markdown.ps1` / `make-markdown-en.ps1` / `template.html`），
+  只改故障机器人那一行（顺手把英文表漏译的「不定」补成 `Variable`，之前 `MISSING info` 会刷一条）。
+
+自检：三构建 0 错误；`install-mod.bat` → `[verify] 两份实现的版本串都是 v0.2.1097  OK`；
+wiki 重跑后 `boss-table.md` / `boss-table.en.md` / `index.html` 三处都是「1 / 1 / 2」；没有开游戏自测。
+
+---
+
 ## v0.2.1096（2026-12-05）：**原版修复 —— 滑溜（Slippery）一层只顶一次**
 
 用户（配了「给敌人格挡」的海克斯符文后满地都是）：

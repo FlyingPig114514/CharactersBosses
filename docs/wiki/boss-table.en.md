@@ -2059,11 +2059,11 @@ a swap only matches "act + boss + original card", so only designs whose script r
 
 | Item | Value |
 |---|---|
-| Loop | 不定 |
+| Loop | Variable |
 | Single-target power | Extreme |
 | AoE power | Extreme |
-| Single-target burst turns | 不定 |
-| AoE burst turns | 不定 |
+| Single-target burst turns | Variable |
+| AoE burst turns | Variable |
 | Special effect type | Single-target |
 
 - **Deck** (23 cards): Speedster, Backstab, Grand Finale, Strike ×2, Defend ×2, Flick-Flack, Escape Plan, Deflect, Untouchable, Leg Sweep, Dagger Throw, Murder, Blur, Survivor, Memento Mori, Neutralize, Acrobatics, Prepared, Backflip, Ricochet, Sucker Punch
@@ -2258,7 +2258,7 @@ In Dread mode each act carries the dominion of **that act's main boss character*
 |---|---|---|
 | Ironclad | At the start of combat every enemy gains **1 stack** of Demon Form | No |
 | Silent | At the start of combat you lose **1 / 2 / 3** Strength and gain **1 / 2 / 3** Weak | **1/2/3 by act** |
-| Defect | Every enemy gains **1 / 2 / 3** Artifact (**on top of** their own Artifact; **in multiplayer it also grows with player count**: +1 at 2 players, +2 at 3) | **1/2/3 by act** |
+| Defect | Every enemy gains **1 / 1 / 2** Artifact (**on top of** their own Artifact; **in multiplayer it also grows with player count**: +1 at 2 players, +2 at 3) | **1/1/2 by act** |
 | Regent | At the start of your turn, turn 1 non-status / non-curse card into **Dazed / Slimed / Debris** | **1/2/3 by act** |
 | Necrobinder | At the start of your turn, 1 random card in hand costs **+1** this turn | No |
 | Fool | At the start of combat, add **2 / 3 / 4** Sadness to your draw pile | **1/2/3 by act** |

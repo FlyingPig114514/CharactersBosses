@@ -33,6 +33,21 @@ internal static class DreadActScaling
 #endif
     }
 
+    /// <summary>
+    /// 「故障机器人的支配」给敌人的**人工制品层数**：**1 / 1 / 2**。
+    ///
+    /// ★ 2026-12-05（用户）：「削弱故障机器人的支配，给敌方的人工制品层数下降至 1/1/2
+    ///   （即 2、3 幕各少一层）」⇒ 原来直接用 <see cref="ActNumber"/>（1/2/3），现在第 2 幕少一层、
+    ///   第 3 幕少一层。多人那部分不动：`PowerCmd.Apply` 里原版 `ArtifactPower.GetScaledAmountForMultiplayer`
+    ///   仍按「+ 人数 − 1」增加（2 人 +1、3 人 +2），所以实际是 1/1/2（单人）→ 2/2/3（2 人）→ 3/3/4（3 人）。
+    /// </summary>
+    internal static int DefectDominionArtifact() => ActNumber() switch
+    {
+        1 => 1,
+        2 => 1,
+        _ => 2,
+    };
+
     /// <summary>「储君的支配」1 / 2 / 3 幕分别变成：眩晕（`Dazed`）/ 粘液（`Slimed`）/ 碎屑（`Debris`）。</summary>
     internal static Type RegentTransformCardType() => ActNumber() switch
     {

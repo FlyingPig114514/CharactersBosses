@@ -825,7 +825,7 @@ foreach ($a in @(1, 2, 3)) {
 [void]$sb.AppendLine('|---|---|---|')
 [void]$sb.AppendLine('| Ironclad | At the start of combat every enemy gains **1 stack** of Demon Form | No |')
 [void]$sb.AppendLine('| Silent | At the start of combat you lose **1 / 2 / 3** Strength and gain **1 / 2 / 3** Weak | **1/2/3 by act** |')
-[void]$sb.AppendLine('| Defect | Every enemy gains **1 / 2 / 3** Artifact (**on top of** their own Artifact; **in multiplayer it also grows with player count**: +1 at 2 players, +2 at 3) | **1/2/3 by act** |')
+[void]$sb.AppendLine('| Defect | Every enemy gains **1 / 1 / 2** Artifact (**on top of** their own Artifact; **in multiplayer it also grows with player count**: +1 at 2 players, +2 at 3) | **1/1/2 by act** |')
 [void]$sb.AppendLine('| Regent | At the start of your turn, turn 1 non-status / non-curse card into **Dazed / Slimed / Debris** | **1/2/3 by act** |')
 [void]$sb.AppendLine('| Necrobinder | At the start of your turn, 1 random card in hand costs **+1** this turn | No |')
 [void]$sb.AppendLine('| Fool | At the start of combat, add **2 / 3 / 4** Sadness to your draw pile | **1/2/3 by act** |')

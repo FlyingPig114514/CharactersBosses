@@ -55,6 +55,7 @@
                     "添柴战":  "Ember War"
                 },
     "info":  {
+                 "不定":  "Variable",
                  "循环":  "Loop",
                  "启动":  "Ramp-up",
                  "单体能力":  "Single-target power",

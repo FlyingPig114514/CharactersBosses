@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1096 / 2026-12-05（**原版修复：滑溜一层只顶一次**）。用户配了「给敌人格挡」的海克斯符文后发现：「滑溜 1 层就能免疫多段攻击（应该只能使一次伤害降低至 1，但它的一层能让怪承受 3 次中毒伤害一滴血都不掉）…… 它实际应该和缓冲类似，不应当降低被格挡的伤害。修了吧（不作为海克斯兼容，作为原版的修复）」。根因（反编译 0.114）：`SlipperyPower` 在**早期**相位 `ModifyHpLostAfterOsty` 把 HP 损失压成 1，但扣层挂在 `AfterDamageReceived` 且要求 `UnblockedDamage >= 1` ⇒ 只要那一笔最后没真掉血（被格挡吃掉、或被**同一相位的钨合金棍** `TungstenRod` 再减到 0），层数就不扣 ⇒ 那层永久挂着，把后面每一次伤害都压成 1。相比之下 `BufferPower` 用**后期**钩子 `ModifyHpLostAfterOstyLate` 归零、并挂在 `AfterModifyingHpLostAfterOsty` 里扣层 ⇒ 一层的语义是「值一次」。修法（纯 Harmony，对所有生物生效，不碰别的减伤）：① `ModifyHpLostAfterOsty` 后置记账「这一笔真的被滑溜压小过」；② `AfterDamageReceived` 后置 —— 若记了账而原版因 `UnblockedDamage < 1` 没扣层，就把 `PowerCmd.Decrement` 接在 `__result` 后面补扣一次（原版已扣过则只清账，绝不重复）；③ 每次 `CreatureCmd.Damage` 入口清账。完全被格挡的伤害压根不会被压（那时 HP 损失本来就是 0，`amount < 1` 直接返回）⇒ 不记账、不扣层，正是用户要的「和缓冲类似」。新增 `Patches/VanillaSlipperyFixPatch.cs`。";
+    public const string Tag = "v0.2.1097 / 2026-12-05（削弱「故障机器人的支配」：敌方人工制品 1/2/3 → **1/1/2**）。用户：「削弱故障机器人的支配，给敌方的人工制品层数下降至 1/1/2（即 2、3 幕各少一层）」。改动：`DreadActScaling` 新增 `DefectDominionArtifact()`（第 1/2/3 幕 = 1/1/2），两处同源引用 —— ① `CharDominions.GiveArtifactAsync` 实发层数（原来直接用 `ActNumber()` = 1/2/3）；② `DominionDescriptionActScalingPatch` 里支配描述的 `{Artifact}` 占位符。多人那部分不动：`PowerCmd.Apply` 里原版 `ArtifactPower.GetScaledAmountForMultiplayer` 仍按「+ 人数 − 1」加（单人 1/1/2、2 人 2/2/3、3 人 3/3/4）。wiki 生成器里写死的支配表文案（make-markdown / make-markdown-en / template.html）也同步改成 1 / 1 / 2。";
 
     private static bool _logged;
 

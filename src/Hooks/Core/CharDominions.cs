@@ -794,8 +794,9 @@ public sealed class DefectDominion : MegaCrit.Sts2.Core.Models.Dread.DominionMod
                 try { await Task.Delay(600); } catch { /* 忽略 */ }
             }
 
-            // ★ v0.2.844：按幕分档 —— 1/2/3 幕 = 1/2/3 层人工制品（先算一次，别在循环里反复取）
-            int amount = DreadActScaling.ActNumber();
+            // ★ v0.2.844：按幕分档（先算一次，别在循环里反复取）
+            // ★ 2026-12-05（用户削弱）：改成 **1 / 1 / 2** 层 —— 第 2、3 幕各少一层，见 DreadActScaling.DefectDominionArtifact
+            int amount = DreadActScaling.DefectDominionArtifact();
 
             // ★ v0.2.857（用户 2026-11-21：「多人层数增加正是我想要的，保持按原版规则增加层数」）：
             //   期望值 = 本幕层数 + (人数 - 1)，这正是 `ArtifactPower.GetScaledAmountForMultiplayer`
@@ -1577,7 +1578,8 @@ internal static class DominionDescriptionActScalingPatch
             }
             else if (__instance is DefectDominion)
             {
-                __result.Add("Artifact", (decimal)n);
+                // ★ 2026-12-05（用户削弱）：描述里的层数也改成 1 / 1 / 2（与实发层数同一个函数，不会写歪）
+                __result.Add("Artifact", (decimal)DreadActScaling.DefectDominionArtifact());
             }
             else if (__instance is RegentDominion)
             {
