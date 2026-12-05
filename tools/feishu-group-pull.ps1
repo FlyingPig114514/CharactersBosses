@@ -1,4 +1,4 @@
-﻿<#
+<#
 =============================================================================
  feishu-group-pull.ps1 —— 从**飞书群里**把玩家上传的数据捞回来，写进多维表格
 =============================================================================
@@ -26,6 +26,14 @@
 
   # 真跑：读群消息 + 写回多维表格
   powershell -ExecutionPolicy Bypass -File tools\feishu-group-pull.ps1
+
+  定时跑（本机计划任务 `\CharacterBosses-FeishuPull`，每小时 :40 一次）：
+    ⚠ 任务的动作**不要**直接写 powershell.exe —— 那会在当前桌面弹出黑色控制台窗口并抢焦点
+      （用户 2026-12-05：「玩丝之歌打 boss 战的时候它突然弹出来硬控了我 5 秒」）。
+      动作要写成：
+        wscript.exe //B //Nologo "<repo>\tools\feishu-group-pull-hidden.vbs"
+      那个 .vbs 用窗口样式 0（SW_HIDE）启动 feishu-group-pull-hidden.cmd，
+      再由它调本脚本，输出追加到 `.tmp\feishu-pull.log`（隐藏运行看不到控制台，靠这个日志排查）。
 
   # 只导出成本地 JSONL/CSV，不写表
   powershell -ExecutionPolicy Bypass -File tools\feishu-group-pull.ps1 -NoBitable
