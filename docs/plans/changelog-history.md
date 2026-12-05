@@ -4,6 +4,53 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1102（2026-12-05）：修「预见观」可能整场卡死 —— 通晓万物的闸门泄漏 + 预见界面不返回的兜底
+
+玩家反馈：
+> 「手机端遇到观者 boss（预见观）卡死」（附 `characterbosses_trace (2).txt`）
+
+### 那份 trace 里有什么、没有什么
+
+- 它是**崩溃面包屑**文件（`CrashTrace`），只记外壳入口 / 启动阶段 / 未观察的任务异常 ——
+  **不含战斗进度**，所以里面没有这次卡死的现场（`预见观` 一次都没出现）。
+- 顺带发现另一个与本次卡死无关的问题：这位玩家的机器上**多次启动即致命错误**
+  （`NGame.GameStartupError`），其中一次内层是
+  `ReflectionTypeLoadException: Could not load file or assembly 'BaseLib, Version=3.4.7.0' … Operation is not supported. (0x80131515)`
+  —— `0x80131515`（`COR_E_FILELOAD`）通常是这个 DLL 被「从网络下载」标记挡住 / 装载路径不受支持。
+  建议他重装 BaseLib（或先解掉文件的「锁定」标记）。我们的 BaseLib 是**软依赖**，缺了只会少两项功能。
+
+### 真正的卡死根因（代码可判定的闸门泄漏）
+
+`Powers/BossOmnisciencePower.cs`：
+
+1. `OnBossTurnStart` 在普通模式下**同步** `ScryGate.Hold()`（用户 2026-11-18 的口径：她这一回合
+   一张牌都还没打出去，等玩家预见完再打）；
+2. 放行却只写在 `TriggerAsync` 里「预见」那一段的 `finally`；
+3. ⇒ **任何提前 return 或抛异常都会把闸门永久关上**：
+   - 被锁定的玩家处于方外人「旁观」⇒ 免疫干涉，直接 return；
+   - 他的**抽牌堆是空的**（或没有锁定的玩家）⇒ 直接 return；
+   - `BossLockOn.PureVictim` 在 try 之前抛异常 ⇒ 外层 catch，不 release。
+4. 而 `CharBossMonster.PlayOne` 开头就 `await ScryGate.WaitAsync()`、`StrayBossCardQueuePatch.HoldReap`
+   也一直是 `true`（4Hz 慢车道不再回收残留卡面）
+   ⇒ **她和同场所有 Boss 永远不再出牌 = 整场卡死**。
+
+### 改动
+
+- `Powers/BossOmnisciencePower.cs`：`TriggerAsync` 拆成外壳 + `TriggerCoreAsync`；
+  外壳 `finally` 按 `!DreadMode.IsActive` **无条件幂等 Release**（覆盖提前 return 与异常路径）；
+  `OnBossTurnStart` 的 catch 里也补一层 release。恐惧模式玩家不预见、本来就不占闸门，行为不变。
+- `Core/ScryGate.cs`：新增兜底 —— `Hold()` 时记住本次 TCS，**60 秒**仍未放行
+  （= 预见界面在手机上没弹出来 / 一直没人选）就强制放行并打一行 ⚠，宁可漏一次「你预见 2」，
+  也不让整场卡死；`Release` 改成幂等，只在真放行时打日志。
+
+### 给下一位反馈者的取证清单
+
+卡死时请给 `%APPDATA%\SlayTheSpire2\logs\mod_log.txt`（或 `characterbosses_stall.txt`）里
+紧挨着卡住那一刻的几十行。判断依据：
+
+- 有 `[CharBoss] 通晓万物：玩家要预见 ⇒ 全体 Boss 暂停出牌，等她选完牌`
+  但**后面没有**对应的 `…玩家选完牌 ⇒ 放行，Boss 继续出牌` ⇒ 就是这次的闸门泄漏（v0.2.1102 起会自愈）；
+- 出现 `⚠ [CharBoss] 通晓万物：预见 60 秒没有返回…⇒ 强制放行` ⇒ 预见界面没能弹出来，属观者/UI 侧问题。
 ## v0.2.1101（2026-12-05）：恐惧模式刀猎打出「精准」那一回合，小刀预览补上精准的加伤
 
 用户：

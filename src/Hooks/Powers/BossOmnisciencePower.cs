@@ -133,7 +133,12 @@ public sealed class BossOmnisciencePower : PowerModel
             if (!DreadMode.IsActive) Core.ScryGate.Hold();
             MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(TriggerAsync(boss, context, "先见之明（她回合开始）"));
         }
-        catch (Exception e) { Logger.Log("[CharBoss] 通晓万物：回合开始触发失败（不影响战斗）: " + e.Message); }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 通晓万物：回合开始触发失败（不影响战斗）: " + e.Message);
+            // 闸门已经 Hold 过（见上面），这里兜一层：任何异常都不许把它永久关上
+            try { if (!DreadMode.IsActive) Core.ScryGate.Release(); } catch { /* 忽略 */ }
+        }
     }
 
     private static Monsters.CharBossMonster? _lastTurnBoss;
@@ -170,8 +175,34 @@ public sealed class BossOmnisciencePower : PowerModel
     }
 
     // ── 真正的结算 ─────────────────────────────────────────────────────────
-    /// <summary>从**被锁定玩家**的抽牌堆随手弃 1 张。</summary>
+    /// <summary>
+    /// 从**被锁定玩家**的抽牌堆随手弃 1 张（恐惧）/ 让他预见 2（普通）。
+    ///
+    /// ★★ v0.2.1102（玩家反馈「手机端遇到观者 boss（预见观）卡死」）：
+    ///   **闸门泄漏**的根治。`OnBossTurnStart` 会先同步 `ScryGate.Hold()`（她这一回合一张牌都还没打出去），
+    ///   放行只写在下面「预见」那一段的 `finally` 里 —— 于是**任何提前 return / 抛异常都会把闸门永久关上**：
+    ///   <list type="bullet">
+    ///   <item>被锁定的玩家处于「方外人」旁观 ⇒ 免疫干涉，直接 return；</item>
+    ///   <item>他的抽牌堆是空的（或没有锁定的玩家）⇒ 直接 return；</item>
+    ///   <item>`BossLockOn.PureVictim` 之类在 try 之前抛异常 ⇒ 外层 catch，不 release。</item>
+    ///   </list>
+    ///   而 `CharBossMonster.PlayOne` 开头就 `await ScryGate.WaitAsync()`、`StrayBossCardQueuePatch.HoldReap`
+    ///   也会一直是 true ⇒ **她和同场所有 Boss 永远不再出牌、残留卡面也不再被回收 = 整场卡死**。
+    ///   现在改成「只要没走恐惧模式，本方法无论怎么退出都放行」（幂等，重复 release 无副作用）。
+    /// </summary>
     internal static async Task TriggerAsync(Monsters.CharBossMonster boss, PlayerChoiceContext? ctx, string source)
+    {
+        bool holdsGate = !DreadMode.IsActive;
+        try { await TriggerCoreAsync(boss, ctx, source); }
+        catch (Exception e) { Logger.Log("[CharBoss] 通晓万物结算失败（不影响战斗）: " + e.Message); }
+        finally
+        {
+            // 幂等：正常路径里 `TriggerCoreAsync` 自己也放过一次；这里只兜「提前 return / 抛异常」那几条
+            if (holdsGate) Core.ScryGate.Release();
+        }
+    }
+
+    private static async Task TriggerCoreAsync(Monsters.CharBossMonster boss, PlayerChoiceContext? ctx, string source)
     {
         try
         {

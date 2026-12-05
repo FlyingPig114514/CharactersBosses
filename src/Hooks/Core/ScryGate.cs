@@ -20,6 +20,15 @@ internal static class ScryGate
 {
     private static TaskCompletionSource? _tcs;
 
+    /// <summary>
+    /// 最长挡多久（秒）。**只兜「预见的界面根本没弹出来 / 一直没人选」**这一种情况：
+    /// 玩家 2026-12-05 反馈手机端遇到预见观卡死 —— 如果观者的预见界面在手机上没能弹出，
+    /// `await` 会永远不返回，而我们在 `PlayOne` 开头等这道闸门 ⇒ 整场战斗卡住。
+    /// 到点强制放行（并打一行 ⚠），宁可漏一次「你预见 2」，也不能让整场卡死。
+    /// 正常游玩时玩家通常 10 秒内就选完了，不会触发。
+    /// </summary>
+    private const int TimeoutSeconds = 60;
+
     internal static bool Held => _tcs != null;
 
     internal static Task WaitAsync() => _tcs?.Task ?? Task.CompletedTask;
@@ -29,9 +38,26 @@ internal static class ScryGate
         try
         {
             if (_tcs != null) return;
-            _tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _tcs = tcs;
             Patches.StrayBossCardQueuePatch.HoldReap = true;
             Logger.Log("[CharBoss] 通晓万物：玩家要预见 ⇒ 全体 Boss 暂停出牌，等她选完牌");
+            _ = WatchdogAsync(tcs);
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>到点还没放行 ⇒ 强制放行。`Task.Delay` 不需要游戏主线程，放在线程池上即可。</summary>
+    private static async Task WatchdogAsync(TaskCompletionSource tcs)
+    {
+        try
+        {
+            var done = await Task.WhenAny(tcs.Task, Task.Delay(TimeSpan.FromSeconds(TimeoutSeconds)));
+            if (done == tcs.Task) return;                       // 正常放行了
+            if (!ReferenceEquals(_tcs, tcs)) return;            // 已经换了一轮（或已释放）
+            Logger.Log($"⚠ [CharBoss] 通晓万物：预见 {TimeoutSeconds} 秒没有返回（预见界面可能没弹出来，" +
+                       "或一直没人选）⇒ 强制放行，避免整场卡死（这一次「你预见 2」作废）");
+            Release();
         }
         catch { /* 忽略 */ }
     }
@@ -43,7 +69,8 @@ internal static class ScryGate
             var t = _tcs;
             _tcs = null;
             Patches.StrayBossCardQueuePatch.HoldReap = false;
-            t?.TrySetResult();
+            if (t == null) return;                              // 幂等：重复 Release 不再刷日志
+            t.TrySetResult();
             Logger.Log("[CharBoss] 通晓万物：玩家选完牌 ⇒ 放行，Boss 继续出牌");
         }
         catch { /* 忽略 */ }
