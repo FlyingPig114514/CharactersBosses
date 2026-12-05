@@ -603,6 +603,9 @@ public sealed class BossConfigModConfig : SimpleModConfig
         sb.Append("· [b]characterbosses_recent.txt[/b] —— 最近约 1 小时的日志（按 F8 / 点下面的「导出」生成）\n");
         sb.Append("· [b]characterbosses_report_日期_时间.zip[/b] —— 上面那份 + 崩溃面包屑 / 停摆 / 不同步报告，" +
                   "[b]发这个最省事[/b]\n");
+        // ★ v0.2.1104：这三个文件（含报告包）现在**都在同一个文件夹**里 —— 手机上以前报告包
+        //   会落到另一个目录（`<数据目录>/logs`，比 mod_log 少一层 `.config`）⇒ 玩家只找得到面包屑。
+        sb.Append("[color=#8a8a8a]（上面三个文件都在同一个文件夹里；报告包就是和 characterbosses_recent.txt 并排那个 zip）[/color]\n");
 
         if (mobile)
         {
@@ -610,7 +613,10 @@ public sealed class BossConfigModConfig : SimpleModConfig
             sb.Append("上面那条路径就在游戏自己的数据目录里，Android 上一般是\n");
             sb.Append("　内部存储/Android/data/《游戏包名》/files/.config/SlayTheSpire2/logs/\n");
             sb.Append("[color=#8a8a8a]（不同启动器/打包版可能不一样，[/color][b]以本页上面那条为准[/b]" +
-                      "[color=#8a8a8a]；用文件管理器按它找，整个文件夹打包发我也行）[/color]");
+                      "[color=#8a8a8a]）[/color]\n");
+            sb.Append("[b]Android 11 起系统文件管理器看不到 Android/data[/b] ⇒ 用支持访问它的第三方文件管理器" +
+                      "（MT管理器 / Material Files 之类），或者把手机连电脑、在「内部存储/Android/data/…」里翻；" +
+                      "实在翻不到就把 [b]整个 logs 文件夹[/b] 打包发我也行。");
         }
         else
         {

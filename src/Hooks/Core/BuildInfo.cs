@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1103 / 2026-12-05（预见观：占闸门之前先同步判定「这次会不会真预见」，抽牌堆空就完全不动）。玩家确认「卡死那一刻抽牌堆是空的」—— 这正是 v0.2.1102 修的现场。v0.2.1102 已经保证「无论怎么退出都放行」，本版再往前一步：`OnBossTurnStart` 在 `ScryGate.Hold()` **之前**先做同步可行性判定 `CanScryNow`（没有锁定玩家 / 他在方外人「旁观」/ 他的**抽牌堆为空** ⇒ 直接跳过，连闸门都不占，并打一行说明），和 `TriggerCoreAsync` 里那几条提前 return 一一对应。好处：①根本不产生「占了又立刻放」的抖动；②日志能直接说明「为什么这次没有预见 2」。恐惧模式不占闸门，行为零变化。";
+    public const string Tag = "v0.2.1104 / 2026-12-05（把「导出最近日志 / 报告包」和 mod_log 统一到同一个文件夹 —— 手机玩家以前只找得到面包屑、找不到 report）。用户：「手机版玩家只能找到面包屑但找不到 report，他应该去哪里找？」根因：`mod_log.txt` / 崩溃面包屑(`CrashTrace`) / 停摆报告(`StallWatchdog`) 都写 `Environment.SpecialFolder.ApplicationData`（电脑 = `%APPDATA%/SlayTheSpire2/logs`，手机 = `<数据目录>/.config/SlayTheSpire2/logs`），而 `characterbosses_recent.txt` 与 `characterbosses_report_*.zip` 写的是 `OS.GetUserDataDir()/logs` —— 手机上这两个根差一层 `.config`，根本不是同一个文件夹 ⇒ 设置页印的路径能翻到面包屑，永远翻不到报告包。改动：`RecentLogDumper` 新增 `ReportDirectory()`（优先用 mod_log 的目录，先探可写；写不进去才退回 `user://logs`），`TargetPath()` 与 zip 目录都改走它 ⇒ 三个文件重新同目录，设置页印的就是报告包所在处。设置页 A5 文案同步：明确「三个文件都在同一个文件夹」，并补手机上 Android 11+ 文件管理器看不到 `Android/data` 的取文件办法（第三方文件管理器 / 连电脑 / 整个 logs 打包发）。";
 
     private static bool _logged;
 

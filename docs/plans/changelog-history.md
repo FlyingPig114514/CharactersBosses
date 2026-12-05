@@ -4,6 +4,36 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1104（2026-12-05）：导出目录与 mod_log 统一 —— 手机玩家不再「找得到面包屑、找不到报告包」
+
+用户：
+> 「手机版玩家只能找到面包屑但找不到 report。他应该去哪里找？」
+
+### 根因（两个目录根不是同一个）
+
+| 文件 | 写到哪 |
+|---|---|
+| `mod_log.txt` / `characterbosses_trace.txt`（面包屑）/ `characterbosses_stall.txt` | `Environment.SpecialFolder.ApplicationData` ⇒ 电脑 `%APPDATA%\SlayTheSpire2\logs`；手机 `<数据目录>/.config/SlayTheSpire2/logs` |
+| `characterbosses_recent.txt` / `characterbosses_report_*.zip` | `OS.GetUserDataDir()/logs` ⇒ 手机 `<数据目录>/logs` |
+
+Android 上这两者**差一层 `.config`** ⇒ 设置页 A5 印的是 mod_log 的目录，
+玩家在那儿只翻得到 `mod_log.txt` 与面包屑，报告包永远找不到。
+
+### 改动
+
+- `Core/RecentLogDumper.cs`：新增 `ReportDirectory()` —— **优先用 `mod_log.txt` 所在的目录**
+  （先探一下可写：`Directory.CreateDirectory` + 写一个 `.charboss_write_probe` 再删），
+  写不进去才退回 `user://logs`；`TargetPath()` 与报告包 zip 的目录都改走它
+  ⇒ 三个文件重新回到同一个文件夹，**设置页印的那条路径就是报告包所在处**。
+- `Config/BossConfigModConfig.cs`：A5 文案同步 ——
+  ① 明确「三个文件都在同一个文件夹里，报告包就是和 `characterbosses_recent.txt` 并排那个 zip」；
+  ② 手机段补上取文件办法：**Android 11 起系统文件管理器看不到 `Android/data`** ⇒
+  用 MT管理器 / Material Files 这类第三方文件管理器，或连电脑按路径翻，实在不行把整个 `logs` 文件夹打包发。
+
+### 给当前这位玩家的临时办法（还没更新到 1104 时）
+
+设置 → A5 → 点「导出」按钮，**按钮下面会直接印出 txt 与 zip 的两条真实路径**，照那个路径找；
+或者直接去 `<游戏数据目录>/logs/`（比 `.config/SlayTheSpire2/logs` 少一层 `.config`）。
 ## v0.2.1103（2026-12-05）：预见观占闸门之前先同步判定「这次会不会真预见」
 
 玩家补充（同一份反馈）：

@@ -116,7 +116,63 @@ internal sealed partial class RecentLogDumper : Node
     }
 
     internal static string TargetPath()
-        => Path.Combine(OS.GetUserDataDir(), "logs", "characterbosses_recent.txt");
+        => Path.Combine(ReportDirectory(), "characterbosses_recent.txt");
+
+    private static string? _reportDir;
+
+    /// <summary>
+    /// 导出目录 —— **和 `mod_log.txt` 同一个文件夹**（也就是设置页 A5 印出来的那条路径）。
+    ///
+    /// ★★ v0.2.1104（用户 2026-12-05：「手机版玩家只能找到面包屑但找不到 report，他应该去哪里找？」）：
+    ///   以前这里是 `OS.GetUserDataDir()/logs`，而 `mod_log.txt` / 崩溃面包屑 / 停摆报告走的是
+    ///   `Environment.SpecialFolder.ApplicationData`（电脑 = `%APPDATA%\SlayTheSpire2\logs`，
+    ///   手机 = `&lt;游戏数据目录&gt;/.config/SlayTheSpire2/logs`）。
+    ///   这两个根在 **Android 上根本不是同一个文件夹**（差一层 `.config`）⇒
+    ///   玩家按设置页印的路径找，只找得到 `mod_log.txt` 和面包屑，
+    ///   `characterbosses_recent.txt` / `characterbosses_report_*.zip` 永远找不到。
+    ///   现在统一：优先写进 mod_log 的目录（可写就用），写不进去才退回 `user://logs`。
+    /// </summary>
+    internal static string ReportDirectory()
+    {
+        if (_reportDir != null) return _reportDir;
+
+        try
+        {
+            var dir = LogDirectory();
+            if (!string.IsNullOrEmpty(dir) && dir != "（取不到）" && Writable(dir))
+            {
+                _reportDir = dir;
+                return _reportDir;
+            }
+        }
+        catch { /* 忽略 */ }
+
+        try
+        {
+            var fallback = Path.Combine(OS.GetUserDataDir(), "logs");
+            Directory.CreateDirectory(fallback);
+            _reportDir = fallback;
+            return _reportDir;
+        }
+        catch { /* 忽略 */ }
+
+        _reportDir = OS.GetUserDataDir();
+        return _reportDir;
+    }
+
+    /// <summary>这个目录能不能写（手机/只读目录一律先探一下再决定落到哪）。</summary>
+    private static bool Writable(string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            var probe = Path.Combine(dir, ".charboss_write_probe");
+            File.WriteAllText(probe, "ok");
+            File.Delete(probe);
+            return true;
+        }
+        catch { return false; }
+    }
 
     /// <summary>日志目录（**运行时解析出来的绝对路径**，就是这个进程真正在写的那个目录）。</summary>
     internal static string LogDirectory()
