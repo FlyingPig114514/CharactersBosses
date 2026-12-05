@@ -4,6 +4,37 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1105（2026-12-05）：手机玩家的日志真能拿出来了 —— 导出到公开「下载」+ 新增「复制到剪贴板」
+
+玩家反馈（还在 v0.2.1103）：
+> 「logs 文件夹是啥，我搜索不到」「用 MT 管理器好像也不行」「我没有权限访问」
+
+⇒ 说明 v0.2.1104 的「把 txt/zip 归到同一个文件夹」**还不够**：手机上的导出物要么在 `Android/data`
+（Android 11 起系统文件管理器看不见、部分第三方管理器也进不去），要么在应用私有目录（没 root/adb 谁都进不去）。
+换再准的路径也解决不了「没有权限」。
+
+### 改动
+
+- `Core/RecentLogDumper.cs`
+  - `ReportDirectory()` 新增**最高优先级**分支 `TryPublicDir()`：手机（`OS.GetName()` = Android / iOS）先试
+    `OS.GetSystemDir(OS.SystemDir.Downloads, sharedStorage: true)` 下的 `CharacterBosses/`，
+    可写就用它（文件管理器 / QQ / 微信都能直接选到）；写不进去才退回 mod_log 目录 → `user://logs`。
+    桌面行为不变。
+  - 新增 `ReportDirectoryFriendly()`（给界面显示，同样走 `PathDisplay.Mask`）。
+  - 新增 `CopyToClipboard(maxLines = 400)`：取最近约 1 小时日志的**最后 400 行**
+    （带覆盖时段 / 数据源 / 构建号），逐行过 `Redact` 后 `DisplayServer.ClipboardSet`
+    ⇒ 手机玩家粘到 QQ / 微信直接发，**完全不依赖文件权限**。
+- `Config/BossConfigModConfig.cs`
+  - A5 额外印出「导出目录」（与日志目录不同时单独一行）—— 以前只印日志目录，手机玩家照着找永远找不到 zip。
+  - 加一颗「复制到剪贴板」按钮（和「导出」并排）。
+  - 手机段文案改成「文件实在翻不到？用『复制到剪贴板』」。
+
+### 给当前这位玩家的答复
+
+- **v0.2.1104 没有解决他这个问题**（那版只是把两个目录合并），要更新到 **v0.2.1105**：
+  导出物会优先出现在 `内部存储/Download/CharacterBosses/`，或者直接用「复制到剪贴板」粘贴发过来。
+- 他真正需要做的其实只有一件事：**更新到最新版再打一次那场 Boss 战**——卡死已经在 v0.2.1102/1103 修掉，
+  报告包只有「还复现」时才需要。
 ## v0.2.1104（2026-12-05）：导出目录与 mod_log 统一 —— 手机玩家不再「找得到面包屑、找不到报告包」
 
 用户：

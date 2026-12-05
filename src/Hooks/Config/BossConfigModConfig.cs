@@ -583,6 +583,12 @@ public sealed class BossConfigModConfig : SimpleModConfig
         try { dir = RecentLogDumper.LogDirectoryFriendly(); }
         catch { dir = "%APPDATA%\\SlayTheSpire2\\logs"; }
 
+        // ★ v0.2.1105：导出物（txt / 报告包）的落点**可能和日志目录不同**（手机上是公开的下载目录），
+        //   所以这里两条都印出来 —— 以前只印日志目录，手机玩家照着找永远找不到 zip。
+        string exportDir;
+        try { exportDir = RecentLogDumper.ReportDirectoryFriendly(); }
+        catch { exportDir = dir; }
+
         bool mobile;
         try { mobile = LogLoudness.IsMobile; }
         catch { mobile = false; }
@@ -600,23 +606,20 @@ public sealed class BossConfigModConfig : SimpleModConfig
         }
 
         sb.Append("· [b]mod_log.txt[/b] —— 整份日志，会一直变大，[color=#8a8a8a]不用整份发[/color]\n");
+        if (!string.Equals(exportDir, dir, StringComparison.Ordinal))
+        {
+            sb.Append("[b]上面那颗「导出」按钮生成的文件在[/b]\n").Append(exportDir).Append('\n');
+        }
         sb.Append("· [b]characterbosses_recent.txt[/b] —— 最近约 1 小时的日志（按 F8 / 点下面的「导出」生成）\n");
         sb.Append("· [b]characterbosses_report_日期_时间.zip[/b] —— 上面那份 + 崩溃面包屑 / 停摆 / 不同步报告，" +
                   "[b]发这个最省事[/b]\n");
-        // ★ v0.2.1104：这三个文件（含报告包）现在**都在同一个文件夹**里 —— 手机上以前报告包
-        //   会落到另一个目录（`<数据目录>/logs`，比 mod_log 少一层 `.config`）⇒ 玩家只找得到面包屑。
-        sb.Append("[color=#8a8a8a]（上面三个文件都在同一个文件夹里；报告包就是和 characterbosses_recent.txt 并排那个 zip）[/color]\n");
 
         if (mobile)
         {
             sb.Append("\n[b]手机[/b]：没有键盘、按不了 F8 ⇒ 请用下面那颗「导出」按钮，点完这里会写出文件路径。\n");
-            sb.Append("上面那条路径就在游戏自己的数据目录里，Android 上一般是\n");
-            sb.Append("　内部存储/Android/data/《游戏包名》/files/.config/SlayTheSpire2/logs/\n");
-            sb.Append("[color=#8a8a8a]（不同启动器/打包版可能不一样，[/color][b]以本页上面那条为准[/b]" +
-                      "[color=#8a8a8a]）[/color]\n");
-            sb.Append("[b]Android 11 起系统文件管理器看不到 Android/data[/b] ⇒ 用支持访问它的第三方文件管理器" +
-                      "（MT管理器 / Material Files 之类），或者把手机连电脑、在「内部存储/Android/data/…」里翻；" +
-                      "实在翻不到就把 [b]整个 logs 文件夹[/b] 打包发我也行。");
+            sb.Append("[b]文件实在翻不到？用「复制到剪贴板」，粘到 QQ / 微信 直接发我 —— 那条路不需要任何权限。[/b]\n");
+            sb.Append("[color=#8a8a8a]（Android 11 起系统文件管理器看不到 Android/data；应用私有目录更是没 root/adb 进不去，"
+                      + "所以我们把导出物尽量放到公开的「下载/CharacterBosses」里）[/color]");
         }
         else
         {
@@ -645,6 +648,16 @@ public sealed class BossConfigModConfig : SimpleModConfig
 
         var result = InfoLabel("[color=#8a8a8a]（还没导出过：点左边的「导出」；电脑上也可以随时按 F8）[/color]");
 
+        // ★ v0.2.1105（玩家 2026-12-05：「我没有权限访问」）：手机上文件可能根本拿不出来
+        //   ⇒ 再加一颗「复制到剪贴板」，粘到 QQ / 微信 就能发，完全不依赖文件系统权限。
+        var copyButton = new Button
+        {
+            Text = "复制到剪贴板",
+            CustomMinimumSize = new Vector2(190, 44),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            FocusMode = Control.FocusModeEnum.All,
+        };
+
         button.Pressed += () =>
         {
             // Dump() 内部全包了 try/catch，这里再兜一层：按钮回调抛异常会打断整页 UI
@@ -660,7 +673,25 @@ public sealed class BossConfigModConfig : SimpleModConfig
             }
         };
 
-        AddInlineRow(container, button, label, "LogExportRow");
+        copyButton.Pressed += () =>
+        {
+            try
+            {
+                result.Text = CharacterBosses.Core.RecentLogDumper.CopyToClipboard();
+                try { label.Text = head + "　[b]已复制[/b]"; } catch { /* 忽略 */ }
+            }
+            catch (Exception e)
+            {
+                try { result.Text = "复制失败：" + e.Message; } catch { /* 忽略 */ }
+            }
+        };
+
+        var buttons = new HBoxContainer { Name = "LogExportButtons" };
+        buttons.AddThemeConstantOverride("separation", 12);
+        buttons.AddChild(button);
+        buttons.AddChild(copyButton);
+
+        AddInlineRow(container, buttons, label, "LogExportRow");
         container.AddChild(result);
     }
 

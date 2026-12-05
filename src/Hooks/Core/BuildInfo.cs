@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1104 / 2026-12-05（把「导出最近日志 / 报告包」和 mod_log 统一到同一个文件夹 —— 手机玩家以前只找得到面包屑、找不到 report）。用户：「手机版玩家只能找到面包屑但找不到 report，他应该去哪里找？」根因：`mod_log.txt` / 崩溃面包屑(`CrashTrace`) / 停摆报告(`StallWatchdog`) 都写 `Environment.SpecialFolder.ApplicationData`（电脑 = `%APPDATA%/SlayTheSpire2/logs`，手机 = `<数据目录>/.config/SlayTheSpire2/logs`），而 `characterbosses_recent.txt` 与 `characterbosses_report_*.zip` 写的是 `OS.GetUserDataDir()/logs` —— 手机上这两个根差一层 `.config`，根本不是同一个文件夹 ⇒ 设置页印的路径能翻到面包屑，永远翻不到报告包。改动：`RecentLogDumper` 新增 `ReportDirectory()`（优先用 mod_log 的目录，先探可写；写不进去才退回 `user://logs`），`TargetPath()` 与 zip 目录都改走它 ⇒ 三个文件重新同目录，设置页印的就是报告包所在处。设置页 A5 文案同步：明确「三个文件都在同一个文件夹」，并补手机上 Android 11+ 文件管理器看不到 `Android/data` 的取文件办法（第三方文件管理器 / 连电脑 / 整个 logs 打包发）。";
+    public const string Tag = "v0.2.1105 / 2026-12-05（手机玩家的日志终于能拿出来了：导出物写到公开「下载/CharacterBosses」+ 新增「复制到剪贴板」）。玩家反馈（v0.2.1103）：「logs 文件夹是啥，我搜索不到」「用 MT 管理器好像也不行」「我没有权限访问」—— 说明光把 txt/zip 归到同一个文件夹（v0.2.1104）还不够：手机上的导出物要么在 `Android/data`（Android 11 起系统文件管理器看不见），要么在应用私有目录（没 root/adb 谁都进不去）。改动：①`RecentLogDumper.ReportDirectory()` 增加最高优先级分支 `TryPublicDir()` —— 手机（`OS.GetName()` = Android/iOS）先尝试 `OS.GetSystemDir(OS.SystemDir.Downloads, sharedStorage: true)` 下的 `CharacterBosses/`，可写就用它（文件管理器/QQ/微信都能直接选到），写不进去才退回 mod_log 目录 / `user://logs`；桌面行为不变。②新增 `RecentLogDumper.CopyToClipboard(maxLines = 400)`：取最近约 1 小时日志的**最后 400 行**（含覆盖时段、数据源、构建号），过一遍 `Redact` 后 `DisplayServer.ClipboardSet` —— 手机玩家粘到 QQ/微信直接发，完全不依赖文件权限。③设置页 A5：额外印出「导出目录」（和日志目录不同时单独一行），加一颗「复制到剪贴板」按钮，手机段文案改成「翻不到就用剪贴板」。";
 
     private static bool _logged;
 

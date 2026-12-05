@@ -136,6 +136,15 @@ internal sealed partial class RecentLogDumper : Node
     {
         if (_reportDir != null) return _reportDir;
 
+        // ① 手机：优先丢到**公开的下载目录**（文件管理器 / QQ / 微信都能直接选到，
+        //    不需要「访问 Android/data」那种权限 —— 玩家反馈过 MT 管理器也进不去）。
+        if (IsMobile())
+        {
+            var pub = TryPublicDir();
+            if (pub != null) { _reportDir = pub; return _reportDir; }
+        }
+
+        // ② 桌面（或公开目录写不进去）：和 `mod_log.txt` 同一个文件夹 —— 设置页印的就是它
         try
         {
             var dir = LogDirectory();
@@ -147,6 +156,7 @@ internal sealed partial class RecentLogDumper : Node
         }
         catch { /* 忽略 */ }
 
+        // ③ 最后退回游戏自己的 user:// 目录
         try
         {
             var fallback = Path.Combine(OS.GetUserDataDir(), "logs");
@@ -158,6 +168,84 @@ internal sealed partial class RecentLogDumper : Node
 
         _reportDir = OS.GetUserDataDir();
         return _reportDir;
+    }
+
+    /// <summary>给界面看的导出目录（同样过 <see cref="PathDisplay.Mask"/>，不印用户名）。</summary>
+    internal static string ReportDirectoryFriendly()
+    {
+        try { return PathDisplay.Mask(ReportDirectory()); }
+        catch { return "（取不到）"; }
+    }
+
+    private static bool IsMobile()
+    {
+        try
+        {
+            var name = OS.GetName();
+            return string.Equals(name, "Android", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(name, "iOS", StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// 手机的**公开下载目录** `<内部存储>/Download/CharacterBosses`。
+    ///
+    /// ★ v0.2.1105（玩家 2026-12-05：「logs 文件夹是啥，我搜索不到」「用 MT 管理器好像也不行」
+    ///   「我没有权限访问」）：游戏自己的数据目录在 Android 11+ 上要么藏在 `Android/data`
+    ///   （系统文件管理器看不见），要么干脆是应用私有目录（没有 root/adb 谁都进不去）。
+    ///   所以手机上把**导出物**写到公开的 Download 里 —— 那里任何文件管理器/QQ 都能直接选到。
+    ///   写不进去（个别系统/版本会拒）就返回 null，退回原来的目录，不影响桌面。
+    /// </summary>
+    private static string? TryPublicDir()
+    {
+        try
+        {
+            var downloads = OS.GetSystemDir(OS.SystemDir.Downloads, true);
+            if (string.IsNullOrWhiteSpace(downloads)) return null;
+            var dir = Path.Combine(downloads, "CharacterBosses");
+            if (!Writable(dir)) return null;
+            Logger.Log($"[CharBoss] 导出目录：{dir}（手机的公开下载目录，文件管理器/QQ 能直接选到）");
+            return dir;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// **把最近日志复制到剪贴板**（★ v0.2.1105，玩家 2026-12-05：「我没有权限访问」）。
+    ///
+    /// 手机上文件可能根本拿不出来（应用私有目录 / Android/data 被系统挡住），但**剪贴板永远是通的**：
+    /// 复制后直接粘到 QQ / 微信 发给作者，比翻文件夹省事得多。
+    /// 默认只取最后 400 行（卡死/崩溃现场就在最后几十行，太长聊天软件也会截断）。
+    /// </summary>
+    internal static string CopyToClipboard(int maxLines = 400)
+    {
+        try
+        {
+            var (lines, first, last, source) = ReadRecent();
+            if (lines.Length == 0) return "失败：一条日志都没读到（内存环也是空的）。";
+
+            int take = Math.Min(Math.Max(1, maxLines), lines.Length);
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"=== CharacterBosses 最近日志（{take}/{lines.Length} 行，覆盖 {first:HH:mm:ss}→{last:HH:mm:ss}，" +
+                          $"数据源={source}，构建 {Core.BuildInfo.Tag.Split(' ')[0]}）===");
+            for (int i = lines.Length - take; i < lines.Length; i++)
+            {
+                string line = lines[i] ?? string.Empty;
+                sb.AppendLine(Redact.LooksSensitive(line) ? Redact.Text(line) : line);
+            }
+
+            string text = sb.ToString();
+            DisplayServer.ClipboardSet(text);
+            Logger.Log($"[CharBoss] 最近日志已复制到剪贴板：{take} 行 / {text.Length} 字符");
+            return $"已复制 {take} 行到剪贴板（{text.Length} 字符）\n" +
+                   "直接粘贴到 QQ / 微信 发给我就行（不用找文件夹）";
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 复制日志到剪贴板失败: " + e.Message);
+            return "复制失败：" + e.Message;
+        }
     }
 
     /// <summary>这个目录能不能写（手机/只读目录一律先探一下再决定落到哪）。</summary>
