@@ -234,6 +234,8 @@ public static class BossFrameTick
         //   淡出时临时搬去 CombatUi 根节点，特效结束自动搬回。零重建、只搬节点。
         try { Core.TickSteps.Enter("手牌栏父节点自检"); } catch { /* 忽略 */ }
         try { CharacterBosses.UI.BossHandUi.EnsureParentFresh(); } catch { /* 忽略 */ }
+        // 同一件事的牌堆按钮版（华丽猎那两个「抽牌堆 / 弃牌堆」按钮，用户 2026-12-05 要求一起修）
+        try { CharacterBosses.UI.BossPileButtons.EnsureParentFresh(); } catch { /* 忽略 */ }
         // 场景树导出器（按 F9 导出，幂等挂载；用户 2026-11-11 要「能看各种节点」）
         try { Core.TickSteps.Enter("场景树/日志导出器挂载"); } catch { /* 忽略 */ }
         try { Core.SceneTreeDumper.Ensure(); } catch { /* 忽略 */ }

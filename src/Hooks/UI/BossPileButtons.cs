@@ -89,6 +89,35 @@ internal static class BossPileButtons
         catch { /* 纯显示 */ }
     }
 
+    /// <summary>
+    /// **每帧**确认牌堆按钮还挂在「想要的父节点」下面，变了就搬过去。
+    ///
+    /// 用户 2026-12-05（「让华丽猎的牌堆按钮也能正常显示」）：SilentFX「子弹时间」把
+    /// `NCombatUi.PlayContainer` 的 `Modulate.a` 推到 0（整层淡出，持续到本回合结束），
+    /// 而 `IsVisibleInTree()` **不看 alpha** ⇒ 牌堆按钮以前只在**创建时**挑过一次父节点，
+    /// 冻结期间整回合看不见。手牌栏/卡面意图已由 `BossHandUi.EnsureParentFresh` 处理，
+    /// 这里是同一套逻辑的牌堆按钮版（由帧驱动每帧调一次，`Reparent` 保留全局坐标）。
+    /// </summary>
+    public static void EnsureParentFresh()
+    {
+        try
+        {
+            if (Widgets.Count == 0) return;
+            var want = BossHudLayer.Resolve(out _);
+            if (want == null || !GodotObject.IsInstanceValid(want)) return;
+            foreach (var widget in Widgets.Values)
+            {
+                if (widget == null || !GodotObject.IsInstanceValid(widget)) continue;
+                if (widget.GetParent() == want) continue;
+                widget.Reparent(want);
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 牌堆按钮父节点自检失败（纯显示）: " + e.Message);
+        }
+    }
+
     /// <summary>战斗结束 / 她离场时释放。</summary>
     public static void Release(CharBossMonster? boss)
     {

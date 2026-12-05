@@ -4,6 +4,27 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1100（2026-12-05）：华丽猎的牌堆按钮也避开「子弹时间」的整层淡出
+
+用户：
+> 「让华丽猎的牌堆按钮也能正常显示」
+
+承接 v0.2.1099。SilentFX 的「子弹时间」把 `NCombatUi.PlayContainer` 的 `Modulate.a` 推到 0
+（持续到本回合结束才还原），而 Godot 的 `IsVisibleInTree()` 不看 alpha。
+
+v0.2.1099 修的是手牌栏 / 卡面意图（`BossHandUi.EnsureParentFresh`），但华丽猎那两个
+「抽牌堆 / 弃牌堆」按钮（`BossPileButtons` 里的 `PileWidget`）**只在创建时挑过一次父节点**，
+冻结期间整回合仍然看不见。
+
+### 改动
+
+- `UI/BossPileButtons.cs`：新增 `EnsureParentFresh()` —— 和手牌栏同一套逻辑：
+  拿 `BossHudLayer.Resolve()` 的结果比一次父节点，变了就 `Reparent`（保留全局坐标）。
+- `Patches/BossFrameTickPatch.cs`：帧驱动里紧跟手牌栏那次自检后再调一次。
+  淡出结束 `Resolve()` 回到 PlayContainer ⇒ 自动搬回。
+
+（`BossCardShowcase` / 特殊效果锚点同样是「创建时挑父节点」，目前没跟进；
+如果哪天在子弹时间里也看不见，同法加一行即可。）
 ## v0.2.1099（2026-12-05）：兼容 SilentFX「刃雨毒潮」—— 子弹时间期间 Boss 意图不再消失
 
 用户：
