@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1102 / 2026-12-05（修「预见观」可能整场卡死：通晓万物的闸门泄漏 + 预见界面不返回的兜底）。玩家反馈「手机端遇到观者 boss（预见观）卡死」。根因：`BossOmnisciencePower.OnBossTurnStart` 先同步 `ScryGate.Hold()`（她这一回合一张牌都还没打出去），而放行只写在 `TriggerAsync` 里「预见」那一段的 finally —— 于是**任何提前 return / 抛异常都会把闸门永久关上**：①被锁定玩家处于方外人「旁观」⇒ 免疫干涉直接 return；②他的抽牌堆是空的 / 没有锁定的玩家 ⇒ 直接 return；③`BossLockOn.PureVictim` 在 try 之前抛异常 ⇒ 外层 catch 不 release。而 `CharBossMonster.PlayOne` 开头就 `await ScryGate.WaitAsync()`、`StrayBossCardQueuePatch.HoldReap` 也一直是 true ⇒ 她和同场所有 Boss 永远不再出牌、残留卡面也不再回收 = 整场卡死。改动：`TriggerAsync` 拆成外壳 + `TriggerCoreAsync`，外壳在 finally 里按 `!DreadMode.IsActive` **无条件幂等 Release**（含提前 return 与异常路径）；`OnBossTurnStart` 的 catch 也补一层 release。另加兜底：`ScryGate` 记录 Hold 时的 TCS，60 秒仍未放行（= 预见界面在手机上没弹出来 / 一直没人选）就强制放行并打一行 ⚠，宁可漏一次「你预见 2」也不让整场卡死；`Release` 改成幂等且只在真放行时打日志。";
+    public const string Tag = "v0.2.1103 / 2026-12-05（预见观：占闸门之前先同步判定「这次会不会真预见」，抽牌堆空就完全不动）。玩家确认「卡死那一刻抽牌堆是空的」—— 这正是 v0.2.1102 修的现场。v0.2.1102 已经保证「无论怎么退出都放行」，本版再往前一步：`OnBossTurnStart` 在 `ScryGate.Hold()` **之前**先做同步可行性判定 `CanScryNow`（没有锁定玩家 / 他在方外人「旁观」/ 他的**抽牌堆为空** ⇒ 直接跳过，连闸门都不占，并打一行说明），和 `TriggerCoreAsync` 里那几条提前 return 一一对应。好处：①根本不产生「占了又立刻放」的抖动；②日志能直接说明「为什么这次没有预见 2」。恐惧模式不占闸门，行为零变化。";
 
     private static bool _logged;
 

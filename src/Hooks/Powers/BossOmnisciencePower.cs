@@ -127,6 +127,18 @@ public sealed class BossOmnisciencePower : PowerModel
             _lastTurnNumber = turn;
 
             var context = ctx ?? new BlockingPlayerChoiceContext();
+            // ★★ v0.2.1103（玩家 2026-12-05 确认：「卡死那一刻抽牌堆是空的」）：
+            //   先把「这次到底会不会真的发生预见」**同步**判掉 —— 没有锁定玩家 / 他在方外人旁观 /
+            //   他的**抽牌堆是空的** ⇒ 什么都不做（连闸门都不占）。
+            //   这正是 v0.2.1102 修的卡死现场：`TriggerAsync` 在「抽牌堆空」那条**提前 return**，
+            //   而闸门是在它之前**同步**占上的 ⇒ 放行永远走不到 ⇒ 她和同场所有 Boss 就此停摆。
+            if (!DreadMode.IsActive && !CanScryNow(boss, out string whyNot))
+            {
+                if (_skipLogs++ < 12)
+                    Logger.Log($"[CharBoss] 通晓万物（先见之明·她回合开始）：{whyNot} ⇒ 这次不预见、也不占闸门");
+                return;
+            }
+
             // ★ v0.2.767（用户 2026-11-18）：普通模式会让玩家「预见 2」⇒ 先把闸门**同步**占住
             //   （她这一回合一张牌都还没打出去），等玩家选完牌 `TriggerAsync` 里再放行。
             //   恐惧模式玩家不预见 ⇒ 不占。
@@ -143,6 +155,43 @@ public sealed class BossOmnisciencePower : PowerModel
 
     private static Monsters.CharBossMonster? _lastTurnBoss;
     private static int _lastTurnNumber = int.MinValue;
+
+    /// <summary>「这次跳过触发」的日志条数上限。</summary>
+    private static int _skipLogs;
+
+    /// <summary>
+    /// 现在真的能对「被锁定的玩家」跑一次预见吗 —— **同步**判定，用在占闸门之前。
+    ///
+    /// 判据与 `TriggerCoreAsync` 里那几条提前 return 一一对应（没有锁定玩家 / 方外人旁观 / 抽牌堆为空），
+    /// 但必须在这里先判：闸门一旦占上，而 `TriggerCoreAsync` 又提前返回，就会整场卡死
+    /// （玩家 2026-12-05 反馈的现场，抽牌堆为空）。
+    /// </summary>
+    private static bool CanScryNow(Monsters.CharBossMonster boss, out string why)
+    {
+        why = string.Empty;
+        try
+        {
+            var target = BossLockOn.PureVictim(boss, boss.CombatState);
+            if (target == null) { why = "没有锁定的玩家"; return false; }
+            if (Core.OutsiderCompat.PlayerIsBystander(target))
+            {
+                why = $"{(target.Creature?.Name ?? "该玩家")} 正在「旁观」（方外人）";
+                return false;
+            }
+            var draw = target.PlayerCombatState?.DrawPile?.Cards;
+            if (draw == null || draw.Count == 0)
+            {
+                why = $"{(target.Creature?.Name ?? "该玩家")} 的抽牌堆是空的";
+                return false;
+            }
+            return true;
+        }
+        catch (Exception e)
+        {
+            why = "判定失败: " + e.Message;
+            return false;
+        }
+    }
 
     /// <summary>她身上有没有「先见之明」（`WatcherMod.ForesightPower`，用类型名判，不硬引用观者 mod）。</summary>
     private static bool HasForesight(Creature? creature)
