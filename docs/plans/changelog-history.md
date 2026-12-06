@@ -1,4 +1,13 @@
 ﻿# 构建日志（BuildInfo.Tag 历史）
+## 发布记录：v0.2.1106 全渠道（2026-12-06 晚）
+
+- **打包**：`.dist\CharacterBosses-v0.2.1106.zip`（18.32 MB），`workshop\content\CharacterBosses` 同步到 1106
+- **创意工坊**：item **3830639796** 已更新（`Successfully uploaded`，changeNote = v0.2.1106 那份）
+  上传器仍是 net8.0 目标 ⇒ 需要 `DOTNET_ROLL_FORWARD=LatestMajor` 才能启动
+- **GitHub**：main 推到 `9d8437c`，tag `v0.2.1106`，Release
+  https://github.com/FlyingPig114514/CharactersBosses/releases/tag/v0.2.1106
+  资产 `CharacterBosses-v0.2.1106.zip`（19,209,456 B）
+- 工坊更新说明 `workshop\changenote.txt` + `workshop\workshop.json` 的 `changeNote` 已改成 1106 那版
 ## 发布记录：v0.2.1105 全渠道（2026-12-05 晚）
 
 - **打包**：`.dist\CharacterBosses-v0.2.1105.zip`（18.32 MB），工坊目录 `workshop\content\CharacterBosses` 同步到 1105
