@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1106 / 2026-12-06（轰击储联机诊断：醒来后的剧本 A/B 选择 + 轰击目标判定，两端逐字可比）。玩家 2026-12-06 反馈「联机 bug，似乎是轰击储醒来时稳定触发」，给了两端 mod_log（193MB/216MB）。先做的排查与结论：①两份日志里轰击储的唤醒是**同步**的（宿主 22:03:05 / 客机 22:03:06，计数都是 5/5）⇒ v0.2.1056 修的「两端计数不同」没有复发；②两份日志全部「不同步摘要」（宿主 169 条 / 客机 243 条）里**没有一条**的遭遇是 REGENT_BOMBARD ⇒ 目前没有任何一次不同步发生在轰击储的战斗里，那局本身是「局局不同步」（4 人 + 崩坠角色）。所以这一版**只加诊断、不改行为**，等复现时一次定位：①`RegentBombardScript` 的 `Resolve` 每换一回合打一行 `环绕轨道·剧本选择`：她的回合 / 打轰击回合 / 恐惧 / WakeTurn / 已唤醒 / ColorlessTurns / k=turn-WakeTurn(偶→A 或 奇→B) / 最终选的那套 —— 因为醒来后走 `k%2` 的 A/B 循环，**WakeTurn 差 1 就会 A/B 互换**（一端 A 一端 B ⇒ 整场分叉）；②`AutoPlayTargetForRealPlayerPatch` 的轰击分支两条路（已唤醒打她自己 / 未唤醒走玩家侧兜底）都打一行 `环绕轨道·轰击目标`：她的回合、已唤醒、WakeTurn、ColorlessTurns、锁定对象 NetId、兜底对象 NetId（RunState 花名册按 NetId 升序）、本机实际目标、花名册指纹、她的 HP。（顺带确认：不同步摘要里的回合快照本来就是最近 12 条，不是 3 条 —— 之前日志里只出现 3 条是因为当时历史里只有 3 条。）";
+    public const string Tag = "v0.2.1107 / 2026-12-06（硬崩溃面包屑：破灭/Havoc 的自动出牌链 + 轰击储醒来，同步落盘）。玩家 2026-12-06 的原话是「轰击储联机醒来卡退，破灭闪退」，还给了一份客机的 `godot (6).log`。核对结果：①那份 godot.log **是正常退出**（结尾 `Steamworks shutdown succeeded!`，只有 4 条 `ERROR: Invalid Task ID` 与退出期资源泄漏警告），不是崩溃现场；②两份 mod_log 里 `!!` 未观察异常 0 条、结尾都是「战斗结束 + 按键探针」，也没有崩溃痕迹；③房主那份 `characterbosses_desync.txt`（84 条）同样没有一条在 `REGENT_BOMBARD` 战斗里，11-25 22:03 醒来那一刻没有任何异常、战斗继续。⇒ 结论：**卡退/闪退没有留下任何痕迹**，因为 `Logger.Log` 是带缓冲的、进程被强杀时最后几行会丢。所以这一版只做一件事：在两条最可疑的链上写**同步落盘**（`CrashTrace.Mark`，WriteThrough+Flush）的面包屑 —— ①破灭（`HAVOC`）被打出的瞬间 + 它触发的每一次 `CardCmd.AutoPlay`（含拥有者 / 原有目标 / TargetType / 我们补的目标，上限 800 行）；②轰击储醒来的瞬间 + 每次「轰鸣反噬」目标改判。崩了之后让玩家发 `characterbosses_trace.txt`（几十 KB），最后一行就是崩溃点，不用再猜。";
 
     private static bool _logged;
 

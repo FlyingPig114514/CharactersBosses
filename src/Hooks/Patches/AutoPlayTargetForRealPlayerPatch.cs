@@ -57,6 +57,7 @@ internal static class AutoPlayTargetForRealPlayerPatch
                 {
                     target = bombardBoss.Creature;
                     NoteBombardTarget(bombardBoss, "她自己（反噬）");
+                    MarkAutoPlay("BOMBARDMENT 已唤醒 ⇒ 目标改成她自己（反噬）");
                     return;
                 }
                 // 还没醒：目标照旧交给下面的「玩家侧兜底」，但先把这一发记下来（两端可对比）
@@ -64,6 +65,12 @@ internal static class AutoPlayTargetForRealPlayerPatch
             }
 
             if (target != null || card == null) return;                  // 已经有目标：一律不碰
+
+            // ★ v0.2.1107：**同步落盘**的面包屑（缓冲区丢掉时靠它定位崩溃点）。
+            //   「破灭（HAVOC）」= 打出抽牌堆顶那张牌并消耗，那条链就是从这里进来的。
+            MarkAutoPlay($"{SafeEntry(card)}（拥有者 {SafeName(card.Owner?.Creature)}，原有目标={(target == null ? "无" : SafeName(target))}，" +
+                         $"类型={card.TargetType}）");
+
             if (card.TargetType != TargetType.AnyEnemy) return;          // 只补「需要敌方目标」的攻击牌
 
             var owner = card.Owner?.Creature;
@@ -133,6 +140,28 @@ internal static class AutoPlayTargetForRealPlayerPatch
     /// 两份 mod_log 对齐同一回合一比即可定性。
     /// </summary>
     private static int _bombardLogs;
+
+    /// <summary>「自动出牌目标」面包屑的条数上限（同步落盘，别无限写）。</summary>
+    private static int _marks;
+
+    /// <summary>
+    /// **硬崩溃也要留痕**（v0.2.1107，玩家 2026-12-06：「破灭闪退」「轰击储联机醒来卡退」）。
+    ///
+    /// `Logger.Log` 是**带缓冲**的，进程被强杀/闪退时最后几行会丢；
+    /// `CrashTrace.Mark` 是 `WriteThrough + Flush(true)` 的同步落盘 ⇒
+    /// 崩溃后看 `characterbosses_trace.txt` 的最后一行，就知道卡在**哪一次自动出牌**上。
+    /// 「破灭（`HAVOC`）」正是走这条链（打出抽牌堆顶那张牌 → `CardCmd.AutoPlay`），
+    /// 所以这里每次判定都记一行（上限 800 条，纯诊断）。
+    /// </summary>
+    private static void MarkAutoPlay(string what)
+    {
+        try
+        {
+            if (_marks++ > 800) return;
+            Core.CrashTrace.Mark("AutoPlay：" + what);
+        }
+        catch { /* 纯诊断 */ }
+    }
 
     private static void NoteBombardTarget(Monsters.CharBossMonster boss, string chosen)
     {

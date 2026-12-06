@@ -21,6 +21,42 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1107（2026-12-06）：硬崩溃面包屑 —— 破灭（Havoc）自动出牌链 + 轰击储醒来
+
+玩家原话（截图）：
+> 「目前的问题主要有，轰击储联机醒来**卡退**，**破灭**闪退」
+> 「至于崩坠角色动画闪退，我认为更多是崩坠的问题」「只使用原版和枪手联机，可能不会出现这种情况」
+
+（**破灭 = `Havoc`**，铁甲战士 1 费普通牌：打出抽牌堆顶的牌并将其消耗。）
+
+### 先把「不是这里」的排除掉
+
+| 材料 | 核对结果 |
+|---|---|
+| 客机 `godot (6).log`（12-06） | **正常退出**：结尾 `Steamworks shutdown succeeded!`，全程只有 4 条 `ERROR: Invalid Task ID` 与退出期资源泄漏警告 ⇒ **不是崩溃现场** |
+| 两端 `mod_log` | `!!` 未观察异常 **0 条**；结尾都是「战斗结束 → 状态栏图标回收 → 按键探针」，没有任何崩溃痕迹 |
+| 房主 `characterbosses_desync.txt`（84 条） | **没有一条**遭遇是 `REGENT_BOMBARD`；11-25 22:03 那次醒来当场无异常、战斗继续（两秒后亡灵契约师 Boss 才被打死） |
+
+⇒ 卡退/闪退**没留下任何痕迹**，根因是 `Logger.Log` 带缓冲、进程被强杀时最后几行会丢。
+
+### 改动（只加「同步落盘」的面包屑，不改行为）
+
+`CrashTrace.Mark` 是 `WriteThrough + Flush(true)` 的同步写，进程被强杀也留得住。
+文件：`%APPDATA%\SlayTheSpire2\logs\characterbosses_trace.txt`（几十 KB）。
+
+- `Patches/AutoPlayTargetForRealPlayerPatch.cs`：
+  - 破灭被打出后的**每一次 `CardCmd.AutoPlay`** 都记一行
+    `AutoPlay：<牌>（拥有者 …，原有目标 …，类型 …）`（上限 800 行）；
+  - 轰击反噬改目标时记 `AutoPlay：BOMBARDMENT 已唤醒 ⇒ 目标改成她自己（反噬）`。
+- `Powers/BossOrbitalBombardPower.cs`：
+  - 破灭（`HAVOC`）**被打出的瞬间**记 `破灭（HAVOC）打出 ⇒ 接下来是自动出牌链`；
+  - 她醒来时记 `环绕轨道：她醒了（她的回合=N，WakeTurn=M）`。
+
+### 崩溃后要什么
+
+只要 `%APPDATA%\SlayTheSpire2\logs\characterbosses_trace.txt`（几十 KB）。
+**最后一行就是崩溃点**：如果是 `破灭（HAVOC）打出…` 后面没有下文 ⇒ 崩在破灭的自动出牌链里；
+如果是 `环绕轨道：她醒了…` 后面没有下文 ⇒ 崩在醒来那一刻；再往后则说明崩在别处。
 ## v0.2.1106（2026-12-06）：轰击储联机诊断（醒来后的剧本 A/B 选择 + 轰击目标判定）
 
 玩家反馈：

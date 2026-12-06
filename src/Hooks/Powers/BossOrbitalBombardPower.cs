@@ -154,6 +154,10 @@ public sealed class BossOrbitalBombardPower : PowerModel
             WakeTurn = Math.Max(1, boss.TurnNumber) + 1;
             Logger.Log($"[CharBoss] 环绕轨道：无色牌回合攒够 {TurnsToWake} 个 ⇒ **她醒了**" +
                        $"（下一份计划起用唤醒后循环；此后轰击反过来打她自己）");
+            // ★ v0.2.1107：同步落盘的面包屑（玩家 2026-12-06：「轰击储联机醒来卡退」）——
+            //   进程被强杀/闪退时 mod_log 的缓冲会丢，`characterbosses_trace.txt` 不会。
+            try { Core.CrashTrace.Mark($"环绕轨道：她醒了（她的回合={boss.TurnNumber}，WakeTurn={WakeTurn}）"); }
+            catch { /* 纯诊断 */ }
 
             // 倒数减到 0 ⇒ **不再显示数字**（`StackType` 已经由 `Awake` 切回 `Single`）。
             // 同时刷一次左侧意图栏：**这一回合**轰击就已经反过来打她自己了，那条「轰击」意图必须立刻消失
@@ -205,6 +209,19 @@ public sealed class BossOrbitalBombardPower : PowerModel
             {
                 var card = cardPlay?.Card;
                 if (card == null) return;
+
+                // ★ v0.2.1107（玩家 2026-12-06：「破灭闪退」）：破灭（`HAVOC`，铁甲战士：打出抽牌堆顶的牌
+                //   并消耗）走的是 `CardCmd.AutoPlay` —— 正是我们 `AutoPlayTargetForRealPlayerPatch` 动过的那条链。
+                //   这里在**打出瞬间**同步落盘一行：崩溃后 `characterbosses_trace.txt` 的最后一行如果是它，
+                //   就说明崩在破灭的自动出牌链里，而不是别的地方。
+                try
+                {
+                    string havocEntry = string.Empty;
+                    try { havocEntry = card.Id?.Entry ?? string.Empty; } catch { havocEntry = string.Empty; }
+                    if (havocEntry == "HAVOC")
+                        Core.CrashTrace.Mark("破灭（HAVOC）打出 ⇒ 接下来是自动出牌链");
+                }
+                catch { /* 纯诊断 */ }
 
                 var owner = card.Owner?.Creature;
                 if (owner == null) return;
