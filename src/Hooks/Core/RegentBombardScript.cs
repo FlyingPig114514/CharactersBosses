@@ -91,24 +91,45 @@ public static class RegentBombardScript
                 bool dread = Core.DreadMode.IsActive;
                 int bombardTurn = dread ? 1 : 2;
 
+                BossTurn picked;
+                string which;
                 if (turn < bombardTurn)
                 {
-                    return new BossTurn
+                    picked = new BossTurn
                     {
                         Note = dread ? "1.（恐惧）先打轰击 —— 见下一回合" : "1. 被击晕（环绕轨道）",
                         Cards = new List<ScriptCard>(),
                     };
+                    which = "被击晕（开场）";
                 }
-                if (turn == bombardTurn) return turnBombard;
-                if (!Powers.BossOrbitalBombardPower.Awake)
-                    return new BossTurn
+                else if (turn == bombardTurn)
+                {
+                    picked = turnBombard;
+                    which = "打轰击那一回合";
+                }
+                else if (!Powers.BossOrbitalBombardPower.Awake)
+                {
+                    picked = new BossTurn
                     {
                         Note = "被击晕（轰击在她的消耗牌堆里，每回合自动复燃）",
                         Cards = new List<ScriptCard>(),
                     };
+                    which = "被击晕（等无色牌回合）";
+                }
+                else
+                {
+                    int k = turn - Powers.BossOrbitalBombardPower.WakeTurn;
+                    picked = (k % 2 == 0) ? wakeA : wakeB;
+                    which = (k % 2 == 0) ? "唤醒后 A" : "唤醒后 B";
+                }
 
-                int k = turn - Powers.BossOrbitalBombardPower.WakeTurn;
-                return (k % 2 == 0) ? wakeA : wakeB;
+                // ★ v0.2.1106（玩家 2026-12-06 联机反馈「轰击储醒来时稳定触发」）：
+                //   醒来之后她走 `k % 2` 的 A/B 循环，而 `k = turn − WakeTurn` —— **WakeTurn 差 1
+                //   就会让 A/B 互换**（一端打 A、另一端打 B ⇒ 整场彻底分叉）。
+                //   这一行两端逐字可比：turn / WakeTurn / k / 选了哪套 / Awake / ColorlessTurns。
+                //   只在她回合号变化时打一次（每回合一行）。
+                NoteResolved(turn, which, dread, bombardTurn);
+                return picked;
             },
         };
         return script;
@@ -155,4 +176,33 @@ public static class RegentBombardScript
 
     private static ScriptCard C<T>(bool upgraded = false) where T : CardModel
         => new() { Card = typeof(T), Upgraded = upgraded, From = "deck" };
+
+    /// <summary>上一次打日志的「她的回合号」（只在换回合时打一行，避免每帧刷屏）。</summary>
+    private static int _loggedTurn = -1;
+
+    /// <summary>
+    /// **联机诊断**（v0.2.1106）：把「这一回合她选了哪套剧本」打成一行两端逐字可比的话。
+    ///
+    /// 为什么需要：醒来之后走 `k = turn − WakeTurn`，`k % 2` 决定 A/B ——
+    /// **WakeTurn 差 1 就会让 A/B 互换**（一端按 A 出牌、另一端按 B），整场立刻分叉。
+    /// 这行把 turn / WakeTurn / k / 选择结果 / Awake / ColorlessTurns 全打出来，
+    /// 两份 mod_log 对齐同一回合号一比就能判定是不是这里。
+    /// </summary>
+    private static void NoteResolved(int turn, string which, bool dread, int bombardTurn)
+    {
+        try
+        {
+            if (turn == _loggedTurn) return;
+            _loggedTurn = turn;
+            int wakeTurn = Powers.BossOrbitalBombardPower.WakeTurn;
+            bool awake = Powers.BossOrbitalBombardPower.Awake;
+            int k = turn - wakeTurn;
+            string parity = (k % 2 == 0) ? "偶→A" : "奇→B";
+            string key = awake ? $"k={k}({parity})" : "k=-";
+            Logger.Log($"[CharBoss] 环绕轨道·剧本选择：她的回合={turn} 打轰击回合={bombardTurn} 恐惧={dread} | " +
+                       $"WakeTurn={wakeTurn} 已唤醒={awake} ColorlessTurns={Powers.BossOrbitalBombardPower.ColorlessTurns} " +
+                       $"{key} ⇒ {which}");
+        }
+        catch { /* 纯诊断 */ }
+    }
 }

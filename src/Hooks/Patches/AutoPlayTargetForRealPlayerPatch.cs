@@ -45,16 +45,22 @@ internal static class AutoPlayTargetForRealPlayerPatch
             //   `CardCmd.AutoPlay(ctx, this, target: null)` 自动打出来的 ⇒ 这里把目标直接改成她本人，
             //   于是整张牌（攻击动画、力量/易伤、格挡）都按「打她自己」结算。
             //   ⚠ 必须在「target == null」那道检查**之前**判断：原版正是给 null 才走到下面挑玩家那一步。
-            if (CharacterBosses.Powers.BossOrbitalBombardPower.Awake
-                && SafeEntry(card) == "BOMBARDMENT")
+            //
+            // ★ v0.2.1106（玩家 2026-12-06 联机反馈「轰击储醒来时稳定触发」）：
+            //   两条分支都记一行「两端逐字可比」的目标判定（锁定对象 / 兜底对象 / 花名册 / 她的回合号）。
+            //   以前只打一句「这一发反过来打她自己」，两端一对比什么都看不出来。
+            if (SafeEntry(card) == "BOMBARDMENT"
+                && card.Owner?.Creature?.Monster is Monsters.CharBossMonster bombardBoss
+                && bombardBoss.Creature != null)
             {
-                var bombardOwner = card.Owner?.Creature;
-                if (bombardOwner?.Monster is Monsters.CharBossMonster bombardBoss && bombardBoss.Creature != null)
+                if (CharacterBosses.Powers.BossOrbitalBombardPower.Awake)
                 {
                     target = bombardBoss.Creature;
-                    Logger.Log("[CharBoss] 环绕轨道：轰击已唤醒 ⇒ 这一发反过来打她自己");
+                    NoteBombardTarget(bombardBoss, "她自己（反噬）");
                     return;
                 }
+                // 还没醒：目标照旧交给下面的「玩家侧兜底」，但先把这一发记下来（两端可对比）
+                NoteBombardTarget(bombardBoss, "待定（未唤醒 ⇒ 走下面的玩家侧兜底）");
             }
 
             if (target != null || card == null) return;                  // 已经有目标：一律不碰
@@ -115,6 +121,39 @@ internal static class AutoPlayTargetForRealPlayerPatch
                        $"补成{side} {SafeName(picked)}（依据={why}）｜花名册(NetId 升序)={RosterPrint(combat)}");
         }
         catch { /* 忽略：判断不了就留给原版 */ }
+    }
+
+    /// <summary>
+    /// **联机诊断**（v0.2.1106）：轰击的目标判定打成一行两端逐字可比的话。
+    ///
+    /// 玩家 2026-12-06 反馈「轰击储醒来时稳定触发（联机 bug）」。醒来前她的轰击打**被锁定的玩家**，
+    /// 醒来后反过来打**她自己** —— 两条分支的判定一旦两端不同（锁定对象不同、兜底对象不同、
+    /// 或者一端 Awake 一端没醒来），就会一端打 A、另一端打自己 ⇒ 当场分叉。
+    /// 这行把「锁定对象 / 兜底对象 / 本机实际目标 / 花名册 / 她的回合号 / Awake 三件套」全打出来，
+    /// 两份 mod_log 对齐同一回合一比即可定性。
+    /// </summary>
+    private static int _bombardLogs;
+
+    private static void NoteBombardTarget(Monsters.CharBossMonster boss, string chosen)
+    {
+        try
+        {
+            if (_bombardLogs++ > 40) return;
+            var combat = boss.CombatState;
+            ulong lockedNet = 0, stableNet = 0;
+            try { lockedNet = Core.BossLockOn.TargetFor(boss)?.NetId ?? 0UL; } catch { lockedNet = 0; }
+            try { stableNet = Core.BossLockOn.StableFirstAlivePlayer(combat)?.NetId ?? 0UL; } catch { stableNet = 0; }
+            int turn = 0;
+            try { turn = boss.TurnNumber; } catch { turn = 0; }
+            Logger.Log(
+                $"[CharBoss] 环绕轨道·轰击目标：她的回合={turn} 已唤醒={CharacterBosses.Powers.BossOrbitalBombardPower.Awake}" +
+                $"（WakeTurn={CharacterBosses.Powers.BossOrbitalBombardPower.WakeTurn}" +
+                $" ColorlessTurns={CharacterBosses.Powers.BossOrbitalBombardPower.ColorlessTurns}）" +
+                $" | 锁定=P#{lockedNet:x6} 兜底(NetId 升序)=P#{stableNet:x6}" +
+                $" | 本机目标={chosen} | 花名册={RosterPrint(combat)}" +
+                $" | 她 HP={boss.Creature?.CurrentHp}/{boss.Creature?.MaxHp}");
+        }
+        catch { /* 纯诊断 */ }
     }
 
     /// <summary>两端必须逐字一致的花名册指纹（按 NetId 升序，见 <c>BossLockOn.RealPlayers</c>）。</summary>
