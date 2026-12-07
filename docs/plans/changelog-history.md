@@ -21,6 +21,34 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1111（2026-12-07）：斗兽场兼容改成「先手」—— 直接修 AccessTools 的查找
+
+v0.2.1110 的做法（等它的程序集加载出来、再给 `SealOfGoldLotteryPatch.TargetMethod()` 挂 Prefix）
+**实测没赶上**：16:27 那次启动里，我们第一次尝试时 `mvm` 还没进 `AppDomain`（静默返回），
+而它的 `PatchAll` 在 6 秒后、**主菜单阶段**就跑完了；我们那个重试挂在 `BossFrameTick` 上，
+而那条链**只在战斗里被驱动** ⇒ 重试永远没轮到（所以那次日志里连一条「斗兽场兼容」都没有）。
+
+### 改法：不追它，改「它要找的那个查找」
+
+给 Harmony 自己的两个入口加 Prefix：
+
+- `AccessTools.DeclaredMethod(Type, string, Type[], Type[])`
+- `AccessTools.Method(Type, string, Type[], Type[])`
+
+当有人对 `MegaCrit.Sts2.Core.Entities.Merchant.MerchantRelicEntry` 找**已经不存在的** `OnTryPurchase`，
+而 `OnTryPurchaseInternal` 存在时，把名字换过去再交给原实现 ⇒ 它的反射就能拿到方法、补丁正常挂上。
+
+安全边界：
+
+- 只在「类型正好是 MerchantRelicEntry + 名字正好是 OnTryPurchase」时才动；
+- 只在**旧名缺失、新名存在**时才改名（老版本游戏上原样放行）；
+- Prefix 内部**绝不调用 AccessTools**（存在性判断直接 `Type.GetMethods(DeclaredOnly)`，否则会递归）；
+- 整体 try/catch，任何异常都不影响原查找。
+
+**时机**：这套补丁在我们自己的 `ModEntry.Initialize` 里就装好（早于第一帧），
+不依赖谁先初始化、也不依赖战斗帧驱动。v0.2.1110 的 `ColosseumLegacyLookupCompat` 保留作兜底。
+
+⚠ 与「斗蛐蛐 `CricketFightMod`」无关，那次适配一个字没动。
 ## v0.2.1110（2026-12-07）：替「斗兽场 Colosseum（mvm）」补 0.114 的兼容 —— 它初始化失败的那一行
 
 用户：
