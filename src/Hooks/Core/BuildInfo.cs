@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1108 / 2026-12-07（兼容工坊模组「【鲲冥fish】斗兽场 / Colosseum」：程序集名是 mvm，以前只认 CricketFightMod）。用户给了工坊截图（id 3776808522，v1.0.1，min_game_version 0.111.1，mvm.dll + mvm.pck 80MB）并问兼容性与「能不能点名两个 boss 互打 / 支不支持我们的 boss 2v2」。查证：该模组命名空间 `Test.Scripts.*`，控制台命令 `mvsfight <克隆方怪物...> vs <非克隆方怪物...>`（示例 `mvsfight QUEEN vs FAT_GREMLIN GREMLIN_MERC`，两侧各至少 1 只、可多只 ⇒ 天然支持 N vs M / 2v2；另有 `mvsfightencounter <怪物...> vs <原版遭遇ID>`、`mvsforcevote`、`mvsfirst`）。**兼容性真问题**：我们的 `CricketCompat` 只按程序集名 `CricketFightMod` 判定 ⇒ 装的是斗兽场时，5 处斗蛐蛐适配全部静默失效（配置页那一节、观者 `WatcherCricketRule`、手牌栏出牌动画 `BossHandPlayFx`、特殊效果自绘说明框 `BossSpecialUi`、出牌队列残留卡面回收）。改动：`CricketCompat` 同时认 `CricketFightMod` 与 `mvm`，并加类型探测兜底（`Test.Scripts.Entry` / `MvSFightConsoleCmd` / `ChaosBattleGenerator`），命中时打一行日志（含命中的程序集名与版本）。";
+    public const string Tag = "v0.2.1109 / 2026-12-07（把「斗兽场 Colosseum」与「斗蛐蛐 CricketFightMod」彻底分开：斗蛐蛐的兼容一个字没动）。用户纠正：「之前兼容的斗蛐蛐模组和这个斗兽场不是同一个，你别搞混了，别动和之前那个斗蛐蛐模组的兼容」。v0.2.1108 我把 `mvm` 加进了 `CricketCompat`（`CricketFightMod` 那个开关）⇒ 相当于拿另一个模组的怪癖去猜斗兽场的行为，已**整份回滚**：`Core/CricketCompat.cs` 恢复到 v0.2.1107 的原文（只认 `CricketFightMod`）。新增独立的 `Core/ColosseumCompat.cs`：只做检测（程序集名 `mvm` + 类型探测 `Test.Scripts.Patches.MvSFightConsoleCmd` / `ChaosBattleGenerator` / `Test.Scripts.Entry`），**不挂任何行为分支**；`BuildInfo.LogOnce` 里调一次只打一行「检测到斗兽场（与斗蛐蛐是两个模组，暂只识别、未做行为适配）」。斗兽场要不要像斗蛐蛐那样改手牌栏出牌动画 / 特殊效果说明框 / 出牌队列回收，等实机看清它到底改了什么再一处一处接。";
 
     private static bool _logged;
 
@@ -111,6 +111,13 @@ public static class BuildInfo
         //   `Patches/DanmakuSpireDeathFactsCompat.cs`。
         try { Patches.DanmakuSpireDeathFactsCompat.TryInstall(); }
         catch (Exception e) { try { Logger.Log("[CharBoss] 弹幕尖塔兼容安装失败（忽略）: " + e.Message); } catch { } }
+
+        // ★ v0.2.1109（用户 2026-12-07：「之前兼容的斗蛐蛐模组和这个斗兽场不是同一个，别搞混了」）：
+        //   斗兽场（程序集 `mvm`）与斗蛐蛐（程序集 `CricketFightMod`）是**两个不同模组**。
+        //   这里只打一行「检测到了」的日志，**不启用任何行为适配** ——
+        //   要不要像斗蛐蛐那样改手牌栏出牌动画 / 特殊效果说明框 / 出牌队列回收，
+        //   得先在实机上看清斗兽场到底改了什么，再一处一处接（不能照另一个模组猜）。
+        try { Core.ColosseumCompat.LogOnce(); } catch { /* 忽略 */ }
 
         // ★★ v0.2.903（用户 2026-11-23「疾风观」订正时发现）：
         //   `Core.WatcherRuntimePatches.TryInstall()` **一直没有调用点** —— 和上面 v0.2.533 记的那四个

@@ -21,6 +21,47 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1109（2026-12-07）：回滚 —— 「斗兽场 Colosseum」不是「斗蛐蛐 CricketFightMod」
+
+用户纠正：
+> 「之前兼容的斗蛐蛐模组和这个斗兽场不是同一个，你别搞混了，别动和之前那个斗蛐蛐模组的兼容」
+
+### 上一版（v0.2.1108）错在哪
+
+我把 `mvm` 加进了 `Core/CricketCompat.IsCricket()` —— 而那个类承载的是**斗蛐蛐（`CricketFightMod`）**
+的开关，下面挂着 4 处**针对斗蛐蛐行为怪癖**的适配（隐藏原版 CombatUi ⇒ 切自绘说明框、
+手牌栏出牌动画、出牌队列残留卡面回收、配置页那一节）。把另一个模组塞进这个开关，
+等于**拿斗蛐蛐的怪癖去猜斗兽场的行为**，属于想当然。
+
+### 改动
+
+- `Core/CricketCompat.cs`：**整份恢复到 v0.2.1107 的原文**（只认 `CricketFightMod`，一个字节没多）。
+- 新增 `Core/ColosseumCompat.cs`（独立文件、独立开关）：只做**检测**——
+  程序集名 `mvm`，另按类型探测兜底（`Test.Scripts.Patches.MvSFightConsoleCmd` /
+  `Test.Scripts.Patches.ChaosBattleGenerator` / `Test.Scripts.Entry`）；
+  **不挂任何行为分支**，不参与 `CricketCompat` 的任何判断。
+- `Core/BuildInfo.cs`：`LogOnce` 里调一次，只打一行
+  `[CharBoss] 斗兽场（Colosseum）：已检测到（程序集 mvm …）—— 与「斗蛐蛐 CricketFightMod」是两个不同模组，
+  本模组暂只做识别、未启用任何行为适配`。
+
+### 遗留（等实机确认再动）
+
+斗兽场要不要像斗蛐蛐那样改手牌栏出牌动画 / 特殊效果说明框 / 出牌队列回收 ——
+**必须先在实机上看清它到底隐藏了什么、改了什么**，再一处一处接，不能照另一个模组猜。
+
+### 另外记一下（v0.2.1108 里查清的、与兼容性无关的事实）
+
+斗兽场自己支持点名对战（反编译 `Test.Scripts.Patches.MvSFightConsoleCmd`，v1.0.1）：
+
+```
+mvsfight <克隆方怪物...> vs <非克隆方怪物...>      // 例：mvsfight QUEEN vs FAT_GREMLIN GREMLIN_MERC
+mvsfightencounter <克隆方怪物...> vs <原版遭遇ID>
+mvsforcevote <clones|originals>      // 下注：强行投给哪一方
+mvsfirst <originals|clones>          // 固定哪一方先手
+```
+
+两侧各至少 1 只、可多只 ⇒ 原生 N vs M（含 2v2）。我们的 Boss 模型 id 能被点名，
+但它们是「影子玩家 + 剧本」驱动的，在纯怪物互殴的框架里能不能真跑起来需要实测。
 ## v0.2.1108（2026-12-07）：兼容工坊模组「【鲲冥fish】斗兽场 / Colosseum」（程序集名是 `mvm`）
 
 用户：给了工坊截图（id **3776808522**，「【鲲冥fish】斗兽场」，v1.0.1，`min_game_version 0.111.1`，
