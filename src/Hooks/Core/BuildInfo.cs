@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1114 / 2026-12-07（斗兽场 A+B 第一步：特殊效果框不再跑右上角、飞出牌动画、竞技场里把「同场另一只怪物」当对手）。用户：「AB 都做，但 B 不简化意图，不用原版模式，仍使用卡牌意图，与平时玩家在战斗中遇到的应该完全相同，不应该有删减。不要影响正常模式」。日志实证（16:41–16:43 红蓝观 vs 塔罗愚）：`PLAY WATCHER_RUSHDOWN … self=WatcherRushdownBoss(side=Enemy) -> 红蓝观(side=Enemy)`、`PLAY MYTHIC_FORM … self=FoolTarotBoss(side=Enemy) -> 愚者(side=Enemy)` —— 两只 Boss **都在 Enemy 侧**、场上 0 个真人玩家；第 1 回合剧本手牌能规划也能打出（说明影子玩家/卡组/剧本是好的），但攻击目标全落到自己身上（`BossPlanner.ChooseTarget` 只接受对面阵营），且从第 2 回合起 `plan=0`、整场停在「回合收尾完成(第1回合)」。改动：①新增 `Core/ArenaCompat.cs`（`NoRealPlayers` 按「本场真人玩家数==0」判定并缓存；`OpponentOf` 按 CombatId 确定性挑同场另一只非随从怪物）—— 正常对局恒为 false，行为零变化；②`BossPlanner.ChooseTarget` 在原有三条路都拿不到对面阵营时，**仅当 NoRealPlayers** 才退回 `ArenaCompat.OpponentOf` 当目标（这一步先让「意图/目标」在竞技场里成立）；③`BossSpecialUi` 在 NoRealPlayers 时不走自绘面板（那个面板按「有真人玩家」定位，所以以前跑到右上角且换了原版框样式）；④`BossHandPlayFx` 的飞出牌动画在 NoRealPlayers 时也启用（以前只对斗蛐蛐启用，竞技场里牌直接消失）。下一步（B 的第二步）：竞技场里「回合不再推进」——两只怪都在 Enemy 侧，敌方回合收尾后没有玩家侧可交棒，需要让这一侧继续跑下一回合。";
+    public const string Tag = "v0.2.1115 / 2026-12-07（斗兽场：藏掉它硬塞给玩家的状态遗物 + 竞技场阵营诊断）。用户：「把那两个斗兽场给玩家硬塞的遗物从他们的遗物中移除」「把B做完」。①新增 `Patches/ColosseumHideForcedRelicsPatch.cs`：在 `NRelicInventory.Add(RelicModel,bool,int)` 之后，把**命名空间以 `Test.Scripts` 开头**的遗物（斗兽场自己那批：`CurrentWagerRelic` 当前押注 / `PublicReliefFundRelic` 公共救济金 / `ScoreboardRelic` 记分板）对应的 `NRelic` 节点设成 `Visible=false` + 不接收鼠标（Godot 容器会跳过不可见子节点 ⇒ 不留空位）。**只隐藏界面、不动数据** —— 那是斗兽场自己的下注/记分/模式恢复载体，删了会弄坏它的逻辑。②`Core/ArenaCompat` 新增 `LogArenaFactions()`：首次判定为竞技场时打一行「每只怪的阵营/hp/是不是随从」，用来确认 B 第二步的怀疑 —— 斗兽场按阵营交替推进回合，若**我们两只 Boss 都被塞在同一侧（都是 Enemy）**，敌方回合收尾后就没有另一侧接手 ⇒ 整场停摆（正是 16:42 那次的现场）。";
 
     private static bool _logged;
 

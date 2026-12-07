@@ -66,6 +66,7 @@ internal static class ArenaCompat
                     {
                         Logger.Log("[CharBoss] 竞技场模式：本场**没有真人玩家** ⇒ 走「怪物互殴」分支" +
                                    "（目标解析改吃同场怪物；特殊效果框不再自绘）");
+                        LogArenaFactions(null);
                     }
                     catch { /* 忽略 */ }
                 }
@@ -106,6 +107,36 @@ internal static class ArenaCompat
         catch { return null; }
     }
 
+    /// <summary>
+    /// **阵营诊断**（B 第二步要看的就是这个）：竞技场里每只怪在**哪一阵营**。
+    ///
+    /// 怀疑（待这份日志确认）：斗兽场把「克隆方 / 非克隆方」分到两个阵营，
+    /// 而它的回合靠两边交替推进；如果**我们两只 Boss 都被塞进了同一侧**（都是 `Enemy`），
+    /// 那么敌方回合收尾之后就没有另一侧可以接手 ⇒ 整场停摆（正好对上 16:42 那次的现场）。
+    /// </summary>
+    internal static void LogArenaFactions(CharBossMonster? boss)
+    {
+        try
+        {
+            var combat = boss?.CombatState ?? MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (combat == null) return;
+            var sb = new System.Text.StringBuilder();
+            foreach (var c in combat.Creatures)
+            {
+                if (c == null) continue;
+                if (sb.Length > 0) sb.Append(" | ");
+                sb.Append(c.Name ?? "?");
+                sb.Append("(side=").Append(c.Side);
+                sb.Append(c.Monster != null ? ",monster" : ",非怪");
+                try { if (c.PetOwner != null) sb.Append(",pet"); } catch { /* 忽略 */ }
+                sb.Append(",hp=").Append(c.CurrentHp).Append("/").Append(c.MaxHp);
+                if (ReferenceEquals(c, boss?.Creature)) sb.Append(",★我");
+                sb.Append(')');
+            }
+            Logger.Log("[CharBoss] 竞技场阵营： " + sb);
+        }
+        catch { /* 纯诊断 */ }
+    }
     private static long IdOf(Creature creature)
     {
         try { return creature.CombatId ?? long.MaxValue; } catch { return long.MaxValue; }

@@ -21,6 +21,39 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1115（2026-12-07）：斗兽场 —— 藏掉它硬塞的状态遗物 + 竞技场阵营诊断
+
+用户：
+> 「没看出和上一版有啥区别，看起来啥也没修」
+> 「把那两个斗兽场给玩家硬塞的遗物从他们的遗物中移除」
+> 「把B做完」
+
+### 1. 那两个遗物（已处理）
+
+它们是斗兽场自己发的「状态遗物」（`Test.Scripts.Events` 命名空间）：
+`CurrentWagerRelic`（当前押注）、`PublicReliefFundRelic`（公共救济金）、`ScoreboardRelic`（记分板）；
+它的启动日志里还用 `MVM_CLASSIC_MODE_MARKER` / `MVM_TARGET_SINGLE_MARKER` 存模式。
+
+新增 `Patches/ColosseumHideForcedRelicsPatch.cs`：在
+`NRelicInventory.Add(RelicModel, bool, int)` 之后把这类遗物对应的 `NRelic` 节点设为
+`Visible=false` + 不接收鼠标（Godot 容器会跳过不可见子节点 ⇒ 不留空位）。
+
+**只隐藏界面、不动数据** —— 这些遗物是它自己的下注/记分/模式恢复载体，从玩家身上删掉会把它的逻辑弄坏。
+只对**命名空间以 `Test.Scripts` 开头**的遗物生效，我们自己的与原版遗物一律不碰。
+
+### 2. B 第二步的进展：先确认「阵营」假设
+
+上一版（v0.2.1114）修的是「目标解析 / 特殊效果框 / 飞出牌动画」，这几项在**卡住那局里看不出效果**
+是因为整场停在第 1 回合就再没动过 —— 所以「看起来啥也没修」是表象，实际是**回合推进**没解决。
+
+现场（16:41–16:43）指向一个新假设：斗兽场靠**两个阵营交替推进**回合，而我们两只 Boss
+**都在 `Enemy` 一侧**（`self=WatcherRushdownBoss(side=Enemy)`、`self=FoolTarotBoss(side=Enemy)`）⇒
+敌方回合收尾后没有另一侧可以接手 ⇒ 停摆。
+
+为此新增 `Core/ArenaCompat.LogArenaFactions()`：首次进入竞技场时打一行
+`[CharBoss] 竞技场阵营： <每只怪 名字(side=…,monster/pet,hp=…,★我)>`。
+**下一次测试的这行日志就是 B 下一步的依据**：如果两只都在同一侧，就要让我们的 Boss
+在竞技场里跟着斗兽场的阵营分配走（或主动切到另一侧），而不是钉死 `Enemy`。
 ## v0.2.1114（2026-12-07）：斗兽场 A+B 第一步 —— 目标解析、特殊效果框、飞出牌动画
 
 用户口径：「AB 都做，但 B 不简化意图，不用原版模式，仍使用卡牌意图，与平时玩家在战斗中遇到的应该完全相同，
