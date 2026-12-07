@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1107 / 2026-12-06（硬崩溃面包屑：破灭/Havoc 的自动出牌链 + 轰击储醒来，同步落盘）。玩家 2026-12-06 的原话是「轰击储联机醒来卡退，破灭闪退」，还给了一份客机的 `godot (6).log`。核对结果：①那份 godot.log **是正常退出**（结尾 `Steamworks shutdown succeeded!`，只有 4 条 `ERROR: Invalid Task ID` 与退出期资源泄漏警告），不是崩溃现场；②两份 mod_log 里 `!!` 未观察异常 0 条、结尾都是「战斗结束 + 按键探针」，也没有崩溃痕迹；③房主那份 `characterbosses_desync.txt`（84 条）同样没有一条在 `REGENT_BOMBARD` 战斗里，11-25 22:03 醒来那一刻没有任何异常、战斗继续。⇒ 结论：**卡退/闪退没有留下任何痕迹**，因为 `Logger.Log` 是带缓冲的、进程被强杀时最后几行会丢。所以这一版只做一件事：在两条最可疑的链上写**同步落盘**（`CrashTrace.Mark`，WriteThrough+Flush）的面包屑 —— ①破灭（`HAVOC`）被打出的瞬间 + 它触发的每一次 `CardCmd.AutoPlay`（含拥有者 / 原有目标 / TargetType / 我们补的目标，上限 800 行）；②轰击储醒来的瞬间 + 每次「轰鸣反噬」目标改判。崩了之后让玩家发 `characterbosses_trace.txt`（几十 KB），最后一行就是崩溃点，不用再猜。";
+    public const string Tag = "v0.2.1108 / 2026-12-07（兼容工坊模组「【鲲冥fish】斗兽场 / Colosseum」：程序集名是 mvm，以前只认 CricketFightMod）。用户给了工坊截图（id 3776808522，v1.0.1，min_game_version 0.111.1，mvm.dll + mvm.pck 80MB）并问兼容性与「能不能点名两个 boss 互打 / 支不支持我们的 boss 2v2」。查证：该模组命名空间 `Test.Scripts.*`，控制台命令 `mvsfight <克隆方怪物...> vs <非克隆方怪物...>`（示例 `mvsfight QUEEN vs FAT_GREMLIN GREMLIN_MERC`，两侧各至少 1 只、可多只 ⇒ 天然支持 N vs M / 2v2；另有 `mvsfightencounter <怪物...> vs <原版遭遇ID>`、`mvsforcevote`、`mvsfirst`）。**兼容性真问题**：我们的 `CricketCompat` 只按程序集名 `CricketFightMod` 判定 ⇒ 装的是斗兽场时，5 处斗蛐蛐适配全部静默失效（配置页那一节、观者 `WatcherCricketRule`、手牌栏出牌动画 `BossHandPlayFx`、特殊效果自绘说明框 `BossSpecialUi`、出牌队列残留卡面回收）。改动：`CricketCompat` 同时认 `CricketFightMod` 与 `mvm`，并加类型探测兜底（`Test.Scripts.Entry` / `MvSFightConsoleCmd` / `ChaosBattleGenerator`），命中时打一行日志（含命中的程序集名与版本）。";
 
     private static bool _logged;
 

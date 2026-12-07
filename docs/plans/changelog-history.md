@@ -21,6 +21,59 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1108（2026-12-07）：兼容工坊模组「【鲲冥fish】斗兽场 / Colosseum」（程序集名是 `mvm`）
+
+用户：给了工坊截图（id **3776808522**，「【鲲冥fish】斗兽场」，v1.0.1，`min_game_version 0.111.1`，
+`mvm.dll` 560 KB + `mvm.pck` 80 MB），问三件事：兼容性、能不能点名两个 boss 互打、支不支持我们的 boss 2v2。
+
+### 1. 兼容性真问题（已修）
+
+我们的 `Core/CricketCompat` 只按**程序集名 `CricketFightMod`** 判定，而这个模组的程序集叫 **`mvm`**
+（命名空间 `Test.Scripts.*`）⇒ 装的是斗兽场时，下面 5 处「斗蛐蛐适配」**全部静默失效**：
+
+| 位置 | 失效后的表现 |
+|---|---|
+| `BossConfigModConfig` | 设置页里那一节斗蛐蛐选项整块不出现 |
+| `WatcherCricketRule` | 观者 Boss 的斗蛐蛐规则不挂 |
+| `BossHandPlayFx` | 手牌栏出牌动画退化成「直接收走」（不飞到出牌区） |
+| `BossSpecialUi` | 特殊效果说明框不切自绘（斗蛐蛐会隐藏原版 CombatUi ⇒ 框可能看不见） |
+| 出牌队列 | `StrayBossCardQueuePatch` 的相关分支不启用 |
+
+改法：`CricketCompat.IsCricket()` 同时认 `CricketFightMod` 与 **`mvm`**，并按类型探测兜底
+（`Test.Scripts.Entry` / `Test.Scripts.Patches.MvSFightConsoleCmd` / `Test.Scripts.Patches.ChaosBattleGenerator`），
+命中时打一行 `[CharBoss] 斗蛐蛐：已检测到（… 版本）` 便于确认。
+
+### 2. 那个模组支持「点名两个 boss 互打」吗 —— 支持
+
+反编译 `Test.Scripts.Patches.MvSFightConsoleCmd`（挂在 `RoomConsoleCmd.Process` 的前缀）拿到的命令：
+
+```
+mvsfight <克隆方怪物...> vs <非克隆方怪物...>
+   示例: mvsfight QUEEN vs FAT_GREMLIN GREMLIN_MERC
+mvsfightencounter <克隆方怪物...> vs <原版遭遇ID>
+mvsforcevote <clones|originals>      // 下注：强行把票投给哪一方
+mvsfirst <originals|clones>          // 固定哪一方先手
+```
+
+- 两侧**各至少 1 只、可以多只** ⇒ 「N vs M」是原生支持的；
+- 一侧叫「克隆方」（官方同名怪也能对打，例如 `QUEEN vs QUEEN`）。
+
+### 3. 我们的 boss 能进去打 / 能 2v2 吗 —— 语法上可以，跑起来要实测
+
+模型 id 可以直接点名（`IRONCLAD_BOSS`、`SILENT_BOSS`、`DEFECT_BOSS`、`NECROBINDER_BOSS`、`REGENT_BOSS`、
+`FOOL_BOSS`、`WATCHER_*_BOSS`，以及每个档位的 `SILENT_SHIV_BOSS` 这类——我们的档位类本来就是
+「斗蛐蛐 / 控制台 / 录像按它点名」用的）。例如：
+
+```
+mvsfight IRONCLAD_BOSS vs SILENT_SHIV_BOSS
+mvsfight REGENT_BOMBARD_BOSS DEFECT_AI_BOSS vs NECROBINDER_FLESH_BOSS FOOL_TAROT_BOSS    // 2v2
+```
+
+⚠ 但**能不能真的打起来是另一回事**：我们的 Boss 是「**影子 Player + 剧本**」驱动的（卡组、手牌、能量、
+遗物都挂在那个影子玩家上，由我们的 `PlayOne` 逐张自动打出），而斗兽场是「纯怪物互殴」的框架 ——
+它建克隆怪时不会替我们建影子玩家、也不会跑我们那套 `AfterAddedToRoom` / 战斗开始钩子。
+所以结论是：**指令能被接受、模型能点名；但要它们真正按剧本出牌，需要两边各自适配（我们这边先修好了
+「被识别为斗蛐蛐」这条），实际效果得开一局验证。** 本版只做「能被正确识别」这一半，不宣称已经能打。
 ## v0.2.1107（2026-12-06）：硬崩溃面包屑 —— 破灭（Havoc）自动出牌链 + 轰击储醒来
 
 玩家原话（截图）：
