@@ -236,6 +236,9 @@ public static class BossFrameTick
         try { CharacterBosses.UI.BossHandUi.EnsureParentFresh(); } catch { /* 忽略 */ }
         // 同一件事的牌堆按钮版（华丽猎那两个「抽牌堆 / 弃牌堆」按钮，用户 2026-12-05 要求一起修）
         try { CharacterBosses.UI.BossPileButtons.EnsureParentFresh(); } catch { /* 忽略 */ }
+        // ★ v0.2.1110：斗兽场（mvm）的兼容补丁要抢在它自己 PatchAll 之前 —— 它可能比我们晚加载，
+        //   所以这里在前 900 帧里反复试一次（内部幂等、装上或判定不可能后就停）。
+        try { CharacterBosses.Patches.ColosseumLegacyLookupCompat.TickRetry(); } catch { /* 忽略 */ }
         // 场景树导出器（按 F9 导出，幂等挂载；用户 2026-11-11 要「能看各种节点」）
         try { Core.TickSteps.Enter("场景树/日志导出器挂载"); } catch { /* 忽略 */ }
         try { Core.SceneTreeDumper.Ensure(); } catch { /* 忽略 */ }

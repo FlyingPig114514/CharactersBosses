@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句改了什么。</summary>
-    public const string Tag = "v0.2.1109 / 2026-12-07（把「斗兽场 Colosseum」与「斗蛐蛐 CricketFightMod」彻底分开：斗蛐蛐的兼容一个字没动）。用户纠正：「之前兼容的斗蛐蛐模组和这个斗兽场不是同一个，你别搞混了，别动和之前那个斗蛐蛐模组的兼容」。v0.2.1108 我把 `mvm` 加进了 `CricketCompat`（`CricketFightMod` 那个开关）⇒ 相当于拿另一个模组的怪癖去猜斗兽场的行为，已**整份回滚**：`Core/CricketCompat.cs` 恢复到 v0.2.1107 的原文（只认 `CricketFightMod`）。新增独立的 `Core/ColosseumCompat.cs`：只做检测（程序集名 `mvm` + 类型探测 `Test.Scripts.Patches.MvSFightConsoleCmd` / `ChaosBattleGenerator` / `Test.Scripts.Entry`），**不挂任何行为分支**；`BuildInfo.LogOnce` 里调一次只打一行「检测到斗兽场（与斗蛐蛐是两个模组，暂只识别、未做行为适配）」。斗兽场要不要像斗蛐蛐那样改手牌栏出牌动画 / 特殊效果说明框 / 出牌队列回收，等实机看清它到底改了什么再一处一处接。";
+    public const string Tag = "v0.2.1110 / 2026-12-07（替「斗兽场 Colosseum（mvm）」修 0.114 兼容：它那个目标方法名被改丢的补丁）。用户：「作者似乎暂时没有兼容最新版的打算。你试着修修？」根因（反编译 + 对照 0.114.0 的 sts2.dll）：斗兽场 v1.0.1 的 `SealOfGoldLotteryPatch.TargetMethod()` 找 `AccessTools.DeclaredMethod(typeof(MerchantRelicEntry), `OnTryPurchase`, …)`，而 0.114.0 已把它改名成 `OnTryPurchaseInternal(MerchantInventory, bool)`（返回 `Task<(bool,int)>`；基类 abstract、MerchantRelicEntry 里具体实现）⇒ 反射拿 null ⇒ Harmony 抛异常 ⇒ 它整个 Initialize 中断（游戏弹「模组mvm的程序集DLL初始化失败！」），`mvsfight` 等命令全没注册。改法：新增 `Patches/ColosseumLegacyLookupCompat.cs` —— 给它那个 `TargetMethod()` 挂 Prefix，直接返回 `MerchantRelicEntry.OnTryPurchaseInternal` 并跳过原实现；逐条核对过它的 Postfix（`MerchantRelicEntry __instance` + `ref Task<(bool,int)> __result`）与新方法的签名/返回类型完全对得上，它读的 `MerchantEntry._player` 字段在 0.114.0 也仍在 ⇒ 语义不变（就是「买金印之后抽个奖」）。只在检测到 `mvm` 程序集时动手，找不到类型或新方法就一行日志跳过；`BuildInfo.LogOnce` 装一次 + 帧驱动前 900 帧重试（它可能比我们晚加载）。与「斗蛐蛐 CricketFightMod」无关，那次适配一个字没动。";
 
     private static bool _logged;
 
@@ -118,6 +118,13 @@ public static class BuildInfo
         //   要不要像斗蛐蛐那样改手牌栏出牌动画 / 特殊效果说明框 / 出牌队列回收，
         //   得先在实机上看清斗兽场到底改了什么，再一处一处接（不能照另一个模组猜）。
         try { Core.ColosseumCompat.LogOnce(); } catch { /* 忽略 */ }
+
+        // ★ v0.2.1110（用户 2026-12-07：「作者似乎暂时没有兼容最新版的打算，你试着修修？」）：
+        //   斗兽场（`mvm`）在 0.114.0 上初始化失败 —— 它的 `SealOfGoldLotteryPatch` 要找的
+        //   `MerchantRelicEntry.OnTryPurchase` 在新版被改名成 `OnTryPurchaseInternal`。
+        //   我们不动它的文件，只在运行期把它 `TargetMethod()` 的返回值换掉。详见
+        //   `Patches/ColosseumLegacyLookupCompat.cs`（未装 `mvm` 时什么都不做）。
+        try { Patches.ColosseumLegacyLookupCompat.TryInstall(); } catch { /* 忽略 */ }
 
         // ★★ v0.2.903（用户 2026-11-23「疾风观」订正时发现）：
         //   `Core.WatcherRuntimePatches.TryInstall()` **一直没有调用点** —— 和上面 v0.2.533 记的那四个

@@ -21,6 +21,51 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1110（2026-12-07）：替「斗兽场 Colosseum（mvm）」补 0.114 的兼容 —— 它初始化失败的那一行
+
+用户：
+> 「作者似乎暂时没有兼容最新版的打算。你试着修修？」
+
+### 现象与根因（反编译 + 对照 0.114.0 的 sts2.dll）
+
+游戏弹「模组mvm的程序集DLL初始化失败！」，我们日志抓到它的启动期异常：
+
+```
+⚠ 启动期异常#8: HarmonyException:
+  Patching exception in method Test.Scripts.Patches.SealOfGoldLotteryPatch::TargetMethod()
+  ← TargetMethod() returned an unexpected result: null
+```
+
+它 `TargetMethod()` 找的是 `AccessTools.DeclaredMethod(typeof(MerchantRelicEntry), "OnTryPurchase", …)`，
+而 **0.114.0 已把该方法改名**：
+
+| | |
+|---|---|
+| 旧 | `MerchantRelicEntry.OnTryPurchase(…)` |
+| 新 | `MerchantRelicEntry.OnTryPurchaseInternal(MerchantInventory inventory, bool ignoreCost)` → `Task<(bool,int)>`（基类 abstract、本类具体实现） |
+
+反射拿到 null ⇒ Harmony 抛异常 ⇒ **它整个 `Initialize` 中断** ⇒ 红字 + `mvsfight` 等命令全没注册。
+
+### 改动
+
+新增 `Patches/ColosseumLegacyLookupCompat.cs`（**不改它的文件**，只在运行期换目标）：
+
+- 给它那个 `TargetMethod()` 挂 **Prefix**：直接返回
+  `AccessTools.DeclaredMethod(typeof(MerchantRelicEntry), "OnTryPurchaseInternal", null, null)` 并跳过原实现；
+- 逐条核对过兼容性：它的 `[HarmonyPostfix] Postfix(MerchantRelicEntry __instance, ref Task<(bool,int)> __result)`
+  与新方法的 `__instance` / `__result` 类型**完全对得上**；它读的 `MerchantEntry._player` 字段在 0.114.0 里**仍然存在**
+  ⇒ 原逻辑（买「金印」之后按花费抽奖返金币）语义不变；
+- 只在检测到 **`mvm` 程序集**时才动手；找不到类型 / 新方法名 ⇒ 一行日志、什么都不做；
+- 安装时机：`BuildInfo.LogOnce`（第一帧）装一次 + 帧驱动前 900 帧重试（它可能比我们晚加载，日志显示它
+  `PatchAll` 确实发生在我们第一帧之后）。
+
+⚠ 与「斗蛐蛐 `CricketFightMod`」**无关** —— 那次适配一个字都没动（`CricketCompat` 保持 v0.2.1107 原文）。
+
+### 已知范围
+
+只修了「初始化失败」里**实际报出来的那一条**。它的 Initialize 是在这一条上中断的，
+所以后面可能还压着别的 0.114 不兼容项 —— 装上后如果还有新的 HarmonyException，按同样方式接着修
+（日志里会逐条列出来）。
 ## v0.2.1109（2026-12-07）：回滚 —— 「斗兽场 Colosseum」不是「斗蛐蛐 CricketFightMod」
 
 用户纠正：
