@@ -21,6 +21,45 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1112（2026-12-07）：斗兽场兼容第二步 —— 改名表加上 `MerchantInventory.PopulateRelicEntries → Setup`
+
+### v0.2.1111 那一步**成功**了（日志实证）
+
+```
+[16:30:50] 斗兽场兼容：AccessTools.DeclaredMethod 在 MerchantRelicEntry 上找 OnTryPurchase（0.114 已改名）⇒ 改指 OnTryPurchaseInternal
+[16:31:41] 斗兽场兼容：已把 Test.Scripts.Patches.SealOfGoldLotteryPatch.TargetMethod 的目标从 OnTryPurchase 改指到 OnTryPurchaseInternal
+```
+
+### 紧接着卡在**同一个类型**的下一个问题
+
+```
+[16:30:50] ⚠ HarmonyException ← ArgumentException:
+  Undefined target method for patch method static bool
+  Test.Scripts.Patches.RelicBlacklistPatch::LimitNormalMerchantRelicSlots(MerchantInventory __instance)
+```
+
+它用 `AccessTools.Method(typeof(MerchantInventory), "PopulateRelicEntries")` 取补丁目标，
+而 **0.114.0 的 `MerchantInventory` 没有这个方法**（填条目的入口是 `Setup()` / `GetDefaultRelicEntries(Player)`）；
+它的补丁签名是 `(MerchantInventory __instance)` ⇒ 只能对**实例方法 `Setup`**。
+
+### 改动
+
+把 `ColosseumAccessToolsCompat` 里的「单条改名」改成**改名表**，新增：
+
+| 类型 | 旧名 | 0.114 新名 |
+|---|---|---|
+| `MerchantRelicEntry` | `OnTryPurchase` | `OnTryPurchaseInternal` |
+| `MerchantInventory` | `PopulateRelicEntries` | `Setup` |
+
+每一项仍只在「旧名不存在 && 新名存在」时生效；Prefix 内部不调 AccessTools（避免递归）；整体 try/catch。
+
+### 仍未处理（下一个墙，需要 transpiler 而不是改名）
+
+1. `MissingMethodException: CreatureCmd.Damage(ctx, IEnumerable<Creature>, decimal, ValueProp, Creature, CardModel, CardPlay)`
+   —— 0.114 把它换成了多一个 `ModifyDamageHookType` 的 8 参数版；这是**编译期绑定的直接调用**，
+   改名表救不了，得对它的调用点做 transpiler（或等作者改）。
+2. 约 20 次 `InvalidOperationException: Creature was accessed before it was set (MonsterModel.get_Creature)`
+   —— 它自己的代码在怪物模型还没绑定生物时就读 `Creature`。
 ## v0.2.1111（2026-12-07）：斗兽场兼容改成「先手」—— 直接修 AccessTools 的查找
 
 v0.2.1110 的做法（等它的程序集加载出来、再给 `SealOfGoldLotteryPatch.TargetMethod()` 挂 Prefix）

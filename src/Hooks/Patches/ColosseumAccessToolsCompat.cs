@@ -43,6 +43,26 @@ internal static class ColosseumAccessToolsCompat
     private const string OldName = "OnTryPurchase";
     private const string NewName = "OnTryPurchaseInternal";
 
+    private const string InventoryTypeName = "MegaCrit.Sts2.Core.Entities.Merchant.MerchantInventory";
+    private const string OldPopulate = "PopulateRelicEntries";
+    private const string NewPopulate = "Setup";
+
+    /// <summary>
+    /// **0.111 → 0.114 改名表**（它编译时用反射按名字找，名字变了就拿到 null ⇒ 整段 Initialize 失败）。
+    ///
+    /// | 类型 | 旧名 | 0.114 的新名 | 依据 |
+    /// |---|---|---|---|
+    /// | `MerchantRelicEntry` | `OnTryPurchase` | `OnTryPurchaseInternal(MerchantInventory, bool)` | 反编译 0.114.0 确认 |
+    /// | `MerchantInventory` | `PopulateRelicEntries` | `Setup()` | 0.114.0 里没有 PopulateRelicEntries；填商店条目的是 `Setup()` / `GetDefaultRelicEntries`，而它的补丁签名是 `(MerchantInventory __instance)` ⇒ 只能对实例方法 `Setup` |
+    ///
+    /// 每一项都只在「旧名确实不存在 && 新名存在」时才生效。
+    /// </summary>
+    private static readonly (string Type, string Old, string New)[] Renames =
+    {
+        (RelicEntryTypeName, OldName, NewName),
+        (InventoryTypeName, OldPopulate, NewPopulate),
+    };
+
     private static int _rewrites;
 
     /// <summary>`AccessTools.DeclaredMethod(Type, string, Type[], Type[])` 的前缀。</summary>
@@ -69,19 +89,30 @@ internal static class ColosseumAccessToolsCompat
     {
         try
         {
-            if (type == null || name != OldName) return;
-            if (!string.Equals(type.FullName, RelicEntryTypeName, StringComparison.Ordinal)) return;
-            if (Declared(type, OldName)) return;          // 老版本游戏：原方法还在 ⇒ 不动
-            if (!Declared(type, NewName)) return;         // 新名字也没有 ⇒ 不动（交给原逻辑报错）
-            name = NewName;
-            if (_rewrites++ < 8)
+            if (type == null || string.IsNullOrEmpty(name)) return;
+
+            string? full = null;
+            try { full = type.FullName; } catch { full = null; }
+            if (full == null) return;
+
+            for (int i = 0; i < Renames.Length; i++)
             {
-                try
+                var (typeName, oldName, newName) = Renames[i];
+                if (!string.Equals(name, oldName, StringComparison.Ordinal)) continue;
+                if (!string.Equals(full, typeName, StringComparison.Ordinal)) continue;
+                if (Declared(type, oldName)) return;          // 老版本游戏：原方法还在 ⇒ 不动
+                if (!Declared(type, newName)) return;         // 新名字也没有 ⇒ 不动（交给原逻辑报错）
+                name = newName;
+                if (_rewrites++ < 16)
                 {
-                    Logger.Log($"[CharBoss] 斗兽场兼容：AccessTools.{via} 找 MerchantRelicEntry.{OldName}（0.114 已改名）" +
-                               $" ⇒ 改指 {NewName}（这是它「金印抽奖」补丁挂不上的唯一原因）");
+                    try
+                    {
+                        Logger.Log($"[CharBoss] 斗兽场兼容：AccessTools.{via} 在 {type.Name} 上找 {oldName}" +
+                                   $"（0.114 已改名）⇒ 改指 {newName}");
+                    }
+                    catch { /* 忽略 */ }
                 }
-                catch { /* 忽略 */ }
+                return;
             }
         }
         catch { /* 任何异常都不影响原查找 */ }
