@@ -192,12 +192,20 @@ internal static class BossSpecialRichUi
 /// </summary>
 internal static class BossSpecialUi
 {
-    /// <summary>要不要走自绘面板（= 斗蛐蛐环境，或原版战斗 UI 被整层隐藏）。</summary>
+    /// <summary>
+    /// 要不要走自绘面板（= 斗蛐蛐环境，或原版战斗 UI 被整层隐藏）。
+    ///
+    /// ★ v0.2.1114（用户 2026-12-07 截图：「特殊效果的框都跑到右上角并且用的不是原版的框」）：
+    ///   斗兽场（`mvm` 的怪物互殴）**也会隐藏原版 CombatUi** ⇒ 这里原来判成「走自绘面板」，
+    ///   而自绘面板的定位是按「有真人玩家 + 有战斗房 UI」算的 ⇒ 框跑到右上角、还换了样式。
+    ///   现在加一条：**场上没有真人玩家**（斗兽场）= 不来自绘面板，这个框干脆不显示。
+    /// </summary>
     private static bool UseRich
     {
         get
         {
             try { if (Core.CricketCompat.Installed) return true; } catch { /* 忽略 */ }
+            try { if (Core.ArenaCompat.NoRealPlayers) return false; } catch { /* 忽略 */ }
             try { return !BossHudLayer.CombatUiVisible(); } catch { return false; }
         }
     }

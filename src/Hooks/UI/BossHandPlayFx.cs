@@ -51,7 +51,16 @@ internal static class BossHandPlayFx
 
             // ★ v0.2.512：这段飞牌动画是**斗蛐蛐专属**的观感修补（那边没有原版手牌、牌会直接消失）。
             //   正常局保持本模组一直以来的样子（打出去的牌直接收走），所以先要求「装了斗蛐蛐」。
-            if (!CharacterBosses.Core.CricketCompat.Installed)
+            // ★ v0.2.1114（用户 2026-12-07：「打出的卡牌也没有飘到中间的动画」—— 斗兽场那局）：
+            //   竞技场（`mvm`，场上 0 个真人玩家）同样是「没有原版手牌」的环境 ⇒ 一并启用。
+            //   正常对局（有真人玩家）条件不变，行为零变化。
+            bool needFly = false;
+            try { needFly = CharacterBosses.Core.CricketCompat.Installed; } catch { needFly = false; }
+            if (!needFly)
+            {
+                try { needFly = CharacterBosses.Core.ArenaCompat.NoRealPlayers; } catch { /* 忽略 */ }
+            }
+            if (!needFly)
             {
                 FreeNow(cell);
                 return;

@@ -21,6 +21,32 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1114（2026-12-07）：斗兽场 A+B 第一步 —— 目标解析、特殊效果框、飞出牌动画
+
+用户口径：「AB 都做，但 B 不简化意图，不用原版模式，仍使用卡牌意图，与平时玩家在战斗中遇到的应该完全相同，
+不应该有删减。不要影响正常模式。」
+
+### 现场（日志，16:41–16:43 红蓝观 vs 塔罗愚）
+
+```
+PLAY WATCHER_RUSHDOWN … self=WatcherRushdownBoss(side=Enemy) -> 红蓝观(side=Enemy)
+PLAY MYTHIC_FORM     … self=FoolTarotBoss(side=Enemy)       -> 愚者(side=Enemy)
+⚠ 战斗 84 秒没有任何推进：side=Enemy … 停在「回合收尾完成(第1回合)」planReady=False plan=0 turn=1
+```
+
+⇒ 第 1 回合「规划 + 出牌 + power」全都正常（影子玩家/卡组/剧本没问题），
+问题有两处：**目标全落到自己身上**（`ChooseTarget` 只接受对面阵营），**第 2 回合起 plan=0 且回合不再推进**。
+
+### 改动（全部只在「本场 0 个真人玩家」时生效）
+
+- 新增 `Core/ArenaCompat.cs`：`NoRealPlayers`（按战斗状态缓存）、`OpponentOf`（按 `CombatId` 确定性挑同场另一只非随从怪物）。
+- `BossPlanner.ChooseTarget`：原有三条路都失败时，仅当 `NoRealPlayers` 才退回 `OpponentOf`。
+- `BossSpecialUi`：`NoRealPlayers` 时**不走自绘面板**（那个面板按「有真人玩家」定位 ⇒ 以前跑到右上角、且不是原版框）。
+- `BossHandPlayFx`：`NoRealPlayers` 时也启用飞出牌动画（以前只对斗蛐蛐启用 ⇒ 竞技场里牌直接消失）。
+
+正常对局（有真人玩家）四个开关恒为 false ⇒ **行为零变化**。
+
+方案与待做项见 `docs/plans/arena-colosseum.md`（下一步：竞技场里「回合推进」）。
 ## v0.2.1113（2026-12-07）：把斗兽场的控制台命令重新接到 0.114 的命令派发上
 
 ### 先确认：斗兽场**已经能初始化了**（v0.2.1111/1112 的两条改名修好了它）

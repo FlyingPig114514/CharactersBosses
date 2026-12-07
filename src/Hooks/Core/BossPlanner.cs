@@ -357,8 +357,30 @@ public static class BossPlanner
                 .OrderBy(c => c.CurrentHp)
                 .FirstOrDefault();
             Logger.Log($"[CharBoss] 选靶(对手侧): self={Name(self)}({self?.Side}) -> {Name(opp)}({opp?.Side})");
-            return opp;
+            if (opp != null) return opp;
         }
-        catch { return null; }
+        catch { /* 落到下面的竞技场分支 */ }
+
+        // ★ v0.2.1114（斗兽场 / 怪物互殴）：场上**没有真人玩家**、两只怪都在同一侧
+        //   （日志实证：`self=WatcherRushdownBoss(side=Enemy) -> 红蓝观(side=Enemy)`），
+        //   上面三条路全都拿不到「对面阵营」的生物 ⇒ 以前直接返回 null ⇒ 计划 0 张牌、整场停摆。
+        //   现在退回「同场另一只怪物」当对手（确定性排序，见 ArenaCompat.OpponentOf）。
+        //   ⚠ 只在「0 个真人玩家」时走这条；正常对局行为一字不变。
+        try
+        {
+            if (Core.ArenaCompat.NoRealPlayers)
+            {
+                var arenaOpp = Core.ArenaCompat.OpponentOf(boss);
+                if (arenaOpp != null)
+                {
+                    Logger.Log($"[CharBoss] 选靶(竞技场): self={Name(self)}({self?.Side}) -> {Name(arenaOpp)}({arenaOpp.Side})" +
+                               "（本场没有真人玩家 ⇒ 打同场另一只怪物）");
+                    return arenaOpp;
+                }
+            }
+        }
+        catch { /* 忽略 */ }
+
+        return null;
     }
 }
