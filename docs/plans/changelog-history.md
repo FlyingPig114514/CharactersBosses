@@ -21,6 +21,54 @@
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
 
+## v0.2.1113（2026-12-07）：把斗兽场的控制台命令重新接到 0.114 的命令派发上
+
+### 先确认：斗兽场**已经能初始化了**（v0.2.1111/1112 的两条改名修好了它）
+
+godot.log 实证：
+
+```
+[INFO] [MVM] Public compatibility build: v0.111.1 / 26655341
+[INFO] [MVM EventWhitelist] Harmony installation verified: True
+[INFO] [MVM RelicWhitelist] Harmony installation verified: True
+[INFO] [MVM RunMode] Restored battleMode=classic, targetMode=single
+```
+
+mod_log 里也不再出现 mvm 的 `HarmonyException`。⇒ 「程序集DLL初始化失败」已经不弹了。
+
+### `mvsfight` 仍报「does not exist」的真因：命令派发机制变了
+
+它是用 Harmony 前缀拦 `RoomConsoleCmd.Process` 来提供 `mvsfight` 的。而 **0.114.0 的 `DevConsole`
+改成按名字查字典**：
+
+```
+foreach (Type item in AbstractConsoleCmdSubtypes.All
+             .Concat(ReflectionHelper.GetSubtypesInMods<AbstractConsoleCmd>()))
+    RegisterCommand((AbstractConsoleCmd)Activator.CreateInstance(item));   // _commands[CmdName]
+...
+if (_commands.TryGetValue(cmdName.ToLowerInvariant(), out var cmd)) ...  else → "does not exist"
+```
+
+`mvsfight` 从来没被注册成命令名 ⇒ 那个前缀永远收不到它。
+
+### 改法：我们替它「注册」（执行逻辑仍是它自己的）
+
+新增 `Patches/ColosseumConsoleCommands.cs`：在**我们自己的程序集**里注册 4 个真正的
+`AbstractConsoleCmd` 子类（0.114 会自动扫描 mod 程序集里的子类）：
+
+| 命令 | 作用 |
+|---|---|
+| `mvsfight` | 让指定怪物互打 |
+| `mvsfightencounter` | 让指定怪物去打一个原版遭遇 |
+| `mvsfirst` | 固定哪一方先手 |
+| `mvsforcevote` | 下注时强行投票 |
+
+`Process` 里把参数**原样转发**给 mvm 自己的
+`MvSFightConsoleCmd.Prefix(ref CmdResult, Player?, string[])`（反射调用，把命令名拼回参数第 0 位）；
+拿不到方法就回一句「斗兽场（mvm）未安装，或它的控制台补丁结构变了」。
+命令名、参数解析、执行逻辑仍然全是它自己的代码 —— 我们只补「注册」这一环。
+
+⚠ 与「斗蛐蛐 `CricketFightMod`」无关。
 ## v0.2.1112（2026-12-07）：斗兽场兼容第二步 —— 改名表加上 `MerchantInventory.PopulateRelicEntries → Setup`
 
 ### v0.2.1111 那一步**成功**了（日志实证）
