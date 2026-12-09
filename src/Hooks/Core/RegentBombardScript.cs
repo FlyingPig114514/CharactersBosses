@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Models.Relics;
 using CharacterBosses.Relics;
 
@@ -40,8 +41,13 @@ public static class RegentBombardScript
         //   · B 回合：群星斗篷 0 + 拳斗 1 + 金斧+ 1 = 2 费 ⇒ 给 2 费，防御（1 费）打不出 ⇒ 正好「没费」。
         var turnBombard = new BossTurn
         {
-            Note = "2. 轰击 + 笨拙×2（笨拙不可打出，只是她手里的填充）",
+            Note = "2. 喝 2 瓶「马萨雷斯的赠礼」+ 轰击 + 笨拙×2（笨拙不可打出，只是她手里的填充）",
             Energy = 3,                       // 轰击 3 费
+            // ★ 用户 2026-12-09：「第 2 回合喝下 2 瓶马萨雷斯的赠礼并打出 1 张轰击」。
+            //   `MazalethsGift`（马萨雷斯的赠礼）反编译：`TargetType.AnyPlayer`、
+            //   给目标 `RitualPower` 1 层（每回合结束 +1 力量）。她喝 ⇒ `BossPotions.ChooseTarget`
+            //   的 `AnyPlayer` 分支返回**她自己** ⇒ 仪式落在她身上（力量会逐回合涨，轰击越来越疼）。
+            Potions = Potions2(),
             Cards = Cards(C<Bombardment>(), C<Clumsy>(), C<Clumsy>()),
         };
         var wakeA = new BossTurn
@@ -119,8 +125,24 @@ public static class RegentBombardScript
                 else
                 {
                     int k = turn - Powers.BossOrbitalBombardPower.WakeTurn;
-                    picked = (k % 2 == 0) ? wakeA : wakeB;
-                    which = (k % 2 == 0) ? "唤醒后 A" : "唤醒后 B";
+                    // ★★ v0.2.1162（#2「轰击储 vs 仪式兽」）：被「野兽咆哮」的昏鸣打晕的那一回合
+                    //   （= 强制唤醒的那一回合，turn < WakeTurn）**一张牌都不出** ——
+                    //   用户原话：「因为野兽咆哮获得昏鸣的那一个回合因为轰击占用了唯一的出牌机会，
+                    //   所以当回合其它牌都不出」。轰击本身已经由原版复燃机制打出去了（而且改打她自己）。
+                    if (k < 0)
+                    {
+                        picked = new BossTurn
+                        {
+                            Note = "被「野兽咆哮」的昏鸣击晕 ⇒ 这一回合只有复燃的轰击（打她自己）",
+                            Cards = new List<ScriptCard>(),
+                        };
+                        which = "被昏鸣击晕（轰击已改打她自己）";
+                    }
+                    else
+                    {
+                        picked = (k % 2 == 0) ? wakeA : wakeB;
+                        which = (k % 2 == 0) ? "唤醒后 A" : "唤醒后 B";
+                    }
                 }
 
                 // ★ v0.2.1106（玩家 2026-12-06 联机反馈「轰击储醒来时稳定触发」）：
@@ -154,6 +176,10 @@ public static class RegentBombardScript
     /// > 「恐惧模式下轰击储获得灯笼，其它不变」
     /// ⇒ 普通模式原样；恐惧模式**多一件「灯笼」**（第 1 回合 +1 能量）。
     /// 走 `RelicsFactory`（运行期求值）才能读到 `DreadMode.IsActive` —— 静态初始化那一刻恒为 false。
+    /// ★ v0.2.1156（用户 2026-12-09）：「增强轰击储，**他全难度**获得药水腰带（使他有 2 个药水栏位）」
+    /// ⇒ `PotionBelt`（药水腰带）进**普通清单**，恐惧模式同样带着（躲不掉）。
+    /// 栏位数本身由 `BossDefs` 那套设计的 `PotionSlots = 2` 兑现（影子玩家的遗物钩子不跑，
+    /// 不能只靠腰带自己的 `AfterObtained`）。
     /// </summary>
     public static List<Type> Relics()
     {
@@ -168,6 +194,26 @@ public static class RegentBombardScript
         typeof(NeowBlessing),        // 涅奥的祝福（第 2 件，所有 Boss 都一样）
         typeof(RedMask),             // 红面具：战斗开始给对手 1 层虚弱
         typeof(Chandelier),          // 烛台：第 3 回合开始 +3 能量
+        typeof(PotionBelt),          // 药水腰带：2 个药水栏位（用户 2026-12-09，全难度）
+    };
+
+    /// <summary>
+    /// 开场带着的药水（用户 2026-12-09：「战斗开始时带有 2 瓶马萨雷斯的赠礼」）。
+    /// 由 `CharBossMonster.EnsurePotionsOnce` 在开战第一次准备回合时按
+    /// `BossDefinition.PotionsForAct` / `PotionSlotsForAct` 发放，栏位数在
+    /// `BossDefs` 的这套设计里写死 2，所以正好两瓶、正好两格。
+    /// </summary>
+    public static List<Type> InitialPotions() => new()
+    {
+        typeof(MazalethsGift),
+        typeof(MazalethsGift),
+    };
+
+    /// <summary>剧本里「这一回合先喝 2 瓶马萨雷斯的赠礼」。</summary>
+    private static List<ScriptPotion> Potions2() => new()
+    {
+        new ScriptPotion { Potion = typeof(MazalethsGift), Note = "马萨雷斯的赠礼 #1（仪式 +1）" },
+        new ScriptPotion { Potion = typeof(MazalethsGift), Note = "马萨雷斯的赠礼 #2（仪式 +1）" },
     };
 
     // ── 小工具（与其它剧本一致） ──────────────────────────────
@@ -177,23 +223,20 @@ public static class RegentBombardScript
     private static ScriptCard C<T>(bool upgraded = false) where T : CardModel
         => new() { Card = typeof(T), Upgraded = upgraded, From = "deck" };
 
-    /// <summary>上一次打日志的「她的回合号」（只在换回合时打一行，避免每帧刷屏）。</summary>
+    /// <summary>上一次打日志的「她的回合号」+「选了哪套」（只在换回合/换套时打一行）。</summary>
     private static int _loggedTurn = -1;
+    private static string _loggedWhich = "";
 
-    /// <summary>
-    /// **联机诊断**（v0.2.1106）：把「这一回合她选了哪套剧本」打成一行两端逐字可比的话。
-    ///
-    /// 为什么需要：醒来之后走 `k = turn − WakeTurn`，`k % 2` 决定 A/B ——
-    /// **WakeTurn 差 1 就会让 A/B 互换**（一端按 A 出牌、另一端按 B），整场立刻分叉。
-    /// 这行把 turn / WakeTurn / k / 选择结果 / Awake / ColorlessTurns 全打出来，
-    /// 两份 mod_log 对齐同一回合号一比就能判定是不是这里。
-    /// </summary>
     private static void NoteResolved(int turn, string which, bool dread, int bombardTurn)
     {
         try
         {
-            if (turn == _loggedTurn) return;
+            // ★ v0.2.1157：以前只比回合号 ⇒ `Resolve` 在**同一帧**会被问好几次
+            //   （展示用 + 规划用，回合号一个是 1 一个是 2）⇒ 日志里刷出几十行「回合=1/回合=2」。
+            //   现在连「选了哪套」一起比，同一组合只打一次。
+            if (turn == _loggedTurn && string.Equals(which, _loggedWhich, StringComparison.Ordinal)) return;
             _loggedTurn = turn;
+            _loggedWhich = which;
             int wakeTurn = Powers.BossOrbitalBombardPower.WakeTurn;
             bool awake = Powers.BossOrbitalBombardPower.Awake;
             int k = turn - wakeTurn;

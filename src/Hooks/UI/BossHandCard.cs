@@ -60,6 +60,29 @@ public static partial class BossHandCard
     private static void BuildCardFace(Control cell, CardModel card, PlannedPlay? planned, bool bright)
     {
         string entry = SafeEntry(card);
+        // ★★ v0.2.1134（用户截图：卡面显示 `cards.WHEEL_OF_FORTUNE.title+` 这种**原始本地化键**）
+        //   ⇒ 先看清「这张牌是哪个程序集造出来的」。这个 id 在整个安装目录里都搜不到，只能这样定位。
+        try
+        {
+            if (_faceDiagLogs++ < 60)
+            {
+                var ty = card?.GetType();
+                string asmName = "";
+                try { asmName = ty?.Assembly.GetName().Name ?? ""; } catch { asmName = ""; }
+                string title = "";
+                try { title = card?.Title ?? ""; } catch { title = ""; }
+                Logger.Log($"[CharBoss] 卡面诊断：entry={entry} 类型={ty?.FullName ?? "?"} 程序集={asmName} 标题={title}");
+                string desc = "";
+                // ★ v0.2.1148：以前直接 `Description.GetFormattedText()` —— 那**没有** DynamicVars，
+                //   文案里带 `{Cards}` / `{Energy:energyIcons()}` / `{IfUpgraded:show(...)}` 的牌
+                //   在这里会抛格式化错误（LocManager 会打一行 Localization formatting error 日志）。
+                //   改走原版「按牌堆算描述」的公开入口：它会把 DynamicVars + IfUpgradedVar 都加进去。
+                try { desc = card?.GetDescriptionForPile(PileType.Hand) ?? ""; } catch { desc = ""; }
+                if (desc.Length > 40) desc = desc.Substring(0, 40);
+                Logger.Log($"[CharBoss] 卡面描述诊断：entry={entry} 描述={desc}");
+            }
+        }
+        catch { /* 纯诊断 */ }
 
         string? why = null;
         if (TryBuildCardNode(cell, card, planned, bright, skipVisuals: false, ref why))
@@ -80,7 +103,7 @@ public static partial class BossHandCard
         if (FaceFailedEntries.Add(entry))
             Logger.Log($"[CharBoss] 手牌卡面渲染失败：{entry}（{why}）⇒ 改成文本占位" +
                        "（多半是卡图/皮肤类模组改了 NCard；把这行发我就能定位）");
-        BuildTextFallback(cell, entry);
+        BuildTextFallback(cell, card, entry);
     }
 
     /// <summary>已经退到「备用画法」的卡（每个 id 只打一行日志）。</summary>
@@ -141,7 +164,22 @@ public static partial class BossHandCard
     }
 
     /// <summary>最后的兜底：一块纯文本占位（卡牌 id），保证手牌栏不是空的。</summary>
-    private static void BuildTextFallback(Control cell, string entry)
+    /// <summary>
+    /// 卡面上要显示的文字：**取卡牌自己的本地化标题**（v0.2.1131）。
+    /// 以前这里直接显示 `entry`（如 `THE_EMPEROR`），用户看到的就是「英文」——
+    /// 而实际上塔罗牌是有官方中文的（中央那张打出的牌就是中文），只是我们这条**占位文本**路径没用标题。
+    /// </summary>
+    private static string? SafeTitle(CardModel? card)
+    {
+        try
+        {
+            string? t = card?.Title;
+            if (!string.IsNullOrWhiteSpace(t)) return t;
+            return null;
+        }
+        catch { return null; }
+    }
+    private static void BuildTextFallback(Control cell, CardModel? card, string entry)
     {
         try
         {
@@ -152,7 +190,7 @@ public static partial class BossHandCard
 
             var label = new Label
             {
-                Text = entry,
+                Text = SafeTitle(card) ?? entry,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -405,6 +443,7 @@ public static partial class BossHandCard
     /// </summary>
     private static readonly System.Collections.Generic.Dictionary<CharBossMonster, string> _fadeLast = new();
 
+    private static int _faceDiagLogs;
     private static int _fadeLogs;
 
     private static void DiagOnce(CharBossMonster boss, int bossCount, int cards, bool leftmost, string what)

@@ -980,8 +980,37 @@ public static class BossScriptRunner
         //   现在统一记一份，整手建完之后再把它们挪到手牌最右（`MoveToBottomInternal` = 移到末尾）。
         var keptToRight = new List<CardModel>();
 
+        // ★★ v0.2.1165（用户 2026-12-09，斗蛐蛐 #12「无色储 vs 女王」）：
+        //   她身上挂着「缚魂锁链」时，按 `Core/ArenaBindings` 那张逐回合表**只把允许打的牌造进手牌**
+        //   （不被锁的一定出；被锁的每回合只出表里点的那一张，其余留在手里不打）。
+        //   没有锁链 / 不是这只 Boss ⇒ 返回 null，一个字节都不变。
+        HashSet<ScriptCard>? bindingAllowed = null;
+        try { bindingAllowed = Core.ArenaBindings.AllowedEntries(cardBoss, turn); }
+        catch { bindingAllowed = null; }
+
+        // ★★ v0.2.1172（用户 2026-12-09 斗蛐蛐实测：「储君被上魂缚锁链后就不出牌了，意图那都空了」）：
+        //   §1.1 那张锁/不锁表是按**设计稿的手牌条目**写的，只要这一回合的实际条目对不上
+        //   （换牌 / 恐惧模式改条目 / 表还没覆盖到这一回合），过滤就会把**整手牌**都锁掉 ⇒ 她空过一整回合。
+        //   保全：过滤后**一张都造不出来**就放弃过滤（回落成「不锁」），绝不让她空过。
+        if (bindingAllowed != null)
+        {
+            bool any = false;
+            foreach (var entryProbe in turn.Cards)
+            {
+                if (bindingAllowed.Contains(entryProbe)) { any = true; break; }
+            }
+            if (!any)
+            {
+                Logger.Log("[CharBoss] 缚魂锁链：这张表把本回合的牌**全锁住了**（实际条目和表对不上）" +
+                           "⇒ 本回合放弃锁牌，避免她整回合空过");
+                bindingAllowed = null;
+            }
+        }
+
         foreach (var entry in turn.Cards)
         {
+            if (bindingAllowed != null && !bindingAllowed.Contains(entry)) continue;   // 被缚魂锁链锁住：这回合不打
+
             var cardType = MultiplayerCardSwap.Resolve(entry.Card, cardBoss!);
 
             // ★ v0.2.753（用户 2026-11-18）：「被预见丢弃的牌是**直接从抽牌堆到弃牌堆**，

@@ -174,11 +174,44 @@ public static class BossLockOn
         try
         {
             if (boss?.Creature == null || player?.Creature == null) return false;
+
+            // ★★ v0.2.1163（用户 2026-12-09，斗蛐蛐 S4）：
+            //   竞技场里「单体特殊效果只对被它锁定的目标生效」——锁定的目标是**对面那一方**：
+            //   · 对面是我们的角色 Boss ⇒ 它的**影子 Player**（袖里乾坤 / 预借时间 / 灵魂绑定 …）；
+            //   · 对面是原版怪（没有 Player）⇒ 谁也不吃（那边的适配走意图计数 / 塞牌标记）。
+            try
+            {
+                if (Core.ArenaCompat.NoRealPlayers)
+                {
+                    var arenaTarget = ArenaTargetPlayer(boss);
+                    return arenaTarget != null && ReferenceEquals(arenaTarget, player);
+                }
+            }
+            catch { /* 忽略 */ }
+
             if (player.Creature.Monster != null) return false;
             if (RealPlayerCount(boss.CombatState) < 2) return true;
             return ReferenceEquals(TargetFor(boss), player);
         }
         catch { return false; }
+    }
+
+    /// <summary>
+    /// **竞技场里「她锁定的目标」是谁的影子 Player**（对面那只角色 Boss 的影子玩家；对面是原版怪则 null）。
+    /// 用户 2026-12-09（斗蛐蛐 S4）：「boss 的单体特殊效果只会被其锁定的目标生效……
+    /// 袖里乾坤、预借时间、灵魂绑定、节制（恐惧模式下获得的时间扭曲部分）等只对其锁定的目标生效，
+    /// 只计算其的出牌」。
+    /// </summary>
+    internal static Player? ArenaTargetPlayer(CharBossMonster? boss)
+    {
+        try
+        {
+            if (!Core.ArenaCompat.NoRealPlayers) return null;
+            var opp = Core.ArenaFocus.AutoFocus(boss) ?? Core.ArenaCompat.FocusTargetOf(boss) ?? Core.ArenaCompat.OpponentOf(boss);
+            if (opp?.Monster is CharBossMonster other) return other.Shadow;
+        }
+        catch { /* 忽略 */ }
+        return null;
     }
 
     /// <summary>某个 Boss 当前锁定的玩家（**纯函数**算出来，顺手缓存进 <see cref="Locks"/> 供日志/图标用）。</summary>
@@ -189,6 +222,18 @@ public static class BossLockOn
             var bossCreature = boss?.Creature;
             var combat = boss?.CombatState;
             if (bossCreature == null || combat?.Players == null) return null;
+
+            // ★★ v0.2.1163（斗蛐蛐 S4）：竞技场里「锁定对象」= **对面那一方**
+            //   （对面是我们的角色 Boss ⇒ 它的影子 Player；对面是原版怪 ⇒ null）。
+            try
+            {
+                if (Core.ArenaCompat.NoRealPlayers)
+                {
+                    var arenaPlayer = ArenaTargetPlayer(boss);
+                    return arenaPlayer;      // null 也是正确结果：原版怪没有牌堆/经济
+                }
+            }
+            catch { /* 忽略 */ }
 
             // ⚠ 多人局一律走**纯函数**（<see cref="PureVictim"/>），不再看 `Locks` 里原来的内容。
             //

@@ -28,6 +28,8 @@ namespace CharacterBosses.Core;
 /// </summary>
 internal static class BossOrbTargeting
 {
+    private static int _arenaLogs;
+
     /// <summary>球被动/激发该打的目标：先召唤物，再玩家本人（拿不到返回 null = 用原版逻辑）。</summary>
     internal static Creature? Preferred(CharBossMonster? boss)
     {
@@ -35,6 +37,25 @@ internal static class BossOrbTargeting
         {
             var combat = boss?.CombatState;
             if (combat == null) return null;
+
+            // ★★ v0.2.1133（斗兽场：用户三条反馈里「电球还是没伤害」）：
+            //   竞技场里没有「被锁定的玩家」可打 —— 打过去结算成 0（原版对看戏玩家的伤害被竞技场抹掉）。
+            //   ⇒ 先走竞技场分支：目标是**对面那只角色 Boss**（`ArenaCompat.ArenaOpponents`）。
+            try
+            {
+                if (Core.ArenaCompat.NoRealPlayers)
+                {
+                    var foes = Core.ArenaCompat.ArenaOpponents(boss?.Creature);
+                    if (foes.Count > 0)
+                    {
+                        if (_arenaLogs++ < 8)
+                            Logger.Log($"[CharBoss] 球目标（竞技场）：{boss?.Creature?.Name} 的球打 → {foes[0].Name}" +
+                                       "（不打看戏的真人玩家，那样结算成 0）");
+                        return foes[0];
+                    }
+                }
+            }
+            catch { /* 忽略 */ }
 
             // ① 被这只 Boss 锁定的那位玩家（单人就是唯一真人玩家）
             var victim = BossLockOn.TargetFor(boss!);

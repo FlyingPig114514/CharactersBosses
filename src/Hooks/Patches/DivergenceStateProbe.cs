@@ -111,6 +111,9 @@ internal static class DivergenceStateProbe
     /// <summary>上一次记快照时的 CombatState（引用变了 = 换了战斗 ⇒ 清空环）。</summary>
     private static ICombatState? _lastCombat;
 
+    /// <summary>`ICombatState.Creatures` 的反射缓存（接口里没有这个成员）。</summary>
+    private static PropertyInfo? _creaturesProp;
+
     /// <summary>一个**两端都会被 await 的同步时点**：某一方回合开始（含「敌方回合结束之后」）。</summary>
     internal static void RecordSnapshot(ICombatState? combatState, CombatSide side)
     {
@@ -147,7 +150,8 @@ internal static class DivergenceStateProbe
             {
                 if (creature == null) continue;
                 string name = SafeEntry(creature.Monster) ?? SafeCharacterName(creature) ?? "?";
-                sb.Append($" E:{name}={creature.CurrentHp}/{creature.MaxHp}+{creature.Block}");
+                // ★ v0.2.1168：带上 `CombatId`（两端必须一致；它也是原版校验和的一部分）
+                sb.Append($" E:{name}#{SafeCombatId(creature)}={creature.CurrentHp}/{creature.MaxHp}+{creature.Block}");
                 AppendPowers(creature, sb);
             }
 
@@ -164,9 +168,33 @@ internal static class DivergenceStateProbe
             {
                 var creature = p?.Creature;
                 if (creature == null) continue;
-                sb.Append($" P:{SafeNetId(p)}={creature.CurrentHp}/{creature.MaxHp}+{creature.Block}");
+                sb.Append($" P:{SafeNetId(p)}#{SafeCombatId(creature)}={creature.CurrentHp}/{creature.MaxHp}+{creature.Block}");
                 AppendPowers(creature, sb);
+
+                // ★ v0.2.1168（2026-12-09 华丽猎不同步）：遗物清单**以前完全没 dump**，而遗物状态同样进
+                //   原版校验和。≤10 件直接列条目，更多就只打「件数 + 顺序指纹」免得把快照行撑爆。
+                try
+                {
+                    var relics = p?.Relics;
+                    if (relics != null && relics.Count > 0)
+                    {
+                        var rs = new List<string>(relics.Count);
+                        for (int i = 0; i < relics.Count; i++)
+                        {
+                            string e2;
+                            try { e2 = relics[i]?.Id?.Entry ?? ""; } catch { e2 = "?"; }
+                            rs.Add(e2);
+                        }
+                        sb.Append("|遗物:").Append(rs.Count).Append(':');
+                        sb.Append(rs.Count <= 10 ? string.Join(",", rs) : Fnv1a(string.Join(",", rs)));
+                    }
+                }
+                catch { /* 忽略 */ }
             }
+
+            // ★ v0.2.1168：**全体生物清单**（含宠物/召唤物）+ RNG 摘要（都会进校验和、但以前没 dump）
+            sb.Append(" | 全体:").Append(CreatureOrderDigest(combatState));
+            sb.Append(" 随机:").Append(RngDigest(combatState));
 
             lock (History)
             {
@@ -225,6 +253,7 @@ internal static class DivergenceStateProbe
         try
         {
             var parts = new List<string>();
+            var raw = new List<string>();
             foreach (var slot in creature.Powers)
             {
                 if (slot == null) continue;
@@ -232,11 +261,132 @@ internal static class DivergenceStateProbe
                 decimal amount;
                 try { entry = slot.Id.Entry; } catch { continue; }
                 try { amount = slot.Amount; } catch { amount = 0m; }
-                parts.Add($"{entry}:{amount}");
+                string text = $"{entry}:{amount}";
+                parts.Add(text);
+                raw.Add(text);          // ★ v0.2.1168：**原顺序**（排序前）
             }
             if (parts.Count == 0) return;
             parts.Sort(StringComparer.Ordinal);
             sb.Append('[').Append(string.Join(",", parts)).Append(']');
+
+            // ★ v0.2.1168（2026-12-09 华丽猎不同步）：**排序会藏掉顺序差异**，而原版校验和很可能按列表
+            //   顺序算。原顺序和排序结果不一样时才补一段 `|O:[…]`（原顺序）——两端这一段的差异就是顺序分叉。
+            if (parts.Count > 1)
+            {
+                string sortedText = string.Join(",", parts);
+                string rawText = string.Join(",", raw);
+                if (!string.Equals(sortedText, rawText, StringComparison.Ordinal))
+                    sb.Append("|O:[").Append(rawText).Append(']');
+            }
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>生物的稳定 id（`Creature.CombatId`，两端必须一致；拿不到写 `-`）。</summary>
+    private static string SafeCombatId(Creature creature)
+    {
+        try { return creature.CombatId?.ToString() ?? "-"; } catch { return "?"; }
+    }
+
+    /// <summary>
+    /// **全体生物的完整清单**（`ICombatState.Creatures` 的登记顺序，每只 `CombatId:名称=HP/Max+格挡`）。
+    ///
+    /// ★ v0.2.1168（2026-12-09 华丽猎不同步）：以前快照只按「敌人列表 + 玩家 NetId」分区输出，
+    /// **宠物/召唤物根本没打**（`CombatState.Enemies` 里没有玩家的瓦皮/奥斯提，真人玩家那条又只看本人）
+    /// —— 而玩家 `godot.log` 里 `LOCAL/REMOTE STATE DUMP` 逐字对比后，这次真正的分叉恰恰是
+    /// 「瓦皮 23/30 vs 30/30、静默猎手格挡 0 vs 3、隐士格挡 65 vs 72」，全在我们没打的那些生物上。
+    /// 所以这里按 `Creatures` **原顺序**把每只生物的 id + 名称 + HP/格挡全列出来（宠物也算）。
+    /// 接口里没有 `Creatures`，按具体类型反射一次（拿到就缓存）。
+    /// </summary>
+    private static string CreatureOrderDigest(ICombatState combatState)
+    {
+        try
+        {
+            var prop = _creaturesProp;
+            if (prop == null)
+            {
+                prop = combatState.GetType().GetProperty("Creatures",
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                _creaturesProp = prop;
+            }
+            var list = prop?.GetValue(combatState) as System.Collections.IEnumerable;
+            if (list == null) return "?";
+
+            var parts = new List<string>();
+            foreach (var o in list)
+            {
+                if (o is not Creature c) { parts.Add("?"); continue; }
+                if (parts.Count >= 24) { parts.Add("…"); break; }
+                string nm = SafeEntry(c.Monster) ?? SafeCharacterName(c) ?? "?";
+                string hp, block;
+                try { hp = $"{c.CurrentHp}/{c.MaxHp}"; } catch { hp = "?"; }
+                try { block = c.Block.ToString(); } catch { block = "?"; }
+                parts.Add($"{SafeCombatId(c)}:{nm}={hp}+{block}");
+            }
+            return parts.Count == 0 ? "空" : string.Join(" ", parts);
+        }
+        catch { return "?"; }
+    }
+
+    /// <summary>32 位 FNV-1a（只为「两端比一下是不是同一份清单」，不做安全用途）。</summary>
+    private static string Fnv1a(string text)
+    {
+        unchecked
+        {
+            uint h = 2166136261u;
+            for (int i = 0; i < text.Length; i++) { h ^= text[i]; h *= 16777619u; }
+            return h.ToString("X8");
+        }
+    }
+
+    /// <summary>
+    /// RNG 摘要（判据型 dump）：战斗内 / 本局两个 `Rng` 上的**全部数值属性**一起打（`Seed` 之外若还有
+    /// 计数器/消耗次数，就是多人分叉最直接的证据 —— 任一端多消费一次随机数，整局从此分叉）。
+    ///
+    /// ★ v0.2.1168（2026-12-09 华丽猎不同步）：以前完全不 dump RNG；而我们在 `本能反应`
+    /// （对手打攻击牌时改她的真实牌堆）里会走抽牌钩子，只要有一端多/少消费一次就分叉。
+    /// </summary>
+    private static string RngDigest(ICombatState combatState)
+    {
+        try
+        {
+            var sb2 = new StringBuilder();
+            AppendRngNumbers(combatState, sb2, "战");
+            try
+            {
+                var run = MegaCrit.Sts2.Core.Runs.RunManager.Instance?.DebugOnlyGetState();
+                if (run != null) AppendRngNumbers(run, sb2, "局");
+            }
+            catch { /* 忽略 */ }
+            return sb2.Length == 0 ? "?" : sb2.ToString();
+        }
+        catch { return "?"; }
+    }
+
+    private static void AppendRngNumbers(object owner, StringBuilder sb, string tag)
+    {
+        try
+        {
+            var rngProp = owner.GetType().GetProperty("Rng",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            var rng = rngProp?.GetValue(owner);
+            if (rng == null) return;                    // 这个对象没有 Rng ⇒ 这一标就不打
+
+            if (sb.Length > 0) sb.Append('/');
+            sb.Append(tag).Append(':');
+            foreach (var p in rng.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                try
+                {
+                    if (p.GetIndexParameters().Length > 0) continue;
+                    var t = p.PropertyType;
+                    bool numeric = t == typeof(int) || t == typeof(long) || t == typeof(uint) || t == typeof(ulong)
+                                || t == typeof(short) || t == typeof(ushort) || t == typeof(byte);
+                    if (!numeric) continue;
+                    sb.Append(p.Name).Append('=').Append(p.GetValue(rng)).Append(' ');
+                }
+                catch { /* 单个属性失败不影响别的 */ }
+            }
         }
         catch { /* 忽略 */ }
     }

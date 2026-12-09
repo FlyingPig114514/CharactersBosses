@@ -8404,3 +8404,344 @@ Chronological action log.
 | 2026-12-05 16:32 | edit | `src/Hooks/Core/CharDominions.cs` | ok | 0 |
 | 2026-12-05 16:32 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-05 16:39 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-05 16:43 | write | `tools/feishu-group-pull-hidden.cmd` | ok | 0 |
+| 2026-12-05 16:43 | write | `tools/feishu-group-pull-hidden.vbs` | ok | 0 |
+| 2026-12-05 16:44 | write | `tools/feishu-group-pull-hidden.cmd` | ok | 0 |
+| 2026-12-05 16:44 | write | `tools/feishu-group-pull-hidden.cmd` | ok | 0 |
+| 2026-12-05 16:44 | write | `tools/feishu-group-pull-hidden.vbs` | ok | 0 |
+| 2026-12-05 16:45 | edit | `tools/feishu-group-pull.ps1` | ok | 0 |
+| 2026-12-05 16:51 | write | `tools/ancient-dialogue-watcher.mjs` | ok | 0 |
+| 2026-12-05 17:14 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/DanmakuSpireDeathFactsCompat.cs` | ok | 0 |
+| 2026-12-05 17:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-05 19:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHudLayer.cs` | ok | 0 |
+| 2026-12-05 19:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandUi.cs` | ok | 0 |
+| 2026-12-05 19:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-05 19:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossPileButtons.cs` | ok | 0 |
+| 2026-12-05 19:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossPileButtons.cs` | ok | 0 |
+| 2026-12-05 19:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-05 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-05 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-05 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-05 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BladesGrowth.cs` | ok | 0 |
+| 2026-12-05 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BladesGrowth.cs` | ok | 0 |
+| 2026-12-05 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BladesGrowth.cs` | ok | 0 |
+| 2026-12-05 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPlanner.cs` | ok | 0 |
+| 2026-12-05 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BladesGrowth.cs` | ok | 0 |
+| 2026-12-05 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BladesGrowth.cs` | ok | 0 |
+| 2026-12-05 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-05 20:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOmnisciencePower.cs` | ok | 0 |
+| 2026-12-05 20:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOmnisciencePower.cs` | ok | 0 |
+| 2026-12-05 20:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ScryGate.cs` | ok | 0 |
+| 2026-12-05 20:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOmnisciencePower.cs` | ok | 0 |
+| 2026-12-05 20:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOmnisciencePower.cs` | ok | 0 |
+| 2026-12-05 20:35 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-05 20:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RecentLogDumper.cs` | ok | 0 |
+| 2026-12-05 20:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-05 21:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RecentLogDumper.cs` | ok | 0 |
+| 2026-12-05 21:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RecentLogDumper.cs` | ok | 0 |
+| 2026-12-05 21:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-05 21:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-06 22:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RegentBombardScript.cs` | ok | 0 |
+| 2026-12-06 22:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RegentBombardScript.cs` | ok | 0 |
+| 2026-12-06 22:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/AutoPlayTargetForRealPlayerPatch.cs` | ok | 0 |
+| 2026-12-06 22:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/AutoPlayTargetForRealPlayerPatch.cs` | ok | 0 |
+| 2026-12-06 22:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/AutoPlayTargetForRealPlayerPatch.cs` | ok | 0 |
+| 2026-12-06 22:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RegentBombardScript.cs` | ok | 0 |
+| 2026-12-06 23:58 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | error | 0 |
+| 2026-12-06 23:58 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-06 07:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/AutoPlayTargetForRealPlayerPatch.cs` | ok | 0 |
+| 2026-12-06 07:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/AutoPlayTargetForRealPlayerPatch.cs` | ok | 0 |
+| 2026-12-06 07:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/AutoPlayTargetForRealPlayerPatch.cs` | ok | 0 |
+| 2026-12-06 07:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOrbitalBombardPower.cs` | ok | 0 |
+| 2026-12-06 07:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOrbitalBombardPower.cs` | ok | 0 |
+| 2026-12-07 15:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/CricketCompat.cs` | ok | 0 |
+| 2026-12-07 16:15 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ColosseumCompat.cs` | ok | 0 |
+| 2026-12-07 16:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ColosseumCompat.cs` | ok | 0 |
+| 2026-12-07 16:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-07 16:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 16:23 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumLegacyLookupCompat.cs` | ok | 0 |
+| 2026-12-07 16:29 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumAccessToolsCompat.cs` | ok | 0 |
+| 2026-12-07 16:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumAccessToolsCompat.cs` | ok | 0 |
+| 2026-12-07 16:38 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumConsoleCommands.cs` | ok | 0 |
+| 2026-12-07 16:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSpecialUi.cs` | error | 0 |
+| 2026-12-07 16:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSpecialUi.cs` | ok | 0 |
+| 2026-12-07 16:47 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 16:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPlanner.cs` | ok | 0 |
+| 2026-12-07 16:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPlayFx.cs` | error | 0 |
+| 2026-12-07 16:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPlayFx.cs` | ok | 0 |
+| 2026-12-07 16:53 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumHideForcedRelicsPatch.cs` | ok | 0 |
+| 2026-12-07 16:57 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/handover-colosseum-arena.md` | ok | 0 |
+| 2026-12-07 17:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 17:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumSceneEffectSkipPatch.cs` | ok | 0 |
+| 2026-12-07 17:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-07 17:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 17:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 17:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/handover-colosseum-arena.md` | ok | 0 |
+| 2026-12-07 17:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ColosseumCompat.cs` | ok | 0 |
+| 2026-12-07 17:30 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumSceneEffectSkipPatch.cs` | ok | 0 |
+| 2026-12-07 17:30 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumEndEnemyTurnGuardPatch.cs` | ok | 0 |
+| 2026-12-07 17:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | error | 0 |
+| 2026-12-07 17:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-07 17:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/handover-colosseum-arena.md` | ok | 0 |
+| 2026-12-07 17:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.cs` | ok | 0 |
+| 2026-12-07 17:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 17:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 17:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 17:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPlanner.cs` | ok | 0 |
+| 2026-12-07 17:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPlanner.cs` | ok | 0 |
+| 2026-12-07 17:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 17:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 17:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 17:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 17:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 17:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 17:55 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumArenaTargetingPatch.cs` | ok | 0 |
+| 2026-12-07 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 18:01 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 18:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-07 18:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 18:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumArenaTargetingPatch.cs` | ok | 0 |
+| 2026-12-07 18:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 18:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 18:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 18:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-07 18:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossHookBridge.SideTurn.cs` | ok | 0 |
+| 2026-12-07 18:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 18:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 18:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 18:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 18:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 18:21 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 18:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 19:24 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/colosseum-intent-cost.md` | ok | 0 |
+| 2026-12-07 19:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/colosseum-intent-cost.md` | ok | 0 |
+| 2026-12-07 19:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 19:26 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaIntentCost.cs` | ok | 0 |
+| 2026-12-07 19:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ColosseumCompat.cs` | ok | 0 |
+| 2026-12-07 19:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaIntentCost.cs` | ok | 0 |
+| 2026-12-07 19:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 19:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-07 19:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-07 19:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-07 19:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 19:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 19:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/colosseum-intent-cost.md` | ok | 0 |
+| 2026-12-07 19:30 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ArenaBorrowedTimeAdaptPatch.cs` | ok | 0 |
+| 2026-12-07 19:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-07 19:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ArenaBorrowedTimeAdaptPatch.cs` | ok | 0 |
+| 2026-12-07 19:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-07 19:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-07 19:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 19:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/colosseum-intent-cost.md` | ok | 0 |
+| 2026-12-07 20:01 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumTurnOrderPatch.cs` | ok | 0 |
+| 2026-12-07 20:01 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-07 20:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 20:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/colosseum-intent-cost.md` | ok | 0 |
+| 2026-12-07 20:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/colosseum-intent-cost.md` | ok | 0 |
+| 2026-12-07 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/colosseum-intent-cost.md` | ok | 0 |
+| 2026-12-07 20:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/colosseum-intent-cost.md` | ok | 0 |
+| 2026-12-07 20:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-07 20:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-07 20:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-07 20:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-07 20:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-07 20:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 21:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-07 21:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPlayFx.cs` | ok | 0 |
+| 2026-12-07 21:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPlayFx.cs` | ok | 0 |
+| 2026-12-07 21:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-07 21:24 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 21:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-07 21:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-07 21:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-07 21:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-07 21:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 21:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSpecialUi.cs` | error | 0 |
+| 2026-12-07 21:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSpecialUi.cs` | ok | 0 |
+| 2026-12-07 21:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSpecialUi.cs` | ok | 0 |
+| 2026-12-07 21:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 21:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-07 22:01 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 22:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumTurnOrderPatch.cs` | ok | 0 |
+| 2026-12-07 22:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 22:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/colosseum-intent-cost.md` | ok | 0 |
+| 2026-12-07 22:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/colosseum-intent-cost.md` | ok | 0 |
+| 2026-12-07 22:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossOrbTargeting.cs` | ok | 0 |
+| 2026-12-07 22:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-07 22:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-08 09:52 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zhs/cards.json` | ok | 0 |
+| 2026-12-08 09:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-08 10:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-08 22:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ColosseumLocCompat.cs` | ok | 0 |
+| 2026-12-09 13:42 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/handover-colosseum-arena-2.md` | ok | 0 |
+| 2026-12-09 13:57 | write | `docs/plans/colosseum-tarot-loc.md` | ok | 0 |
+| 2026-12-09 13:57 | write | `src/Hooks/Core/LocOverrides.cs` | ok | 0 |
+| 2026-12-09 13:57 | write | `src/Hooks/Patches/LocTableOverridePatch.cs` | ok | 0 |
+| 2026-12-09 13:57 | write | `content/localization/zhs/cards.json` | ok | 0 |
+| 2026-12-09 13:57 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-09 13:59 | write | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 13:59 | edit | `src/Hooks/UI/BossSpecialUi.cs` | ok | 0 |
+| 2026-12-09 13:59 | edit | `src/Hooks/UI/BossSpecialUi.cs` | ok | 0 |
+| 2026-12-09 14:00 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:02 | write | `src/Hooks/Core/HandPanelProbe.cs` | ok | 0 |
+| 2026-12-09 14:02 | edit | `src/Hooks/UI/BossHandUi.cs` | ok | 0 |
+| 2026-12-09 14:02 | edit | `src/Hooks/Patches/StrayBossCardQueuePatch.cs` | ok | 0 |
+| 2026-12-09 14:02 | edit | `src/Hooks/Patches/StrayBossCardQueuePatch.cs` | error | 0 |
+| 2026-12-09 14:02 | edit | `src/Hooks/Patches/StrayBossCardQueuePatch.cs` | ok | 0 |
+| 2026-12-09 14:02 | edit | `src/Hooks/UI/BossUiSession.cs` | ok | 0 |
+| 2026-12-09 14:03 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-09 14:03 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-09 14:03 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-09 14:04 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 14:16 | edit | `src/Hooks/Core/LocOverrides.cs` | error | 0 |
+| 2026-12-09 14:16 | edit | `src/Hooks/Core/LocOverrides.cs` | ok | 0 |
+| 2026-12-09 14:16 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-09 14:17 | edit | `src/Hooks/Core/LocOverrides.cs` | ok | 0 |
+| 2026-12-09 14:26 | edit | `src/Hooks/Core/LocOverrides.cs` | ok | 0 |
+| 2026-12-09 14:26 | edit | `src/Hooks/Patches/LocTableOverridePatch.cs` | ok | 0 |
+| 2026-12-09 14:26 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-09 14:37 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:38 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 14:41 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:41 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:45 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:45 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:45 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:45 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:45 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:46 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:49 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 14:49 | edit | `docs/plans/handover-colosseum-arena-2.md` | ok | 0 |
+| 2026-12-09 14:50 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:50 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:50 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:53 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:53 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:59 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 14:59 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 15:00 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | error | 0 |
+| 2026-12-09 15:00 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 15:01 | edit | `src/Hooks/UI/BossSpecialVanillaUi.cs` | ok | 0 |
+| 2026-12-09 15:14 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 15:14 | edit | `docs/plans/handover-colosseum-arena-2.md` | ok | 0 |
+| 2026-12-09 17:06 | edit | `src/Hooks/Core/RegentBombardScript.cs` | ok | 0 |
+| 2026-12-09 17:06 | edit | `src/Hooks/Core/RegentBombardScript.cs` | ok | 0 |
+| 2026-12-09 17:06 | edit | `src/Hooks/Core/RegentBombardScript.cs` | ok | 0 |
+| 2026-12-09 17:06 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-09 17:07 | edit | `docs/plans/boss-regent-bombard.md` | ok | 0 |
+| 2026-12-09 17:08 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 17:10 | edit | `docs/plans/boss-silent-poisoner.md` | ok | 0 |
+| 2026-12-09 17:13 | edit | `src/Hooks/Patches/AutoPlayTargetForRealPlayerPatch.cs` | ok | 0 |
+| 2026-12-09 17:13 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-09 17:13 | edit | `src/Hooks/Core/RegentBombardScript.cs` | ok | 0 |
+| 2026-12-09 17:14 | edit | `src/Hooks/Patches/AutoPlayTargetForRealPlayerPatch.cs` | ok | 0 |
+| 2026-12-09 17:14 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 17:17 | edit | `src/Hooks/Powers/PoisonStrikePower.cs` | ok | 0 |
+| 2026-12-09 17:17 | edit | `src/Hooks/Core/SilentPoisonScript.cs` | ok | 0 |
+| 2026-12-09 17:17 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-09 17:18 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-09 17:18 | edit | `docs/plans/boss-silent-poisoner.md` | ok | 0 |
+| 2026-12-09 17:19 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 19:35 | write | `src/Hooks/Core/ArenaShove.cs` | ok | 0 |
+| 2026-12-09 19:35 | write | `src/Hooks/Patches/ArenaShoveRedirectPatch.cs` | ok | 0 |
+| 2026-12-09 19:35 | edit | `src/Hooks/UI/BossUiSession.cs` | ok | 0 |
+| 2026-12-09 19:36 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 19:39 | edit | `docs/plans/handover-colosseum-arena-2.md` | error | 0 |
+| 2026-12-09 19:39 | edit | `docs/plans/handover-colosseum-arena-2.md` | ok | 0 |
+| 2026-12-09 19:45 | write | `docs/plans/arena-matchups.md` | ok | 0 |
+| 2026-12-09 19:49 | edit | `docs/plans/arena-matchups.md` | ok | 0 |
+| 2026-12-09 19:49 | edit | `src/Hooks/Patches/ArenaShoveRedirectPatch.cs` | ok | 0 |
+| 2026-12-09 19:49 | edit | `src/Hooks/Patches/ArenaShoveRedirectPatch.cs` | ok | 0 |
+| 2026-12-09 19:50 | write | `src/Hooks/Powers/WrathStancePower.cs` | ok | 0 |
+| 2026-12-09 19:50 | edit | `src/Hooks/Patches/ArenaShoveRedirectPatch.cs` | ok | 0 |
+| 2026-12-09 19:50 | edit | `src/Hooks/UI/BossUiSession.cs` | error | 0 |
+| 2026-12-09 19:50 | edit | `src/Hooks/UI/BossUiSession.cs` | ok | 0 |
+| 2026-12-09 19:54 | edit | `src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-09 19:54 | edit | `src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-09 19:54 | write | `src/Hooks/Patches/ArenaTimeWarpIntentsPatch.cs` | ok | 0 |
+| 2026-12-09 19:54 | edit | `src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-09 19:55 | edit | `docs/plans/arena-matchups.md` | ok | 0 |
+| 2026-12-09 19:55 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 19:56 | edit | `src/Hooks/Powers/BossOrbitalBombardPower.cs` | error | 0 |
+| 2026-12-09 19:56 | edit | `src/Hooks/Powers/BossOrbitalBombardPower.cs` | ok | 0 |
+| 2026-12-09 19:56 | edit | `src/Hooks/Core/RegentBombardScript.cs` | ok | 0 |
+| 2026-12-09 19:56 | write | `src/Hooks/Patches/ArenaBombardPhase2Patch.cs` | ok | 0 |
+| 2026-12-09 19:56 | edit | `src/Hooks/Patches/ColosseumArenaTargetingPatch.cs` | ok | 0 |
+| 2026-12-09 19:56 | edit | `src/Hooks/Patches/ColosseumArenaTargetingPatch.cs` | ok | 0 |
+| 2026-12-09 19:58 | edit | `docs/plans/arena-matchups.md` | ok | 0 |
+| 2026-12-09 19:58 | edit | `docs/plans/arena-matchups.md` | ok | 0 |
+| 2026-12-09 19:58 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 19:59 | write | `src/Hooks/Core/ArenaFocus.cs` | ok | 0 |
+| 2026-12-09 19:59 | edit | `src/Hooks/Core/BossPlanner.cs` | error | 0 |
+| 2026-12-09 19:59 | edit | `src/Hooks/Core/BossPlanner.cs` | ok | 0 |
+| 2026-12-09 19:59 | edit | `src/Hooks/Core/BossLockOn.cs` | ok | 0 |
+| 2026-12-09 19:59 | edit | `src/Hooks/Core/BossLockOn.cs` | ok | 0 |
+| 2026-12-09 20:00 | edit | `src/Hooks/Core/ArenaFocus.cs` | ok | 0 |
+| 2026-12-09 20:00 | edit | `src/Hooks/UI/BossUiSession.cs` | ok | 0 |
+| 2026-12-09 20:04 | edit | `docs/plans/arena-matchups.md` | ok | 0 |
+| 2026-12-09 20:04 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 20:07 | write | `src/Hooks/Patches/ArenaKnowledgeDemonAutoPickPatch.cs` | ok | 0 |
+| 2026-12-09 20:07 | edit | `src/Hooks/Core/ArenaFocus.cs` | error | 0 |
+| 2026-12-09 20:07 | edit | `src/Hooks/Core/ArenaFocus.cs` | ok | 0 |
+| 2026-12-09 20:07 | edit | `src/Hooks/Patches/ColosseumArenaTargetingPatch.cs` | ok | 0 |
+| 2026-12-09 20:09 | edit | `docs/plans/arena-matchups.md` | ok | 0 |
+| 2026-12-09 20:09 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 20:11 | write | `src/Hooks/Core/ArenaBindings.cs` | ok | 0 |
+| 2026-12-09 20:11 | edit | `src/Hooks/Core/BossScript.cs` | ok | 0 |
+| 2026-12-09 20:11 | write | `src/Hooks/Patches/ArenaChainsOfBindingPatch.cs` | ok | 0 |
+| 2026-12-09 20:12 | edit | `docs/plans/arena-matchups.md` | ok | 0 |
+| 2026-12-09 20:13 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 20:13 | edit | `src/Hooks/Core/ArenaCompat.cs` | ok | 0 |
+| 2026-12-09 20:13 | edit | `src/Hooks/Patches/SneakyOnBossAttack.cs` | ok | 0 |
+| 2026-12-09 20:14 | edit | `src/Hooks/Patches/BossEnemySpreadPatch.cs` | ok | 0 |
+| 2026-12-09 20:14 | edit | `src/Hooks/Patches/BossEnemySpreadPatch.cs` | ok | 0 |
+| 2026-12-09 20:14 | edit | `src/Hooks/Patches/HibernateFrostBlockPatch.cs` | ok | 0 |
+| 2026-12-09 20:14 | edit | `src/Hooks/Patches/HibernateFrostBlockPatch.cs` | ok | 0 |
+| 2026-12-09 20:17 | edit | `docs/plans/arena-matchups.md` | ok | 0 |
+| 2026-12-09 20:17 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 20:17 | edit | `docs/plans/arena-matchups.md` | ok | 0 |
+| 2026-12-09 20:39 | write | `src/Hooks/Core/ArenaPlating.cs` | ok | 0 |
+| 2026-12-09 20:39 | write | `src/Hooks/Patches/ArenaFleshAndPlatingPatch.cs` | ok | 0 |
+| 2026-12-09 20:42 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 20:48 | write | `docs/plans/desync-2026-12-09-grandfinale.md` | ok | 0 |
+| 2026-12-09 20:52 | edit | `src/Hooks/Patches/DivergenceStateProbe.cs` | ok | 0 |
+| 2026-12-09 20:52 | edit | `src/Hooks/Patches/DivergenceStateProbe.cs` | ok | 0 |
+| 2026-12-09 20:52 | edit | `src/Hooks/Patches/DivergenceStateProbe.cs` | ok | 0 |
+| 2026-12-09 20:52 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-09 20:52 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-09 20:52 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-09 20:52 | edit | `docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-09 21:02 | edit | `src/Hooks/Patches/DivergenceStateProbe.cs` | ok | 0 |
+| 2026-12-09 21:02 | edit | `src/Hooks/Patches/DivergenceStateProbe.cs` | ok | 0 |
+| 2026-12-09 21:02 | edit | `docs/plans/desync-2026-12-09-grandfinale.md` | ok | 0 |
+| 2026-12-09 21:46 | edit | `src/Hooks/Patches/HibernateFrostBlockPatch.cs` | ok | 0 |
+| 2026-12-09 21:46 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-09 21:46 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-09 21:51 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-09 21:51 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-09 21:51 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-09 21:51 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | error | 0 |
+| 2026-12-09 21:51 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-09 22:54 | edit | `src/Hooks/Patches/BossEnemySpreadPatch.cs` | ok | 0 |
+| 2026-12-09 22:54 | edit | `src/Hooks/Patches/BossEnemySpreadPatch.cs` | ok | 0 |
+| 2026-12-09 22:54 | edit | `src/Hooks/Patches/BossEnemySpreadPatch.cs` | ok | 0 |
+| 2026-12-09 22:56 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-09 22:56 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | error | 0 |
+| 2026-12-09 22:56 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-09 22:58 | write | `src/Hooks/Patches/ArenaFriendlyFirePatch.cs` | ok | 0 |
+| 2026-12-09 22:58 | edit | `src/Hooks/Core/ArenaBindings.cs` | ok | 0 |
+| 2026-12-09 22:58 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-09 23:11 | edit | `src/Hooks/Core/BossScript.cs` | ok | 0 |
+| 2026-12-09 23:23 | write | `docs/plans/arena-1173-todo.md` | ok | 0 |
+| 2026-12-09 23:30 | edit | `src/Hooks/Core/StampedePlays.cs` | error | 0 |
+| 2026-12-09 23:30 | edit | `src/Hooks/Core/StampedePlays.cs` | ok | 0 |
+| 2026-12-09 23:32 | edit | `src/Hooks/Powers/BossOmnisciencePower.cs` | error | 0 |
+| 2026-12-09 23:33 | edit | `src/Hooks/Powers/BossOmnisciencePower.cs` | ok | 0 |
+| 2026-12-09 23:33 | edit | `src/Hooks/Powers/NeowBlessingSpecialPower.cs` | ok | 0 |
+| 2026-12-09 23:36 | edit | `src/Hooks/Patches/HibernateFrostBlockPatch.cs` | error | 0 |
+| 2026-12-09 23:36 | edit | `src/Hooks/Patches/HibernateFrostBlockPatch.cs` | ok | 0 |
+| 2026-12-09 00:10 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |

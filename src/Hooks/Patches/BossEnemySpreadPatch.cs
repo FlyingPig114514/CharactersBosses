@@ -48,6 +48,18 @@ public static class BossEnemySpreadPatch
             {
                 if (node?.Entity?.Monster is CharBossMonster) ours.Add(node);
             }
+            if (ours.Count == 0) return;
+
+            // ★★ v0.2.1166（用户 2026-12-09，斗蛐蛐 S7「角色 Boss 多人内战」）：
+            //   「右侧一方的站位与玩家联机时遇到的 boss 站位差不多，但是左右压缩到**战场宽度的一半并靠右**，
+            //     然后镜像到左边就是左边 boss 的站位」
+            //   ⇒ 竞技场里走单独一套「半场站位」：我们自己这一侧（克隆方=左 / 原版方=右）只占半边。
+            if (Core.ArenaCompat.NoRealPlayers)
+            {
+                try { if (SpreadForArena(creatures, ours)) return; }
+                catch (Exception e) { Logger.Log("[CharBoss] 竞技场半场站位失败（退回原逻辑）: " + e.Message); }
+            }
+
             if (ours.Count < 2) return;   // 单人：什么都不做
 
             // 站位间距可以热调（charbosses_ui.txt）—— 多人局没法在本地反复试，交给实机调最快。
@@ -144,6 +156,147 @@ public static class BossEnemySpreadPatch
         {
             Logger.Log("[CharBoss] 多 Boss 错位失败: " + e.Message);
         }
+    }
+
+    /// <summary>
+    /// **竞技场专用的「半场站位」**（用户 2026-12-09，S7）：
+    /// 「右侧一方的站位与玩家联机时遇到的 boss 站位差不多，但是左右压缩到**战场宽度的一半并靠右**，
+    ///  然后镜像到左边就是左边 boss 的站位」。
+    ///
+    /// 做法：
+    ///   · 先判定我们自己这一侧是**左**还是**右**（斗兽场 `mvsfight &lt;克隆方&gt; vs &lt;原版方&gt;`，
+    ///     克隆方在左、原版方在右 ⇒ `IsCloneMonster` 为真就是左）；
+    ///   · 把这一侧的 X 范围压到半场：右侧 = 视口 56%~92%，左侧镜像成 8%~44%；
+    ///   · 只只按「行动次序」排序后均匀铺开，Y 上下交替错开（用现成的 `SpreadY`），
+    ///     写法与主逻辑一致（同时写 `GlobalPosition`，原版布局才不会把我们拉回去）。
+    /// 返回 true = 已经摆好（调用方跳过原来那套多人站位）。
+    /// </summary>
+    internal static bool SpreadForArena(List<NCreature> all, List<NCreature> ours)
+    {
+        if (ours == null || ours.Count == 0) return false;
+
+        var combat = FirstCombat(ours);
+        ours.Sort((a, b) => PlacementRank(a.Entity, combat).CompareTo(PlacementRank(b.Entity, combat)));
+
+        bool left = false;
+        try { left = Core.ArenaCompat.IsCloneMonster(ours[0].Entity); } catch { left = false; }
+
+        float viewW = 0f;
+        try { viewW = ours[0].GetViewportRect().Size.X; } catch { viewW = 0f; }
+        if (viewW < 200f) return false;                    // 量不到视口：退回原逻辑
+
+        float from = left ? viewW * 0.08f : viewW * 0.56f;
+        float to = left ? viewW * 0.44f : viewW * 0.92f;
+
+        try { BossUiTuning.Refresh(); } catch { /* 忽略 */ }
+        float baseY = ours[0].GlobalPosition.Y;
+        int n = ours.Count;
+
+        var parts = new List<string>();
+        for (int i = 0; i < n; i++)
+        {
+            var node = ours[i];
+            float t = n == 1 ? 0.5f : (float)i / (n - 1);
+            float x = Mathf.Lerp(from, to, t);
+            // 上下交替：偶数在上面、奇数在下面（2 只时正好一上一下）
+            float y = baseY + ((i % 2 == 0) ? -SpreadY * 0.5f : SpreadY * 0.5f);
+            if (n == 1) y = baseY;
+
+            node.GlobalPosition = new Vector2(x, y);
+            var monster = node.Entity?.Monster as CharBossMonster;
+            parts.Add($"[{i}] {monster?.Id.Entry}(rank={PlacementRank(node.Entity, combat)}) → ({x:F0},{y:F0})");
+        }
+
+        Logger.Log($"[CharBoss] 竞技场半场站位（{(left ? "左" : "右")}侧，{n} 只，视野宽 {viewW:F0}，" +
+                   $"X 范围 {from:F0}~{to:F0}）：{string.Join(" | ", parts)}");
+
+        // ★★ v0.2.1171（用户 2026-12-09 截图：同族小队 5 只挤成一堆）：
+        //   **对面那一侧的原版怪也铺开**。以前只摆我们自己的角色 Boss，对面的原版小队保持
+        //   mvm 给的兜底坐标 —— 而斗兽场那边的逻辑槽只有 first/second/third/fourth 四个
+        //   （`ChaosLogicalSlotPatch`），`mvsfight` 点名的怪又没有遭遇给的 SlotName，
+        //   5 只以上就会落到同一个锚点 ⇒ 截图里叠在一起。
+        //   只在竞技场生效，正常对局一个字都不动。
+        try { SpreadArenaOpponents(all, left, combat, viewW, baseY); }
+        catch (Exception e) { Logger.Log("[CharBoss] 竞技场对面铺开失败（忽略）: " + e.Message); }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 竞技场里把**对面那一侧的原版怪**在自己半场里均匀铺开（我们那侧已经由
+    /// <see cref="SpreadForArena"/> 摆过；仆从/召唤物留给它们自己的逻辑）。
+    /// </summary>
+    internal static void SpreadArenaOpponents(List<NCreature> all, bool oursOnLeft,
+                                               MegaCrit.Sts2.Core.Combat.ICombatState? combat,
+                                               float viewW, float baseY)
+    {
+        if (all == null || all.Count == 0) return;
+
+        var opp = new List<NCreature>();
+        foreach (var node in all)
+        {
+            try
+            {
+                if (node == null || !GodotObject.IsInstanceValid(node)) continue;
+                var entity = node.Entity;
+                if (entity?.Monster == null) continue;              // 真人玩家跳过
+                if (entity.Monster is CharBossMonster) continue;    // 我们自己那侧已经排过
+                if (OpponentIsOurMinion(entity)) continue;          // 储君的侍从等走它们自己的摆位
+                bool isClone;
+                try { isClone = Core.ArenaCompat.IsCloneMonster(entity); } catch { continue; }
+                if (isClone == oursOnLeft) continue;                // 只动对面那一侧
+                opp.Add(node);
+            }
+            catch { /* 单只失败不影响别的 */ }
+        }
+        if (opp.Count == 0) return;
+
+        // 顺序固定（按 CombatId），两端/多帧一致
+        opp.Sort((a, b) =>
+        {
+            uint ia = 0, ib = 0;
+            try { ia = a?.Entity?.CombatId ?? 0u; } catch { /* 忽略 */ }
+            try { ib = b?.Entity?.CombatId ?? 0u; } catch { /* 忽略 */ }
+            return ia.CompareTo(ib);
+        });
+
+        // 对面占另一半场（我们的在左 ⇒ 对面在右，反之镜像）
+        float from = oursOnLeft ? viewW * 0.56f : viewW * 0.08f;
+        float to = oursOnLeft ? viewW * 0.92f : viewW * 0.44f;
+
+        int m = opp.Count;
+        var parts = new List<string>();
+        for (int i = 0; i < m; i++)
+        {
+            var node = opp[i];
+            float t = m == 1 ? 0.5f : (float)i / (m - 1);
+            float x = Mathf.Lerp(from, to, t);
+            float y = baseY + ((i % 2 == 0) ? -SpreadY * 0.5f : SpreadY * 0.5f);
+            if (m == 1) y = baseY;
+            node.GlobalPosition = new Vector2(x, y);
+            parts.Add($"[{i}] {node.Entity?.Monster?.Id.Entry ?? "?"} → ({x:F0},{y:F0})");
+        }
+
+        Logger.Log($"[CharBoss] 竞技场对面铺开（{(oursOnLeft ? "右" : "左")}侧，{m} 只原版怪，" +
+                   $"X 范围 {from:F0}~{to:F0}）：{string.Join(" | ", parts)}");
+    }
+
+    /// <summary>这只怪是不是我们角色 Boss 的侍从/仆从（它们有自己的一套摆位，别重复动）。</summary>
+    private static bool OpponentIsOurMinion(MegaCrit.Sts2.Core.Entities.Creatures.Creature? entity)
+    {
+        if (entity == null) return false;
+        try
+        {
+            foreach (var pair in Monsters.BossMinionMonster.Registry)
+            {
+                foreach (var minion in pair.Value)
+                {
+                    if (ReferenceEquals(minion, entity)) return true;
+                }
+            }
+        }
+        catch { /* 拿不到注册表就按「不是」处理 */ }
+        return false;
     }
 
     /// <summary>

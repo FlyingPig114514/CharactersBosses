@@ -180,6 +180,16 @@ internal static class BossUiSession
             BossSpecialUi.HideAll();
             BossExtraStatusRow.HideAll();
             BossHudLayer.Release();
+            // v0.2.1148：手牌归属探针按场重置（每只 Boss 每场只打 2 行，见 UI/BossHandUi.Refresh）
+            try { Core.HandPanelProbe.Reset(); } catch { /* 纯诊断 */ }
+            // v0.2.1159：竞技场「塞牌 → 敌方标记」按场清空（见 Core/ArenaShove）
+            try { Core.ArenaShove.Clear(); } catch { /* 忽略 */ }
+            // v0.2.1160：愤怒战的「被塞 5 张愤怒」记账也按场清空（见 Powers/WrathStancePower）
+            try { Powers.WrathStancePower.ResetForNewFight(); } catch { /* 忽略 */ }
+            // v0.2.1163：竞技场「专打目标」按场清空（见 Core/ArenaFocus）
+            try { Core.ArenaFocus.Clear(); } catch { /* 忽略 */ }
+            // v0.2.1167：竞技场覆甲「本回合补过没有」的记账（见 Core/ArenaPlating）
+            try { Core.ArenaPlating.Clear(); } catch { /* 忽略 */ }
 
             // 翻侧计数：正常配对会归零，异常中断（战斗被打断、怪物节点被释放）就可能残留。
             // 残留的后果是**后面每一场**的可命中敌人都被翻成玩家侧 ⇒ 攻击像打空气。

@@ -579,7 +579,10 @@ public static class BossDamagePredictor
                 {
                     int amount = poison.Amount;
                     int iterations = Math.Min(Math.Max(0, amount), 1 + AccelerantOnOpponentsOf(victim));
-                    try { if (DreadMode.IsActive) iterations *= 2; } catch { /* 忽略 */ }
+                    // ★★ v0.2.1158（用户 2026-12-09）：涂毒猎的恐惧增强改成「第 6 回合的狩猎换成触媒」，
+                    //   特殊效果与普通模式一致 ⇒ 这里**不再**按恐惧模式把结算次数翻倍
+                    //   （否则预览会比实战多算一倍毒伤）。触媒那部分已经由
+                    //   `AccelerantOnOpponentsOf(victim)` 自动算进去了。
                     for (int i = 0; i < iterations && amount > 0; i++)
                     {
                         hits.Add(new EotHit { Amount = amount, Blockable = true });

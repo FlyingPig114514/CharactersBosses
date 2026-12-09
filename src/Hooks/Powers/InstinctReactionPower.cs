@@ -43,6 +43,21 @@ public sealed class InstinctReactionPower : PowerModel
     /// </summary>
     private int _triggers;
 
+    /// <summary>
+    /// **还没结算的「本能反应」笔数**（★ v0.2.1170）。
+    ///
+    /// 为什么要有这个（2026-12-09 多人不同步，玩家直指「就是华丽猎」）：
+    /// 以前她一被触发就**当场**改她的真实牌堆（丢 1 抽 1）并 `ReplanFromRealHand` 重算计划 ——
+    /// 而这一切发生在**别人那张攻击牌的结算过程中间**（`AfterCardPlayed`）。
+    /// 那张牌自己还在跑原版伤害/格挡/瓦皮替伤链，我们插在里面改状态，
+    /// 两端只要落点差一帧（本地玩家结算得早、远端玩家结算得晚），
+    /// 后续她那一回合的**出招段数**就会不一样（实机：同一次出招一端 8 段、另一端 15 段），
+    /// 玩家/瓦皮挨的伤害与格挡于是**当场分叉**。
+    /// 现在改成：被触发时只**记一笔**，等到**她自己的回合开始**（`PrepareTurn`，两端都会经过的确定时点）
+    /// 再一次性补结算 —— 那时别人的牌早就结算完了，且她的计划本来就要重算。
+    /// </summary>
+    private int _pending;
+
     public override int DisplayAmount => Math.Clamp(_triggers, 0, 999);
 
     private static int _logs;
@@ -87,32 +102,17 @@ public sealed class InstinctReactionPower : PowerModel
             var pcs = boss.Shadow?.PlayerCombatState;
             if (pcs == null) return Task.CompletedTask;
 
-            // ① 丢弃 1 张（按丢弃优先级，0 = 永不丢）—— 带「奇巧 / 绷带」那套钩子
-            string discarded = Core.BossPiles.DiscardOneByPriorityWithHooks(
-                boss, pcs, Core.GrandFinaleSilentScript.DiscardPriority, "本能反应");
-
-            // ② 抽 1 张（真抽；带「速行者 / 抽牌」那套钩子，抽牌堆空了会按顺序把弃牌堆搬回去）
-            int before = pcs.DrawPile.Cards.Count;
-            Core.BossPiles.DrawWithHooks(boss, pcs, 1, false, "本能反应");
-            int after = pcs.DrawPile.Cards.Count;
-            bool reshuffled = after > before;      // 抽牌堆反而变多 = 中途洗过牌
-            string drawn = pcs.Hand.Cards.Count > 0
-                ? SafeEntry(pcs.Hand.Cards[pcs.Hand.Cards.Count - 1])
-                : "?";
-            Core.GrandFinaleSilentBrain.NoteDrawn(boss, 1);
-
-            _triggers++;
+            // ★★ v0.2.1170（多人不同步：玩家「这次出问题的变量就是华丽猎」）：
+            //   这里**不再当场动她的牌堆**。以前是「丢弃 1 张 + 抽 1 张 + 当场重算计划」全在
+            //   别人那张攻击牌的结算中间做完 —— 两端落点差一帧，她那一回合的出招段数就不同
+            //   （实机同一次出招：一端 8 段、另一端 15 段 ⇒ 玩家/瓦皮的伤害与格挡当场分叉）。
+            //   现在只记一笔，等她自己回合开始（`PrepareTurn`，两端必经的确定时点）统一补结算。
+            _pending++;
             try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
-
             if (_logs++ < 60)
                 Logger.Log($"[CharBoss] 本能反应：{Core.BossLockOn.DescribeTarget(shooter)} 打出攻击牌" +
-                           $"「{SafeEntry(cardPlay.Card)}」⇒ 她丢弃 [{discarded}]、抽 1 张 [{drawn}]" +
-                           $"（手牌 {pcs.Hand.Cards.Count}、抽牌堆 {after}、弃牌堆 {pcs.DiscardPile.Cards.Count}" +
-                           (reshuffled ? "、**中途洗牌**" : string.Empty) + $"）第 {_triggers} 次");
-
-            // ③ 手牌变了 ⇒ 本回合计划与意图当场重算（她还没行动）
-            try { boss.ReplanFromRealHand("本能反应：手牌变了"); }
-            catch (Exception e) { Logger.Log("[CharBoss] 本能反应：重规划失败（不影响战斗）: " + e.Message); }
+                           $"「{SafeEntry(cardPlay.Card)}」⇒ 记 1 笔（本回合累计 {_pending} 笔待结算，" +
+                           "等她回合开始再丢牌/抽牌）");
         }
         catch (Exception e)
         {
@@ -168,6 +168,65 @@ public sealed class InstinctReactionPower : PowerModel
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 本能反应：洗牌加力量异常（不影响战斗）: " + e.Message);
+        }
+    }
+
+    // ── ★ v0.2.1170：补结算（在她自己回合开始时统一做）──────────────────────────
+
+    /// <summary>
+    /// 把「本能反应」攒下的笔数一次性结算掉：每笔 = 按丢弃优先级丢 1 张 + 真抽 1 张，
+    /// 全部结算完再重算一次计划/意图。调用点：`CharBossMonster.PrepareTurn`（她自己回合开始）。
+    /// </summary>
+    internal static void ApplyPending(Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            var power = boss?.Creature?.GetPower<InstinctReactionPower>();
+            if (power == null || power._pending <= 0) return;
+            power.ApplyPendingInternal(boss!);
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 本能反应：补结算入口异常（不影响战斗）: " + e.Message);
+        }
+    }
+
+    private void ApplyPendingInternal(Monsters.CharBossMonster boss)
+    {
+        int n = _pending;
+        _pending = 0;
+        try
+        {
+            var pcs = boss.Shadow?.PlayerCombatState;
+            if (pcs == null) return;
+
+            for (int i = 0; i < n; i++)
+            {
+                string discarded = Core.BossPiles.DiscardOneByPriorityWithHooks(
+                    boss, pcs, Core.GrandFinaleSilentScript.DiscardPriority, "本能反应");
+                int before = pcs.DrawPile.Cards.Count;
+                Core.BossPiles.DrawWithHooks(boss, pcs, 1, false, "本能反应");
+                int after = pcs.DrawPile.Cards.Count;
+                bool reshuffled = after > before;
+                string drawn = pcs.Hand.Cards.Count > 0
+                    ? SafeEntry(pcs.Hand.Cards[pcs.Hand.Cards.Count - 1])
+                    : "?";
+                Core.GrandFinaleSilentBrain.NoteDrawn(boss, 1);
+
+                _triggers++;
+                if (_logs++ < 60)
+                    Logger.Log($"[CharBoss] 本能反应：回合起补结算 {i + 1}/{n} ⇒ 她丢弃 [{discarded}]、抽 1 张 [{drawn}]" +
+                               $"（手牌 {pcs.Hand.Cards.Count}、抽牌堆 {after}、弃牌堆 {pcs.DiscardPile.Cards.Count}" +
+                               (reshuffled ? "、**中途洗牌**" : string.Empty) + $"）第 {_triggers} 次");
+            }
+
+            try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
+            try { boss.ReplanFromRealHand("本能反应：手牌变了"); }
+            catch (Exception e) { Logger.Log("[CharBoss] 本能反应：重规划失败（不影响战斗）: " + e.Message); }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 本能反应：补结算异常（不影响战斗）: " + e.Message);
         }
     }
 

@@ -290,7 +290,15 @@ public sealed class BossOmnisciencePower : PowerModel
                 return;
             }
 
-            int index = MegaCrit.Sts2.Core.Random.Rng.Chaotic.NextInt(draw.Count);
+            // ★★ v0.2.1174（联机不同步）：`Rng.Chaotic` 是**本机随机、不联网** ⇒ 两端挑到的牌不一样，
+            //   弃进弃牌堆的牌就不同 ⇒ 状态当场分叉。改成**只由同步状态算**（玩家 NetId + 回合号 + 张数），
+            //   两端必然算出同一个下标，也不再消耗任何共享随机数。
+            int seedMix;
+            try { seedMix = (int)(target!.NetId % 100000UL); } catch { seedMix = 0; }
+            int roundNo;
+            try { roundNo = Math.Max(1, target!.Creature?.CombatState?.RoundNumber ?? 1); } catch { roundNo = 1; }
+            int divisor = Math.Max(1, draw.Count);
+            int index = (((seedMix % divisor) + (roundNo * 31) % divisor + (draw.Count * 17) % divisor) % divisor + divisor) % divisor;
             var card = draw[Math.Max(0, Math.Min(index, draw.Count - 1))];
             if (card == null) return;
 

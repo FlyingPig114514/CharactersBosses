@@ -359,7 +359,11 @@ public static class BossDefs
         // 2026-11-14（用户改口径）：第一幕「命运同担」改成**可叠加** —— 普通模式每次给 1 层、
         //   恐惧模式每次给 2 层（层数 = 你下回合开始时按层数弃牌），图标借用「抑制」那个。
         // 2026-11-13（恐惧模式）：第三幕「刀猎·袖里乾坤」= 每次塞 4 张小刀（正常 3 张）
-        SpecialLocDreadByAct = new string?[] { "SILENT_BOSS.sly_dread", "SILENT_BOSS.special_act2_dread", "SILENT_BOSS.special_dread", null },
+        // ★★ v0.2.1158（用户 2026-12-09，最终定稿）：「涂毒猎恐惧增强：第六回合的狩猎换成触媒，
+        //   **特殊效果与普通模式保持一致**」⇒ 第二幕那一格置 null（`SpecialLocForAct` 会回落到
+        //   普通版的 `SILENT_BOSS.special_act2`）。恐惧版的强化变成剧本第 6 回合那张牌
+        //   （`Core/SilentPoisonScript` 的 `Resolve`），不再是「中毒结算两次」。
+        SpecialLocDreadByAct = new string?[] { "SILENT_BOSS.sly_dread", null, "SILENT_BOSS.special_dread", null },
         SpecialPowerByAct = new Type?[]
         {
             typeof(Powers.SharedFatePower), typeof(Powers.PoisonStrikePower), typeof(Powers.SleeveTrickPower), null,
@@ -1093,6 +1097,14 @@ public static class BossDefs
                 // 2026-11-13（恐惧模式）：同名「环绕轨道」+ **第 1 回合**就打轰击（正常是第 2 回合）
                 SpecialLocDread = "REGENT_BOSS.orbital_dread",
                 SpecialPower = typeof(Powers.BossOrbitalBombardPower),
+                // ★ v0.2.1156（用户 2026-12-09）：「增强轰击储，他全难度获得药水腰带（使他有 2 个药水栏位），
+                //   战斗开始时带有 2 瓶马萨雷斯的赠礼」。
+                //   栏位数在这里写死 2（影子玩家的遗物钩子不跑 ⇒ 不能只靠药水腰带的 `AfterObtained`）；
+                //   开场药水由 `CharBossMonster.EnsurePotionsOnce` 按这两个字段发放。
+                //   第 2 回合（恐惧：第 1 回合）喝掉这两瓶 —— 见 `RegentBombardScript.turnBombard.Potions`。
+                Potions = Core.RegentBombardScript.InitialPotions(),
+                PotionSlots = 2,
+                HealPerPotion = 0,          // 喝药不回血（和炼药猎「调制」区分开）
                 // 进阶（用户 2026-11-04）：8 = 升级群星斗篷、拳斗；9 = 升级星灭 + 获得遗物「金刚杵」。
                 AscensionUpgrades = new List<(int MinAscension, Type Card)>
                 {

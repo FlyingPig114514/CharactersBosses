@@ -1804,6 +1804,13 @@
       "fix": "根因：SlipperyPower 在早期相位 ModifyHpLostAfterOsty 把 HP 损失压成 1，但扣层挂在 AfterDamageReceived 且要求 result.UnblockedDamage >= 1；只要那一笔最后没真掉血（被格挡吃掉 / 被同一相位的 TungstenRod 再减到 0），层数就不扣 ⇒ 那层永久挂住。BufferPower 没这问题：它用后期钩子 ModifyHpLostAfterOstyLate 归零 + AfterModifyingHpLostAfterOsty 扣层。修法（纯 Harmony）：① ModifyHpLostAfterOsty 后置记账「真的被压小过」；② AfterDamageReceived 后置：记了账且原版没扣（UnblockedDamage<1）就把 PowerCmd.Decrement 接在 __result 后补扣一次，原版已扣只清账；③ 每次 CreatureCmd.Damage 入口清账。完全被格挡的伤害压根不会进滑溜（amount<1 提前 return）。",
       "file": "src\\Hooks\\Patches\\VanillaSlipperyFixPatch.cs",
       "at": "2026-12-05T07:58:54.317Z"
+    },
+    {
+      "id": "bug-275-mxep1j8f",
+      "error_message": "游戏启动失败（本地化加载失败）：content/localization/zhs/powers.json 被 PowerShell 的 string.Replace(\"{\", …) 写坏 —— 键被插进每一个左花括号（含 {Boss}/{Amount}/{Reduction} 等 15 处占位符），JSON 不合法",
+      "fix": "把那 15 处注入片段全部还原成左花括号，恢复 191 键的合法 JSON；并逐个 ConvertFrom-Json 校验 16 个语种的 cards.json、zhs/powers.json、CharacterBosses.json。规矩：改 JSON 绝不批量替换 '{'，只做定点插入；每次改完先 ConvertFrom-Json 验一遍再 install-mod.bat。",
+      "file": "content/localization/zhs/powers.json",
+      "at": "2026-12-08T12:46:55.649Z"
     }
   ]
 }

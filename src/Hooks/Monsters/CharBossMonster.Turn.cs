@@ -14,8 +14,31 @@ namespace CharacterBosses.Monsters;
 public abstract partial class CharBossMonster
 {
     /// <summary>在玩家回合开始前跑一次：抽牌/造牌 → 选牌 → 把计划写进招式（意图即实际计划）。</summary>
+    /// <summary>「同回合重复推进被跳过」的日志计数（v0.2.1171）。</summary>
+    private static int _dupPrepareSkipLogs;
+
     internal void PrepareTurn()
     {
+        // ★★ v0.2.1171（用户 2026-12-09 斗蛐蛐实测：「boss 在左边时，第一回合会被行动 2 次」）：
+        //   左边 = 克隆方 ⇒ 斗兽场会给克隆方**额外派一次**回合推进，于是「PrepareTurn（重算计划）
+        //   → PerformMove」会来回两遍。`PlayPlannedCards` 里 v0.2.1124 那道闸门只挡
+        //   「计划已空 && 未就绪」的重复派发，而这里**重新算出了计划** ⇒ 闸门失效 ⇒ 她真的打两轮。
+        //   所以要在源头挡住：本回合她已经完整跑完过 ⇒ **不再为她重算计划**。
+        //   只在斗兽场生效（正常对局一个字节都不变）。
+        try
+        {
+            if (Core.ArenaCompat.NoRealPlayers && LastCompletedTurn > 0 && LastCompletedTurn == TurnNumber)
+            {
+                if (_dupPrepareSkipLogs++ < 12)
+                {
+                    Logger.Log($"[CharBoss] {SafeEntryName()}：第 {TurnNumber} 回合已经完整行动过" +
+                               "（斗兽场给克隆方又派了一次回合推进）⇒ 跳过重算计划，避免一回合行动两次");
+                }
+                return;
+            }
+        }
+        catch { /* 判不出来就照原逻辑走 */ }
+
         // ★ v0.2.872（玩家反馈：「多人模式的毒杀死对面其中一个会导致回合无法结束」）：
         //   她**已经死了**就不要再替她算下一手 —— 单人局里她死=打完，这条路根本走不到；
         //   多人局里另一只 Boss 还活着、战斗继续，原版仍可能在玩家回合开始时替她 `RollMove`。
@@ -29,6 +52,18 @@ public abstract partial class CharBossMonster
                        "（多人局里别的 Boss 还要继续打，这里只清掉她自己的计划状态）");
             return;
         }
+
+        // ★★ v0.2.1170（多人不同步；玩家 2026-12-09：「这次出问题的变量就是华丽猎」）：
+        //   把「本能反应」攒下来的笔数**在这里**统一补结算。
+        //   为什么必须放到这个时点：它是两端必经的确定时点（玩家回合开始 → RollMove），
+        //   此时玩家那边打过的攻击牌早已**全部**结算完毕，我们改她的真实牌堆
+        //   不会再插进「别人的牌 + 瓦皮替伤链」的结算中间 ⇒ 两端她那一回合的出招段数一致。
+        try { CharacterBosses.Powers.InstinctReactionPower.ApplyPending(this); }
+        catch { /* 绝不影响战斗 */ }
+
+        // ★★ v0.2.1171：竞技场 #12（无色储 vs 女王）—— 原版不会把缚魂锁链发给我们的 Boss，
+        //   这里在**她回合开始**补挂一次（挂上后由 ArenaChainsOfBindingPatch 刷新牌/计划/意图）。
+        try { Core.ArenaBindings.EnsureApplied(this); } catch { /* 忽略 */ }
 
         // ★ 击晕闸门（用户 2026-11-04）：被击晕时**绝不能重建计划**，否则「下回合补打被打断的那一套」就没了。
         //
@@ -151,6 +186,12 @@ public abstract partial class CharBossMonster
             // 药水（炼药猎的「调制」）：补栏位 + 发初始药水，整场只做一次。
             // 原版不会替影子玩家准备药水栏位（`MaxPotionCount` 是 0），所以必须我们自己补。
             EnsurePotionsOnce(Shadow!);
+
+            // ★ v0.2.1167（用户 2026-12-09，斗蛐蛐 #4）：「乐加维林族母的覆甲给予她格挡的时机不对」
+            //   竞技场里改成「**对面开始行动时**给对面的覆甲怪补一次格挡」——
+            //   原版那笔发在「这一方回合结束」，而竞技场双方同阵营，发完马上被下一次回合开始清掉。
+            //   见 Core/ArenaPlating / Patches/ArenaFleshAndPlatingPatch。
+            try { Core.ArenaPlating.TopUpOpposing(Creature); } catch { /* 纯格挡 */ }
 
             // ★ 2026-12-03（华丽猎重做成**真牌堆** Boss）：这一套设计有真的抽牌堆/手牌/弃牌堆，
             //   而「华丽收场」没打出去时要留在手里 ⇒ 丢手牌要认「保留」关键字。
@@ -581,6 +622,23 @@ public abstract partial class CharBossMonster
             //   所以状态栏上永远只有一个同图标同名字的 buff。
             try
             {
+                // ★★ v0.2.1134（斗兽场，用户：「第12回合观者的意图还是不会因为对手攻击而切换」）：
+                //   竞技场里没有「玩家打出攻击牌」这回事，判据换成**对面那只角色 Boss 本回合的意图含攻击**。
+                try
+                {
+                    var swArena = Def?.ScriptForAct(ActIndex);
+                    if (swArena?.SwitchTurn != null
+                        && TurnNumber >= swArena.SwitchFromTurn
+                        && Core.ArenaCompat.NoRealPlayers
+                        && SwitchRebuiltForTurn != TurnNumber
+                        && ArenaOpponentWantsAttack())
+                    {
+                        Logger.Log($"[CharBoss] 第 {TurnNumber} 回合：**对面那只 Boss 本回合意图含攻击** " +
+                                   "⇒ 切成「不惧妖邪无限」");
+                        RebuildForSwitch("竞技场：对手意图含攻击");
+                    }
+                }
+                catch (Exception e) { Logger.Log("[CharBoss] 竞技场不惧妖邪切换失败: " + e.Message); }
                 var switchScript = Def?.ScriptForAct(ActIndex);
                 if (switchScript?.SwitchTurn != null && TurnNumber >= switchScript.SwitchFromTurn
                     && Creature != null
@@ -1225,7 +1283,13 @@ public abstract partial class CharBossMonster
     /// 走的是 `PrepareTurn` 里**同一条**造手牌的路（循环进阶 + 进阶加成 + 已被能量汲取升级的），
     /// 所以升级状态、附魔、`HoldInstead` 这些都和正常回合完全一致。
     /// </summary>
-    internal void RebuildForSwitch(string why)
+    internal void RebuildForSwitch(string why) => RebuildForSwitch(why, null);
+
+    /// <summary>
+    /// v0.2.1142：允许**显式指定**用哪一段剧本重建。竞技场里 `TurnAt` 就算置了 `PlayerAttackWatch.Flag`
+    /// 也仍然返回「普通回合」（日志实证：换段后还是 12 张 WATCHER_ERUPTION_P…）⇒ 直接传 `SwitchTurn`。
+    /// </summary>
+    internal void RebuildForSwitch(string why, Core.BossTurn? useTurn)
     {
         try
         {
@@ -1233,7 +1297,7 @@ public abstract partial class CharBossMonster
             var script = Def?.ScriptForAct(ActIndex);
             if (pcs == null || script == null || Shadow == null) return;
 
-            var turn = script.TurnAt(TurnNumber);
+            var turn = useTurn ?? script.TurnAt(TurnNumber);
             if (turn == null) { try { RefreshPlannedIntents(); } catch { /* 忽略 */ } return; }
 
             // ① 手牌按切换段重建（与 PrepareTurn 第 259~269 行同一套合并规则）
@@ -1486,5 +1550,35 @@ public abstract partial class CharBossMonster
         {
             Logger.Log("[CharBoss] 下回合辉星结算失败: " + e.Message);
         }
+    }
+
+    /// <summary>
+    /// 竞技场里「**对面那只角色 Boss 这一回合的意图里含攻击**」——红蓝观第 12 回合起据此切成「不惧妖邪无限」。
+    /// 判据用对方**本回合计划打出的牌**里有没有攻击牌（用户 2026-12-07 口径：「意图中包含攻击牌，这个我规定过」）。
+    /// </summary>
+    internal bool ArenaOpponentWantsAttack()
+    {
+        try
+        {
+            var combat = CombatState;
+            if (combat == null) return false;
+            foreach (var c in combat.Creatures)
+            {
+                if (c?.Monster is not CharBossMonster other) continue;
+                if (ReferenceEquals(other, this)) continue;
+                foreach (var play in other.Plan)
+                {
+                    try
+                    {
+                        if (play?.Card != null
+                            && play.Card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack)
+                            return true;
+                    }
+                    catch { /* 忽略单张 */ }
+                }
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
     }
 }

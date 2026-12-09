@@ -376,14 +376,39 @@ public static partial class BossStatusRow
         return center + row.Position.X;
     }
 
-    /// <summary>遗物的显示顺序：起始遗物在最右，涅奥的祝福第二，其余按定义顺序往左铺。</summary>
+    /// <summary>
+    /// 遗物的显示顺序：起始遗物在最右，涅奥的祝福第二，其余按定义顺序往左铺。
+    ///
+    /// ⚠ **斗兽场（`mvm`）硬塞给玩家的「状态遗物」不画**（v0.2.1118，用户第二次反馈
+    /// 「那两个遗物依旧硬塞给了他们」）：竞技场开局会给**场上的每个 Player**（包括我们 Boss 的影子玩家）
+    /// 塞 `CurrentWagerRelic` / `ScoreboardRelic` / `PublicReliefFundRelic` 这几个记账用遗物，
+    /// 于是我们自己的状态条把它们照原样画了出来（v0.2.1117 日志里的
+    /// `子节点 NRelicContainerHolder-RELIC_SCOREBOARD_RELIC` / `…-RELIC_CURRENT_WAGER_RELIC` 就是它们）。
+    /// 判据用**命名空间以 `Test.Scripts` 开头**（斗兽场自己的程序集），我们自己/原版的遗物一律照画。
+    /// ⚠ 只影响显示：数据不动（那是斗兽场的下注/记分/模式恢复载体，删了会弄坏它的逻辑）。
+    /// </summary>
     private static System.Collections.Generic.List<RelicModel> OrderRelics(Player? shadow)
     {
         var ordered = new System.Collections.Generic.List<RelicModel>();
         var relics = shadow?.Relics;
         if (relics == null) return ordered;
 
-        ordered.AddRange(relics);
+        int skipped = 0;
+        foreach (var relic in relics)
+        {
+            if (relic == null) continue;
+            if (IsColosseumBookkeepingRelic(relic)) { skipped++; continue; }
+            ordered.Add(relic);
+        }
+        if (skipped > 0 && _colosseumRelicLogs++ < 4)
+        {
+            try
+            {
+                Logger.Log($"[CharBoss] 状态条：跳过 {skipped} 件斗兽场记账遗物（Test.Scripts.*，只隐藏界面、数据留着）");
+            }
+            catch { /* 忽略 */ }
+        }
+
         var neow = ordered.FirstOrDefault(r => SafeEntry(r) == "NEOW_BLESSING");
         if (neow != null && ordered.Count > 1 && ordered.IndexOf(neow) != 1)
         {
@@ -391,6 +416,19 @@ public static partial class BossStatusRow
             ordered.Insert(Math.Min(1, ordered.Count), neow);
         }
         return ordered;
+    }
+
+    private static int _colosseumRelicLogs;
+
+    /// <summary>这件遗物是不是斗兽场（`mvm`）自己那批记账遗物（命名空间 `Test.Scripts.*`）。</summary>
+    internal static bool IsColosseumBookkeepingRelic(RelicModel? relic)
+    {
+        try
+        {
+            string? ns = relic?.GetType().Namespace;
+            return ns != null && ns.StartsWith("Test.Scripts", StringComparison.Ordinal);
+        }
+        catch { return false; }
     }
 
     /// <summary>上一次画的遗物节点能不能原样复用（数量、顺序、节点有效性全对上才算）。</summary>

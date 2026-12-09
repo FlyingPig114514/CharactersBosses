@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
@@ -79,12 +79,15 @@ internal static class StampedePlays
                     {
                         try { locked = Core.BossLockOn.TargetFor(boss!)?.Creature; } catch { locked = null; }
                     }
+                    // ★★ v0.2.1173（联机不同步，实机两端 dump：`RNG counter CombatTargets` 244 vs 246）：
+                    //   **收窄窗口不能再跨 await**。`PushNarrowTo/PopNarrowTo` 是本机静态状态、不联网；
+                    //   而下面 `await CardCmd.AutoPlay(...)` 期间原版牌效（闪电球 / 暗黑球 / 蛇形形态 /
+                    //   招架盾… 全都走 `Rng.CombatTargets.NextItem(HittableEnemies)`）会在窗口里跑。
+                    //   两端只要一端「收窄着」另一端没有，走的分支就不同 ⇒ **随机数消耗次数不同**
+                    //   ⇒ 目标落到不同人身上、格挡与宠物血量当场分叉。
+                    //   现在只把目标显式钉给她锁定的那位（`locked` 直接传给 AutoPlay），
+                    //   不再动本机的 `HittableEnemies`，随机流两端天然一致。
                     bool pushed = false;
-                    if (locked != null)
-                    {
-                        try { Patches.HittableEnemiesSidePatch.PushNarrowTo(locked); pushed = true; }
-                        catch { pushed = false; }
-                    }
                     try
                     {
                         await CardCmd.AutoPlay(ctx, card, aoe ? null : locked, AutoPlayType.Default);

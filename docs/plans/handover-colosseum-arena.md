@@ -135,19 +135,72 @@ mvsfirst <originals|clones>      // 固定哪一方先手
 mvsforcevote <clones|originals>  // 下注时强行投票
 ```
 
-### 2.5 猜测（**尚未证实，下一步的首要任务**）
+### 2.5 ❌ 这里原来的猜测（「两只怪同侧 ⇒ 没人接手」）**已被推翻** —— 见 §2.6
 
-> **两只 Boss 都被放在同一侧（都是 `Enemy`）⇒ 敌方回合收尾后没有另一侧接手 ⇒ 停摆。**
+> ~~**两只 Boss 都被放在同一侧（都是 `Enemy`）⇒ 敌方回合收尾后没有另一侧接手 ⇒ 停摆。**~~
+>
+> 证据支持：2.3 的第 2 点 + 2.4 的「阵营 ping 交替」。
+> **已在 v0.2.1115 埋了证据采集**：首次进入竞技场会打一行
+>
+> ```
+> [CharBoss] 竞技场阵营： 红蓝观(side=Enemy,monster,hp=583/583,★我) | 愚者(side=Enemy,monster,hp=557/557) | …
+> ```
+>
+> ~~**下一步第一件事：让用户再打一局，取这一行。**~~
 
-证据支持：2.3 的第 2 点 + 2.4 的「阵营 ping 交替」。
-**已在 v0.2.1115 埋了证据采集**：首次进入竞技场会打一行
+### 2.6 ✅ v0.2.1116 找到的真因：斗兽场自己的「回合场景效果」在 0.114 必抛异常，把 `EndEnemyTurn` 整条链炸掉
+
+两个关键事实（都有日志 + 反编译依据）：
+
+1. **「同侧」不是 bug，是它的设计。** 反编译 `mvm` v1.0.1：
+   `MonsterVsMonsterOrchestratorPatch.ReorderEnemiesForTurn` 直接读 `CombatState._enemies` 这个
+   **同一个列表**，再用 `MirrorStartCombatInternalPatch.ClonedCreatureIds` 拆成「克隆方 / 原版方」交错排队。
+   ⇒ 竞技场里**没有「对面阵营」**，两方都在 `CombatSide.Enemy`。`IsCombatEnding` 的 ping 也是按这两个集合判的。
+2. **停摆点在原版的 `EndEnemyTurn` 里。** v0.2.1115 那局（16:56:04）日志：
+   ```
+   敌方回合结束派发（BeforeSideTurnEnd）：距我们上次回合收尾 +125ms
+   ⚠ 未观察异常全栈：System.MissingMethodException : Method not found:
+       Task<IEnumerable<DamageResult>> CreatureCmd.Damage(…, IEnumerable<Creature>, decimal, ValueProp, Creature, CardModel, CardPlay)
+     ↳ SceneEffectManager.ApplyForRound ← SceneEffectRoundPatch.ApplyAfterTurn
+     ↳ ToxicPatch.ChainToxicProcessing ← WoundPatch.ChainWoundProcessing
+     ↳ CombatManager.EndEnemyTurn ← ExecuteEnemyTurn ← StartTurn ← RunTurnLoopAfter
+   ```
+   `CreatureCmd.Damage` 的**7 参数多目标重载在 0.114 已被移除**（只剩 8 参数版，末尾多
+   `ModifyDamageHookType`；用 `ilspy-cli members .refs\sts2_113.dll CreatureCmd` 核对过）。
+   这是**签名变更、不是改名** ⇒ `AccessTools` 改名表救不了：异常发生在 `ApplyForRound` 的
+   `MoveNext` 被 **JIT 编译**那一刻。
+
+**v0.2.1116 的修法**：`Patches/ColosseumSceneEffectSkipPatch.cs` —— 给它的
+`SceneEffectRoundPatch.Postfix` 挂返回 `false` 的 Prefix（它的方法体第一句就是 `if (AutoMode)`
+⇒ 只影响怪物互殴）。`EndEnemyTurn` 于是能跑完 ⇒ 回合继续推进。
+**别改成挂 `ApplyForRound`**（那方法 JIT 不了，detour 建不起来 ⇒ `PatchAll` 炸 ⇒ 全模组补丁失效）。
+
+**另外还修了闸门**：`ArenaCompat.NoRealPlayers` 原来用 `RealPlayerCount(combat) == 0`，
+而它是 `return n > 0 ? n : 1` ⇒ **永不返回 0** ⇒ v0.2.1114 的三处竞技场分支一次都没生效过。
+而且「真人玩家数 == 0」这个前提本身也不成立：竞技场里真人玩家的**生物一直都在**
+（`玩家侧快照 … P#101309(真人玩家) hp=56/70`），只是斗兽场替他自动结束回合。
+现在判据 = 「已装斗兽场 + 它的 `FirstTurnArrowButtonsPatch.AutoMode == true` + 场上 ≥2 只怪」。
+
+**待实机确认**：第 2 回合起能否继续推进、意图/伤害/演出是否与正常 Boss 战一致。
+
+### 2.7 ⚠ 踩过的坑（v0.2.1116 → v0.2.1117）：护栏得挂在**原版方法**上，不能指望启动期探测到斗兽场
+
+v0.2.1116 的护栏写法（`[HarmonyPatch]` + `[HarmonyPrepare]` 里查 `mvm` 的类型）**没挂上**，实机日志：
 
 ```
-[CharBoss] 竞技场阵营： 红蓝观(side=Enemy,monster,hp=583/583,★我) | 愚者(side=Enemy,monster,hp=557/557) | …
+[17:28:09] [CharBoss] 斗兽场护栏：没装斗兽场 ⇒ 不挂（正常对局完全不受影响）
 ```
 
-**下一步第一件事：让用户再打一局，取这一行。** 若两只确实同侧，B 的方向就是
-「让我们的 Boss 跟着斗兽场的阵营分配走」（或主动把一只切到另一侧），而不是我们钉死 `Enemy`。
+两个原因（都要记住）：
+
+1. **本模组的 `PatchAll` 跑在斗兽场程序集被加载之前** ⇒ 那一刻 `AppDomain` 里没有 `mvm`。
+   （`mvsfight` 转发、`AccessTools` 改名表之所以能用，是因为它们在**更晚**的时机才被调用。）
+2. `ColosseumCompat.Installed` 当时把第一次扫出来的 `false` **永久缓存**了
+   （`if (_installed is bool known) return known`）⇒ 所有斗兽场兼容被一次 false 永久关死。
+
+v0.2.1117 的做法：**兜底层挂在原版 `CombatManager.EndEnemyTurn` 上**（斗兽场没碰这个方法，永远挂得上），
+撞到那条异常再**运行期**去装源头层。
+
 
 ---
 

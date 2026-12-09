@@ -85,8 +85,20 @@ public sealed class BossTemperancePower : PowerModel
             var allies = new List<Creature> { self };
             try
             {
+                // ★ v0.2.1122（斗兽场）：`Enemies` 在正常对局里 = 「她 + 其它 Boss（同一侧的队友）」，
+                //   所以原样全给是对的；但**竞技场里两侧都在 `Enemies`**（斗兽场把两方都塞进同一个列表），
+                //   原样全给会把 +2 力量发给**对手**（用户实测：「红蓝观的特殊效果也给愚者加了力量」）。
+                //   ⇒ 竞技场里按斗兽场自己的克隆方/原版方过滤掉异阵营。
+                bool arena = false;
+                try { arena = Core.ArenaCompat.NoRealPlayers; } catch { arena = false; }
+                bool selfClone = arena && Core.ArenaCompat.IsCloneMonster(self);
+
                 foreach (var e in self.CombatState.Enemies)
-                    if (e != null && !ReferenceEquals(e, self) && e.IsAlive) allies.Add(e);
+                {
+                    if (e == null || ReferenceEquals(e, self) || !e.IsAlive) continue;
+                    if (arena && Core.ArenaCompat.IsCloneMonster(e) != selfClone) continue;   // 对手，不是友方
+                    allies.Add(e);
+                }
             }
             catch { /* 忽略 */ }
 
@@ -159,6 +171,10 @@ public sealed class BossTemperancePower : PowerModel
             if (boss?.Creature == null) return;
             // ★ v0.2.779：不是「节制」那只 Boss（例如预见观 / Ω观）⇒ 不数、更不许补挂
             if (!IsTemperanceBoss(boss)) return;
+            // ★★ v0.2.1129（用户：「似乎同时计算了两方的出牌数」）：
+            //   **恐惧模式 + 竞技场**里，红蓝观的节制数的是**对面那只角色 Boss** 出的牌
+            //   （见 NoteOpponentCardPlayedAsync）⇒ 她**自己**出的牌不能再数一遍，否则两边都数。
+            // v0.2.1131：**恢复**她自己的节制计数（竞技场里对方 Boss 的牌已改由 BossTimeWarpPower 数，不再串到节制）
             var power = boss.Creature.GetPower<BossTemperancePower>();
             if (power == null)
             {
@@ -245,6 +261,94 @@ public sealed class BossTemperancePower : PowerModel
     private static int _hookLogs;
 
     /// <summary>触发一次：**只结束她自己的回合**（+2 力量延后到玩家回合开始，见 <see cref="AfterSideTurnStart"/>）。</summary>
+    /// <summary>
+    /// **恐惧模式 + 竞技场：红蓝观的时间扭曲要数「对面那只角色 Boss」打出的牌**，
+    /// 满 <see cref="Threshold"/> 就**打断它的回合**（用户 2026-12-07 口径：
+    /// 「让红蓝观能在恐惧模式下给敌方角色 boss 计数并打断其回合，就像打断玩家的那样」，「特指红蓝观」）。
+    ///
+    /// 与 <see cref="NoteCardPlayedAsync"/> 的分工：那个数的是**她自己**打出的牌；
+    /// 这个由**任何**角色 Boss 在出牌时通知一次，只有「红蓝观 + 恐惧模式 + 竞技场」才真正计数。
+    /// ⚠ 正常对局：`DreadMode.IsActive` 或 `ArenaCompat.NoRealPlayers` 任一为假 ⇒ 整段不做事。
+    /// </summary>
+    internal static async Task NoteOpponentCardPlayedAsync(
+        PlayerChoiceContext ctx, Monsters.CharBossMonster? actingBoss, MegaCrit.Sts2.Core.Models.CardModel? card)
+    {
+        try
+        {
+            if (actingBoss?.Creature == null) return;
+            bool dread = false;
+            try { dread = Core.DreadMode.IsActive; } catch { dread = false; }
+            if (!dread) return;
+            if (!Core.ArenaCompat.NoRealPlayers) return;
+
+            var combat = actingBoss.CombatState;
+            if (combat == null) return;
+
+            foreach (var creature in combat.Creatures)
+            {
+                if (creature?.Monster is not Monsters.CharBossMonster other) continue;
+                if (ReferenceEquals(other, actingBoss)) continue;
+                if (!IsRushdownWatcher(creature)) continue;          // 特指红蓝观
+                var power = creature.GetPower<BossTemperancePower>();
+                if (power == null) continue;
+
+                int before = power._played;
+                power._played++;
+                // ★ v0.2.1129：图标上的计数必须**主动重画**（`DisplayAmount` 只在收到
+                //   `DisplayAmountChanged` 事件时才画到图标上，反编译实证见 NoteCardPlayedAsync 里的注释）
+                //   —— 用户：「红蓝观时间扭曲的计数没有正常显示」。
+                try { power.InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
+                Logger.Log($"[CharBoss] 节制（数对面）：计数 {before} → {power._played}/{Threshold}" +
+                           $"（{EntryOf(card)} —— 由 {actingBoss.SafeEntryName()} 打出）");
+
+                if (power._played < Threshold) continue;
+                power._played = 0;
+                try { power.InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
+                Logger.Log($"[CharBoss] 节制（数对面）：满 {Threshold} 张 ⇒ **打断** {actingBoss.SafeEntryName()} 的回合" +
+                           "（同塔1 时间扭曲对玩家那样）");
+                // v0.2.1128：把塔1 的演出补上（金边辉光 + 大钟 + 音效），演出挂在**出牌的那只 Boss** 身上
+                try { CharacterBosses.Core.TimeWarpFx.Play(actingBoss.Creature, "节制（数对面）满 12 张"); }
+                catch (Exception e) { Logger.Log("[CharBoss] 时间扭曲演出失败（不影响打断）: " + e.Message); }
+                try { actingBoss.RequestInterrupt("红蓝观的时间扭曲满 12 张"); }
+                catch (Exception e) { Logger.Log("[CharBoss] 打断请求失败: " + e.Message); }
+                return;
+            }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 节制（数对面）失败（不影响结算）: " + e.Message); }
+        await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 恐惧模式 + 竞技场里，红蓝观**自己出牌不再计数**（由 <see cref="NoteOpponentCardPlayedAsync"/> 数对面）。
+    /// 用户 2026-12-07：「红蓝观时间扭曲的计数没有正常显示，并且似乎同时计算了两方的出牌数」。
+    /// </summary>
+    private static bool SelfCountDisabledInArenaDread(Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            if (!Core.DreadMode.IsActive) return false;
+            if (!Core.ArenaCompat.NoRealPlayers) return false;
+            return IsRushdownWatcher(boss?.Creature);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>是不是「红蓝观」（`WATCHER_RUSHDOWN_BOSS`）。</summary>
+    private static bool IsRushdownWatcher(Creature? creature)
+    {
+        try
+        {
+            string entry = "";
+            try { entry = creature?.Monster?.Id?.Entry ?? ""; } catch { entry = ""; }
+            if (entry.Length == 0)
+            {
+                try { entry = creature?.Monster?.GetType().Name ?? ""; } catch { entry = ""; }
+            }
+            return entry.IndexOf("RUSHDOWN", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        catch { return false; }
+    }
+
     internal static async Task TriggerAsync(PlayerChoiceContext ctx, Creature? self)
     {
         try
@@ -326,9 +430,43 @@ public sealed class BossTimeWarpPower : PowerModel
     private static int _countLogs;
     private static int _skipLogs;
 
-    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    /// <summary>
+    /// ★★ v0.2.1161（用户 2026-12-09，斗蛐蛐 #10「红蓝观 vs 永世沙漏」）：
+    /// **恐惧模式 + 竞技场里，对手是「普通怪物」时，时间扭曲按「意图数量」计数，而不是数出牌**。
+    /// 用户原话：
+    /// <code>
+    /// 若对手为普通怪物，红蓝观恐惧模式下的时间扭曲按意图数量计数，复合意图有多个计数，
+    /// 例如女王的恐惧之初是恶意+策略，使用就给观者的时间扭曲+2 计数。她会计算所有敌方怪物的意图。
+    /// 当计数达到或超过 12 时，立刻终止所有敌方的回合，并让他们在下回合眩晕
+    /// </code>
+    /// 由 `Patches/ArenaTimeWarpIntentsPatch` 在 `MonsterModel.PerformMove` 之后调（只对**非我们**的怪物）。
+    /// </summary>
+    internal void NoteVanillaIntents(int intents, string who)
     {
         try
+        {
+            if (intents <= 0) return;
+            _warped += intents;
+            try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
+            if (_countLogs++ < 48)
+                Logger.Log($"[CharBoss] 时间扭曲（数普通怪物意图）：{who} +{intents} ⇒ " +
+                           $"{_warped}/{BossTemperancePower.Threshold}");
+            if (_warped < BossTemperancePower.Threshold) return;
+            _warped = 0;
+            try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
+
+            Logger.Log($"[CharBoss] 时间扭曲（数普通怪物意图）：满 {BossTemperancePower.Threshold} ⇒ " +
+                       "终止**所有敌方**的回合，并让他们下回合眩晕");
+            try { Core.TimeWarpFx.Play(Owner, "时间扭曲：普通怪物的意图满 12"); }
+            catch (Exception e) { Logger.Log("[CharBoss] 时间扭曲：特效播放失败: " + e.Message); }
+            try { Patches.ArenaTimeWarpIntentsPatch.StunAllEnemies(this); }
+            catch (Exception e) { Logger.Log("[CharBoss] 时间扭曲：眩晕敌方失败: " + e.Message); }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 时间扭曲（数意图）失败: " + e.Message); }
+    }
+
+    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {        try
         {
             if (Owner == null || cardPlay?.Card == null) return;
             var shooter = cardPlay.Card.Owner;
@@ -337,8 +475,33 @@ public sealed class BossTimeWarpPower : PowerModel
             var boss = Owner.Monster as Monsters.CharBossMonster;
             if (boss == null) return;                     // 这层 buff 只挂在我们自己的 Boss 身上
 
-            // ① 她自己的牌、以及**别的 Boss 的影子玩家**打的牌，都不算「玩家出牌」
-            //    （影子玩家的 Creature 一定带 Monster，见 BossLockOn.RealPlayers）
+            // ★★ v0.2.1131（斗兽场，用户：「为什么愚者打牌时不增加时间扭曲的计数，而是节制的？你搞反了？」）
+            //   竞技场里该数的是**对面那只角色 Boss** 的牌，而且数进「**时间扭曲**」这一层
+            //   （`BossTimeWarpPower`），不是「节制」。以前下面那句 `if (shooter.Creature.Monster != null) return;`
+            //   把对方的牌全挡掉了 ⇒ 时间扭曲永远不动，计数全跑到节制上去了。
+            if (shooter.Creature.Monster is Monsters.CharBossMonster enemyBoss && !ReferenceEquals(enemyBoss, boss))
+            {
+                bool arena = false;
+                try { arena = Core.ArenaCompat.NoRealPlayers; } catch { arena = false; }
+                if (!arena) return;                 // 非竞技场：别的 Boss 的影子牌照旧不数
+
+                _warped++;
+                try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
+                if (_countLogs++ < 48)
+                    Logger.Log($"[CharBoss] 时间扭曲（数对面 Boss）：{enemyBoss.SafeEntryName()} 的第 " +
+                               $"{_warped}/{BossTemperancePower.Threshold} 张");
+                if (_warped < BossTemperancePower.Threshold) return;
+                _warped = 0;
+                try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
+
+                Logger.Log($"[CharBoss] 时间扭曲（数对面 Boss）：{enemyBoss.SafeEntryName()} 满 12 张 " +
+                           "⇒ 打断它的回合（不加力量；同塔1：金边闪光 + 大钟 + 音效）");
+                try { Core.TimeWarpFx.Play(Owner, "时间扭曲：对面角色 Boss 打满 12 张牌"); }
+                catch (Exception e) { Logger.Log("[CharBoss] 时间扭曲：特效播放失败（不影响结算）: " + e.Message); }
+                try { enemyBoss.RequestInterrupt("红蓝观的时间扭曲满 12 张"); }
+                catch (Exception e) { Logger.Log("[CharBoss] 时间扭曲：打断请求失败: " + e.Message); }
+                return;
+            }
             if (shooter.Creature.Monster != null) return;
 
             // ② 只记**被她锁定**的那位玩家（多人局：其余玩家的出牌完全不进这个计数）

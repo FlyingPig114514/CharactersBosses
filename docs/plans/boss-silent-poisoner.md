@@ -2,6 +2,39 @@
 
 > 用户设计。当前**只做特殊效果**，卡组 / 遗物 / 意图尚未设计（先用占位卡组）。
 
+## ★ 2026-12-09 用户定稿：她的**恐惧增强** = 第 6 回合的「狩猎」换成「触媒」
+
+> 用户原话：「涂毒猎恐惧增强：第六回合的狩猎换成触媒，特殊效果与普通模式保持一致。」
+
+落地（v0.2.1158）：
+
+| 项 | 改法 | 位置 |
+|---|---|---|
+| 恐惧增强 = 换牌 | 恐惧模式下剧本**第 6 回合**把「狩猎」`TheHunt` 换成「触媒」`Accelerant`（1 费 Power，给自身 `AccelerantPower`）。能量账：无尽刀刃 1 + 触媒 1 = 2 = 她的每回合 2 费 | `Core/SilentPoisonScript` 的 `Resolve`（只能运行期判 `DreadMode.IsActive`，`Build()` 跑在静态初始化里恒为 false） |
+| 为什么触媒对她有用 | 原版 `PoisonPower.TriggerCount = min(层数, 1 + Σ **对手**身上的 AccelerantPower)` ⇒ 她的触媒会让她对面（= 玩家）身上的中毒每回合多触发几次 | 反编译 `PoisonPower.TriggerCount` |
+| 删掉旧的恐惧机制 | `Powers/PoisonStrikePower.TriggerBlockableAsync` 里的 `if (DreadMode.IsActive) iterations *= 2;` **已删**（中毒不再额外结算一次） | 同上 |
+| 预览同步 | `Core/BossDamagePredictor.EndOfTurnHitsOf` 里同样的翻倍也删了（否则预览多算一倍毒伤） | 同上 |
+| 特殊效果文案 = 普通版 | `BossDefs.SpecialLocDreadByAct[1] = null`（`SpecialLocForAct` 会回落到普通键）；同时从 16 语言的 `powers.json` 删掉 `POISON_STRIKE_POWER.description_dread`、从 `monsters.json` 删掉 `SILENT_BOSS.special_act2_dread`（说明框读的是 `powers` 表，见 `Patches/DreadSpecialDescriptionPatch`） | 16 语言 JSON 已校验 |
+
+⚠ 已知空隙：`tools/wiki-dump` 读的是**静态**剧本表 ⇒ 百科里看不到「恐惧模式第 6 回合换成触媒」这一条。
+要显示得给 WikiDump 加一条（或给 BossVariant 加个「恐惧换牌」字段）。
+
+## 查证记录（同一件事的历史）
+
+- 仓库里**没有任何**「恐惧给她加触媒」的逻辑：全文搜 `Catalyst` / 触媒，命中只有
+  `cards-silent.md`（那是原版卡「触媒 = `Accelerant`」的词条）和本文件引用原版机制的那两句。
+- 游戏里**真实生效**的恐惧增强只有一条（`Powers/PoisonStrikePower.cs` 约第 86 行）：
+  ```csharp
+  // 恐惧版的强化改落在**结算次数**上：同一份中毒在这一步多结算一次（伤害仍可被格挡）
+  if (Core.DreadMode.IsActive) iterations *= 2;
+  ```
+  对应文案：`SILENT_BOSS.special_act2_dread` =
+  「带毒刺击 … 恐惧模式：同一份中毒在你的回合结束时[gold]额外结算一次[/gold]（伤害同样可以被格挡抵消）」。
+  （v0.2.614 曾把恐惧版改成「无视格挡」，是理解反了，已回退 —— 见该文件注释。）
+- **设计记录里没有这条**：本文件 §2 只有用户对**普通版**带毒刺击的原话，恐惧增强是开发期自己补的
+  ⇒ 用户 2026-12-09 说「我对她的恐惧增强没啥印象」是对的。**待用户拍板**：
+  保留「额外结算一次」/ 删掉 / 换成新设计。
+
 ## 1. 定位
 
 - 第二幕（巢穴，`ActModel.Index == 1`）**三个槽全是她**：`ActTable[1] = { 1, 1, 1 }`（静默猎手下标 1）。

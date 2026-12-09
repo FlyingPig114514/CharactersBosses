@@ -327,6 +327,54 @@ public static class BossPlanner
         bool wantsOpponent = card.TargetType is TargetType.AnyEnemy or TargetType.AllEnemies or TargetType.RandomEnemy;
         if (!wantsOpponent) return self;
 
+        // ★★ v0.2.1118（斗兽场 / 怪物互殴）**必须排在最前面**，不能只当兜底。
+        //
+        // 反编译 + 日志结论：竞技场里斗兽场把**两侧都放进 `CombatState._enemies`**（Side 都是 Enemy），
+        // 靠 `ClonedCreatureIds` 分克隆方/原版方 ⇒ 真人玩家**生物还在场上**（日志：
+        // `玩家侧快照 … P#101309(真人玩家) hp=56/70`），只是被斗兽场自动结束回合、从不行动。
+        //
+        // v0.2.1117 把这条兜底放在**最后**，结果下面「锁定玩家」/「玩家侧」那两条**先命中**了：
+        // `PLAY WATCHER_ERUPTION_P … -> P#101309/Collector(hp=56 side=Player)` ——
+        // 两只 Boss 全在打那个**看戏的真人玩家**，而竞技场把那笔伤害结算成 0
+        // （`效果追踪 HP Collector −0`）⇒ 用户看到的「攻击牌都没造成伤害」。
+        // ⇒ 竞技场里**先**把对手定为「同场另一只怪物」，后面的玩家侧逻辑一律不走。
+        // ⚠ 正常对局 `NoRealPlayers` 恒 false ⇒ 下面一个字节都不变。
+        try
+        {
+            if (Core.ArenaCompat.NoRealPlayers)
+            {
+                // ★★ v0.2.1163（用户 2026-12-09 #1「愤怒战锁定同族神官」）：
+                //   竞技场里可以给某只 Boss 指定「专打哪一只原版怪」（`Core/ArenaFocus`）。
+                //   有有效指定就先用它；目标死了/离场自动作废，回到下面「对面第一只」的默认逻辑。
+                var focused = Core.ArenaFocus.AutoFocus(boss);
+                if (focused != null)
+                {
+                    Logger.Log($"[CharBoss] 选靶(竞技场·专打): self={Name(self)}({self?.Side}) -> {Name(focused)}" +
+                               "（`ArenaFocus` 指定的原版怪）");
+                    return focused;
+                }
+
+                // ★★ v0.2.1166（S7）：多人内战**集火** —— 所有 Boss 打同一只（优先级见 `ArenaCompat.FocusTargetOf`）
+                var focusOpp = Core.ArenaCompat.FocusTargetOf(boss);
+                if (focusOpp != null)
+                {
+                    Logger.Log($"[CharBoss] 选靶(竞技场·集火): self={Name(self)}({self?.Side}) -> {Name(focusOpp)}" +
+                               "（观者＞愚者＞储君＞猎人＞机器人＞战士，敌方含放血战优先他）");
+                    return focusOpp;
+                }
+
+                var arenaOpp = Core.ArenaCompat.OpponentOf(boss);
+                if (arenaOpp != null)
+                {
+                    Logger.Log($"[CharBoss] 选靶(竞技场): self={Name(self)}({self?.Side}) -> {Name(arenaOpp)}({arenaOpp.Side})" +
+                               "（本场是斗兽场的怪物互殴 ⇒ 打同场另一只怪物，不打看戏的真人玩家）");
+                    return arenaOpp;
+                }
+                Logger.Log("[CharBoss] 选靶(竞技场): 没找到同场另一只怪物 ⇒ 落到后面的原路径");
+            }
+        }
+        catch { /* 忽略 */ }
+
         // 多人「跟踪锁定」：单体/随机攻击**只打锁定这只 Boss 的玩家**（设计见 multiplayer-lockon.md §阶段 1）。
         // 单人时锁定的就是唯一玩家，和原来的「血最少」结果一致，行为不变。
         // ⚠ 斗蛐蛐里 Boss 会被塞进「玩家侧」（作为玩家的宠物），此时锁定到的"玩家"和它同一阵营，
@@ -361,25 +409,9 @@ public static class BossPlanner
         }
         catch { /* 落到下面的竞技场分支 */ }
 
-        // ★ v0.2.1114（斗兽场 / 怪物互殴）：场上**没有真人玩家**、两只怪都在同一侧
-        //   （日志实证：`self=WatcherRushdownBoss(side=Enemy) -> 红蓝观(side=Enemy)`），
-        //   上面三条路全都拿不到「对面阵营」的生物 ⇒ 以前直接返回 null ⇒ 计划 0 张牌、整场停摆。
-        //   现在退回「同场另一只怪物」当对手（确定性排序，见 ArenaCompat.OpponentOf）。
-        //   ⚠ 只在「0 个真人玩家」时走这条；正常对局行为一字不变。
-        try
-        {
-            if (Core.ArenaCompat.NoRealPlayers)
-            {
-                var arenaOpp = Core.ArenaCompat.OpponentOf(boss);
-                if (arenaOpp != null)
-                {
-                    Logger.Log($"[CharBoss] 选靶(竞技场): self={Name(self)}({self?.Side}) -> {Name(arenaOpp)}({arenaOpp.Side})" +
-                               "（本场没有真人玩家 ⇒ 打同场另一只怪物）");
-                    return arenaOpp;
-                }
-            }
-        }
-        catch { /* 忽略 */ }
+        // ★ 竞技场那一段已经**提到方法最前面**了（见上面的「选靶(竞技场)」块）：
+        //   v0.2.1117 把它放在这里当兜底，结果「锁定玩家」那条先命中 ⇒ 两只 Boss 全在打看戏的真人玩家
+        //   且伤害被竞技场结算成 0。所以这里不再重复。
 
         return null;
     }

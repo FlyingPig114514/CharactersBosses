@@ -357,6 +357,27 @@ internal static class StrayBossCardQueuePatch
                 //   结果把她手牌栏里的 5 张卡面（正好是整手牌）当滞留卡面隐藏了
                 //   ⇒ 玩家看到「一提起卡牌，她的意图/卡面就没了」。
                 _roomSeen[card] = nowUsec + 10_000_000L;   // 报过就别反复报
+
+                // ★★ v0.2.1148（交接文档 §6「观者被塞了一张『非凡技艺』」）：
+                //   日志实证 —— 那张牌面挂在 `EnemyContainer/Creature/@Control@…/Card`
+                //   （**某只 Boss 生物节点的子节点**），而它是**愚者**打出的牌
+                //   （`card.Model.Owner` = 愚者的影子玩家；观者的剧本手牌里根本没有 PROWESS）。
+                //   ⇒ 所谓「塞给观者」不是数据问题，是**原版替怪物出牌挂上去、没人收的卡面**：
+                //     它飘在另一只 Boss 身上，看起来就像握在她手里。
+                //   这里只多收一种情况：**祖先里有 NCreature**（生物节点的子节点）且已滞留 2.5s，
+                //   一定不属于任何手牌栏（我们的卡面在 `PlayContainer`/自建 HUD 层里，绝不在生物下面）。
+                //   其它滞留位置仍按 v0.2.854 的老规矩**只报告**，避免误伤。
+                if (HasCreatureAncestor(card))
+                {
+                    try
+                    {
+                        Logger.Log($"[CharBoss] 卡面归位：{entry} 挂在生物节点下面已 {(age / 1_000_000.0):0.0}s" +
+                                   "（原版替怪物出牌挂上去、没人收）⇒ 收掉。这就是「另一只 Boss 身上出现一张牌」的来源");
+                        card.Visible = false;
+                        card.QueueFree();
+                    }
+                    catch { /* 纯表现层 */ }
+                }
             }
 
             if (_roomSeen.Count > alive.Count)
@@ -643,6 +664,27 @@ internal static class StrayBossCardQueuePatch
                    (samples.Length > 0 ? " 可疑=" + samples.ToString().Trim() : "");
         }
         catch (Exception e) { return "（扫描失败: " + e.Message + "）"; }
+    }
+
+    /// <summary>
+    /// 这张卡面的祖先里有没有 `NCreature`（= 它被挂在某只生物节点下面）。
+    /// 我们的手牌栏卡面永远在 `PlayContainer` / 自建 HUD 层里，绝不会挂在生物节点下面
+    /// ⇒ 这个判据可以安全地用来「收掉飘在 Boss 身上、没人收的卡面」（见 <see cref="SweepRoom"/>）。
+    /// </summary>
+    private static bool HasCreatureAncestor(NCard card)
+    {
+        try
+        {
+            Godot.Node? node = card?.GetParent();
+            int guard = 0;
+            while (node != null && guard++ < 12)
+            {
+                if (node is MegaCrit.Sts2.Core.Nodes.Combat.NCreature) return true;
+                node = node.GetParent();
+            }
+        }
+        catch { /* 判断不了就当不是 */ }
+        return false;
     }
 
     /// <summary>这张卡面是不是「我们 Boss 打出的牌」。</summary>

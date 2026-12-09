@@ -1,7 +1,33 @@
 # 一层「轰击储」（储君的第三个变体）—— 设计稿 + 落地计划
 
-> 用户 2026-11-04 口述。**尚未实现**，本文件先记原稿 + 反编译核对 + 我的理解 + 待确认项。
-> ⚠ 动手前先看第 5 节：有 4 个点必须用户拍板，猜错会白做。
+## ★ 2026-12-09 用户改口径（v0.2.1156，最新，覆盖下面 §1 里与之冲突的旧条目）
+
+> 「增强轰击储，他全难度获得药水腰带（使他有2个药水栏位），战斗开始时带有2瓶马萨雷斯的赠礼。
+>  修改他的特殊效果：环绕轨道：战斗开始时，你获得 1 层光谱偏移。储君第 1 回合被击晕，
+>  第 2 回合喝下2瓶马萨雷斯的赠礼并打出 1 张轰击，之后被击晕。
+>  在经过 5 个你打出过无色牌的回合后，储君醒来，并且轰击转而开始打储君自己。
+>  恐惧模式特殊效果：环绕轨道：战斗开始时，你获得1层光谱偏移。储君第1回合喝下2瓶马萨雷斯的赠礼
+>  并打出1张轰击，之后被击晕。在经过5个你打出过无色牌的回合后，储君醒来，并且轰击转而开始打储君自己。」
+
+落地：
+
+| 项 | 做法 | 代码 |
+|---|---|---|
+| 药水腰带（全难度） | `PotionBelt` 进**普通遗物清单**（恐惧模式只额外多「灯笼」） | `Core/RegentBombardScript.RelicsNormal()` |
+| 2 个药水栏位 + 开场 2 瓶「马萨雷斯的赠礼」 | 这套设计写 `PotionSlots = 2` / `Potions = 初始药水`；影子玩家的遗物钩子不跑 ⇒ **不能只靠腰带**，栏位必须显式给 | `Core/BossDefs.cs`（`REGENT_BOMBARD` 变体）、`Core/RegentBombardScript.InitialPotions()` |
+| 第 2 回合（恐惧第 1 回合）喝掉 2 瓶 + 打 1 张轰击 | `BossTurn.Potions` = 两瓶（本项目剧本的「先喝药、后出牌」通道） | `Core/RegentBombardScript.turnBombard` |
+| 其余（光谱偏移 / 击晕 / 5 个无色回合醒来 / 轰击反噬） | 未改，沿用 v0.2.388 那套 | `Powers/BossOrbitalBombardPower.cs` |
+| 16 语言文案 | `REGENT_BOSS.orbital` / `orbital_dread` 全部改了（zhs/zht 中文、其余英文） | `content/localization/*/monsters.json` |
+
+反编译核对：**马萨雷斯的赠礼 = `Models.Potions.MazalethsGift`** —— `TargetType.AnyPlayer`，
+打出时给目标 `RitualPower` **1 层**（`RitualPower.AfterSideTurnEnd` ⇒ 每回合结束 +1 力量，
+`PowerStackType.Counter`）。她喝 ⇒ `BossPotions.ChooseTarget` 的 `AnyPlayer` 分支返回**她自己**
+（`BossPotions.cs` 那个「绝不退回自己」只针对敌方目标类药水），所以仪式落在她身上。
+
+---
+
+> 用户 2026-11-04 口述（**历史版本**，其中「遗物只有 4 件」「第 2 回合不喝药」已被上面的新口径取代）。
+> 设计原文与核对过程见下；动手前先看第 5 节。
 
 ## 1. 用户原稿（逐字）
 

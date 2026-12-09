@@ -82,8 +82,15 @@ public sealed class PoisonStrikePower : PowerModel
 
         // ★ 2026-11-13 订正（用户原文复述）：「中毒改为在你的回合结束时结算，且伤害**可以被格挡抵消**」
         //   ⇒ 恐惧模式**保持可格挡**（v0.2.614 把它改成 Unblockable 是理解反了，已回退）。
-        //   恐惧版的强化改落在**结算次数**上：同一份中毒在这一步多结算一次（伤害仍可被格挡）。
-        if (Core.DreadMode.IsActive) iterations *= 2;
+        //
+        // ★★ v0.2.1158（用户 2026-12-09，最终定稿）：
+        //   「涂毒猎恐惧增强：第六回合的狩猎换成触媒，**特殊效果与普通模式保持一致**」
+        //   ⇒ 这里**不再**按恐惧模式翻倍结算（`iterations *= 2` 已删）。
+        //   恐惧版的强化改成**第 6 回合那张牌**（见 `Core/SilentPoisonScript` 的 `Resolve`：
+        //   恐惧模式第 6 回合把「狩猎」换成「触媒」`Accelerant`）。触媒照样生效是因为原版
+        //   `PoisonPower.TriggerCount = min(层数, 1 + Σ 对手身上的 AccelerantPower)`
+        //   —— 她的触媒会让她「对面」（= 玩家）身上的中毒每回合多触发几次。
+        //   文案也一并改回普通版（`BossDefs.SpecialLocDreadByAct[1] = null`）。
 
         for (int i = 0; i < iterations; i++)
         {

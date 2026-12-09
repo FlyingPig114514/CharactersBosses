@@ -1,4 +1,319 @@
-﻿# 构建日志（BuildInfo.Tag 历史）
+# 构建日志（BuildInfo.Tag 历史）
+## v0.2.1168（2026-12-09）联机不同步：诊断补强（不动战斗逻辑）
+
+用户反馈「被她锁定的玩家打攻击牌就会不同步」（华丽猎）。两份反馈包的完整复盘见
+`docs/plans/desync-2026-12-09-grandfinale.md`，结论是**分叉不在她的牌堆上**：
+
+- 两端「本能反应」触发序列**逐字一致**（卡名/丢弃/抽到/四堆计数/第 N 次全同）；
+  房主 12 条 vs 客人 8 条的差**只是客人日志只写到 20:41:53**（多出的 4 条时间戳在 20:43:19~34）。
+- 牌堆四堆、计划、意图、锁定分配、HP/格挡/buff 数值两端也全同；仅有的差异都是预期内的
+  （角色头行、`房主结论=未收到/已收到`、客人自存档槽仍写原版 Boss —— v0.2.237 起「客人不写同步状态」）。
+- 三簇不同步报告间隔约 40 秒（≈ **每回合一次**）；且**场上没有我方 Boss 的普通战斗**
+  （`SEAPUNK_WEAK` / `NIBBITS_NORMAL` / `SKULKING_COLONY_ELITE` / `MECHA_KNIGHT_ELITE` /
+  `TERROR_EEL_ELITE` / `DECIMILLIPEDE_ELITE` / `TURRET_OPERATOR_WEAK` / `SLUDGE_SPINNER_WEAK` /
+  `ENTOMANCER_ELITE`）也照样报 ⇒ 这套分叉在本整合包里更像常态，未必是某个 Boss 引入的。
+
+所以本版只补**诊断**，把会进原版校验和、但摘要以前没 dump 的四项打出来
+（`Patches/DivergenceStateProbe`）：
+
+1. **buff 原顺序**：以前 `AppendPowers` 排序输出，顺序差异被藏掉；现在「原顺序 ≠ 排序结果」时补一段
+   `|O:[…]`（原顺序），两端这一段的差异就是顺序分叉。
+2. **CombatId + 全局生物顺序**：每条 `E:名字#id` / `P:NetId#id` 都带上 `CombatId`，并新增
+   `| 顺序:` —— 反射取具体类型的 `Creatures`（`ICombatState` 接口里没有这个成员，拿到就缓存）的登记顺序。
+3. **玩家遗物清单**：`|遗物:件数:条目…`（≤10 件直接列，更多给「件数 + FNV-1a 顺序指纹」）。
+4. **RNG 摘要**：`| 随机:` —— 战斗内与本局两个 `Rng` 的**全部数值属性**（`Seed` 之外若有计数器/消耗次数，
+   任一端多消费一次随机数就整局分叉，这一行会直接露出来）。
+
+⚠ 下次复现请**连 `godot.log` 一起打包**：原版 `StateDivergenceMessage` 的具体分叉字段只写在 godot.log 里，
+我们这四件套拿不到。
+
+## v0.2.1167（2026-12-09）实机反馈两条：#4 血肉戏法不生效 + 乐加维林族母覆甲时机
+
+用户打完 #4（血肉骨 vs 乐加维林族母）反馈：①「血肉骨的血肉戏法没有生效」②「乐加维林族母的覆甲给予她格挡的时机似乎不对」。
+
+**① 血肉戏法（`SleightOfFlesh` / `SleightOfFleshPower`）**
+反编译 `SleightOfFleshPower.AfterPowerAmountChanged` 的条件：
+```csharp
+if (amount != 0 && power.GetTypeForAmount(amount) == PowerType.Debuff
+    && power.Owner.IsEnemy && applier == this.Owner && !(power is ITemporaryPower))
+    await CreatureCmd.Damage(ctx, power.Owner, Amount, Unpowered, this.Owner);
+```
+**`power.Owner.IsEnemy` 是关键**：竞技场里双方都是 `CombatSide.Enemy` ⇒ 对面那只**不算敌方** ⇒ 一发都不打。
+新增 `Patches/ArenaSleightOfFleshPatch`：竞技场里自己接管，把 `IsEnemy` 换成「**异阵营**」
+（`ArenaCompat.IsCloneMonster` 比对），其余条件与伤害属性（`Unpowered`、dealer = 她）逐字照原版。
+
+**② 覆甲（`PlatingPower`）发放时机**
+反编译：`BeforeSideTurnEndEarly` ⇒ `GainBlock(Amount)`（这一方**回合结束**发），`AfterSideTurnStart` ⇒ 掉层。
+原版「玩家 vs 怪物」里那笔格挡正好挡在下一次玩家攻击前；竞技场里**双方同阵营** ⇒
+这一方的回合结束发生在两只怪都打完之后，而那笔格挡在下一次回合开始就被清掉 ⇒
+**从头到尾没和任何攻击重叠**（用户看到的「时机不对」）。
+新增 `Core/ArenaPlating` + `Patches/ArenaPlatingTimingPatch`：
+- 前缀拦掉竞技场里原版那笔 `BeforeSideTurnEndEarly` 的格挡；
+- 改成**对面阵营开始行动时**给对面的覆甲怪补一次格挡：原版怪走 `MonsterModel.PerformMove` 前缀，
+  我们的 Boss 走 `CharBossMonster.PrepareTurn`（新加一行调用）；每只每回合最多一次（按 `RoundNumber` 记）。
+
+## v0.2.1166（2026-12-09）斗蛐蛐 S7：角色 Boss 多人内战规则
+
+用户口径（逐字见 `docs/plans/arena-matchups.md` §4 规则 3 / 5）：
+
+- **① 集火**：新增 `ArenaCompat.FocusTargetOf(boss)` —— 竞技场里所有 Boss **打同一只**，优先级
+  **观者 ＞ 愚者 ＞ 储君 ＞ 猎人 ＞ 机器人 ＞ 战士**，**敌方 boss 含「放血战」（`IRONCLAD_BLOOD`）则优先集火他**，
+  原版怪物排在所有角色 Boss 之后（CombatId 稳定排序）。接进 `BossPlanner.ChooseTarget`
+  与 `BossLockOn.ArenaTargetPlayer` ⇒ 竞技场里不再走「平均分配」。
+- **② 只对队友生效**：
+  · 鬼祟（`SneakyOnBossAttack`）：竞技场里只被**同阵营队友**的攻击牌触发（敌方 Boss 的攻击不给格挡）；
+  · 休眠（`HibernateFrostBlockPatch`）：转给其它 Boss 的那笔格挡只发**同阵营**；
+  · 骸骨军团走 `OstyCmd.Summon`（`PetOwner` 天然是召唤者）⇒ 本来就是队友，未动。
+- **③ 半场站位**：`BossEnemySpreadPatch.SpreadForArena` —— 竞技场里我们这一侧只占**半场**：
+  原版方（右侧）X = 视口 56%~92%，克隆方（左侧）镜像成 8%~44%；按**行动次序**均匀铺开、Y 上下交替。
+  日志 `竞技场半场站位（左/右侧，N 只，视野宽 W，X 范围 a~b）`。
+
+## v0.2.1165（2026-12-09）斗蛐蛐 S6 #12：无色储的缚魂锁链（逐回合锁/不锁表）
+
+用户口径（逐字见 `docs/plans/arena-matchups.md` §1.1）：
+**不被锁的牌一定出**（生成的牌 / 每回合回手的流星锤 / 表里标〔不锁〕的），
+**被锁的牌每回合只能出表里点的那一张**，其余留手里不打；**获得该 debuff 后立刻刷新当回合意图**。
+
+- 反编译事实：缚魂锁链 = 原版 `ChainsOfBindingPower` —— `AfterCardDrawn` 把**抽到的牌**上 `Bound` 苦痛，
+  `BeforeCardPlayed`/`ShouldPlay` 控制「每回合只能打其中一张」。而我们的 Boss **不抽牌**
+  （手牌是 `BossScriptRunner.BuildHand` 直接造的）⇒ 原版那套对她本来**完全不生效**。
+- 所以按用户的表硬编码：新增 `Core/ArenaBindings.cs` —— 9 个回合的
+  「不被锁的牌类型 + 这一回合唯一能打的被锁牌」，回合 7/8/9 = 用户表里的 x/x+1/x+2
+  （剧本 `LoopFrom=7 / LoopLength=3`），超过 9 的按 7~9 折算。
+- `BossScriptRunner.BuildHand` 造手牌时按表**跳过这一回合不许打的条目**（日志
+  `#12 缚魂锁链：第 N 回合（表行 R）只留 x/y 张可打 [...]`）。
+- 新增 `Patches/ArenaChainsOfBindingPatch.cs`：`PowerModel.AfterApplied` 后置，认
+  `ChainsOfBindingPower` + 主人是无色储 ⇒ 一帧后 `RebuildForSwitch("获得缚魂锁链")`
+  重建手牌 / 计划 / 意图（= 「立刻刷新当回合意图」）。
+- ⚠ 没有锁链时 `ArenaBindings.AllowedEntries` 返回 null ⇒ 一个字节都不变。
+
+## v0.2.1164（2026-12-09）斗蛐蛐 S5：#7 沙虫 / #8 知识恶魔 / #9 帝皇蟹
+
+- **#7（仆从储 vs 无厌沙虫）**：`ColosseumArenaTargetingPatch` 里「原版怪单体化」的收窄排序改成
+  **优先挑我们的角色 Boss**（仆从/召唤物排后面，其余按 `CombatId` 稳定排序）⇒ 沙虫的攻击落在储君身上。
+  「吃仆从」是它自己那套召唤物逻辑，没有动。
+- **#8（放血战 vs 知识恶魔）**：反编译 `KnowledgeDemon` —— 「知识的诅咒」是
+  `CardSelectCmd.FromChooseACardScreen(ctx, _curseOfKnowledgeSets[k], target.Player)`，
+  竞技场里被问的是我们角色 Boss 的**影子玩家**（没人点会卡死）⇒ 新增
+  `Patches/ArenaKnowledgeDemonAutoPickPatch`（同名重载前缀）代选 `Disintegration`（瓦解），没有就选第一张。
+- **#9（彩虹机 vs 帝皇蟹）**：`Core/ArenaFocus` 登记 `DEFECT_RAINBOW` ⇒ 优先 `Rocket`（火箭），
+  其次 `Crusher`（碾碎爪）—— 帝皇蟹 `KaiserCrabBoss` 的两个部件就是这两个类型（槽位 `crusher` / `rocket`）；
+  火箭死后 `ArenaFocus` 自动作废并重挑，于是改成锁碾碎爪。
+
+## v0.2.1163（2026-12-09）斗蛐蛐 S4：锁定语义 + #1 锁定同族神官
+
+- **新增 `Core/ArenaFocus.cs`**：竞技场里给某只角色 Boss 指定「专打哪一只原版怪」。
+  `BossPlanner.ChooseTarget` 的竞技场分支**先问它**，目标死了/离场自动作废并重新挑。
+  已登记 #1：`IRONCLAD_ANGER`（愤怒战）⇒ 优先 `KinPriest`（同族神官），没有则 `KinFollower`，
+  再没有就用对面第一只（`TheKinBoss` 遭遇里的怪）。
+- **`BossLockOn` 的竞技场语义**（用户规则 4「单体特殊效果只对被其锁定的目标生效」）：
+  `TargetFor` / `SpecialEffectAppliesTo` / 新增的 `ArenaTargetPlayer` 统一改成
+  「锁定的目标 = **对面那一方**」——对面是我们的角色 Boss ⇒ 返回**它的影子 `Player`**
+  （袖里乾坤 / 预借时间 / 灵魂绑定 / 节制·时间扭曲这些于是只作用、只计数到它身上）；
+  对面是原版怪 ⇒ 返回 `null`（那边的适配走意图计数 / 塞牌标记，不再泄漏给看客真人玩家）。
+- `ArenaFocus.AutoFocus` 加了 **200ms 节流**：`TargetFor` 是很热的调用路径，
+  而候选列表只在开战/死亡时变。
+
+## v0.2.1162（2026-12-09）斗蛐蛐 S3 #2 轰击储二阶段 + S0 原版怪攻击单体化
+
+- **#2（轰击储 vs 仪式兽）**：新增 `Patches/ArenaBombardPhase2Patch.cs` ——
+  `MonsterModel.PerformMove` 后置，按动作 id 认 `BEAST_CRY`（反编译 `CeremonialBeast` 的动作：
+  `STAMP_MOVE` / `PLOW_MOVE` / `STUN_MOVE` / **`BEAST_CRY_MOVE`（野兽咆哮）** / `STOMP_MOVE` / `CRUSH_MOVE`）。
+  首次 ⇒ `BossOrbitalBombardPower.ForceAwake(boss, …)`：把 `WakeTurn` 定成她**下一个回合**
+  ⇒ `Awake` 立刻为真（**当回合**轰击就改打她自己）；剧本 `RegentBombardScript.Resolve` 里
+  `turn < WakeTurn` 时返回**空回合**（她在「昏鸣」里，只有复燃的那发轰击，其它牌都不出）；
+  下一份计划起走唤醒后的两回合循环。
+- **S0（原版 Boss 攻击单体化）**：`ColosseumArenaTargetingPatch` 的 `HittableEnemies` 前缀加一条：
+  **出手方是原版怪物**（不是我们的 `CharBossMonster`）时，把候选列表按 `CombatId` 升序**收窄成一只**；
+  我们角色 Boss 仍按群体结算（= 联机表现）。
+- 「原版左 / 角色右 / 左边先手」不需要改代码：`mvsfight <原版> vs <角色>` 的克隆方在左，
+  且 `ColosseumTurnOrderPatch` 默认就是克隆方先手。
+
+## v0.2.1161（2026-12-09）斗蛐蛐 #10：时间扭曲按「意图数量」计数
+
+用户规则（逐字见 `docs/plans/arena-matchups.md` §4 规则 2）：「若对手为普通怪物，红蓝观恐惧模式下的
+时间扭曲按**意图数量**计数，复合意图有多个计数，例如女王的恐惧之初是恶意+策略，使用就给观者的时间扭曲
++2 计数。她会计算**所有敌方怪物**的意图。当计数达到或超过 12 时，立刻终止所有敌方的回合，并让他们
+**在下回合眩晕**。」
+
+- 新增 `Patches/ArenaTimeWarpIntentsPatch.cs`：`MonsterModel.PerformMove` **后置**，
+  只对**非我们**的怪物（原版怪）生效，把这一招的 `NextMove.Intents.Count` 加进红蓝观的
+  `BossTimeWarpPower` 计数（复合意图 = 多个 `AbstractIntent` ⇒ 多条计数）。
+- 满 12：播塔1 那套钟（`TimeWarpFx`）+ `StunAllEnemies` —— 原版怪 `CreatureCmd.Stun`（下回合眩晕），
+  我们的角色 Boss `RequestInterrupt`（立刻收掉当前回合）。
+- 我们自己的 Boss 仍走 v0.2.1127 的「数对面角色 Boss 的牌」那条；正常对局一个字节不改。
+
+## v0.2.1160（2026-12-09）斗蛐蛐基建：#1 愤怒姿态 + #6 预见观免疫塞牌
+
+- `Powers/WrathStancePower`（新）：**自带**的「愤怒」姿态（不依赖观者模组）——
+  `ModifyDamageMultiplicative` 里 `dealer == Owner`（造成）或 `target == Owner`（受到）且是攻击 ⇒ ×2。
+  16 语言加了 `WRATH_STANCE_POWER.title/description`。
+- #1「被塞 5 张愤怒 ⇒ 进入愤怒」：`ArenaShoveRedirectPatch` 里数竞技场中**原版怪塞给她的** `ANGER`，
+  满 5 挂上该 power（按场清零）。
+- #6「预见观免疫怪物塞牌」：原版怪往我们角色 Boss 手里塞的牌**整批吞掉**（不落地）。
+
+## v0.2.1159（2026-12-09）竞技场：角色 Boss 的塞牌改成「塞给敌方」（折算成标记）
+
+用户：「让角色 boss 的塞牌会给敌方塞」，选定口径：
+**一律折算成标记**（对面就算也是角色 Boss 也不进他的牌堆）、**普通对局不改**（仍塞给真人玩家）。
+
+做法照抄斗兽场（反编译 `mvm.dll`：`AddGeneratedCardToCombat_Redirect_Patch` + `MonsterCardStash`
++ `WoundPatch/BurnPatch/ToxicPatch/InfectionPatch/BeckonPatch/Slimed`）：
+
+- `Patches/ArenaShoveRedirectPatch.cs`：挂在 `CardPileCmd.AddGeneratedCardsToCombat` **列表重载**前缀上。
+  三条同时成立才拦：①`ArenaCompat.NoRealPlayers`（竞技场）；②牌的 `Owner` 是**真人玩家**（看客）；
+  ③此刻出手的是**我们的角色 Boss**（`ArenaCompat.CurrentActor`）。
+  拦下来的牌**一张都不进牌堆**，改记成 `ArenaCompat.OpponentOf(她)`（同场另一只怪）身上的标记；
+  她给自己印的牌（owner = 影子玩家）原样放行（塔罗愚印塔罗牌不受影响）；
+  全被拦时返回**与输入等长**的失败结果，避免调用方 `[0]` 下标越界（同 Outsider 那条的坑）。
+- `Core/ArenaShove.cs`：标记存着（每只上限 **8 张**，照抄斗兽场），在**敌方回合结束**
+  （`CombatManager.EndEnemyTurn` 后置 → `ArenaShoveConvertPatch`）折算，然后清空：
+
+  | 被塞的牌 | 折算 |
+  |---|---|
+  | `WOUND` 伤口 | +1 层易伤 |
+  | `BURN` 燃烧 | 4 点伤害 |
+  | `TOXIC` 剧毒 | 5 点伤害 |
+  | `INFECTION` 感染 | 3 点伤害 |
+  | `BECKON` 引诱 | 6 点伤害（无视格挡） |
+  | `DAZED` 眩晕 | 2 点伤害（原版是临时 −2 力量，这里折算成伤害） |
+  | `SLIMED` 黏液 | 0（只清掉） |
+  | 其它（含自定义状态牌） | 3 点伤害 |
+
+  伤害一律 `ValueProp.Unpowered`（不吃力量/易伤、**可被格挡**）—— 和斗兽场一致：延迟的小惩罚不该被成长放大。
+- 换场清空：`BossUiSession.Reset` 里 `ArenaShove.Clear()`。
+
+## v0.2.1158（2026-12-09）涂毒猎恐惧增强定稿：第 6 回合「狩猎」→「触媒」
+
+用户：「涂毒猎恐惧增强：第六回合的狩猎换成触媒，特殊效果与普通模式保持一致。」
+
+- `Core/SilentPoisonScript` 新增运行期 `Resolve`：**恐惧模式第 6 回合**把「狩猎」`TheHunt` 换成
+  「触媒」`Accelerant`（1 费 Power，给自身 `AccelerantPower`；无尽刀刃 1 + 触媒 1 = 2 = 她的每回合 2 费）。
+  其它回合返回 null 走原静态表（8~10 循环不动）。
+  只能走 `Resolve`：`Build()` 跑在 `BossDefs` 静态初始化里，那时 `DreadMode.IsActive` 恒为 false。
+- 触媒为什么有效：原版 `PoisonPower.TriggerCount = min(层数, 1 + Σ **对手**身上的 AccelerantPower)`
+  ⇒ 她的触媒让她对面（= 玩家）身上的中毒每回合多触发几次。
+- **删掉旧的恐惧机制**：`Powers/PoisonStrikePower.TriggerBlockableAsync` 的
+  `if (DreadMode.IsActive) iterations *= 2;`（中毒额外结算一次）已删；
+  `Core/BossDamagePredictor.EndOfTurnHitsOf` 里同样的翻倍也删（预览与实战一致）。
+- 特殊效果文案回到普通版：`BossDefs.SpecialLocDreadByAct[1] = null`（`SpecialLocForAct` 回落普通键）；
+  并从 16 语言删掉 `POISON_STRIKE_POWER.description_dread`（说明框读的是 **powers** 表，
+  见 `Patches/DreadSpecialDescriptionPatch`）与 `SILENT_BOSS.special_act2_dread`。16 语言 JSON 全部重新校验通过。
+- 已知空隙：`tools/wiki-dump` 读的是静态剧本表 ⇒ 百科里看不到「恐惧第 6 回合换触媒」，
+  要显示得给 WikiDump 加一条（或给 `BossVariant` 加「恐惧换牌」字段）。
+
+## v0.2.1157（2026-12-09）斗兽场：轰击储打不动对手（轰击打到看客身上）
+
+用户：「刚刚轰击储和仪式兽对打，为什么储君没法对仪式兽造成伤害」。
+
+日志实证（`mod_log.txt`，17:10 那局）两条链路都把目标选成了**看戏的真人玩家**：
+
+1. `自动出牌没给目标：BOMBARDMENT（拥有者 储君）⇒ 补成玩家侧 P#808eb0（依据=她锁定的那位）`
+   —— 轰击的每次「复燃」是 `AfterAutoPrePlayPhaseEnteredEarly → CardCmd.AutoPlay(ctx, this, null)`，
+   而 `AutoPlayTargetForRealPlayerPatch` 的「拥有者是我们 Boss」分支**只有玩家侧兜底、没有竞技场分支**
+   ⇒ 每回合都打看客，斗兽场把那笔伤害结算成 0 ⇒ 仪式兽一滴血不掉。
+2. `PLAY BOMBARDMENT … -> P#808eb0/看客`（第 1 回合那一发）
+   —— 开场**第一秒内**竞技场判据还没成立（`竞技场判定（还没成立）… 克隆方非空=False`，
+   克隆方集合是战斗开始后才加进来的），于是那一回合规划出来的 `play.Target` 存的是玩家；
+   而出牌期那道「竞技场不许按锁定改判」的闸门又**不会**纠正它。
+
+改法（两侧都只在 `ArenaCompat.NoRealPlayers` 生效，正常对局一个字节不变）：
+
+- `Patches/AutoPlayTargetForRealPlayerPatch.cs`：我们 Boss 的分支里先问
+  `ArenaCompat.OpponentOf(boss)`（同场另一只怪），取到就不再走「锁定的那位」。
+- `Monsters/CharBossMonster.cs`（`PlayOne`）：出牌前补一次纠正 —— 竞技场里若目标是「非怪物」
+  （= 真人玩家）就换成 `OpponentOf(this)`，日志 `竞技场纠正出牌目标：…`。
+- 顺带：`环绕轨道·剧本选择` 的诊断日志以前只比回合号 ⇒ 同一帧被问好几次（展示 + 规划）时刷几十行，
+  现在连「选了哪套」一起比，同一组合只打一次。
+
+## v0.2.1156（2026-12-09）增强轰击储：药水腰带 + 2 瓶马萨雷斯的赠礼
+
+用户口径（逐字见 `docs/plans/boss-regent-bombard.md` 顶部）：
+「他全难度获得药水腰带（使他有 2 个药水栏位），战斗开始时带有 2 瓶马萨雷斯的赠礼。
+储君第 1 回合被击晕，第 2 回合喝下 2 瓶马萨雷斯的赠礼并打出 1 张轰击，之后被击晕。
+（恐惧模式：第 1 回合就喝 2 瓶并打 1 张轰击，然后被击晕。）」
+其余（光谱偏移 1 层 / 5 个你打出过无色牌的回合后醒来 / 轰击转而打他自己）不变。
+
+- `Core/RegentBombardScript.RelicsNormal()` 加 `PotionBelt`（**全难度**；恐惧模式仍只额外多「灯笼」）。
+- 这套设计加 `Potions = { MazalethsGift, MazalethsGift }` + `PotionSlots = 2`
+  （影子玩家的遗物钩子不跑 ⇒ 栏位数必须显式给，不能只靠药水腰带自己的 `AfterObtained`）。
+- `turnBombard.Potions` = 那两瓶（本项目剧本的「先喝药、后出牌」通道）；
+  恐惧模式的「打轰击回合 = 第 1 回合」是既有逻辑，喝药自动跟着那一回合走。
+- 反编译：**马萨雷斯的赠礼 = `Models.Potions.MazalethsGift`**，`TargetType.AnyPlayer`，
+  给目标 1 层 `RitualPower`（`AfterSideTurnEnd` ⇒ 每回合结束 +1 力量）。
+  她喝 ⇒ `BossPotions.ChooseTarget` 的 `AnyPlayer` 分支落回**她自己** ⇒ 仪式在她身上，
+  轰击逐回合更疼。
+- 16 语言 `REGENT_BOSS.orbital` / `REGENT_BOSS.orbital_dread` 文案同步（zhs/zht 中文、其余英文）。
+
+## v0.2.1152 – v0.2.1155（2026-12-09）特殊效果框位置：三轮实测修正
+
+> 用户逐轮反馈 → 每轮都定位到一条**硬事实**，别再把这几条改回去。
+
+| 版本 | 用户原话 | 真因 | 改法 |
+|---|---|---|---|
+| v0.2.1152 | 「左边的框把观者的格挡值挡住了」 | 血量/格挡数字不在生物节点原点，在 `HealthBar/HealthBar/HpBarContainer/HpLabel`、`…/BlockContainer/BlockLabel`（y≈715~792）；而这一版把「立绘顶」当成血量条顶 ⇒ 限制算错，框反而被抬到 y=112 压住手牌 | 直接取那两个 label 的屏幕矩形，只有横向重叠 ≥24px 才算压住 |
+| v0.2.1153 | （同一条的后续验证） | `NHoverTipSet` 本体 `Size` **恒为 0**（实测）⇒ 以前量到的「框高 220」是兜底值，真实高度 ≈485，「框底 ≤ 血量数字上沿」少算了 260px | 改量它内部真正有大小的两个容器 `textHoverTipContainer` / `cardHoverTipContainer` 求并集；钉死位置要求「量到真值 + 连续两拍不变」 |
+| v0.2.1154 | — | 同上（测量层） | 同上 |
+| v0.2.1155 | 「最左边的意图会被挡住，要不把说明框调细一些或把战场调大一些」 | `panel.GetGlobalRect()` 是**面板那个 Control 自己**的矩形（实测 x=587），卡面格子/意图行是**用绝对坐标画在面板外面**的（卡片实际从 x≈422 开始）⇒ 框的右缘按 587 算，正好压住最左那张卡下面的意图行 | 改用「面板 + 所有子孙 Control（深度 5、跳过隐藏）」的屏幕矩形并集来避让 |
+
+实机结果（`tools\\tmp` 里的截图已删，结论写在这里）：左边那只的「节制」框最终落在屏幕最左下方，
+不再压手牌、不再压意图行、不再压血量/格挡数字；两只框都稳定不抽动。
+
+## v0.2.1151（2026-12-09）特殊效果框位置「钉死」
+## v0.2.1151（2026-12-09）特殊效果框位置「钉死」
+
+- 用户第二轮：「右边的正常了，左边的怎么一直在抽动」。
+- v0.2.1149 的 x 取 `min(立绘左缘−14, 手牌栏左缘−14)`，而立绘包围盒在攻击/受击动画里**每帧都在变**；
+  更要紧的是「要不要下移到手牌栏下方」用的还是**上一帧**锚点的 y ⇒ 判定一帧成立、一帧不成立，
+  y 在 380↔446 之间来回跳。右边那只的 `max(...)` 恒等于手牌栏右缘，所以不抽。
+- v0.2.1150：水平只用稳定的**手牌栏矩形**、压不压手牌栏用**这一帧新算的**矩形判定、加 6px 死区。
+- v0.2.1151：实测手牌栏本身会随出牌变窄/变宽，框还会跟着滑（约 130px）⇒ 第一次量到真实手牌栏
+  （且框已建出来、能量到真实宽高）之后把位置**钉死**（`State.Pinned / PinnedAt`），
+  之后每帧只写这个固定值；框被原版收掉重建时再重新量一次。
+- 实机验证：间隔 3 秒的两张截图里，左边那只的「节制」说明框**位置完全一致**，而手牌栏与立绘都在变。
+
+## v0.2.1150（2026-12-09）特殊效果框不再抽动（中间版本）
+
+- 见上一条：水平只用稳定的手牌栏矩形；「压住手牌栏」的判定改用这一帧新算出来的矩形；加 6px 死区。
+
+## v0.2.1149（2026-12-09）特殊效果框避让 Boss 手牌栏
+
+- 用户看 v0.2.1148 的实机截图：「特殊效果描述框把他们挡住了，应该再偏左/偏右一些」。
+- 根因：说明框的 x 以前只按**立绘包围盒**算（立绘左缘 −12 / 右缘 +12），而那只 Boss 的
+  **手牌栏是扇形铺开的、比立绘宽得多**（左缘常常伸到立绘左边很远）⇒ 框压上去就盖住最左边几张卡
+  和它们下面的**意图行**。
+- 现在 `UI/BossSpecialVanillaUi.Place` 先避让 `BossHandUi.PanelFor(boss)` 的屏幕矩形：
+  左边那只 ⇒ 框右缘 ≤ 手牌栏左缘 −14；右边那只 ⇒ 框左缘 ≥ 手牌栏右缘 +14；
+  再夹进屏幕；**夹完仍压住手牌栏时整体下移到手牌栏下方**（右边那只的手牌栏铺到屏幕右边缘，外面没地方）。
+
+## v0.2.1148（2026-12-08）塔罗牌文案运行时覆盖 / 竞技场改回原版说明框 / 卡面归位
+
+计划与全部反编译依据：`docs/plans/colosseum-tarot-loc.md`（承接 `handover-colosseum-arena-2.md` §4–§6）。
+
+- **塔罗牌卡面文案（§4 最大未解）**：反编译 `CardModel` 钉死两件事 ——
+  ① `Description` 恒取 `cards` 表里的 `Id.Entry + ".description"` **一个键**，`Title` 只在升级后拼加号
+  ⇒ 上一版加的 `MYTHIC_FORM.description+` / `THE_STAR.description+` / `THE_EMPEROR.description+`
+  **永远不会被读到**（已删）；② 「神话形态+ 还带虚无。」是因为那句话是我自己写进描述的
+  （`虚无` = `CardKeyword.Ethereal`，`OnUpgrade → RemoveKeyword(Ethereal)` 会自己去掉，不能写进描述）。
+  真正卡住的是**合并顺序**：`LocManager.LoadTablesFromPath` = 原版文件 → override 目录 →
+  逐个模组表 `MergeWith`（后合并者赢），斗兽场的整张 `cards` 表在我们的表**之后** ⇒ 它有的键怎么写都被盖掉。
+  ⇒ 新增 `Core/LocOverrides.cs` + `Patches/LocTableOverridePatch.cs`（`SetLanguageInternal` 后缀 +
+  `SmartFormat` 前缀兜底），在所有表建完之后把 24 张塔罗牌（22 大阿卡纳 + 神话形态 + 灵魂）压上去，
+  并打印「覆盖前原文」；文案里的数字全改 DynamicVar 占位符（`{Cards}` / `{Damage}` / `{Block}` /
+  `{Energy:energyIcons()}` / `{IfUpgraded:show(…)}`）⇒ 升级前后自动正确。
+  隐者抽 3、星星 3 能量是 0.114 的真实数值（用户截图那套是斗兽场旧表的文案）。
+- **特殊效果说明框（§5）**：竞技场以前因为原版战斗 UI 被整层隐藏而走自绘面板；新增
+  `UI/BossSpecialVanillaUi.cs` —— 每只 Boss 一份原版 `NHoverTipSet`、按生物屏幕左右定方向
+  （左 Boss 的框在左、右 Boss 的在右）、创建瞬间把容器指到自建 HUD 层（`ContainerForTests` 反射），
+  自绘面板只在原版框建不出来时兜底。
+- **「观者被塞非凡技艺」（§6）**：日志实证那张 `PROWESS` 卡面挂在
+  `CombatSceneContainer/EnemyContainer/Creature/@Control@…/Card`（**另一只 Boss 的生物节点下面**），
+  不是真的进了她手里（她的剧本手牌只有 `WATCHER_*` + `PURITY`）⇒ 是原版替怪物出牌挂上去没人收的**卡面**。
+  新增「祖先里有 `NCreature` 且滞留 2.5s ⇒ 收掉」；另加 `Core/HandPanelProbe.cs`
+  每只 Boss 每场打 2 行「面板归属 / 手牌 / 每张牌 Owner / 面板坐标」，供下次一眼定位。
+- 顺手：`BossHandCard` 的卡面描述诊断从 `Description.GetFormattedText()`（没有 DynamicVars，
+  会为带占位符的牌打格式化错误日志）改成原版公开入口 `GetDescriptionForPile(PileType.Hand)`。
+
 ## 发布记录：v0.2.1106 全渠道（2026-12-06 晚）
 
 - **打包**：`.dist\CharacterBosses-v0.2.1106.zip`（18.32 MB），`workshop\content\CharacterBosses` 同步到 1106
@@ -20,6 +335,724 @@
 > 2026-11-22 从 `BuildInfo.Tag` 搬出来单独保存（Tag 里只留最近一条 + 指向本文件）。
 > 旧条目逐字来自 `git show HEAD:src/Hooks/Core/BuildInfo.cs` 的 Tag 常量（v0.2.871 及其之前，共 236 条）。
 > 最新版本（0.2.889）是当前 Tag，同时在各条 `workshop/changenote.txt` 里也有面向玩家的摘要。
+
+## v0.2.1136（2026-12-07）：不惧妖邪切换挪到「出牌前」判定 + 卡面描述诊断
+
+### ① 为什么 v0.2.1134 的切换没生效 —— 日志一行都没打
+
+用户：「意图还是不换不惧妖邪」。日志（v0.2.1134 那局）里
+`对面那只 Boss 本回合意图含攻击` / `竞技场不惧妖邪切换失败` **都是 0 次**
+⇒ 我加在 `PrepareTurn`（**规划期**）的那段判定根本没走到打印那一步：
+规划期她可能比对面先算，那时对面 `Plan` 还是空的 ⇒ `ArenaOpponentWantsAttack()` 恒 false。
+
+**修**：判定从规划期挪到 `PlayPlannedCardsCoreAsync`（**出牌前**，两边意图都已发布），
+并**无条件打一行**：
+
+```
+第 N 回合（出牌前判定切换）：对面意图含攻击=… （切换段从第 X 回合起，已重建过=…）
+```
+
+命中 ⇒ `RebuildForSwitch` 当场换段（在 `Plan.ToList()` 快照**之前**重建，所以换出来的牌真的会打出去）。
+
+### ② 卡面「名字好了、描述还是原始键」
+
+v0.2.1135 只补了 `.title`。这版加 `卡面描述诊断：entry=… 描述=…`，下一局日志里就能看到
+`MYTHIC_FORM` / `THE_EMPEROR` 两张卡的描述到底解析成什么，据此补 `.description`（不自己编卡面文字）。
+
+三份构建 0 错误；`[verify] v0.2.1136 OK`。
+
+## v0.2.1135（2026-12-07）：卡面原始键**结案** —— 是**原版卡**在 0.114 缺中文条目
+
+v0.2.1134 加的诊断一跑就水落石出（用户：「你自己读日志」）：
+
+```
+卡面诊断：entry=MYTHIC_FORM  类型=MegaCrit.Sts2.Core.Models.Cards.MythicForm  程序集=sts2  标题=cards.MYTHIC_FORM.title+
+卡面诊断：entry=THE_EMPEROR  类型=…                                        程序集=sts2  标题=cards.THE_EMPEROR.title+
+卡面诊断：entry=WATCHER_RUSHDOWN 类型=WatcherMod.WatcherRushdown 程序集=Watcher 标题=猛虎下山        ← 正常
+```
+
+同一局里 **46 条**标题正常（含 Watcher 模组的卡），只有 **2 条**是原始键，而且**两条都是原版卡**
+（`程序集=sts2`）。
+
+⇒ 我前面三种猜测**全是错的**：不是「我们少补 4 个 tarot 键」、不是「某个模组没翻译」、
+更不是「运行时造了假牌」。真相是 **0.114 里这两张原版卡（神话形态 / 皇帝）没有中文条目**
+——这也和用户早就报过的 `powers.MYTHIC_FORM_POWER.title/description` 显示原始键**同源**。
+
+**修**：`content/localization/zhs/cards.json` 补齐这批**原版**塔罗牌的中文标题：
+神话形态 + 22 张塔罗（愚者/魔术师/女祭司/皇后/皇帝/教皇/恋人/战车/隐者/命运之轮/正义/倒吊人/死神/节制/恶魔/高塔/星星/月亮/太阳/审判/世界）。
+本地化表是**按键合并**（已由「同局 46 张正常」实证）⇒ 只是填空，不会顶掉别的键。
+
+⚠ **只补了 `.title`**；`.description` 需要原文，下一版按日志里仍显示原始键的 entry 再补
+（诊断会继续打，直接看还剩哪些）。
+
+三份构建 0 错误；`[verify] v0.2.1135 OK`。
+
+## v0.2.1134（2026-12-07）：竞技场「不惧妖邪」第 12 回合切换 + 卡面原始键诊断
+
+### ① 不惧妖邪：竞技场里按「对面意图含攻击」切换
+
+用户：「第12回合观者的意图还是不会因为对手攻击而切换」（口径：「意图中包含攻击牌，这个我规定过」）
+
+`CharBossMonster.Turn.PrepareTurn` 原来的切换判据看的是**真人玩家打出过的攻击牌**
+（`Core.PlayerAttackWatch`），竞技场里没有这回事 ⇒ 永远不切。
+
+**改**：在原来那段切换判断**之前**加竞技场分支 —— 第 12 回合起、`ArenaCompat.NoRealPlayers`、
+且**对面那只角色 Boss 本回合计划里含攻击牌**（新增 `ArenaOpponentWantsAttack()`：
+读对方的 `Plan`，任一张 `Card.Type == Attack` 即为真）⇒ 当场
+`RebuildForSwitch("竞技场：对手意图含攻击")` 换成「不惧妖邪无限」。
+用 `SwitchRebuiltForTurn` 去重，同一回合只重排一次。
+
+### ② 卡面显示原始键：加诊断（还没定位到"谁造的牌"）
+
+用户截图证明卡面显示的是 `cards.WHEEL_OF_FORTUNE.title+` / `.description` 这种**原始本地化键**；
+而这个 id 在原版类型、我们源码、**所有工坊 dll / pck / json**、游戏数据目录里**全 0 命中**
+⇒ 不是缺翻译，是有东西在运行时造出了一张"loc 表里没有"的牌。
+
+**改**：`UI/BossHandCard` 建卡面时打一行
+`卡面诊断：entry=… 类型=… 程序集=… 标题=…`（每局最多 60 行）
+⇒ 下次实机日志就能直接指认是哪个程序集/哪个类型造的牌，再决定兜底方案。
+
+三份构建 0 错误；`[verify] v0.2.1134 OK`。
+
+## v0.2.1133（2026-12-07）：电球/球被动在竞技场里改打对面那只角色 Boss
+
+用户：「电球还是没伤害」
+
+根因：`Core/BossOrbTargeting.Preferred()` 把球的目标定成**被这只 Boss 锁定的真人玩家**
+（正常对局这是对的），而竞技场里打那个**看戏的玩家**会被结算成 0 ⇒ 球永远没伤害。
+
+**修**：`Preferred()` 最前面加竞技场分支 —— `ArenaCompat.NoRealPlayers` 时目标取
+`ArenaCompat.ArenaOpponents(她)` 的第一只（日志 `球目标（竞技场）：X 的球打 → Y`）；正常对局原路径一字不变。
+
+三份构建 0 错误；`[verify] v0.2.1133 OK`。
+
+### 仍没做（明确记录，别再以为已修）
+
+| 项 | 状态与下一步 |
+|---|---|
+| 第 12 回合「不惧妖邪」按"对方意图含攻击牌"切换 | **未实现**。判据：读对面那只 `CharBossMonster` 本回合的 `Plan` / `NextMove.Intents`，**含攻击意图**就进平静；第 12 回合起满足同条件则切「不惧妖邪无限」。代码位置：`CharBossMonster.PrepareTurn` 里 `fearsNoEvil` 那段 + `Powers/WatcherFearNoEvilAimPower`。 |
+| 塔罗牌显示原始键（`cards.WHEEL_OF_FORTUNE.title+`） | **未修**。已确认该 id 在**整个安装目录**里都不存在（原版类型/我们源码/所有工坊 dll·pck·json/游戏数据目录，全 0 命中）⇒ 不是缺翻译。下一步：在 `UI/BossHandCard` 建卡面时打一行 `card.Id.Entry / 类型全名 / 程序集名`，一局即可定位是哪段代码造出来的。 |
+| 特殊效果框换成原版框样式 | **未做**（v0.2.1130 只修了位置）。 |
+
+## v0.2.1132（2026-12-07）：先手顺序钉死（没设 `mvsfirst` 时也钉）
+
+用户：「还是有的时候愚者先开始回合」
+
+日志实证（v0.2.1131 那局）：`斗兽场先手：已接管回合顺序` 有 1 行，但
+**「用户设定…先手」0 行** ⇒ 那局没输 `mvsfirst` ⇒ `_desired == null` ⇒
+`ReorderPostfix` 直接 return ⇒ 斗兽场照旧每回合交换先后（第 2 回合的后手接着第 3 回合的先手
+= 同一只怪连动两次）。
+
+**修**：`_desired == null` 时改取「**第一次排出来的那一方**」当基准，之后每回合都用它
+（日志 `斗兽场先手：没设过 mvsfirst ⇒ 固定用第一次排出来的「X」先手`）。用户真设了 `mvsfirst` 仍以设定为准。
+
+三份构建 0 错误；`[verify] v0.2.1132 OK`。
+
+### 「塔罗牌还是英文」——已排除我们自己的占位文本
+
+v0.2.1131 那局的日志里 `手牌卡面渲染失败` = 0、`刷新视觉` = 0、`文本占位` = 0
+⇒ **卡面是正常渲染出来的**，英文不是我们那条 `BuildTextFallback` 造成的（v0.2.1131 的改法无效）。
+⇒ 下一步必须先确认「英文」到底出现在哪一层：**卡面标题？卡面描述？还是卡图本身烘焙的英文**。
+计划：在 `BossHandCard` 建卡面时对每张牌打一行
+`entry / Title / 描述前 30 字 / 当前语言`，一次实机即可定位。
+
+## v0.2.1131（2026-12-07）：纠正上一版两个错误结论 + 时间扭曲「数错层」
+
+用户三条反馈：「塔罗牌都有中文翻译啊，怎么会缺内容呢？」「为什么愚者打牌时不增加时间扭曲的计数，而是节制的？你搞反了？」「文本框还是不是用的原版的」
+
+### ① 「愚者卡牌变英文」——**我上一版结论是错的**
+
+本地化数据完全没问题（用户截图里中央那张打出的塔罗牌就是中文）。真正的原因在**我们自己的手牌卡面**：
+卡面渲染失败时走 `BuildTextFallback`，那里 `Text = entry` ⇒ 直接把 `THE_EMPEROR` 这种**内部键**当文字画出来，
+看起来就是「英文」。
+
+**修**：新增 `SafeTitle(card)`，占位文本改成显示 `card.Title`（卡牌自己的本地化标题）。
+⚠ 上一版 changelog 里写的「zhs/cards.json 只有 4 张 ⇒ 缺内容」这条判断作废，别再照着补键。
+
+### ② 时间扭曲：我把「数对面」接到了错的层上
+
+以前 `BossTimeWarpPower.AfterCardPlayed` 里有一句
+`if (shooter.Creature.Monster != null) return;` —— **对方角色 Boss 的牌被整条挡掉**，
+所以时间扭曲永远不涨；而 v0.2.1127 又把对方的牌数进了**节制**（`BossTemperancePower`），
+于是计数全跑到节制上（用户：「你搞反了」）。
+
+**修**：在 `BossTimeWarpPower.AfterCardPlayed` 里加竞技场分支 —— 出牌者是**对面那只 `CharBossMonster`** 时：
+记一张 → `InvokeDisplayAmountChanged()` 刷新图标 → 满 12 ⇒ `TimeWarpFx.Play` + `RequestInterrupt`
+**打断它的回合**；同时撤掉 `PlayOne` 里数进节制的那次调用、并恢复她自己的节制计数。
+
+### ③ 仍待办
+
+| 项 | 状态 |
+|---|---|
+| 特殊效果框**还不是原版框**（现在是自绘 `BossSpecialPanel`） | 待做：换成原版框样式 |
+| 群蛇形态 / 闪电充能球伤害 | 待做：先加三行探针定位 |
+| 不惧妖邪适配、观者被塞非凡技艺 | 见 `docs/plans/colosseum-intent-cost.md` |
+
+三份构建 0 错误；`[verify] v0.2.1131 OK`。
+
+## v0.2.1130（2026-12-07）：两个 Boss 的特殊效果框恢复显示 + 按屏幕位置左右分置；愚者卡牌英文定位到根因
+
+### ① 特殊效果框（用户：「两个boss的特殊效果描述框都没有。应该左边的boss的在boss左边，右边的在右边」）
+
+v0.2.1114 当年为了修「框跑到右上角」，把竞技场整块关掉了（`UseRich` 里 `NoRealPlayers ⇒ return false`）。
+现在**恢复绘制**，并把左右判据换掉：
+
+```csharp
+// 旧：boss.Creature.Side == CombatSide.Player   ← 竞技场里两只 Boss 都在 Enemy 侧 ⇒ 两边都算"右边"
+// 新：用 NCombatRoom.GetCreatureNode 拿 Boss 生物的屏幕 x，与屏幕中点比较
+```
+
+日志会打：`特殊效果框：竞技场里按屏幕位置定左右 —— <Boss> x=… / 屏宽 … ⇒ 挂左/右边`。
+
+### ② 「愚者的所有卡牌变成英文」= **本地化缺内容**，不是代码 bug
+
+`content/localization/zhs/cards.json` 里只有 **4 张**自定义牌：
+
+```
+TAROT_FASTING / TAROT_DEVA_FORM / TAROT_BRAWL / TAROT_ETERNAL_FORM
+```
+
+而愚者剧本里的自定义塔罗牌远不止 4 张（皇帝、恋人、被遗忘的仪式、鬼火、新生之喜、暗黑镣铐、
+正义、星星、女祭司、魔术师、节制、命运之轮、倒吊人、审判……）⇒ 中文环境下**没有译文，
+回退成英文**（原版卡如 `PROWESS` / `DEMON_FORM` / `SERPENT_FORM` 有官方中文，所以只有自定义的变英文）。
+
+**下一版**：按源码里的牌表补齐 `zhs/cards.json`（先中文，其余 15 个语种随后）。
+这是内容补齐，不需要改代码。
+
+三份构建 0 错误；`[verify] v0.2.1130 OK`。
+
+### 仍挂着
+
+- 群蛇形态 / 闪电充能球伤害（要加三行探针：`竞技场 HittableEnemies` / `效果追踪 HP` / `NarrowToTargetDepth`）
+- 不惧妖邪适配（`docs/plans/colosseum-intent-cost.md` §5）
+- 观者被塞非凡技艺（等截图确认 UI 重叠）
+
+## v0.2.1129（2026-12-07）：红蓝观时间扭曲 —— 不再两边都数 + 图标计数会重画
+
+用户：「红蓝观时间扭曲的计数没有正常显示，并且似乎同时计算了两方的出牌数」
+
+两条根因，都是 v0.2.1127 那版的疏漏：
+
+1. **两边都数**：v0.2.1127 只加了「数对面」（`NoteOpponentCardPlayedAsync`），
+   却**没有关掉** `NoteCardPlayedAsync` 里「数自己」那一路 ⇒ 两方出牌进同一个计数器。
+2. **图标不刷新**：数字要重画必须调 `power.InvokeDisplayAmountChanged()`
+   （反编译：`NPower.RefreshAmount` 只对 `StackType == Counter` 且收到 `DisplayAmountChanged`
+   事件时才把 `DisplayAmount` 画上去），而新的「数对面」路径没调它 ⇒ 图标停在旧数字。
+
+| 文件 | 改动 |
+|---|---|
+| `Powers/BossTemperancePower.cs` | ①新增 `SelfCountDisabledInArenaDread(boss)`：恐惧模式 + 竞技场 + 红蓝观 ⇒ `NoteCardPlayedAsync` 直接 return（只听对面）；②`NoteOpponentCardPlayedAsync` 在 `_played++` 之后与归零之后各调一次 `InvokeDisplayAmountChanged()`。 |
+
+三份构建 0 错误；`[verify] v0.2.1129 OK`。
+
+### 队列（下一版按此顺序）
+
+1. **愚者的卡牌全变英文**（用户要求，未动）—— 查本地化表；很可能是
+   `powers.MYTHIC_FORM_POWER.title/description` 显示原始键的同一根因。
+2. **两个 Boss 的特殊效果描述框**（用户要求，未动）—— 按 Boss 生物**屏幕 x** 左右分置。
+3. **群蛇形态 / 闪电充能球不生效** —— 需加三行探针（`HittableEnemies` / `效果追踪 HP` / `NarrowToTargetDepth`）。
+4. 不惧妖邪适配（`docs/plans/colosseum-intent-cost.md` §5）。
+5. 观者被塞非凡技艺（等截图确认 UI 重叠）。
+
+## v0.2.1128（2026-12-07）：时间扭曲演出补上 + 打出的牌放大到与普通模式同宽
+
+用户：「把演出补了」「让他们打出的卡牌大小和普通模式时一样（现在偏小）」
+
+| 文件 | 改动 |
+|---|---|
+| `Powers/BossTemperancePower.cs` | 「数对面满 12 ⇒ 打断」分支接上 `Core/TimeWarpFx.Play(actingBoss.Creature, …)` —— 塔1 的金边辉光 + 大钟 + 音效，**演出挂在出牌的那只 Boss 身上**；失败只记一行、不影响打断。 |
+| `UI/BossHandPlayFx.Fly` | 新增 `VanillaCardWidth = 250`：我们手牌栏里的卡面是缩小的（日志 `cell 95x133`），飞出去之前按「屏幕宽度 = 原版卡面宽度」重算初始缩放（日志 `手牌卡面 95x133 放大 2.63x`），之后的飞行/淡出都按这个值走。 |
+
+三份构建 0 错误；`[verify] v0.2.1128 OK`。
+
+### 这一版**没动**的两件（留到下一版单独做）
+
+1. **「愚者的所有卡牌都变成英文」** —— 要查本地化表。它很可能和
+   `powers.MYTHIC_FORM_POWER.title/description` 显示原始键是**同一个根因**
+   （竞技场/克隆上下文里某个 loc 表没解析到）。**不猜，先查**：我们只往 `powers`/`cards`
+   表**追加**键，所以要么是那张表在竞技场里被换掉、要么是卡面取的 key 前缀不对。
+2. **「两个 Boss 的特殊效果描述框都没有」** —— `BossSpecialUi` 在 v0.2.1114 被改成
+   `NoRealPlayers ⇒ return false`（因为那块面板按「有真人玩家」定位，会跑到右上角）。
+   现在要求：**左边那只的框在它左边、右边那只的在右边**（和正常模式一致）
+   ⇒ 需要按 Boss 生物的**屏幕 x** 决定左右，而不是套用玩家侧布局。
+
+## v0.2.1127（2026-12-07）：恐惧模式 + 竞技场 —— 红蓝观的时间扭曲数**对面那只角色 Boss**，满 12 打断它的回合
+
+用户口径（三次补充）：
+> 「现在观者恐惧模式下获得的时间扭曲还是不会因为敌方角色boss出牌而计数并在计数满12时终止该角色boss回合」
+> 「特指红蓝观」
+> 「让红蓝观能在恐惧模式下给敌方角色boss计数并打断其回合，就像打断玩家的那样」
+
+原来的实现（`BossTemperancePower`）只会数**她自己**打出的牌，满 12 结束的是**她自己**的回合。
+竞技场里她对面那只角色 Boss 出的牌一张都不数。
+
+### 改动
+
+| 文件 | 改动 |
+|---|---|
+| `Monsters/CharBossMonster.cs` | 新增一次性 `InterruptRequested` / `RequestInterrupt(why)`；出牌循环**逐张**检查，被打断就 `break`（日志 `回合被时间扭曲打断（还剩 N 张不打）`）；回合收尾清掉，不串到下一回合。 |
+| `Powers/BossTemperancePower.cs` | 新增 `NoteOpponentCardPlayedAsync(ctx, actingBoss, card)`：由**任何**角色 Boss 出牌时通知一次，**只在「恐惧模式 + 竞技场」**才计数，且只数**红蓝观**（`WATCHER_RUSHDOWN_BOSS`）身上那一层；满 12 ⇒ 计数归零 + 对**出牌的那只 Boss** 发打断请求。 |
+| `Monsters/CharBossMonster.cs`（`PlayOne`） | 在原有「数自己」的通知旁加上这条「数对面」的通知。 |
+
+新增日志（验证用）：`节制（数对面）：计数 N → M/12（<卡名> —— 由 <谁> 打出）`、
+`节制（数对面）：满 12 张 ⇒ **打断** X 的回合`、`X：收到打断请求…`、`X：回合被「时间扭曲」打断…`。
+
+⚠ 这一版**还没接** `TimeWarpFx`（塔1 的金边辉光 + 大钟 + 音效）到打断分支上 —— 下一版补。
+⚠ 正常对局：`DreadMode.IsActive` 或竞技场判据任一为假 ⇒ 整段不做事。
+
+三份构建 0 错误；`[verify] v0.2.1127 OK`。
+
+## v0.2.1126（2026-12-07）：接管斗兽场回合顺序 —— 让 `mvsfirst` 真的生效
+
+日志实证（v0.2.1125）—— 每回合第一手是谁：
+
+```
+19:52:22  第 1 回合：红蓝观先打
+19:52:29  第 2 回合：红蓝观先打
+19:52:38  第 3 回合：**愚者**先打        ← 换边了
+```
+
+第 2 回合的**后手**紧接着第 3 回合的**先手** ⇒ 同一只怪连着动两次，正是用户两次反馈的现象。
+反编译 `MonsterVsMonsterOrchestratorPatch.ReorderEnemiesForTurn`：
+
+```csharp
+if (!_firstCombatTurn) _clonesFirst = !_clonesFirst;   // 每回合翻转先后
+_firstCombatTurn = false;
+```
+
+`mvsfirst` 只设**首回合**，所以救不了。
+
+**修**：新增 `Patches/ColosseumTurnOrderPatch.cs`（**运行期安装** —— 斗兽场晚于我们的 `PatchAll` 加载）：
+`AnnounceFirstTurn(bool)` 挂 prefix 记住用户设定；`ReorderEnemiesForTurn` 挂 postfix 把 `_clonesFirst`
+复位成「下次内部翻转刚好回到用户设定」的值。用户没设过 `mvsfirst` 时**不动**，保持它原来的交替行为。
+由 `ArenaCompat` 首次判定为竞技场时触发安装。
+
+### 顺带的取证结论
+
+| 现象 | 结论 |
+|---|---|
+| 「观者被塞非凡技艺（`PROWESS`）」 | **不是数据问题**：这一局 26 次 `剧本手牌` 里，观者的手牌只有 `WATCHER_*` + `PURITY`；`PROWESS` 只出现在塔罗愚自己那份 16 张手牌里。⇒ 多半是**两块手牌面板在竞技场里重叠**，需要截图定位。 |
+| `意图费用自检` | 出现 1 次，说明竞技场判据工作正常。 |
+| `同回合重复派发已跳过` | **0 次** —— 但日志里仍有两条 `Plan=0` 的重复入口（19:52:27）。闸门条件没命中，下一轮加探针打三个值（`Plan/PlanReady/LastCompletedTurn`）定位。 |
+| `模式标记修饰符` | **0 次** ⇒ 这一局里 `RunState.Modifiers` 没有 `MVM_*` 标记；竞技场是靠「克隆方非空」判出来的。贤者之石那条早期信号在这个模式下**不适用**，得另找早期判据。 |
+
+三份构建 0 错误；`[verify] v0.2.1126 OK`。
+
+## v0.2.1125（2026-12-07）：「预借时间」两套语义落地（目标清单第 4 项）
+
+用户口径：
+> 「怪物获得预借时间时，眩晕一回合。角色boss获得时卡牌耗能应当正常增加，
+>   这也可能导致其当回合有牌打不出来」
+
+原版这张牌 = 「获得 1；所有卡牌在本回合耗能增加」，靠
+`BorrowedTimePower.TryModifyEnergyCostInCombat` 提费、`AfterSideTurnEnd` 掉层。
+**但原版怪物没有能量/卡牌这个概念** —— 这个能力挂在它身上等于什么都不做。
+
+### 改动
+
+| 文件 | 改动 |
+|---|---|
+| `Patches/ArenaBorrowedTimeAdaptPatch.cs`（新） | 给 `PowerModel.AfterApplied` 挂 postfix（`BorrowedTimePower` **没有重写**它，所以基类 postfix 一定收得到）：**只在竞技场**、作用对象是**怪物**但不是我们的 `CharBossMonster` 时，用原版 `CreatureCmd.Stun(creature, STUNNED)` 眩晕一回合。反编译确认 `Creature.IsStunned => Monster?.NextMove.Id == "STUNNED"`，`MonsterModel` 里那个常量就是 `stunnedMoveId`。另有 `ExtraCostFor(creature)` 读层数给预算判定用。 |
+| `Core/BossScriptPlanner.cs` | 非 X 费牌的费用加上 `ExtraCostFor(boss.Creature)` ⇒ 我们的角色 Boss 拿到它时「耗能正常增加」，费不够的牌**真的不进计划**（日志 `跳过 […(预借时间 +N：a->b)]`）。X 费牌不叠加（它们的费用已按「剩余能量」记账）。 |
+
+正常对局：竞技场判据恒 false + 我们的 Boss 身上不会有这个能力 ⇒ 两侧都恒为 0/不触发。
+
+三份构建 0 错误；`[verify] v0.2.1125 OK`。
+
+> ⚠ **v0.2.1124 的两条改动（同回合重复派发闸门 / `MVM_*` 改读 run modifier）还没被实机验证** ——
+> 日志里最新一局仍是 v0.2.1123。要等用户跑一次 v0.2.1125 才看得到
+> `同回合重复派发已跳过(第N回合)`、`本局有斗兽场模式标记修饰符「…」`、`意图费用自检：… ⇒ OK` 这三行。
+
+## v0.2.1124（2026-12-07）：斗兽场 B 第八轮 —— 「连动两次 / 沙漏双触发」同一个根因；贤者之石信号改对；意图费用落地
+
+### ① 每回合每只怪被派发**两次** `PerformMove`
+
+```
+19:22:04 敌方行动入口：PlayPlannedCards（第 1 回合，Plan=3 张）   ← 红蓝观正常这一手
+19:22:07 敌方行动入口：PlayPlannedCards（第 1 回合，Plan=1 张）   ← 愚者正常这一手
+19:22:10 敌方行动入口：PlayPlannedCards（第 1 回合，Plan=0 张）   ← 又进来一次
+19:22:10 敌方行动入口：PlayPlannedCards（第 1 回合，Plan=0 张）   ← 另一只也又进来一次
+```
+
+第二次是**空的**（计划已在第一次打完并清掉），但「**回合开始钩子**」被重跑了一遍
+⇒ 水银沙漏第一回合打两次（用户：「一次在他回合开始时，一次在结束时」），
+观感上就是「一方连续行动两次」——`mvsfirst` 管不着，因为那不是回合顺序问题。
+
+**修**：`CharBossMonster` 记 `LastCompletedTurn`；同一回合 + 计划已空 + 上一手已收尾 ⇒ **整手跳过**（连钩子都不跑）。
+补打时 `Plan.Count > 0` 不受影响；「额外回合」是本方法内部显式重跑 `FireTurnStart`，也不受影响。
+
+### ② 贤者之石：`MVM_*` 不是遗物，是 **run modifier**
+
+反编译 `Test.Scripts.Patches.RunModePersistencePatch`：有静态 `string[] MarkerNames` 和
+`IsMarkerModel(ModifierModel)` —— 标记存在 `RunState.Modifiers` 里。
+v0.2.1123 扫的是玩家遗物 ⇒ 那行日志**一次都没出现**（实机日志确认）。
+**修**：改读 `combat.RunState.Modifiers`（**从进局就在**，战斗开始那一刻就能用），遗物扫描留作兜底。
+
+### ③ 意图「费用」纯计算落地（只算不显示）
+
+新增 `src/Hooks/Core/ArenaIntentCost.cs`：
+
+```
+费用 = 基础(小怪1 / 精英1.5 / boss2)
+     + Σ 子意图修正(攻势0 / 策略0 / 恶意+1 / 召唤+1 / 强化−1 / 守势−1)
+     + (子意图数 − 1)        ← 复合奖励恒 +1
+     最低 0；休眠意图 = 0
+```
+
+自检（用户给的两条例子当断言）：女王-恐惧之初 = 4、实验体-颅骨重击 = 3；
+首次判定为竞技场时打一行 `意图费用自检：… ⇒ OK/⚠`。
+
+> ⚠ 口径说明：用户点的是「复合的 +1 也吃修正」，但那只在他给的两个例子里无法自洽
+> （女王会变成 5）。这里按**能复现例子的**方式实现（复合恒 +1、负数修正最后夹到 0），
+> 要换口径只改 `Compute` 里 composite 那一行。详见 `docs/plans/colosseum-intent-cost.md`。
+
+三份构建 0 错误；`[verify] v0.2.1124 OK`。
+
+## v0.2.1123（2026-12-07）：水银沙漏 / 贤者之石 —— 两个更深的**时序**原因
+
+v0.2.1122 的日志证明上一版改的地方都对（`节制` 已只剩 1 个单位），但这两条没修好，原因不在「语义过滤」而在**取值时机**：
+
+```
+[18:19:05] 贤者之石：战斗开始给 1 个目标各 +1 力量（收藏家）     ← 走的是**正常对局**那条分支
+[18:19:06] PowerApply 诊断：STRENGTH_POWER 1 → 愚者              ← 影子玩家身上那条原版遗物又给自己
+```
+
+- **贤者之石**：战斗开始那一刻 `NoRealPlayers` 还是 false —— 场上只有 1 只怪、**克隆方还没被加进房间**
+  ⇒ `(auto||clones) && 怪物>=2` 必然不成立。
+- **水银沙漏**：`ArenaCompat.CurrentActor` 把 `BossCardSelector.ActingBoss` 放在第一位，
+  而它是**最后一次出牌时登记、出完不清**的 ⇒ 下一只 Boss 的**回合开始**时它还是上一只的值
+  ⇒ `HittableEnemies` 算成「愚者的对手 = 愚者」⇒ 打自己。
+
+### 改动
+
+| 文件 | 改动 |
+|---|---|
+| `Core/ArenaCompat.cs` | ①`CurrentActor` **只有在真有一张牌正在结算时**（`HittableEnemiesSidePatch.BossActingDepth > 0`）才信 `ActingBoss`，其余一律用斗兽场的 `CurrentActorId`（每只怪 TakeTurn 时刷新）。②新增**早期信号** `CountMvmRunMarkers`：玩家/影子玩家身上若有斗兽场的 `MVM_*` 标记遗物（启动日志 `MVM_CLASSIC_MODE_MARKER` / `MVM_TARGET_SINGLE_MARKER`），立刻按竞技场处理 —— 这个信号**从进局就在**，能救战斗开始类遗物的时序。 |
+
+三份构建 0 错误；`[verify] v0.2.1123 OK`。
+
+**待确认**：新日志里应有
+`竞技场：玩家身上有斗兽场标记遗物「MVM_…」⇒ 本局按怪物互殴处理（早期信号）`。
+若**没有**这行，说明标记不在遗物上 ⇒ 我会换成别的早期信号（下一步看日志再定）。
+
+## v0.2.1122（2026-12-07）：斗兽场 B 第六轮 —— 攻击牌正常了，剩下三个「友方 / 敌人」语义错误
+
+v0.2.1121 的日志把三条都指名了：
+
+```
+[18:12:19] 节制：玩家的回合开始 ⇒ 她与友方 +2 力量到账（2 个单位）
+[18:12:19] PowerApply 诊断：STRENGTH_POWER 2 → 红蓝观        ← 2 个单位 = 她自己 + 愚者
+```
+
+```
+[18:11:43] 贤者之石：战斗开始给 1 名玩家各 +1 力量
+[18:11:43] PowerApply 诊断：STRENGTH_POWER 1 → 愚者          ← 卡面是「所有敌人 +1」，却给了自己
+```
+
+第三条（水银沙漏打自己）根因在 `ArenaCompat.CurrentActor`：它会读斗兽场的
+`Creature_TakeTurn_TrackCurrentActor.CurrentActorId`，而**那个值对真人玩家也会被写上**
+⇒ 拿那个看戏的玩家当「出手方」⇒ 同阵营过滤算反 ⇒ 把自己算成对手。
+
+### 改动
+
+| 文件 | 改动 |
+|---|---|
+| `Powers/BossTemperancePower.cs` | 「她与友方 +2 力量」：竞技场里 `CombatState.Enemies` **混着对手**，按克隆方/原版方过滤掉异阵营（正常对局原样全给）。 |
+| `Core/BossHookBridge.SideTurn.cs` | 贤者之石（卡面「所有**敌人** +N 力量」）：竞技场里改用 `ArenaCompat.ArenaOpponents(她)` = 对面那只 Boss；正常对局仍走真人玩家那条。 |
+| `Core/ArenaCompat.cs` | `CurrentActor` 只接受**怪物**（玩家一律不算出手方）；判不出来就退回原版。 |
+
+三份构建 0 错误；`[verify] v0.2.1122 OK`。
+
+**同类隐患（还没动，等复验后一起处理）**：其它「所有敌人 / 所有友方」类的战斗开始遗物
+（弹珠袋上易伤、红面具上虚弱、征召上前给友方力量）在竞技场里同样会把语义搞反 ——
+它们现在都还是「只看真人玩家 / 只看 `Enemies`」，需要按这次的同一个口径过一遍。
+
+## v0.2.1121（2026-12-07）：斗兽场 B 第五轮 —— 群攻已经掉血了；单体攻击被**我们自己的「实时锁定改判」**改回玩家
+
+v0.2.1120 的日志一次给了一好一坏两条硬证据：
+
+```
+[18:04:43] 竞技场对手表：红蓝观 的对手 = [愚者]
+[18:04:43] 竞技场 HittableEnemies：⇒ [愚者]（出手方=红蓝观）
+[18:04:43] 效果追踪 HP  FOOL_TAROT_BOSS −16（格挡 0 HP 554/557）   ← 群攻 WATCHER_CONSECRATE 真掉血了
+```
+
+```
+[18:04:44] WATCHER_BOWLING_BASH 的出牌目标按实时锁定改判：愚者 → P#101309/Collector（计划里那份已过期）
+[18:04:44] PLAY WATCHER_BOWLING_BASH (cost 1) self=WatcherRushdownBoss(Enemy) -> P#101309/Collector(hp=56 side=Player)
+[18:04:44] 效果追踪 HP  Collector −0（格挡 0 HP 56/70）
+```
+
+⇒ **单体攻击是在出牌前被我们自己的代码改回那个看戏的真人玩家的**：
+`CharBossMonster.PlayOne` 里「以**实时跟踪锁定**为准」那一段（它是为了修「储君攻击了被别的 Boss 锁定的玩家」）
+在竞技场里把选好的对手覆盖掉了 —— 锁定对象在 `Player` 侧、Boss 在 `Enemy` 侧，
+所以原来那道「同阵营就不采纳」的过滤拦不住它。
+
+### 改动
+
+| 文件 | 改动 |
+|---|---|
+| `Monsters/CharBossMonster.cs` | `PlayOne` 的实时锁定改判加 `!ArenaCompat.NoRealPlayers` 闸门：竞技场里**不改判**，直接用计划选好的异阵营怪物。正常对局一字不变。 |
+| `Core/ArenaCompat.cs` | 新增 `CurrentActor()`：①正在出牌的 Boss；②斗兽场自己的 `Creature_TakeTurn_TrackCurrentActor.CurrentActorId`（**回合开始类效果也有值**）。 |
+| `Patches/ColosseumArenaTargetingPatch.cs` | `HittableEnemies` 的出手方改用 `CurrentActor()`；**都拿不到就退回原版** —— 绝不再「把所有人都给出去」（v0.2.1120 就是这样让愚者的**水银沙漏把自己也打了**）。 |
+
+三份构建 0 错误；`[verify] v0.2.1121 OK`。
+
+**仍未做**：「飘到中间的卡牌比正常小很多」（`BossHandPlayFx.Fly` 直接用我们手牌栏里缩小后的 `cell.Scale`，
+没归一到原版打出区尺寸）。纯观感，等功能项全绿再动。
+
+## v0.2.1120（2026-12-07）：斗兽场 B 第四轮 —— 目标选对了，伤害还是 0：**「合法目标」是按阵营算的**
+
+v0.2.1119 终于把整条判据链打出来了（第一次）：
+
+```
+[17:52:59] 竞技场判定（还没成立）：AutoMode=False 克隆方非空=False 存活怪物=1
+[17:52:59] 竞技场模式：斗兽场判据成立（AutoMode=False 克隆方非空=True 怪物=2）⇒ 走「怪物互殴」分支
+[17:52:59] 竞技场阵营： P#101309(side=Player,非怪,hp=56/70) | 愚者(side=Enemy,monster,hp=557/557) | 红蓝观(side=Enemy,monster,hp=583/583)｜真人玩家=1 斗兽场克隆方=1
+[17:53:17] 选靶(竞技场): self=WatcherRushdownBoss(Enemy) -> FoolTarotBoss(Enemy)
+[17:53:17] 选靶(竞技场): self=FoolTarotBoss(Enemy)        -> WatcherRushdownBoss(Enemy)
+```
+
+> ⚠ 记下来：**这个竞技场模式里 `AutoMode` 本来就是 False**，让判据成立的其实是「克隆方非空」那一路。
+> 以后别再指望 `AutoMode`。
+
+但两只 Boss 血量一直满（用户：「观者的攻击看上去像全在打自己，没有伤害；愚者也没有（包括充能球）」）。
+
+**机制原因**（反编译 + `CombatSidePatches.cs` 里既有注释）：
+- `AttackCommand.Execute` 的随机/多目标选靶用 `CombatState.GetOpponentsOf(Attacker)`；
+- 「对所有敌人」类效果走 `CombatState.HittableEnemies`。
+
+竞技场里**两侧都在 `CombatState._enemies`**（`CombatSide` 都是 `Enemy`）⇒ 这两者算出来的「对手」
+只能是**玩家侧**（那个看戏的真人玩家），而竞技场把打他的伤害结算成 0
+⇒ 我们精心选好的 `target` 传进去之后被这份白名单过滤掉 ⇒ 0 伤害。
+
+**改动**
+| 文件 | 改动 |
+|---|---|
+| `Core/ArenaCompat.cs` | 新增 `ArenaOpponents(Creature)` / `IsCloneMonster(Creature)`：按斗兽场自己的 `ClonedCreatureIds`（克隆方/原版方）算出「异阵营的怪」= 真正对手；拿不到克隆信息时退化成「除自己以外的怪」（宁可打错，不要 0 伤害）。 |
+| `Patches/ColosseumArenaTargetingPatch.cs`（新） | `GetOpponentsOf` postfix + `get_HittableEnemies` 的 `Priority.First` prefix，**只在 `ArenaCompat.NoRealPlayers` 时**把两者换成异阵营的怪（出手方取 `BossCardSelector.ActingBoss`，排除自己与同阵营队友）。正常对局两个补丁直接 return。 |
+
+三份构建 0 错误；`[verify] v0.2.1120 OK`。
+
+**仍未做**
+1. 「飘到中间的卡牌比正常小很多」——`BossHandPlayFx.Fly` 是拿 `cell.Scale`（我们手牌栏里那张**缩小的**卡）
+   直接飞到中央，没归一到原版打出区的大小。纯观感，下一步按原版卡面尺寸归一。
+2. 攻击演出朝向（`BossAttackVfxFacingPatch` 按目标位置镜像）在「同侧目标」下是否还对，等伤害落地后再看。
+
+## v0.2.1119（2026-12-07）：斗兽场 B 第三轮 —— **同一个坑第三次**：判据把「不是竞技场」缓存死了
+
+v0.2.1118 的日志证明属性探测已经通了：
+
+```
+[17:45:53] 斗兽场：已定位它的自动回合闸门 AutoMode（mvm，形态=Property）
+```
+
+但**仍然一行「竞技场模式：…」都没有**，而且目标还是玩家：
+
+```
+[17:46:43] 选靶(锁定): self=WatcherRushdownBoss(Enemy) lock=P#101309(Player)
+```
+
+⇒ 用户看到的两个症状是同一个根因：
+- 「攻击牌还是不造成伤害」= 还在打那个看戏的真人玩家，竞技场把那笔伤害结算成 0；
+- 「卡牌没有飞到中间、打出时直接消失」= `BossHandPlayFx.Fly` 的开关就是
+  `CricketCompat.Installed || ArenaCompat.NoRealPlayers`，它还是 false。
+
+**根因**：`ArenaCompat.NoRealPlayers` 按**战斗对象**把结果缓存了，而它依赖的两样东西都是
+**战斗开始之后才变**的 —— 斗兽场的克隆方是 `MirrorStartCombatInternalPatch` 在战斗开始后才加进房间的，
+`AutoMode` 由 `mvsfight` 那边置位。我们第一次问的时候大概率还不成立 ⇒ `false` 被记死一整场。
+
+**修**：**只缓存「是」**；「不是」最多每 0.3 秒重算一次，并把前 8 次「为什么不是」打进日志：
+
+```
+[CharBoss] 竞技场判定（还没成立）：AutoMode=? 克隆方非空=? 存活怪物=?
+```
+
+> ⚠ 这条禁令现在写在 `ArenaCompat` 的注释里：**判定"不是"绝不能按战斗/按进程缓存死**。
+> 同一个坑在 `ColosseumCompat.Installed`（v0.2.1117）、`ArenaCompat`（v0.2.1119）各踩过一次。
+
+三份构建 0 错误；`[verify] v0.2.1119 OK`。
+
+**待实机确认**：`竞技场模式：…` 出现后，`选靶(竞技场)` 应替代 `选靶(锁定)`，
+两只 Boss 互相掉血，右上角框消失，牌会飞出去。若仍未出现，那一行「竞技场判定（还没成立）」会直接
+告诉我们 `AutoMode / 克隆方 / 怪物数` 到底哪一路信号没到 —— 按日志换判据，不再猜。
+
+## v0.2.1118（2026-12-07）：斗兽场 B 第二轮 —— 回合推进了，但两只 Boss 一直在**打看戏的真人玩家**、伤害全 0
+
+v0.2.1117 的两层护栏生效了（日志实证，这是第一次真的推进起来）：
+
+```
+[17:38:36] 斗兽场护栏（兜底层）：吃掉了第 1 次「回合场景效果」异常 …
+[17:38:36] 斗兽场护栏（源头层）：已给它的 SceneEffectRoundPatch.Postfix 挂上跳过前缀
+[17:38:38] 斗兽场护栏：已拦下一次「回合场景效果」pass …
+[17:38:22] 准备回合重建：真人第 1 回合 → 她第 1 回合
+[17:38:38] 准备回合重建：真人第 2 回合 → 她第 2 回合
+[17:38:47] 准备回合重建：真人第 3 回合 → 她第 3 回合
+```
+
+但接着暴露了三个新问题（用户截图：「他们的攻击牌都没造成伤害」「那两个遗物依旧硬塞给了他们」
+「特殊效果框还是在右上角」）：
+
+### ① 竞技场判据仍然没开 —— `AutoMode` 是**属性**，不是字段
+
+```
+[17:38:22] 斗兽场：没找到 FirstTurnArrowButtonsPatch.AutoMode ⇒ 竞技场分支保持关闭
+```
+
+反编译核对：`P System.Boolean AutoMode { get; set; }` + `F <AutoMode>k__BackingField`。
+v0.2.1117 只写了 `GetField("AutoMode")` ⇒ 永远 null ⇒ `NoRealPlayers` 恒 false ⇒
+特殊效果框照旧自绘（右上角）、飞出牌动画没开、目标解析也没走竞技场分支。
+
+**修**：按 **属性 → 字段 → 后备字段** 三种形态探测；并**并联**一路独立信号
+`MirrorStartCombatInternalPatch.ClonedCreatureIds` 非空（克隆方非空 ⇒ 就是怪物互殴），
+判据 = `(AutoMode || 克隆方非空) && 场上 ≥2 只怪`。日志会写清是哪一路命中的。
+
+### ② 两只 Boss 全在打那个**看戏的真人玩家**，而竞技场把伤害结算成 0
+
+```
+PLAY WATCHER_ERUPTION_P (cost 1) self=WatcherRushdownBoss(side=Enemy) -> P#101309/Collector/NetId=1（hp=56 side=Player）
+PLAY JUSTICE            (cost 0) self=FoolTarotBoss(side=Enemy)        -> P#101309/Collector/NetId=1（hp=56 side=Player）
+效果追踪 HP  Collector −0（格挡 0 HP 56/70）
+```
+
+根因是 `BossPlanner.ChooseTarget` 里竞技场那段**排在方法最后**当兜底，而前面
+「锁定玩家」（`BossLockOn.TargetFor`）和「玩家侧」（`combat.PlayerCreatures` 血最少）两条**先命中**
+—— 竞技场里真人玩家的生物明明还在（血 56/70），于是对手被判成了他。
+
+**修**：竞技场分支**提到方法最前面**。正常对局 `NoRealPlayers` 恒 false，一个字节不变。
+
+### ③ 状态条在画斗兽场的记账遗物
+
+v0.2.1117 日志（也是用户截图里那两件金色遗物）：
+`子节点 NRelicContainerHolder-RELIC_SCOREBOARD_RELIC` / `…-RELIC_CURRENT_WAGER_RELIC`
+—— 竞技场给**场上每个 Player**（含我们 Boss 的影子玩家）都塞了这几个记账遗物，我们照原样画了出来。
+
+**修**：`BossStatusRow.OrderRelics` 跳过命名空间以 `Test.Scripts` 开头的遗物（只隐藏界面、数据留着）。
+⚠ 这是「我们自己的状态条」这一半；`NRelicInventory`（真人玩家自己的遗物栏）那一半仍是
+v0.2.1115 的「加进来那一刻」Postfix —— **读档/恢复场景不会触发**，下次要改成每帧扫。
+
+### 校验
+
+三份构建 0 错误；关游戏后 `install-mod.bat` 通过 `[verify] 两份实现的版本串都是 v0.2.1118 OK`。
+**待实机确认**：两只 Boss 互相造成伤害（`效果追踪 HP 红蓝观 −N` / `… 愚者 −N`）、
+右上角特殊效果框消失、遗物栏里不再出现 `RELIC_SCOREBOARD_RELIC` 这种。
+
+## v0.2.1117（2026-12-07）：斗兽场 B —— v0.2.1116 的护栏**根本没挂上**，两个原因已修
+
+实机日志（`mod_log.txt` 17:28:09，v0.2.1116 已加载）直接给了答案：
+
+```
+[17:28:09] [CharBoss] 斗兽场护栏：没装斗兽场 ⇒ 不挂（正常对局完全不受影响）
+```
+
+护栏的 `Prepare()` 里 `ColosseumCompat.Installed` 返回了 **false**。两个原因叠在一起：
+
+1. **本模组的 `PatchAll` 跑在斗兽场程序集被加载之前** —— 那一刻 `AppDomain` 里还没有 `mvm`
+   （`mvsfight` 命令、`AccessTools` 改名表那些能work，是因为它们都在更晚的时机被调用）。
+2. 更要命的是 `ColosseumCompat.Installed` 的缓存写法：
+
+   ```csharp
+   if (_installed is bool known) return known;   // ← 第一次扫出 false 就永久记住
+   ```
+
+   于是启动期那一次 false 把**所有**斗兽场兼容永久关死。
+
+### 改动
+
+| 文件 | 改动 |
+|---|---|
+| `Core/ColosseumCompat.cs` | `Installed` 不再缓存否定结果：**找到就永远为真**，没找到则最多每 0.5 秒重扫一次。 |
+| `Patches/ColosseumEndEnemyTurnGuardPatch.cs`（新） | **兜底层**。启动期就挂到原版 `CombatManager.EndEnemyTurn`（这个方法斗兽场没碰，永远挂得上）。那条链一旦冒出「斗兽场场景效果」的 `MissingMethodException` 就吃掉并记一行，然后顺手装上源头层。只吞那一条（按消息/栈里有没有 `SceneEffectManager` 判定），别的异常原样抛出。 |
+| `Patches/ColosseumSceneEffectSkipPatch.cs` | 改成**运行期安装**（`TryInstall()`，由兜底层触发）：给斗兽场自己的 `SceneEffectRoundPatch.Postfix` 挂返回 false 的 Prefix，让那一步根本不调用，以后连异常都不抛。 |
+
+**为什么两层都要**：兜底层保证「不会卡死」（与加载顺序无关），源头层保证「不再每回合白白抛一次」。
+`EndEnemyTurn` 这条能安全兜底，是因为斗兽场的 Postfix 是
+「**先 await 原任务**（原版步骤全部跑完）**再**做场景效果」——我们这边的
+`回合收尾耗时 … 我们这边总计 1098ms` 与 `敌方回合结束派发（BeforeSideTurnEnd）` 的先后也印证了这一点。
+所以吃掉那一截**不丢任何原版步骤**。
+
+### 校验
+
+- 三份构建（111 / 113 / 111+PhoneBuild）0 错误；关掉游戏后 `install-mod.bat` 通过
+  `[verify] 两份实现的版本串都是 v0.2.1117 OK`。
+- 进游戏后**应该看到**（这次一定会有）：
+  - `斗兽场护栏（兜底层）…`（只在真撞到异常时打）和/或
+  - `斗兽场护栏（源头层）：已给它的 SceneEffectRoundPatch.Postfix 挂上跳过前缀`
+  - `斗兽场：已定位它的自动回合闸门 AutoMode（mvm）`
+  - `竞技场模式：斗兽场 AutoMode=开 + 场上 ≥2 只怪 …`
+  - `竞技场阵营： …｜真人玩家=N 斗兽场克隆方=M`
+  - **然后第 2 回合起能继续推进**（待实机确认意图/伤害/演出与正常 Boss 战一致）。
+
+## v0.2.1116（2026-12-07）：斗兽场 B —— 停摆真因找到并绕过（斗兽场自己的回合场景效果在 0.114 必抛异常）
+
+**交接报告 §2.5 的猜测是错的，真因是第三处 0.114 不兼容。**
+
+### 取证（`mod_log.txt`，v0.2.1115 那局 红蓝观 vs 塔罗愚，16:55:47–16:56:04）
+
+1. 第 1 回合完全正常：`准备回合重建：真人第 1 回合 → 她第 1 回合`、`PLAY WATCHER_RUSHDOWN …`。
+2. 16:56:04 两边的回合收尾都跑完了（`回合收尾耗时 … 我们这边总计 1098ms`），紧接着：
+   ```
+   敌方回合结束派发（BeforeSideTurnEnd）：距我们上次回合收尾 +125ms
+   ⚠ 未观察异常全栈：System.MissingMethodException : Method not found:
+       Task<IEnumerable<DamageResult>> CreatureCmd.Damage(
+           PlayerChoiceContext, IEnumerable<Creature>, decimal, ValueProp, Creature, CardModel, CardPlay)
+     ↳ SceneEffectManager.ApplyForRound(CombatState state)
+     ↳ SceneEffectRoundPatch.ApplyAfterTurn(Task original, CombatManager manager)
+     ↳ ToxicPatch.ChainToxicProcessing ← WoundPatch.ChainWoundProcessing
+     ↳ CombatManager.EndEnemyTurn ← ExecuteEnemyTurn ← StartTurn ← RunTurnLoopAfter
+   ```
+3. 之后**整场再无任何推进**：`side=Enemy`、两只 Boss `plan=0 turn=1`、再没有一次「准备回合重建」。
+
+⇒ `EndEnemyTurn` 那条链被一个 `MissingMethodException` 炸掉，**回合循环停死**。跟「两只怪同侧」无关：
+反编译 `mvm` 后确认它**本来就把两侧都放进 `CombatState._enemies`**（`Side` 都是 Enemy），用
+`MirrorStartCombatInternalPatch.ClonedCreatureIds` 区分克隆方/原版方，回合由
+`MonsterVsMonsterOrchestratorPatch.TakeMonsterTurnWithPersonalBlock` + `IsCombatEnding` ping 交替推进。
+**同侧是它的设计，不是 bug。**
+
+### 另一处必须一起修的：竞技场闸门判据**结构上永远不成立**
+
+`ArenaCompat.NoRealPlayers` 原来写 `BossLockOn.RealPlayerCount(combat) == 0`，而
+`RealPlayerCount` 的实现是 `return n > 0 ? n : 1`（「拿不到按 1 算」）⇒ **永不返回 0**。
+所以 v0.2.1114 的三处竞技场分支（目标解析 / 特殊效果框 / 飞出牌动画）**一次都没生效过**，
+v0.2.1115 埋的「竞技场阵营：」诊断行也永远打不出来（日志里确实一行都没有）。
+而且「本场真人玩家数 == 0」这个前提本身也被日志否掉了：`玩家侧快照 … P#101309(真人玩家) hp=56/70`
+—— 竞技场里真人玩家的**生物一直都在**，只是斗兽场替他自动结束回合、从不行动。
+
+### 改动
+
+| 文件 | 改动 |
+|---|---|
+| `Patches/ColosseumSceneEffectSkipPatch.cs`（新） | 给斗兽场的 `SceneEffectRoundPatch.Postfix` 挂返回 `false` 的 Prefix ⇒ 它不再把 `EndEnemyTurnInternal` 的 `__result` 换成「原任务 + `ApplyAfterRound`」⇒ 那个 JIT 不了的方法永远不被调用 ⇒ `EndEnemyTurn` 跑完 ⇒ 回合继续推进。它的方法体第一句就是 `if (FirstTurnArrowButtonsPatch.AutoMode)`，**只影响怪物互殴**。开关常量 `SkipSceneEffects`，对方修好后一改就恢复。 |
+| `Core/ArenaCompat.cs` | 判据改成「已装斗兽场 + `FirstTurnArrowButtonsPatch.AutoMode == true` + 场上 ≥2 只怪」，正常对局恒 false。诊断行加上 `真人玩家=N 斗兽场克隆方=M`。 |
+
+**为什么不挂 `ApplyForRound`**：那个方法**根本 JIT 不了**，Harmony 建 detour 时就会炸
+（`PatchAll` 一炸，本模组所有补丁全挂不上）。**为什么不挂 `EndEnemyTurn`**：斗兽场自己也给那条链挂了
+`WoundPatch`/`ToxicPatch` 两层，谁在里谁在外不确定，护栏可能包在异常**里面**而失效。
+
+### 代价（明确记下来）
+
+竞技场的「每回合场景效果」（例如「本回合所有单位失去等同回合数的生命」）不会生效。
+它在 0.114 上**本来就必抛异常**，所以这不是删功能，而是「把必炸的那一步跳过」。
+
+### 校验
+
+- 三份构建（111 / 113 / 111+PhoneBuild）均 **0 错误**；`install-mod.bat` 通过
+  `[verify] 两份实现的版本串都是 v0.2.1116 OK`。
+- 进游戏后应看到这两行：`斗兽场：已定位它的自动回合闸门 AutoMode（mvm）`、
+  `斗兽场护栏：已就位（跳过它的回合场景效果 pass…）`，然后是
+  `竞技场模式：斗兽场 AutoMode=开 + 场上 ≥2 只怪 …` + `竞技场阵营： …｜真人玩家=N 斗兽场克隆方=M`。
+  **待实机确认：第 2 回合起能继续推进、意图和伤害与正常 Boss 战一致。**
+
+### 仍未做（下一会话）
+
+1. 那两件状态遗物：用户截图里仍可见。新证据——我们**自己的状态条**就在画它们：
+   `子节点 NRelicContainerHolder-RELIC_SCOREBOARD_RELIC` / `…-RELIC_CURRENT_WAGER_RELIC`（v0.2.1115 日志）。
+   ⇒ 除了改成每帧扫 `NRelicInventory`，还得在 `BossStatusRow` 里把 `Test.Scripts.*` 的遗物过滤掉。
+2. `powers.MYTHIC_FORM_POWER.title/description` 显示成原始键。已核对：`MythicFormPower`
+   **是原版的**（`MegaCrit.Sts2.Core.Models.Powers.MythicFormPower`），我们的
+   `content/localization/*/powers.json` 里**没有**这个键（我们是按键合并、只补自己的键）。
+   ⇒ 下一会话该去查原版 0.114 的 `powers` 表里到底有没有 `MYTHIC_FORM_POWER.title`，
+   **别急着往我们表里加键糊过去**。
 
 ## v0.2.1115（2026-12-07）：斗兽场 —— 藏掉它硬塞的状态遗物 + 竞技场阵营诊断
 
@@ -8094,3 +9127,75 @@ PS（触发时机）：「观者疾风连击的返回手牌时机：**当观者�
 ### v0.2.616 
 
 2026-11-13 (**dread: 炼药猎 = SerpentForm upgraded; 调制 unchanged (rollback v0.2.615)**) / 2026-11-13 (**dread: 炼药猎 调制 block absorb free**) / 2026-11-13 (**dread: 涂毒贼 poison unblockable**) / 2026-11-13 (**dread: 蛇眼猎 Murder scales on any draw**) / 2026-11-13 (**dread: 蛇咬猎 player shuffle 3 Snakebites**) / 2026-11-13 (**dread: 奇巧猎 命运同担 discard 2**) / 2026-11-13 (**dread: 巨石战 turns 1/7 extra Giant Rock+ (Enthralled -1 cost)**) / 2026-11-13 (**dread: Giant Rock doubled strength/plating**) / 2026-11-13 (**dread: 易伤战 主宰 2 weak + 2 frail**) / 2026-11-13 (**dread: 杂耍战 player strikes boost Perfected Strike**) / 2026-11-13 (**dread: 放血战 heal includes blocked damage**) / 2026-11-13 (**dread: 打击战 痛击 +1 per strike card**) / 2026-11-13 (**dread: 愤怒战 Orichalcum relic**) / 2026-11-13 (**dread: 事件机 turns 4/9 extra FeedingFrenzy+**) / 2026-11-13 (**dread: 能力机 免疫偏差认知**) / 2026-11-13 (**dread: 电球机 暴风雨+ at turns 3/10 + intent math**) / 2026-11-13 (**dread: 电球机 引雷针 3->5 cards, once per turn**) / 2026-11-13 (**恐惧批次：黑球机恐惧版 —— 冷光两张变手牌一张**) / 另含 2026-11-13（**恐惧批次：状态机恐惧版（同名「状态机」，效果与现状一致）**）／另含 v0.2.597 / 2026-11-13（**恐惧批次 4/5：彩虹机恐惧版（每 5 球 +2 集中）** —— 按用户规则「恐惧模式沿用普通模式的名字」，落地第 2 只：彩虹机「**彩虹**」。正常模式每 5 个充能球 +1 集中；恐惧模式 **+2**（`BossRainbowPower` 里按 `DreadMode.IsActive` 选 `focusGain`，Power 仍是同一个类，所以 `SpecialPowerDread` 不需要另指），文案 `DEFECT_BOSS.rainbow_dread`（16 语言，标题「彩虹」与正常模式逐字相同，正文 + 玻璃充能球的无来源警告）；`BossDefs` 的 `DEFECT_RAINBOW` 变体上填 `SpecialLocDread`。另含 v0.2.596 / 2026-11-13（**恐惧批次 3/5：第一只恐惧版特殊效果（物理机·人工合成 3→5）** —— 用户定的规则：「每个 boss 都用特殊效果，也都有特殊效果的名字；恐惧症模式下所有特殊效果都用和普通模式一样的名字」⇒ 恐惧版 = **同名**、效果更强。本轮落地第 1 只：物理机（`DEFECT_BOSS` 第二幕）「**人工合成**」——正常 3 层人工制品，恐惧模式 **5 层**：新增 `Powers/SynthesisDreadPower`（照 `SynthesisPower` 那套 `AfterApplied` 给 `ArtifactPower`，只是层数 5），并在 `DEFECT_BOSS` 的 `SpecialLocDreadByAct[1]` / `SpecialPowerDreadByAct[1]` 上接线；文案 `DEFECT_BOSS.synthesis_dread`（16 语言，标题行与正常模式逐字相同）。下一轮继续按角色推进其余 27 只。另含 v0.2.595 / 2026-11-13（**恐惧批次 2/5：辉星储升级黑洞 + 辉星收支核算** —— ①第 1 回合的「黑洞」改成**升级版**（用户「升级黑洞」）。②按用户要求核算「第 4 回合能不能打出七星」，反编译 0.113 取到的收支是：起始 3 星（天赋君权 `StarsVar(3)`）、辉光+ **+2**、汇流+ **下回合 +2**、太阳打击+ **+1**、隐秘藏品+ **+1**、其余（万向斩/王者之拳/剑雨/星界脉冲/花样百出）**无星费也无得星**，而七星的星费是 `CanonicalStarCost = 7` ⇒ 到第 4 回合手上是 **3+2+2+1+1 = 9 ≥ 7**，**七星本来就打得出**。所以「替换第 3 回合防御 / 第 4 回合隐秘藏品+」这两处**没有按原口径实施**，等用户确认是否仍要换（换的话还需要指定换成哪张）。另含 v0.2.594 / 2026-11-13（**恐惧批次 1/5：恐惧版特殊效果的地基 + 4 处普通模式改动** —— ①地基：`BossDefinition` 新增 `SpecialLocDreadByAct`/`SpecialPowerDreadByAct`、`BossVariant` 新增 `SpecialLocDread`/`SpecialPowerDread`，`SpecialLocForAct`/`SpecialPowerForAct` 在 `DreadMode.IsActive` 时优先取恐惧版（取不到退回正常版）⇒ 后续每只 Boss 只需补「恐惧版 Power + 两个字段 + 16 语言文案」。②刀猎第 4 回合：幻影之刃 → **精准+**（0 费；幻影之刃在 0.113 已被削到 8 点）。③养手骨第 5 回合：第一张来生 → **钙化+**（取消 v0.2.367 那张第二张来生，能量账仍是 3）。④蛇眼猎：普通模式特殊效果（`SILENT_BOSS.well_laid`）按用户要求补上「抱抱先生属于无来源伤害，带『为你而死』的召唤物不会替你承受」的警告（16 语言）。⑤仆从储「俯冲仆从」**无需改动**：0.113 已把 `MinionDiveBomb` 从 13 削到 **11**，而 `BossDefs` 里进阶 9 本来就 `UpgradeValueBy(2)` ⇒ 正好 11 / 进阶 9 起 13，与用户口径一致（已核对反编译）。⑥辉星储（升级黑洞 + 换第 3/4 回合让第 4 回合七星出得来）留到下一轮 —— 需要先精确算出各卡的辉星收支。另含 v0.2.593 / 2026-11-13（**恐惧模式（Dread）适配第一步：5 个角色支配 + 遭遇接线** —— 用户「适配恐惧模式，添加对应支配（不影响其他模式）」，并确认按「本幕 Boss 是哪个原版角色」挂。反编译确认机制：`DreadRunModel.ApplyCurrentDominion()` 取 `Act.BossEncounter ?? SecondBossEncounter` 的 `EncounterModel.GetDominion()` 塞进 `RunState.Dominion`，进 Boss 房时由 `RemoveDominionIfRoomIsBoss` 清掉 ⇒ 支配只在**本幕普通房间**生效；我们替换了每一幕 Boss 遭遇 ⇒ 以前恐惧模式会报 `... which doesn't have any dominion set!`。本轮：①新增 `Core/CharDominions.cs`：`DreadMode.IsActive`（`GameMode.Dread`）+ 5 个 `DominionModel` 子类 —— 铁甲战士（战斗开始给所有敌人 1 层恶魔形态）、静默猎手（战斗开始玩家 −1 力量 +1 虚弱）、储君（敌人攻击你 ⇒ 用原版 `MonarchsGazeStrengthDownPower` 本回合 −1 力量）、亡灵契约师（玩家回合开始随机一张手牌本回合 +1 费，走 `EnergyCost.AddThisCombat`）、故障机器人（玩家回合结束按敌人数 ×3 点伤害）；②`CharBossEncounterBase.GetDominion()` 按 `BossKeys.CharacterOf` 返回对应支配；③新增 16 语言的 `content/localization/<lang>/ascension.json`（`DREAD.<角色>.description`，与游戏 `ascension` 表的键式一致）。恐惧模式是 0.113.0 才有的类型（107 的 `GameMode` 里没有 Dread）⇒ 全部支配代码与 `GetDominion()` 覆盖都只在 `STS2_111` 构建里。注：28 只 Boss 的恐惧版特殊效果（同名加强）与 4 处普通模式剧本/数值改动留到下一轮。）另含 v0.2.592 / 2026-11-13（**文案「第九回合」→「第9回合」+ 幻影之刃削弱核对** —— ①用户要求把特殊效果文案里的中文数字改成阿拉伯数字：`BOSS_SUPPRESSION_POWER.description` / `.description_v113` / monsters 的 `SILENT_BOSS.suppression` 三处、zhs+zht 共 6 处「第九回合」→「第9回合」。②0.113.0 把「幻影之刃」从 9（升级 12）削到 **8（升级 11）**（反编译新 `PhantomBlades.CanonicalVars` = `PowerVar<PhantomBladesPower>(8m)`，`OnUpgrade` 仍 +3）。核对结论：**我们的意图预览没有任何写死的数字**，两处来源都是实时读 —— 已挂在身上时走 `PhantomShivs.AmountOf` → `GetPowerAmount<PhantomBladesPower>()`；还在手里时走 `BladesGrowth` 的 `VarInt(card, 『PhantomBladesPower』)` → 牌面 `DynamicVars` ⇒ 新版本上刀猎的第一把小刀预览会自动少 1 点，无需改逻辑；顺带确认 `Shiv` 本身仍是 4 点伤害（`ShivBaseDamage = 4` 依旧正确），并把这几个注释里过时的「9 / 12」标注成「0.111/107 的旧值」。）另含 v0.2.591 / 2026-11-13（**华丽猎特殊效果描述补首行** —— 用户给了新文案：「静默猎手将在第九回合首次打出华丽收场。每当静默猎手打出华丽收场时，将一张虚空放入所有玩家的抽牌堆顶部。警告：静默猎手的铭记死亡会攻击生命值最少的玩家（忽略召唤物），而不一定是被她锁定的玩家。」⇒ 三处文本都补上首行「第九回合首次打出华丽收场」：powers 表的 `BOSS_SUPPRESSION_POWER.description`（107 用）、`.description_v113`（0.113 用，仍在末尾保留警告）与 monsters 表的 `SILENT_BOSS.suppression`，16 种语言全齐；本地化检查通过。）另含 v0.2.590 / 2026-11-13（**适配 0.113.0 + 铭记死亡重做** —— 游戏今天更新到 v0.113.0（commit 16ac0fe3），原版把「铭记死亡」重做成：3 费、**奇巧**、`TargetType.RandomEnemy`、「对**生命值最低的敌人**造成 19(23) 点伤害」（反编译 `MementoMori.CanonicalVars` 只剩一个 `DamageVar(19m, Move)`，`OnUpgrade` +4 ⇒ 23；旧的「每弃一张 +4」整段删除）。据此改：①**0.113 的 API 适配**（编译实测）：`MultiplayerScalingModel` 从 `Models.Singleton.*` 挪到 `Models.*`；`RelicModel.IsAllowed` 改成非 virtual（新版覆盖 `IsAllowedInternal`）；`CardSelectCmd.PushSelector / SuspendSelectorForTest` 删除 ⇒ 新增 `Core/SelectionCompat`（新版走 `RunManager.Instance.CardSelectorStack.PushSelector(player, selector)`，摘选择器改成压一个 null）。②**奇巧猎**：卡组移除铭记死亡（用户：「本来现在也不在剧本中出现」）。③**华丽猎第 2 / 9 回合**（仅 `STS2_111`，107 仍是旧意图 —— 用户：「适配旧版本的部分不更改华丽猎的意图」）：第 2 回合改成 肾上腺素、夜魇+（复制杂技）、杂技（弃战术大师）、战术大师（奇巧）、隐秘匕首（弃防御**和铭记死亡**）、铭记死亡（奇巧免费打出）、防御，不出：防御（被弃）、防御（保留没费）、华丽收场（保留，抽牌堆非空）；第 9 回合改成 杂技（弃铭记死亡）、铭记死亡（奇巧）、中和、防御、防御、华丽收场，不出：打击（被必备工具丢弃）、防御 / 打击（保留没费）。④**多人**：新增 `Patches/MementoMoriLowestHpPatch`（前缀接管 `MementoMori.OnPlay`，只对我们的 Boss 生效）—— 目标改成 `BossLockOn.LowestHpRealPlayer`（**只数真人玩家、忽略奥斯提等召唤物**），仍走原版 `DamageCmd.Attack(...).FromCard(...).Targeting(...).WithHitFx(...)` 管线；意图侧 `BossIntentBuilder` 对 `MEMENTO_MORI` 改按「生命值最低的玩家」清零（那只玩家看得到伤害、其他人 0），其它牌仍按锁定关系（用户：「其它牌仍以锁定的玩家为目标，别影响其它牌和boss」）。⑤**特殊效果文案**：`BossSuppressionPower.Description` 在 0.113 构建里改读新键 `BOSS_SUPPRESSION_POWER.description_v113`（原文 + 空行 + 警告），16 种语言已补齐。⑥`BossDamagePredictor.MementoMoriDamage` 在 0.113 构建里直接读牌面伤害。) 另含 v0.2.589 / 2026-11-12（**彗星改成原版「失去生命」+ 血肉戏法意图不再显示成群体** —— 用户实测两条：①「碎屑储的特殊效果让玩家打出碎屑可以让所有敌人失去10生命…但你是不是直接在代码层面把他们的血减少了10？他们都没有受击动画，而且所有奥斯提（包括血肉骨用骸骨军团召唤出来的）血都减成0了还在那站着。这里应该用原版的减少生命方法」—— 根因：`CometBossPower.AfterCardPlayed` 里直接调 `Creature.LoseHpInternal(...)`，反编译那个方法只有三行（`CurrentHp = Max(CurrentHp-num,0)` + 返回 DamageResult），**只改数字**：不播受击动画、不弹伤害、不跑 `WasTargetKilled` 的死亡处理 ⇒ 奥斯提被扣到 0 还站着。现在改成原版「失去生命」的公共出口：`CreatureCmd.Damage(ctx, 所有存活敌方, 10, Unblockable|Unpowered, dealer=null)`（和 `PoisonPower.Trigger` 同一套写法，不吃格挡/力量/易伤，但受击/死亡流程完整）。注意用 **5 参数重载**（107 的 `CreatureCmd.Damage` 没有 7 参数版，编译实测 CS1501）。②「血肉骨所有的血肉戏法伤害似乎都被错误的显示成群体伤害，但实际上血肉戏法本身是单体的，而当她使用苦难时才会变成群体（除了被亡灵契约师锁定的玩家外显示苦难基础伤害+被她锁定玩家的负面效果种类*9，被她锁定的玩家只显示苦难的基础伤害。记得考虑在本回合刚施加的负面效果）」—— 以前 `hasDebuff` 就无条件 `new RawAttackIntent(sleight)`，每个玩家的手牌栏都显示自己会挨 ⇒ 像群攻。现在：单体减益牌只有**被锁定的那位**看得到（`LiveDelegateSingleAttackIntent` 逐帧判 `BossLockOn.TargetFor`），群体减益牌（`TargetType.AllEnemies`）才显示给所有人，每笔 = 该牌负面**种类数** × 血肉戏法（原版触发点是 `AfterPowerAmountChanged`，一种类型一次）；苦难（MISERY）那一笔**并进牌面伤害**成**一个数**：`MiserySleightPerHit` 分支用 `FinalDamage(牌面) + 种类数×9`，只给没被锁的玩家加，被锁玩家只显示牌面；种类数改走新的 `FleshBone.LockedPlayerDebuffKinds(boss, upToCard)` —— 除了当前身上的负面，还把「她本回合还没打出、但排在苦难之前的牌会给玩家上的负面」按类型一并计入（用户「记得考虑在本回合刚施加的负面效果」）。) 另含 v0.2.588 / 2026-11-11（**兼容「CVC-跨版本兼容补丁」** —— 用户「本模组似乎和 CVC-跨版本兼容补丁 冲突。进行兼容」。CVC 是加载前先跑一遍 Mono.Cecil 的 IL 改写器，它会把 mod 目录里**每一个 .dll** 都当成一个模组实现去做版本指纹（报告写到 %APPDATA%/SlayTheSpire2/cross_version_compat_report.txt）。它报告里我们这条的坏味道是：`CharacterBosses 99/100 [clean]`、0 处 findings/repairs/will-throw，但目标版本被推断成 `0.107 [medium] … older→newer`。根因是我们双版本外壳同时带 Impl107/Impl111 两份实现，扫描器把**休眠的那份 107** 也读进去了 ⇒ 它一边把整个模组判成「目标 0.107」，一边准备去改写一份根本不会被加载的 DLL。三处改动：①两份实现改以 `CharacterBosses.Impl107.dll.bin` / `.Impl111.dll.bin` 的名义发布 —— `loader/Loader.cs` 新增 `FindImpl`，按「.dll → .dll.bin」顺序找，`AssemblyLoadContext.LoadFromAssemblyPath` 不看扩展名所以行为完全等价；扫描器从此看不见它们。`install-mod.bat` / `tools/pack-dist.ps1` 同步改名，并**主动删除**旧版留下的 `.dll`（否则升级后两份并存、又被扫到；打包护栏也认两种扩展名）；②`PowerModel::get_PackedIconPath` / `get_ResolvedBigIconPath` 两个 postfix 改成**非破坏性** —— 先看原返回值，只有它为空或资源不存在时才写我们的候选路径（这两个是报告里和 BaseLib / RitsuLib / SteamRandomMatchMod 共用的 patch 点，以前无条件覆盖会顶掉排在前面的那家的图标）；③清单补 `min_game_version: 0.107.1`，版本过低的游戏直接拒载而不是崩。注：CVC 的 IL 改写本身没有改坏我们的代码（0 findings / 0 repairs / 0 will-throw），这次改的是「别让它误判我们」）另含v0.2.587 / 2026-11-11（**BaseLib 从硬依赖改成软依赖** —— 玩家反馈：①「把其它模组都去掉以后进第一场战斗就崩」= 把前置 BaseLib 一起删了（清单原来把 BaseLib 声明成 `dependencies`，且 `BossPicksSync` 直接 `using BaseLib.Abstracts`）；②「装完后主界面按钮全没了」= 类型加载期 `ReflectionTypeLoadException` 发生在 Harmony 之前，我们的 catch 拦不到。改动：①清单去掉 `dependencies`；②新增 `Core/BaseLibPresence`（探测 BaseLib 在不在），所有碰 BaseLib 类型的代码先问它、且真正碰类型的部分放进 `NoInlining` 方法（否则 JIT 调用方时就抛 TypeLoadException）；③`loader/Loader.cs` 用 `ReflectionTypeLoadException.Types` 拿**部分结果**登记模型 ⇒ 没装 BaseLib 时 Boss 依然存在（以前会一个都登记不上）；④没装 BaseLib **只是少两项功能**（游戏内模组配置界面、多人以房主为准的勾选同步），主菜单会用**原版弹窗**提醒一次（`UI/BaseLibMissingNotice`，16 语言文案，点掉后写 `baseLibWarned` 不再打扰）。另含 v0.2.586 / 2026-11-11（**联机「共用匹配池」不同步修复** —— 玩家反馈「联机时开和原版 boss 混合匹配会不同步」。根因：`SharePoolForGameplay` 为了修 v0.2.468 的配置分叉把**客人端写死成 false** ⇒ `ForVanillaBoss` 里「按种子抽这一场要不要保留原版 Boss」那段在客人端**整段被跳过** ⇒ 房主抽到「保留原版」时客人照样替换成角色 Boss ⇒ 进 Boss 房立刻分叉（反过来，房主关掉某张原版图的替换时客人也照样替换）。现在**房主把「决定上哪个 Boss」的玩法设置随勾选消息一起广播**（`BossPicksMessage` 新增 `Settings`：共用匹配池 / 进阶10一场原本 / 每张地图替换开关），客人直接用房主的值（还没收到时共用匹配池按「开」算并打日志）；房主改设置后立刻重播。协议变了 ⇒ 两端必须同一版本）。另含 v0.2.585 / 2026-11-11（**5 人联机适配** —— 用户「适配一下 5 人联机（原版的联机上限是四，但是有模组可以提高这个上限）。5 个 boss 的站位是 w 型…每一场 boss 战的 5 个 boss 分别是那 5 个原版角色，不重复也不少」。①`BossLineups.MaxPlayersPerFight = 5`，`PlayersPerFight()` 夹到 1～5，`MultiBossPlan.wantPartners` 引用**同一个常量**（否则会「阵容算 5 只、只造 4 只」）；②`Build` 在 need≥5 时补构成自检日志（打印 5 只分属哪个角色，重复/不足会喊 ⚠）；③`BossEnemySpreadPatch` 新增 5 只的 **W 型站位**（左上/左下/中上/右下/右上，Y=上下上下上，X 在可用宽度内等距，相邻≈240），仍按行动次序从左到右；④战场缩放不动（5 个点占 ~960px，与 4 只的 ~900px 同量级，再拉远原版背景会露黑边）。1～4 人行为不变。计划见 docs/plans/five-player-mp.md）。另含 v0.2.584 / 2026-11-11（**彩虹机特殊效果补标题行** —— 13 种非中文语言的 `DEFECT_BOSS.rainbow` 只有说明、缺「彩虹」标题行（本地化检查报「换行数不一致」的最后一处）；按各语言 `RAINBOW.title` 补上（Regenbogen / Arcoíris / Arc-en-ciel / Pelangi / Arcobaleno / レインボー / 무지개 / Tęcza / Arco-íris / Радуга / สายรุ้ง / Gökkuşağı）。本地化检查从 39 处 → **0 处**）。另含 v0.2.583 / 2026-11-11（**新 Boss 的本地化缺口全部补齐** —— 用户「都补」。①**血肉骨/虚无骨/抉择储 的怪物条目整个没写**（`<KEY>_BOSS.name` / `.title` / `.moves.CHARBOSS_PLAY.title`，16 语言全缺）：中文用设计名、其余 13 语言按既有约定给英文名（Flesh / Ethereal Necrobinder、Choice Regent）；②**蛇咬猎「群蛇形态」文案**（`SILENT_BOSS.snake_form` + `BOSS_SNAKE_FORM_POWER.title/.description`，此前 16 语言/13 语言全缺）按用户给的原文补齐，13 语言各写译文；③**打击战的「痛击」文案**（`IRONCLAD_BOSS.bash` + `BOSS_BASH_POWER.*`，缺 13 语言）补齐译文；④顺带修 `IRONCLAD_BOSS.bash` 里写成 `\\n` 的双反斜杠（说明框会把 `\n` 当字面量显示）。审计脚本 `.tmp/audit_boss*.ps1` 复跑结果：怪物三件套 / 特殊效果文案 / powers 三张表**全部齐备**）。另含 v0.2.582 / 2026-11-11（**华丽猎/血肉骨/虚无骨 三个遭遇补登记进 TierEncounters** —— 用户「现在第二个 boss 有可能显示原版的 boss 图标。这个 boss 是华丽猎，是因为没有让她用角色剪影做 boss 图标吗？是不是还有新 boss 也是这样？」。根因：这三个遭遇**类早就存在**、`BossKeys.EncounterOf` 也认得，但漏登记在 `CharBossEncounters.TierEncounters` 这张表里；而 `OurEncounterIconPaths.IsOurEncounter()` 正是遍历这张表建白名单 ⇒ 它们被判成「不是我们的遭遇」⇒ `BossMapPointCharacterIconPatch` 直接 return（地图徽章保持原版 TheKinBoss 占位图 = 用户看到的「原版图标」）、`EncounterIconPathPatch.Fix` 也不接管（顶栏/结算/历史同理）。现在补齐三条：`SilentGrandFinaleBossEncounter`（走 silent_shiv 专属图）、`NecrobinderFleshBossEncounter` / `NecrobinderEtherealBossEncounter`（不覆写 BossNodePath ⇒ 用亡灵契约师角色剪影）。**受影响的正是这 3 只，其余 31 只图标一直是好的**）。另含 v0.2.581 / 2026-11-11（**储君一族名字统一成「X储」** —— 用户「把这四个的“君”也去掉」。zhs/zht 的 `monsters.json` 各改 8 处（`.name` + `.title`）：碎屑储君→碎屑储、轰击储君→轰击储、仆从储君→仆从储、辉星储君→辉星储；连上一版的铸剑储/无色储，储君一族 7 个短名现在是「碎屑储 / 轰击储 / 仆从储 / 铸剑储 / 无色储 / 辉星储 / 王储」。`BossKeys.DesignNames` 本来就是这套短名 ⇒ 代码注释以外无需改动。顺带把 zht 里唯一还是简体的「王储」转成「王儲」）。另含 v0.2.580 / 2026-11-11（**储君两个变体名改短** —— 用户「把“铸剑储君”和“无色储君”改成“铸剑储”和“无色储”，统一格式」。只动本地化里的显示名，`BossKeys.DesignNames` 本来就是短的（`铸剑储`/`无色储`）⇒ 现在历史悬浮框、图鉴、Boss 名三处一致。zhs 改 `REGENT_FORGE_BOSS.name/.title`、`REGENT_COLORLESS_BOSS.name/.title` 共 4 处；zht 同 4 处并写成繁体（`鑄劍儲`/`無色儲`）。另注：`碎屑储君`/`轰击储君`/`仆从储君`/`辉星储君` 仍是长格式，等用户口径）。另含 v0.2.579 / 2026-11-11（**历史记录显示变体名** —— 用户「能不能在历史记录这里额外显示出来该 boss 是哪个变体（如黑球机）？局内最上方仍显示储君、静默猎手这样」。那一行读的是遭遇的 `.title`（反编译 `NMapPointHistoryHoverTip._Ready`：`ModelTitle = EncounterOrDeprecated(First(Rooms).ModelId).Title`），而我们的遭遇 `.title` 为修 v0.2.578 的「显示成原始键名」一律写成了**角色名**，且局内顶栏也用它 ⇒ 不能改文案。新增 `Patches/RunHistoryBossVariantPatch`（Postfix 到 `NMapPointHistoryHoverTip._Ready`）：遭遇 id → `BossKeys.KeyOfEncounterEntry` → `<KEY>_BOSS.name`（monsters.json 里各语言自带的设计名，zhs 黑球机 / eng Dark Orb Defect），覆盖 `ModelTitle` 后重渲染；取不到本地化名（如 zhs 的 NECROBINDER_FLESH_BOSS.name 是空的）退回 `BossKeys.DesignNameOf`。非档位遭遇（基础遭遇等）`KeyOfEncounterEntry` 返 null ⇒ 原版行为不动）。另含 v0.2.578 / 2026-11-11（**补齐 8 个遭遇的 `.title`** —— 用户：「华丽猎等新 Boss 在最上方一栏的名字显示不正确」，截图里直接显示成 `encounters.SILENT_GRAND_FINALE_BOSS_ENCOUNTER.title`。根因与死亡提示那批同源：新加的遭遇只写了 `.loss` 没写 `.title`（遭遇本地化只有这两个键）。本轮按「同角色已有遭遇的 title」逐语言复制补齐：`SILENT_GRAND_FINALE`（华丽猎）/`DEFECT_THUNDER`（电球机）/`DEFECT_STATUS`（状态机）/`REGENT_BOMBARD`（轰击储君）/`REGENT_MINION`（仆从储君）5 个 16 语言全缺，另有 13 种非中文语言缺 `IRONCLAD_STRIKE`（打击战）与 `SILENT_SNAKEBITE`（蛇咬猎）的 title、zht 缺 `DEFECT_RAINBOW`（彩虹机）的 title ⇒ 一并补上。校验：**16 语言 × 34 个档位遭遇的 title 现在全部齐备**）。另含 v0.2.577 / 2026-11-11（**死亡提示：其它 13 语言全部补齐 + 仆从储改文案** —— ①仆从储改为「{character} 被储君和他的仆从们围殴致死。」（zhs/zht/eng 及另 13 语言同步）；②13 种非中文语言（deu/esp/fra/ind/ita/jpn/kor/pol/ptb/rus/spa/tha/tur）此前各缺 7 条（电球机/轰击储君/打击战/蛇咬猎/仆从储君/华丽猎/状态机），另有 4 条仍是英文占位（血肉骨/虚无骨/养手骨）、2 条是旧措辞（彩虹机/放血战）⇒ 本轮每语言补/改 12 条，术语全部取自游戏自带各语言卡名（雷暴/轰击/仆从打击/华丽收场/散射炮/血肉戏法/蛇咬/完美打击）与角色名（OSTY 也用各语言的宠物名）。至此 **16 种语言 × 34 只档位 Boss = 544 条死亡提示全部齐备**（校验脚本逐条核过）。泰语缺 REGENT 角色名与 Flak Cannon / Sleight of Flesh 卡名标题 ⇒ 这几处按游戏自身的英文回落写）。另含 v0.2.576 / 2026-11-11（**死亡提示大改** —— 用户给了 6 条新文案（血肉骨/打击战/彩虹机/虚无骨/放血战/养手骨），另按现有句式**新写 5 条**补齐此前完全没写的那 5 只（电球机/轰击储君/仆从储君/华丽猎/状态机）。至此 34 只档位 Boss 在 zhs / zht / eng 三份 `encounters.json` 里**全部**有 `<KEY>_BOSS_ENCOUNTER.loss`（此前 zhs/eng 各 42 条里缺 5 条档位键、zht 还缺 1 个键）。血肉骨的英文按用户 PS 要求同时含 flesh + sleight（对应「血肉戏法」`SleightOfFlesh` 的两半）；顺带把 zht 里原本是英文占位的「养手骨」那条翻成繁体。另含 v0.2.575 / 2026-11-11（**轰击储「环绕轨道」文案统一** —— 用户「我记得我让你改过…文案，怎么还是这个？」。根因：这个特殊效果在本地化里有**两份**，`monsters.json` 的 `REGENT_BOSS.orbital`（带标题行，Boss 信息用）和 `powers.json` 的 `BOSS_ORBITAL_BOMBARD_POWER.description`（战斗中那个「特殊效果说明框」读的是这一份），上次只改了前者 ⇒ 界面没变。按用户口径「用 monsters.json 那份（短句版）覆盖 powers.json」：16 语言的 powers description 全部换成各自 monsters 的正文（去掉标题行），两份从此一致；顺带修 zht 的 `BOSS_ORBITAL_BOMBARD_POWER.title`（原来是简体「环绕轨道」→「環繞軌道」））。另含 v0.2.574 / 2026-11-11（**拦掉状态机「火箭飞拳」自带的抽 1 张** —— 用户「拦掉火箭飞拳的抽牌，因为我已经提前在剧本里写好了」。反编译 `RocketPunch.OnPlay` = 13 点伤害 + `CardPileCmd.Draw(ctx, Cards=1, Owner)`；那一抽把她抽牌堆里的状态牌（大抱抱的煤灰、烟囱/污秽攻击生成的 WOUND/SLIMED/DAZED）抽上手，mod_log 21:16:46 实证：`PLAY ROCKET_PUNCH` 紧接 `回合开始抽牌 →（SOOT）`，手牌变成 [DEFEND_DEFECT,COMPACT,DOUBT,SOOT]。新增 `Patches/RocketPunchNoDrawPatch`（与全息影像同一套窗口写法：`OnPlay` 前后置开窗口 + `CardPileCmd.Draw` 前置返回空任务），伤害照常结算；这些状态牌现在留给她第 1/4/9 回合的「散射炮」一次性烧掉。另：全息影像的拦截本身没问题 —— 日志里 BURN / DUALCAST 的返手都被拦下了，煤灰是火箭飞拳抽上来的）。另含 v0.2.573 / 2026-11-11（①**能量汲取的升级进度每场清零** —— 用户「根除骨的恐惧和戳击怎么在第一回合就升级了？」。日志钉住：20:58 那场第 4 回合升了 FEAR/POKE，21:00 那场**第 1 回合**手牌就是 [POKE+,FEAR+,FRIENDSHIP+]，而当时卡组 `deck(12): POKE,FEAR,FRIENDSHIP+,…` 并未升级 ⇒ 不是进阶效果、是残留状态：怪物 Model 在同一次运行里被复用，`_persistentlyUpgraded` 与 `DrainUpgradeStep` 从来没清过。现在在 `AfterAddedToRoom`（和 `CombatStartFired / TurnNumber / NextTurnEnergyBonus` 同一处）一起清掉；②**蛇咬猎死亡提示**「蛇群」→「蛇咬」（zhs/zht；英文那行仍是 serpents））。另含 v0.2.572 / 2026-11-11（新增**游戏内 F9 导出 Godot 场景树**（`Core/SceneTreeDumper.cs`）：任意界面按 F9 → `%APPDATA%/SlayTheSpire2/scene_tree.txt`（整棵树：路径/类名/可见性/尺寸/文本）+ 有战斗时另存 `scene_tree_combat.txt`（只导战斗房那棵子树），日志里有「场景树已导出：…（N 行）」，用来替 Godot 编辑器找节点路径。另含 v0.2.571 / 2026-11-11（藏品补齐两处：①**蛇咬猎 → 群蛇形态**（`SerpentForm`，用户 2026-11-11 指定）—— 它原本没有专属分支，会和同幕「奇巧猎」落在同一格（掉落表按「角色+幕」索引）从而错误地掉「余像」；②**炼药猎 → 炼制药水**（`Alchemize`，用户 2026-10-26 早就指定过，但代码里一直没有分支，实际掉的是刀猎的「墨之刃」）。另：34 只 Boss 现在**全部**有藏品（变体走 ①变体 key / ②遭遇 id，主设计走 ③`LootTable[(角色, 幕)]`），之前我说「16 只没有藏品」是只扫了 switch、漏了掉落表兜底，属误判）。另含 v0.2.570 / 2026-11-11（①**愤怒战**「群情激奋」的描述早就是按人数动态的（`BOSS_RAGE_POWER.description` 用 `{Loss}`，`IroncladRagePower.Description` 现算 单人3/双人2/三四人1 ⇒ 界面只显示当前那一个数字，图标数字走 `DisplayAmount`）；本轮把 `monsters.json` 的 `IRONCLAD_BOSS.anger` 里写死的「3 点」也换成 `{Loss}`（16 语言），消灭最后一处硬编码。②**巨石战**按用户要求统一代码与描述：「巨石」破防改回**给该玩家 1 层虚弱**（`BossPrimalForcePower` 里原来的「该玩家抽 1 张牌」已删），每次巨石仍是 **+1 力量、+3 覆甲**；`BOSS_PRIMAL_FORCE_POWER.description` 与 `IRONCLAD_BOSS.boulder` 16 语言同步改成「+3 覆甲 / 未被格挡 ⇒ 你获得 1 层虚弱」）。另含 v0.2.569 / 2026-11-11（按用户口径修两处：①**打击战的完美打击全部附魔王室认证** —— `IRONCLAD_STRIKE` 剧本第 6~9 回合由「地狱狂徒」免费打出的那几张以前经 `Hell()` 复制时丢了 `EnchantRoyallyApproved`，现在原样带上；②**彩虹机第 8 回合不再有 30 点无来源群伤** —— 节拍器早已从遗物里移除，剧本那个 `ExtraAoe = 30` 一并去掉，手牌栏不再标那一条。另：Boss 意图表核查结论更正 —— 之前列的 10 条「表格 vs 游戏内差异」里有 8 条是我的基线写错了（拿 2026-11-07 的 intent-dump 当现状），当前代码本来就和表格一致）。另含 v0.2.568 / 2026-11-10（抉择储：按用户「把 4、5、11 这三个回合中那张不出的防御换成打击，保持它不出」——第 4 / 5 / 11 回合原本压暗的那张「防御」改成「打击」（仍是打不出、压暗），这样它**不是技能牌** ⇒ 第 5 回合「抉择，抉择」的候选仍然正好是那 5 张；卡组里同时补两张打击）。另含 v0.2.567 / 2026-11-10（抉择储：新增**铸造对账日志** —— 用户「怎么感觉铸造有问题？…君王之剑第四回合应该是 10+10+8+5=33，我看到的是 37」。君王之剑伤害 = 卡面 10 + 本场铸造之和；37 = 33 + 4 正好是「淬炼刀刃」进阶 9 升级后的铸造 12（`ForgeVar(8)` + `UpgradeValueBy(4)`，未升级才是 8）。为了让下次一眼对账，`PlayOne` 每打出一张带 `Forge` 变量的牌就打一行 `铸造：<牌>（升级=…）铸了 N ⇒ 君王之剑当前伤害 M`，配合既有的 `击剑指南：战斗开始铸造 10…` 就能逐笔核出 M。另含 v0.2.566 / 2026-11-10（抉择储剧本第三轮订正（用户）：第 3 回合 = 招架、星尘、汇流+、防御（3 费）；第 4 回合 = 君王之剑、隐秘藏品、防御（没费）（3 费）；第 5 回合只有 **2 费**（天际钻头 X=2；选了星位序列则 X=8 ⇒ 16 段，星位序列下面的预告也随之变成 8×14））。另含 v0.2.565 / 2026-11-10（抉择储：「第一回合选隐秘藏品的情况下，第二回合的辐射没有计算隐秘藏品在回合开始时给的星」—— 「下回合 +N 辉星」（`StarNextTurnPower`）是**她回合开始时**到账的，对本回合而言就是「本回合获得过的辉星」⇒ 规划期现在把它**同时**算进星预算 `stars` 与 `starsGainedThisTurn`（辐射的段数口径）；星尘的星数口径也一并包含它）。另含 v0.2.564 / 2026-11-10（抉择储：①**星尘/辐射的段数现在真的生效了** —— 用户「辐射仍没有提前计算本回合会获得的辉星数。星尘仍然没有正确显示段数」：上一版只把 `starHits` 传给规划期那一处，而 `PrepareTurn` 规划完**紧接着**就调 `BladesGrowth.RecomputeAll` 重算、出牌期每张牌前还会再重算 ⇒ 全被「历史口径」覆盖回 1 段。现在把它定死存进 `PlannedPlay.StarHits`，两条重算路径（`BladesGrowth.RecomputeAll` / `CharBossMonster.RefreshPlannedIntents`）都原样再用（和 `SmokePerHit`/`LetterOpenerHit` 同一套做法）；②**进阶 9 不再升级共鸣**（用户订正）——`BossDefs` 的进阶表与第 11 回合剧本那张都改回未升级）。另含 v0.2.563 / 2026-11-10（抉择储意图/资源四处修正：①**星尘**（X 星费，把身上所有辉星花光 ⇒ 一星一段）与**辐射**（段数 = 本回合获得过的辉星数）现在按剧本顺序把星数递进 `BossIntentBuilder.IntentsFor(starHits:)`（规划期历史是空的，原来恒显示 1 段）；②规划期新增 `starsGainedThisTurn` 记账；③**汇流/淬炼刀刃的「下回合 +1 能量」不再当成立刻到手**（`DeferredEnergyCard`），修第 9/10 回合最后那张本该死费的隐秘藏品被画成还能打；④天际钻头 <<把这一回合剩余能量全部花光>> 改由剧本 `ScriptCard.SpendsAllEnergy` 明说（不再靠 `EnergyCost.CostsX` 猜），修第 5 回合「君王之剑」被画成能打；⑤`XHitBonus` 改成**规划期算出的 cost 优先**（以前优先读已捕获的 X，可能残留上一张牌的值 ⇒ 第 13 回合只剩 1 费却画 2 段），并给天际钻头补上「X≥4 翻倍」；⑥天钻 X=0/星尘辐射 0 段时不再画一条 0 点攻击意图。另含 v0.2.562 / 2026-11-10（抉择储：「抉择，抉择」不再被提前打断 —— 用户「如果我选的太慢，他的这个回合会结束并使我的下个回合开始。应该让储君的这张牌不会被提前打断，玩家选完之前所有其他进程都应该停着。也不要因为这张牌卡了很久就把它当bug（只让抉择抉择受到这些豁免）」。两处一起改：①`PlayOne` 那个 5 秒 AutoPlay 兜底对它**不计时**（一直 await 到玩家选完，期间她整个回合停在这一句，其它 Boss/玩家回合都排在后面）；②`StrayBossCardQueuePatch.Reap()` 在等待期间**暂停**（新增 `HoldReap`）—— 慢车道 4Hz 会把它当成「怪物打出的残留卡面」从出牌队列里摘掉，等于提前打断她这一手；③`BossFrameTickPatch.WatchPlayQueue` 不再对 DECISIONS_DECISIONS 报「⚠ 出牌队列滞留」（和数据收集里那条「玩家自己在选牌」的豁免同一性质）。另含 v0.2.561 / 2026-11-10（抉择储：星位序列那条「天际钻头会多打多少」改用**原版意图节点**（`MultiAttackIntent` → `NIntent`，与其它意图同一套图标/字体），不再是我自造的 Label（用户「你用原版的，别自己瞎搞」）；它仍然**不放进 `PlannedPlay.Intents`** ⇒ 不进原版 `MoveState.Intents`，薄荷尖塔不会重复统计（用户「只改一下不让薄荷尖塔记录就行了」）。顺带：第 5 回合的钻头是常驻的、没有 `OnlyIfChosenCard`，`FindChoiceDrill` 现在按「X 费牌」也认得出它，所以那一手也会画预告。另含 v0.2.560 / 2026-11-10（抉择储第二轮：①第 6 回合按用户订正改成 2 费「辉光、辐射、淬炼刀刃、收集光辉（没费）」；②那 5 张候选技能牌**压暗但画意图** —— 铸墙=守势+强化、隐秘藏品=强化、共鸣=策略+强化、震荡波=策略（`ScriptCard.ForceIntents` + `PlannedPlay.DimWhenShown`，手牌栏 `Bright` 不再只看「在不在 DisplayPlays 里」）；星位序列那一栏标出「选它会多打多少」（如第一回合 8×12 = 天际钻头 8×6 不变、选后 8×12，即多 6 段），这条是**标签不是意图** ⇒ 不进原版 MoveState.Intents，薄荷尖塔的伤害统计不会算它（`PlannedPlay.DrillPerHit/DrillGainHits` + `BossHandCard.AddDrillGainLabel`）；③震荡波本身带「消耗」，给它附魔「灵魂之力」（候选那张与第 12 回合那张都加）。另含 v0.2.559 / 2026-11-10（三层储君 3 号「抉择储」（用户设计）：特殊效果「指导」= 她打「抉择，抉择」时**由玩家**（多人时是被他锁定的那位）替他挑那张要被重复打出 3 次的牌 —— 用知识恶魔那套 CardSelectCmd.FromChooseACardScreen，选完他才继续打后面的牌（Patches/ChoiceRegentPickPatch 接管 CardSelectCmd.FromHand；选牌前用 SuspendSelectorForTest 把自动选择器摘掉，否则界面根本不会出现；挑中的那张记进 Core/ChoiceRegent）。13 回合剧本、9～13 循环（Core/ChoiceRegentScript）；遗物 = 天赋君权/涅奥的祝福/准备背包/燃烧木棍/玻璃眼珠/击剑指南/王室印章/钗/灯笼（锚→灯笼、胜券在王→王国资产、崇拜全难度升级）；逐回合写死能量（1、2、3、5、7、8、10、11 = 3 费，12 = 4 费，其余 2 费）；第 1 回合「天际钻头」只有玩家选了星位序列（3 次 ×+2 费）才打得出去（ScriptCard.OnlyIfChosenCard + CharBossMonster.RunChoiceFollowUpsAsync 在选择落地后补打），第 5 回合的钻头一定打出（X = 出手时的剩余能量，X≥4 翻倍照原版）；16 语言文案 + 藏品天际钻头 + 能力面板占位）。另含 v0.2.558 / 2026-11-10（顶栏两个 Boss 头像一样：用户「剪影是一个亡灵契约师和一个储君，顶栏却两个亡灵契约师」—— 两颗图标各自按**遭遇**解析角色，而第二槽的遭遇很容易解析回第一槽那只角色（第二槽复用第一槽遭遇 / `SecondBossEncounter` 读取兜底没换成伙伴那套）。现在两颗解析出同一只角色时，第二颗改用**我们阵容里的第二只设计**（多人同场 = 本场阵容 partner；进阶 10 = 该幕第 2 场阵容主角色），`BossLineups.LineupNow()` 是新加的 UI 用包装。另含 v0.2.557：，日志直接指出的：`power.Applier` 不能当判据 —— 日志 22:56:25 显示 `STRENGTH_POWER −2 → 目标=玩家 钩子施加者=… power.Applier=…(是我=False)`；原因是 `StrengthPower` **复用已有实例**（玩家早先给自己 +1 力量时建的那份，实例上的 Applier 一直是玩家自己），而虚弱/易伤每次都新建实例所以一直正常。现在判据改成「钩子参数 applier 是她」为主，只有 applier 为空时才回退到 `power.Applier` 且要求 amount > 0（这样衰减 −1 不会被误判成她给负面）。诊断行把两个施加者分开打印。另含 v0.2.556：：日志证明钩子**确实被派发**（`吞噬生命钩子：power=STRENGTH_POWER amount=-2 …`），而 `VULNERABLE +2`/`WEAK +1` 都能正常打出 9 点 ⇒ 掐在「是不是负面」这一步：`GetTypeForAmount(-2)` 对 `STRENGTH_POWER` 认不出负面。现在与 `BossIntentBuilder.ClassifyPowers` 同一把尺子：`harmful = kind == Debuff || amount < 0`。并把诊断行扩成一次打全（目标 side/Monster、施加者是否是她、GetTypeForAmount 结果、是否 ITemporaryPower），下次一眼定位。另含 v0.2.555：改由**吞噬生命**（她必然带着的特殊效果）结算 —— 原来放在 `SleightOfFleshBossPatch` 里接管她身上那层 `SleightOfFleshPower` 的回调，实测有一次那次派发整段没走到（22:42 的 `STRENGTH_POWER −2` 连日志都没有）⇒ 9 点整条丢了；现在 `BossDevourLifePower` 里一次性做「+4 格挡 + 有血肉戏法就对该玩家补 Amount 点无来源伤害」，那条 patch 只保留「压掉原版，免得她自伤」+ 加了一行钩子诊断日志。②**Boss 的随从（奥斯提）不吃任何负面效果**（`BossPetNoStrengthLossPatch`）：以前只在「施加者是真人玩家」时才拦，于是她自己/她的牌给的负面（王储的临时减力量等）照样落到随从身上；现在改成「负面效果一律拦（任何来源）+ 真人玩家的正面效果也拦」。另含 v0.2.554：：查「玩家给 Boss 上负面时，头上不浮图标、也没有施加音效」。反编译 `NCreature.OnPowerIncreased` 第一行是 `if (silent || !CombatManager.IsInProgress) return;`（图标+音效一起没），而音效另外还要求 `power.ShouldPlayVfx`（= `Owner.IsAlive && IsInProgress && IsVisible`，`IsVisible` = `Target==null || IsMe(Target) || Target.IsEnemy`）。新增 `BossPowerApplyTracePatch`：只在 `PowerCmd.Apply` 的目标是 CharacterBosses 的 Boss 时打一行 `PowerApply 诊断：<power> <amount> → <她>（施加者=… silent=… IsInProgress=… ShouldPlayVfx=… IsMe=… Side=…）`（限 40 行）。复现一次把那几行发回来就能定位是哪一条被掐。另含 v0.2.553：：血肉戏法/吞噬生命判定「负面」时写成了 `amount <= 0`，而「失去力量」这类负面是**负数**送进来的（`PowerCmd.Apply<StrengthPower>(…, -2, …)` ⇒ amount = -2）⇒ 命运同担那条 9 点被整条挡掉、她也不加格挡。原版判据本就是 `amount != 0`，现在两处都改成「只排除 0，是不是负面交给 `GetTypeForAmount`」。另：血肉骨的能力面板按用户给的数据补齐（单体强/群攻强/单体高压 3、5、11/群体高压 4、10/特殊效果类型：自身/群体减益极强/群体增益弱）。另含 v0.2.552：改成**策略 + 牺牲**：它的两个变量 `PlayerStrengthLoss`/`EnemyStrengthLoss` 都是普通 `DynamicVar` 而不是 `PowerVar<>` ⇒ `ClassifyPowers` 什么都认不出来，会掉到「技能牌兜底 = 强化」上（蓝色上箭头）。现在把 `SHARED_FATE` 同时加进 `ForceDebuffCards`（给敌人扣力量 = 策略/红下箭头）与 `SacrificeCards`（自己也扣力量 = 牺牲/蓝下箭头）；顺带它既然算「策略」，血肉戏法那 +9 也会跟着显示（它确实会给那个玩家上负面）。另含 v0.2.551：：①**招架盾 → 锚**（战斗开始 10 格挡），特殊效果警告文案同步去掉「招架盾」；②11 回合剧本再重排 —— 1 血肉戏法+鬼火+防御 / 2 吸引仇恨+摧残 / 3 打击+恐惧+ / 4 违逆+防御+苦难 / 5 护卫+出击+防御(没费) / 6 命运同担+防御×2 / 7 吸引仇恨 / 8 摧残+防御+防御(没费) / 9 防御+恐惧+ / 10 违逆+防御+苦难 / 11 护卫+出击+防御(没费)，循环仍 7～11；③**摧残在玩家身上改成与虚弱/易伤同步**（`DebilitateTicksWithWeakPatch`）—— 反编译：`VulnerablePower` 是 `side == Enemy ⇒ TickDownDuration`，而 `DebilitatePower` 是「持有者自己这一侧回合结束 ⇒ Decrement」⇒ 玩家身上摧残玩家回合一结束就掉 1，少撑一个回合；现在玩家身上的摧残也只在**敌方**回合结束掉 1。另含 v0.2.550：：**撕碎 → 玷污**（`Defile`，1 费 13 伤，升级 17）—— 第 4、11 回合各换一张，能量账不变；卡组里对应替换。另含 v0.2.549：：①**进阶 9 = 只升级摧残**（去掉恐惧）；②剧本重排 —— 2 出击+恐惧+(没费打击) / 3 违逆+防御+苦难 / 5 吸引仇恨(不升级)+摧残 / 6 打击+防御+命运同担 / 7 吸引仇恨 / 9 防御+恐惧+ / 10 违逆+防御+苦难 / 11 撕碎+护卫+防御，循环仍 7～11；③卡组按单回合最大张数重算（14 张：防御×2、打击×2，其余各 1）。另含 v0.2.548：：`UNLEASH` 的伤害是 `CalculationBase + ExtraDamage × 奥斯提当前生命`，而意图数字只在**面板重建**时算 —— 玩家在她回合外打掉/治好奥斯提、或奥斯提被召唤/死亡时，能力层数一个都没变 ⇒ `RefreshIntentsIfPowersChanged` 的指纹不变 ⇒ 不重建 ⇒ 数字停在旧值。现在把**她的奥斯提**（存活 + 当前生命 + 最大生命）也拼进那个每帧比对的指纹，一变就 `IntentsDirty` ⇒ 下一帧按新血量重算；并加了一行限流日志 `意图重算（能力/奥斯提变化）：… → …` 便于验证。另含 v0.2.547：（用户「更改部分意图和进阶效果」）：11 回合剧本按新稿重排 —— 2 出击+防御+防御 / 3 违逆+恐惧+苦难 / 4 撕碎+防御+防御 / 5 吸引仇恨+ / 9 恐惧+防御+苦难 / 10 撕碎+护卫+防御 / 11 防御+违逆+打击，循环仍是 7～11；**进阶 9 改成升级恐惧、摧残**（之前误写成苦难/出击/摧残）；卡组按单回合最大张数重算（护卫×2、防御×2、出击×2、违逆×2、恐惧×2、苦难×2、撕碎×2、打击×2，吸引仇恨/摧残/命运同担各 1）。另含 v0.2.546：：①多人时招架盾只打她锁定的那位玩家（原版是 `HittableEnemies` 里随机一个，会打到没被锁的人）——`ParryingShieldBossPatch` 按原版条件结算、目标固定成 `BossLockOn.TargetFor`；②命运同担不再打到自己 —— 反编译该卡除了让目标掉力量还会**让她自己掉力量**，而她自己的生物 `Side==Enemy` 正好满足原版血肉戏法的 `power.Owner.IsEnemy` ⇒ 她给自己上负面时被自己的血肉戏法打 9 点；现在 `SleightOfFleshBossPatch` 对「持有者是我们 Boss」的情况**整条接管**，只对真人玩家结算；③进阶 9 不再升级出击（保留苦难、摧残）；④招架盾预测修正 —— 以前无条件把她**当前**格挡算进去，而格挡在她自己回合开始会清空 ⇒ 玩家回合里那份是上回合剩下的、马上就没，现在只在「她回合内」才计入；并加了一行预测明细日志（当前格挡/牌/骇人头盔/吞噬生命各自贡献）。另含 v0.2.545：NECROBINDER_FLESH —— 11 回合剧本 + 7～11 循环，遗物缚魂命匣/涅奥的祝福/骇人头盔/招架盾，特殊效果「吞噬生命」（她每给玩家一个负面就 +4 格挡，`BossDevourLifePower`）；①`SleightOfFleshBossPatch` 让血肉戏法对她生效（原版条件是 `power.Owner.IsEnemy`＝绝对阵营，玩家是 Side.Player ⇒ 对影子玩家永远 false）；②会施加减益的牌，意图里补上血肉戏法的 9 点（无来源）；③回合结束格挡预测 ≥10 时，在独立意图位（电球/炸弹那一行）显示招架盾的 6 点（`FleshBone.EndOfTurnBlock` 算了 plan 里的格挡 + 骇人头盔 + 吞噬生命）；④多人「苦难」把被锁玩家负面传给其他玩家 ⇒ 其他玩家意图显示 血肉戏法×种类数；⑤多人把吸引仇恨换成骸骨军团（`MultiplayerCardSwap` act0 行）；⑥16 语言文案（特殊效果含「无来源伤害 / 为你而死不挡」警告）+ 藏品命运同担 + 能力面板。另含 v0.2.544：：`BossStatusRow.Fill` 里能量球是按影武者缓存的节点，旧代码只在「已挂在本行」和「完全没有父节点」两种情况把它排进 `target`，一旦它挂在**另一条（残留的/备用/不可见的）状态栏**上就既不搬运也不登记 ⇒ 这一行没有能量球、`EnergyCenterX` 一路返回 0（14:07 的 mod_log 里 `独立意图定位：能量中心 x=0` 反复出现，且同帧有 `rowChildren=5/5` 与 `4/4` 两条 Fill）。现在：①「可复用」判定再按影武者缓存兜一层，避免把行里那颗正在用的球当垃圾清掉；②父节点已失效/排队销毁/**不可见**时搬过来；③主面板（`primaryRow`，可见）一律抢过来，只有备用行才「别抢还活着的那条」。另含 v0.2.543：：`PlaceExtraIntents` 原来只用「能量栏中心 − 行宽/2」，而它和卡面下方那排意图**同一高度**，牌少或这一行偏宽时左缘会滑进卡牌意图区（用户「第二回合电球被动过于偏左，和扫荡射线叠在一起」）⇒ 现在先逐格测量所有卡牌意图行的真实右缘（意图行在卡片内部且整体左移过、内容还可能比卡面宽，不能拿卡面右缘当边界），再让这一行左缘至少落在它右边 Gap 处；彩虹机的整体左移算在 max 之前。另含 v0.2.542：改成走「超能光束」那层原版 buff：每满 3 张牌给她 1 层 `HyperbeamFocusDownPower`（基类 `TemporaryFocusPower`，IsPositive=false）—— 应用时原版立刻 −1 集中、她自己回合结束时原版移除该层并把集中全数还回来、且它是 debuff 所以人工制品能挡，图标文案也是原版那套；107 没有这个类型（107 的超能光束是直接 −3、不返还）⇒ 用 `#if STS2_111 / #else` 保持老写法自己扣自己还。另含 v0.2.541 四项：①语音音量 -4dB → -0.5dB（振幅 ×1.5，用户「有点小，调大 50%」）；②预借时间不再统计**自动打出**的牌（`CardPlay.IsAutoPlay` 或 `Resources.EnergySpent == 0` ⇒ 没花能量不计），修「历史书打出攻击牌会错误增加预借时间计数」；③引雷针计数改存字段、图标数字钳在 1..3（还差几张），修「打三张牌集中不掉」—— 根因是玩家回合开始时 `Apply(-Amount)` 把数量减到 0，原版 `PowerCmd.ModifyAmount` 见 `ShouldRemoveDueToAmount()` 直接**把整条 power 移除**了；④电球机暴风雨的激发意图闪一下就没了（另记）；另含 v0.2.540：按用户第二轮要求改：①**时机延后** —— 不在出牌前播，改在 `Hook.AfterDamageGiven`（伤害真正落地那一刻）才播；②**不再每张攻击牌都喊** —— 只认 8 张：痛击 BASH / 完美打击 PERFECTED_STRIKE / 突破 BREAKTHROUGH / 全身撞击 BODY_SLAM / 巨石 GIANT_ROCK / 彼岸咆哮 HOWL_FROM_BEYOND / 闪电霹雳 THUNDERCLAP / 欺凌 BULLY；③每回合最多一次，多段牌只在第一段响（`CardCmd.AutoPlay` 前缀挂待播标记 + 上述伤害钩子配音清标记，两版本签名一致）；④彼岸咆哮那种回合结束从消耗堆自动打出的也算，因为挂在 AutoPlay 而不是我们的 PlayOne 上。上一版 v0.2.539 首次加入：：一代崩坠那 6 句 VO_IRONCLAD_1a/1b/1c/2a/2b/2c 已打进我们自己的 PCK —— ①每回合**首次打出攻击牌**时随机喊 1a/1b/1c（`CharBossMonster.PlayOne` 在 AutoPlay 之前播，`AttacksPlayed==0` 即本回合首张，与出牌同时出声）；②**死亡**时随机喊 2a/2b/2c（`HasDeathSfx` 覆写成 false 压掉原版那条 FMOD 事件 + `NCreature.StartDeathAnim` 后置播我们的 ogg，同生物只喊一次）；③覆盖所有 IroncladBoss 子类（怒/打击/出血/杂耍/易伤/巨石）。另含 v0.2.538 的亡魂牵引段数与致死性顺序修正（用户实测预览 7×3、真实 6×4）：①**段数**补上「本回合还没打出去的虚无牌」—— 致死性是虚无牌而它排在亡魂牵引前面，规划期战斗历史里还没有它，改由 `BossIntentBuilder.PlannedEtherealBefore` 按 `boss.Plan` 自己数（三条重算路径自动一致，打完即从 Plan 摘掉⇒不会双算、也不会漏传参）；②致死性 +50% 的**顺序**改成「先走完原版伤害管道（力量/虚弱/易伤）→ 再乘倍率 → 向下取整」，与真实结算同序（(5+力量−1)×1.5=6）；旧写法先把牌面 ×1.5 再减力量会多 1 点。另含 v0.2.537 的虚无骨四处收口：①女妖之嚎不再多画「强化」意图（`NoBuffIntentCards` 点名 BANSHEES_CRY）⇒ 第 4 回合 = 攻势+策略、第 7 回合 = 只有攻势；②亡魂牵引的段数补上「本回合已打出的虚无牌」—— 致死性本身是虚无牌，规划期历史里还没有它（`BossScriptPlanner.etherealPlanned` 按剧本顺序累加，只给 PULL_FROM_BELOW）；③致死性的 +% 以前只给「奥斯提那几张」手工补，现在**她身上还没这层 power** 的普通攻击牌（正是规划期）也补一次，power 真上身之后走原版管道不双份；④配置界面补上虚无骨的能力面板（循环 7～10 / 单体极强 / 群攻很强 / 单体高压 4、7、9 / 群体高压 4、7 / 全局））
+
+## v0.2.1170（2026-12-09）联机不同步：华丽猎「本能反应」不再插在别人的结算中间
+
+玩家：「真的是休眠的问题吗，之前都没有出过这个问题，这次出问题的变量就是华丽猎，我不觉得是别人导致的。」
+
+复盘证据支持他：两端 godot 日志同 checksum 的差异只在我方 Boss / 玩家 / 瓦皮的**格挡与血量**上，
+而两端「本能反应」的丢牌抽牌逐字一致、她的手牌/计划/意图/牌堆/RNG 计数也全同 ——
+唯一没被记录却每次都在场的是**执行时机**：以前她一被触发就当场改真实牌堆（丢 1 抽 1）+ `ReplanFromRealHand`，
+而这发生在**别人那张攻击牌的结算中间**（`AfterCardPlayed`）。那张牌自己还在跑原版伤害/格挡/瓦皮替伤链，
+我们插进去改状态 ⇒ 两端落点差一帧 ⇒ 她那一回合的出招**段数**不同（实机同一次出招：一端 8 段、另一端 15 段；
+另一端 3 条评估 vs 20 条）⇒ 玩家/瓦皮挨的伤害与 Boss 格挡当场分叉。
+
+改法：触发时只**记一笔**（`InstinctReactionPower._pending`），等**她自己回合开始**
+（`CharBossMonster.PrepareTurn` —— 两端必经的确定时点，此时玩家那边的牌已全部结算完）统一补结算：
+每笔丢 1 抽 1，全部结算完再重算一次计划/意图。功能与数值不变，只是把「改她牌堆」挪出别人的结算窗口。
+
+## v0.2.1171（2026-12-09）斗蛐蛐实测四条
+
+1. **对面站位**：新增 `BossEnemySpreadPatch.SpreadArenaOpponents` —— 竞技场里把对面那一侧的原版怪（同族小队 5 只等）按 `CombatId` 在自己半场铺开（mvm 逻辑槽只有 first~fourth 四个，超出就叠一起）。
+2. **boss 在左边时第一回合行动两次**：`CharBossMonster.PrepareTurn` 里加闸门 —— 竞技场里本回合已完整行动过就不再重算计划（否则克隆方被多派一次回合推进 ⇒ 打两轮）。
+3. **缚魂锁链对无色储不生效**：新增 `Core/ArenaBindings.EnsureApplied`，她回合开始时主动挂 `ChainsOfBindingPower`（原版只发给真人玩家，竞技场里永远挂不上）。
+4. **储君炸弹炸自己**：新增 `Patches/ArenaFriendlyFirePatch`，竞技场里剔掉我们 Boss 伤害目标中的同阵营生物。
+
+## v0.2.1174（2026-12-09）联机不同步：干掉我们自己的「本机随机」
+
+延续 v0.2.1173（`CombatTargets` 两端次数不同）的同一判据，全仓扫真实代码（排除注释）后，
+我们自己的随机只剩三处，其中两处会**改真实状态**且用的是 `Rng.Chaotic`（本机随机、不联网）：
+
+1. `Powers/BossOmnisciencePower` 通晓万物：从目标玩家抽牌堆**随机弃一张** ⇒ 两端弃掉的牌不同。
+2. `Powers/NeowBlessingSpecialPower` 涅奥的祝福（猎人）：把本回合最高费手牌**随机定成 0~3 费** ⇒ 两端费用不同。
+
+两处都改成**只由同步状态算**（`NetId` + `CombatState.RoundNumber` + 手牌/抽牌堆张数取模），
+两端必然同一结果，且不再消耗任何共享随机数。
+第三处 `WatcherLessonLearnedSafePatch` 用的是共享且带计数器的 `Rng.Niche`（同步 RNG，两端各跑一次即一致），保留。
+
+## v0.2.1175（2026-12-09）联机不同步：墙钟不许决定状态（休眠冰球格挡）
+
+两端 dump 里最扎眼的一项：**隐士格挡 59 vs 52（差 7）**、瓦皮 30/30 vs 23/30 —— 7 正好是冰球格挡数值。
+
+`HibernateFrostBlockPatch.OwnFrostInFlight` 原来用 `Time.GetTicksUsec()` 卡 **1.5 秒窗口**判断
+「这笔格挡是不是玩家自己那颗冰球发的」，而它决定的是**拦不拦**：拦住就改发给我方 Boss、放行就给玩家
+⇒ **直接改状态**。两端帧时序/抖动不同，同一笔格挡可能一端还在窗口内、另一端已出去
+⇒ 一端把格挡转给 Boss、另一端发给玩家 ⇒ 格挡分叉。
+
+改法：窗口换成**纯状态判据** —— 记 `(CombatState.RoundNumber, PassiveVal, EvokeVal)`，
+同回合内数值对得上才放行，换回合即作废。与时间无关，两端必然一致（被动/激发两种值都认）。
+
+## v0.2.1176（2026-12-09）群攻逐玩家预览 + 「旁观」补单张重载
+
+**① 群攻意图逐玩家独立预览**（用户口径：「肯定是对不同玩家独立显示，因为每个玩家身上的 buff 不同，
+可能有的有易伤有的没有，肉盾同理」）
+两处依据：`BossIntentBuilder` 的「意图按人清零」本来就证明了**每个客户端各算自己那份**是可行的；
+而群攻以前只用 `BossScriptPlanner.cs` 里一个 `displayTarget` 算出**一份**数，别人的易伤/肉盾（×1.5）全被抹掉。
+改法：群攻牌（`TargetType.AllEnemies`）的**预览目标**改用本机玩家（`LocalContext.GetMe`），
+走同一条伤害管道 ⇒ 易伤/力量/虚弱/肉盾自动算进去；`Target`（真正出牌目标）保持不变，零战斗风险。
+
+**② 「旁观」塞牌拦截补上单张重载**
+v0.2.1175 实测后只剩一个缺陷：客人端多生成一张 `SLIMEBOSS-SPLIT`、`RNG counter CombatCardGeneration` 194 vs 195。
+`OutsiderBystanderNoShovePatch` 以前只挂在 `AddGeneratedCardsToCombat`（列表重载），
+新增 `OutsiderBystanderNoShoveSinglePatch` 覆盖单张 `AddGeneratedCardToCombat`（判据同列表重载，纯同步状态）。
+
+## v0.2.1177（2026-12-09）出牌窗口改成栈式作用域
+
+`CharBossMonster.CurrentPlayingEntry` 原来是**裸静态字段**（出牌入口 set、`finally` 置 null）。
+单层没问题，但**嵌套/重入**时（一张牌的 `OnPlay` 里再触发另一张牌、或她某个异步效果交错）
+内层收尾会把外层的值一起清掉 ⇒ 外层剩下的「印牌拦截 / 同侧判定」集体失效；
+两端交错顺序不同就会一端拦、一端不拦 ⇒ 生成牌与 `CombatCardGeneration` 计数分叉
+（v0.2.1175 实测残缺陷：客人端多一张 `SLIMEBOSS-SPLIT`、`CombatCardGeneration` 194 vs 195）。
+
+改成 `_playingStack` + `PushPlayingEntry` / `PopPlayingEntry`：内层只弹自己那层；
+`CurrentPlayingEntry` 仍是同名只读属性 ⇒ `SeveranceNoCardGenerationPatch`、`DamageOverload`、
+`OrbPrefersDieForYouPetPatch` 等所有读取方**零改动**。

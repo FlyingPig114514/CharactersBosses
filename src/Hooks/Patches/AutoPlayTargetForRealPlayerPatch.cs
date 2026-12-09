@@ -81,7 +81,7 @@ internal static class AutoPlayTargetForRealPlayerPatch
 
             Creature? picked = null;
             string side;
-            string why;
+            string why = "没判定";
             if (owner.Monster == null && owner.Player != null)
             {
                 side = "Boss 侧";
@@ -92,6 +92,23 @@ internal static class AutoPlayTargetForRealPlayerPatch
             {
                 side = "玩家侧";
 
+                // ★★ v0.2.1157（用户 2026-12-09：「轰击储和仪式兽对打，为什么储君没法对仪式兽造成伤害」）：
+                //   竞技场里**没有可打的真人玩家** —— 那位是本机玩家/看客，斗兽场把那笔伤害结算成 0
+                //   （日志：`自动出牌没给目标：BOMBARDMENT … 补成玩家侧 P#808eb0` ⇒ 仪式兽一点血都不掉）。
+                //   轰击的每一次「复燃」都是从这里进来的（`AfterAutoPrePlayPhaseEnteredEarly` →
+                //   `CardCmd.AutoPlay(ctx, this, target: null)`）⇒ 必须先问「同场另一只怪物」。
+                //   ⚠ 正常对局 `NoRealPlayers` 恒 false ⇒ 下面一个字节都不变。
+                if (CharacterBosses.Core.ArenaCompat.NoRealPlayers)
+                {
+                    var arenaOpp = CharacterBosses.Core.ArenaCompat.OpponentOf(boss);
+                    if (arenaOpp != null)
+                    {
+                        picked = arenaOpp;
+                        side = "竞技场对手";
+                        why = "竞技场：同场另一只怪物（真人玩家是看客，打过去结算成 0）";
+                    }
+                }
+
                 // ★★ v0.2.1063（玩家 2026-12-02 第三次联机报告：「觉醒者显示轰击打到自己
                 //   （轰击储锁定的不是他），然后他就掉线了」）：
                 //   以前这里是 `LockedPlayer(boss) ?? FirstAlivePlayer(combat)` —— 而
@@ -100,21 +117,24 @@ internal static class AutoPlayTargetForRealPlayerPatch
                 //   两端会各自挑一个不同的人 ⇒ 同一手「轰击」一端打 A、一端打 B ⇒ 血量分叉 ⇒ 掉线。
                 //   现在兜底改成 `BossLockOn.StableFirstAlivePlayer`（读 `RunState.Players`、按 NetId 升序）
                 //   ⇒ 两端 guaranteed 同一个人。日志里也会写清这次用的是「她锁定的」还是「兜底」。
-                var locked = LockedPlayer(boss);
-                if (locked != null)
+                if (picked == null)
                 {
-                    picked = locked;
-                    why = "她锁定的那位";
-                }
-                else
-                {
-                    var stable = Core.BossLockOn.StableFirstAlivePlayer(combat);
-                    if (stable?.Creature != null)
+                    var locked = LockedPlayer(boss);
+                    if (locked != null)
                     {
-                        picked = stable.Creature;
-                        why = "兜底：RunState 花名册按 NetId 升序的第一个活人";
+                        picked = locked;
+                        why = "她锁定的那位";
                     }
-                    else why = "兜底：找不到可用的真人玩家";
+                    else
+                    {
+                        var stable = Core.BossLockOn.StableFirstAlivePlayer(combat);
+                        if (stable?.Creature != null)
+                        {
+                            picked = stable.Creature;
+                            why = "兜底：RunState 花名册按 NetId 升序的第一个活人";
+                        }
+                        else why = "兜底：找不到可用的真人玩家";
+                    }
                 }
             }
             else

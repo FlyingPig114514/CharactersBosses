@@ -129,6 +129,42 @@ public sealed class BossOrbitalBombardPower : PowerModel
     }
 
     /// <summary>
+    /// ★★ v0.2.1162（用户 2026-12-09，斗蛐蛐 #2「轰击储 vs 仪式兽」）：
+    /// 外部强制进入二阶段（= 唤醒态）。用户原话：
+    /// <code>
+    /// 仪式兽首次使用「野兽咆哮」的那回合开始进入 2 阶段（当回合轰击改打自己，下回合开始使用 2 阶段意图。
+    /// 因为野兽咆哮获得昏鸣的那一个回合因为轰击占用了唯一的出牌机会，所以当回合其它牌都不出）
+    /// </code>
+    /// 做法：把 <see cref="WakeTurn"/> 定成「她的下一个回合」——
+    ///   · `Awake => WakeTurn > 0` ⇒ **当回合**轰击就已经反过来打她自己；
+    ///   · 剧本那边（`RegentBombardScript.Resolve`）看到 `turn &lt; WakeTurn` ⇒ 这一回合**一张牌都不出**
+    ///     （她在「昏鸣」里，只有复燃的那发轰击），下一份计划起才走唤醒后的两回合循环。
+    /// 由 `Patches/ArenaBombardPhase2Patch` 在仪式兽首次出「野兽咆哮」（`BEAST_CRY_MOVE`）时调。
+    /// </summary>
+    internal static void ForceAwake(CharBossMonster boss, string why)
+    {
+        try
+        {
+            if (boss?.Creature == null) return;
+            if (Awake) return;                                   // 已经醒了：不重复
+            ColorlessTurns = TurnsToWake;
+            WakeTurn = Math.Max(1, boss.TurnNumber) + 1;
+            SyncAmount(boss);
+            Logger.Log($"[CharBoss] 环绕轨道：{why} ⇒ **立刻进入二阶段**" +
+                       $"（她的回合={boss.TurnNumber}、WakeTurn={WakeTurn}；" +
+                       "当回合轰击改打她自己，这一回合不出别的牌，下一份计划起走唤醒后循环）");
+            try { Core.CrashTrace.Mark($"环绕轨道：{why} 强制唤醒（她的回合={boss.TurnNumber}）"); }
+            catch { /* 纯诊断 */ }
+            try { UI.BossHandUi.RefreshForce(boss); }
+            catch (Exception e) { Logger.Log("[CharBoss] 环绕轨道：强制唤醒后刷新意图失败（忽略）: " + e.Message); }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 环绕轨道：强制唤醒失败（忽略）: " + e.Message);
+        }
+    }
+
+    /// <summary>
     /// 记一个「玩家打出过无色牌的回合」。同一回合重复调用只算一次。
     /// 由 <see cref="CountColorlessTurnPatch"/> 调。
     /// </summary>

@@ -34,6 +34,12 @@ internal static class BossHandPlayFx
     private static readonly Vector2 LandScale = new(0.8f, 0.8f);
 
     /// <summary>
+    /// 原版「打出区」里那张牌的**屏幕宽度**（像素）。我们手牌栏里的卡面是缩小的（约 95 px 宽），
+    /// 飞出去之前按这个宽度换算一次缩放，观感才和普通模式一致（用户 2026-12-07）。
+    /// </summary>
+    private const float VanillaCardWidth = 250f;
+
+    /// <summary>
     /// 把 <paramref name="cell"/> 从手牌栏里搬出来，按原版节奏飞到出牌区并淡出。
     /// <paramref name="cell"/> 必须已挂在树上；本方法接管所有权（调用方不要再 QueueFree）。
     /// </summary>
@@ -83,6 +89,26 @@ internal static class BossHandPlayFx
             Vector2 from = cell.GlobalPosition;
             Vector2 size = cell.Size;
             Vector2 startScale = cell.Scale;
+
+            // ★ v0.2.1128（用户：「让他们打出的卡牌大小和普通模式时一样（现在偏小）」）：
+            //   我们手牌栏里的卡面是**缩小的**（日志：`cell 95x133`），直接把 `cell.Scale` 拿去飞
+            //   ⇒ 飞到中央的那张牌只有原版打出区的一半多点。
+            //   这里按「屏幕上的**宽度**等于原版卡面宽度」重新算一次初始缩放，
+            //   之后的飞行/淡出都按 `startScale` 走，所以只要修这一个值就够。
+            try
+            {
+                if (size.X > 1f)
+                {
+                    float boost = VanillaCardWidth / size.X;
+                    if (boost > 1f)
+                    {
+                        startScale = new Vector2(startScale.X * boost, startScale.Y * boost);
+                        Logger.Log($"[CharBoss] 出牌动画：手牌卡面 {size.X:0}x{size.Y:0} 放大 {boost:0.00}x " +
+                                   $"⇒ 与普通模式的卡面同宽（目标宽 {VanillaCardWidth:0}）");
+                    }
+                }
+            }
+            catch { /* 纯观感，失败就按原缩放飞 */ }
 
             var intents = cell.GetNodeOrNull<Control>(BossHandCard.IntentsRowName);
             if (intents != null && GodotObject.IsInstanceValid(intents)) intents.Visible = false;

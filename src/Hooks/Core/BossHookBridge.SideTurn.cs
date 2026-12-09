@@ -958,18 +958,35 @@ public static partial class BossHookBridge
             var targets = new List<Creature>();
             try
             {
-                foreach (var creature in combat.PlayerCreatures)
+                // ★ v0.2.1122（斗兽场）：卡面是「每场战斗开始时**所有敌人** +N 力量」。
+                //   正常对局「所有敌人」= 真人玩家（下面那一段）；
+                //   竞技场里「敌人」是**对面那只 Boss** —— 否则这段会把手艺落到她**自己**身上
+                //   （用户实测：「愚者的贤者之石给自己加了力量」，日志：
+                //    `贤者之石：战斗开始给 1 名玩家各 +1 力量` → `PowerApply 诊断：STRENGTH_POWER 1 → 愚者`）。
+                bool arena = false;
+                try { arena = Core.ArenaCompat.NoRealPlayers; } catch { arena = false; }
+
+                if (arena)
                 {
-                    if (creature == null || !creature.IsAlive) continue;
-                    if (creature.Monster != null || creature.Player == null) continue;   // 只要真人玩家
-                    targets.Add(creature);
+                    targets.AddRange(Core.ArenaCompat.ArenaOpponents(me));
+                }
+                else
+                {
+                    foreach (var creature in combat.PlayerCreatures)
+                    {
+                        if (creature == null || !creature.IsAlive) continue;
+                        if (creature.Monster != null || creature.Player == null) continue;   // 只要真人玩家
+                        targets.Add(creature);
+                    }
                 }
             }
             catch { /* 取不到就空 */ }
             if (targets.Count == 0) return;
 
             await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(ctx, targets, amount, me, null);
-            Logger.Log($"[CharBoss] 贤者之石：战斗开始给 {targets.Count} 名玩家各 +{amount} 力量");
+            Logger.Log($"[CharBoss] 贤者之石：战斗开始给 {targets.Count} 个目标各 +{amount} 力量" +
+                       (targets.Count > 0 ? $"（{targets[0].Name}）" : "") +
+                       "（竞技场里「所有敌人」= 对面那只 Boss）");
         }
         catch (Exception e)
         {

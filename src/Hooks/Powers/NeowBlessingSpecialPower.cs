@@ -120,7 +120,15 @@ internal sealed class SilentBlessingCostPower : NeowBlessingSpecialPower
             }
             if (best == null) return Task.CompletedTask;
 
-            int roll = MegaCrit.Sts2.Core.Random.Rng.Chaotic.NextInt(4);      // 0..3
+            // ★★ v0.2.1174（联机不同步）：`Rng.Chaotic` 是**本机随机、不联网** ⇒ 两端这句牌会被定成
+            //   不同的费用 ⇒ 手牌状态当场分叉。改成**只由同步状态算**（出牌者 NetId + 回合号 + 手牌数）。
+            int seedMix;
+            try { seedMix = (int)((best.Owner?.NetId ?? 0UL) % 100000UL); } catch { seedMix = 0; }
+            int roundNo;
+            try { roundNo = Math.Max(1, best.Owner?.Creature?.CombatState?.RoundNumber ?? 1); } catch { roundNo = 1; }
+            int handCount = 0;
+            try { handCount = hand.Count; } catch { handCount = 0; }
+            int roll = (((seedMix % 4) + (roundNo * 3) % 4 + (handCount * 17) % 4) % 4 + 4) % 4;   // 0..3，两端一致
             best.EnergyCost.SetThisTurn(roll, false);                          // 可以是 0~3 里的任何值
             if (_logs++ < 12)
             {

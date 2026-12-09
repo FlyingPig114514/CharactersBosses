@@ -277,188 +277,258 @@ uninstall-mod.bat
 
 <!-- dsh-openwolf:start -->
 # Code Map
-Generated 2026-10-22T09:53:49.174Z · 231 files · 40065 lines · 0.16s
+Generated 2026-12-09T05:53:13.690Z · 893 files · 151252 lines · 0.64s
 
 ## ./
 - `HOWTO-new-mod.md` — 107 lines · 这个目录是**复用资产库**，不是可以直接开工的项目根 —— 里面的 `src/` 是原始脚手架
 - `LICENSE` — 21 lines · MIT License
-- `README.md` — 251 lines · 零配置杀戮尖塔 2 Mod 开发脚手架，支持 AI 辅助的 Vibe Coding。克隆、运行 `install.bat`、开始编码。
-- `README_en.md` — 250 lines · A zero-config scaffold for Slay the Spire 2 mod development with AI-assisted vibe coding. Clone, run `install.bat`, start coding.
-- `install-mod.bat` — 142 lines · @echo off
+- `README.md` — 87 lines · 把《杀戮尖塔 2》**每一幕的 Boss 战换成由原版玩家角色扮演的 Boss**。灵感来自 1 代模组「崩坠（Downfall）」。
+- `README_en.md` — 86 lines · Replaces **every act boss in Slay the Spire 2 with a boss played by one of the vanilla characters**.
+- `characterbosses_desync (1).txt` — 0 lines · [file too large]
+- `characterbosses_desync.txt` — 0 lines · [file too large]
+- `characterbosses_trace (1).txt` — 0 lines · [file too large]
+- `characterbosses_trace (2).txt` — 0 lines · [file too large]
+- `install-mod.bat` — 247 lines · @echo off
 - `install.bat` — 2 lines · @echo off
 - `install.ps1` — 972 lines · [CmdletBinding()]
-- `rules.md` — 245 lines · ```
+- `open-source.bat` — 23 lines · @echo off
+- `open-sts2-project.bat` — 30 lines · @echo off
+- `powershell` — 0 lines
+- `rules.md` — 256 lines · ```
 - `rules_en.md` — 245 lines · ```
 - `uninstall-mod.bat` — 96 lines · @echo off
-- `屏幕录制 2026-10-18 112548.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-18 134739.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-18 161703.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-18 162713.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-18 165829.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-18 180914.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-18 182005.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-18 220604.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-18 221041.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-19 094626.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-19 221748.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-19 224149.mp4` — 0 lines · [file too large]
-- `屏幕录制 2026-10-22 124807.mp4` — 0 lines · [file too large]
+
+## content/localization/deu
+- `content/localization/deu/ascension.json` — 9 lines · {
+- `content/localization/deu/cards.json` — 10 lines · {
+- `content/localization/deu/encounters.json` — 133 lines · {
+- `content/localization/deu/intents.json` — 8 lines · {
+- `content/localization/deu/monsters.json` — 252 lines · {
+- `content/localization/deu/powers.json` — 191 lines · {
+- `content/localization/deu/relics.json` — 17 lines · {
 
 ## content/localization/eng
-- `content/localization/eng/encounters.json` — 21 lines · {
-- `content/localization/eng/intents.json` — 4 lines · {
-- `content/localization/eng/monsters.json` — 19 lines · {
-- `content/localization/eng/powers.json` — 20 lines · {
-- `content/localization/eng/relics.json` — 6 lines · {
+- `content/localization/eng/ascension.json` — 9 lines · {
+- `content/localization/eng/cards.json` — 10 lines · {
+- `content/localization/eng/encounters.json` — 132 lines · {
+- `content/localization/eng/intents.json` — 8 lines · {
+- `content/localization/eng/monsters.json` — 252 lines · {
+- `content/localization/eng/powers.json` — 191 lines · {
+- `content/localization/eng/relics.json` — 17 lines · {
+
+## content/localization/esp
+- `content/localization/esp/ascension.json` — 9 lines · {
+- `content/localization/esp/cards.json` — 10 lines · {
+- `content/localization/esp/encounters.json` — 133 lines · {
+- `content/localization/esp/intents.json` — 8 lines · {
+- `content/localization/esp/monsters.json` — 252 lines · {
+- `content/localization/esp/powers.json` — 191 lines · {
+- `content/localization/esp/relics.json` — 17 lines · {
+
+## content/localization/fra
+- `content/localization/fra/ascension.json` — 9 lines · {
+- `content/localization/fra/cards.json` — 10 lines · {
+- `content/localization/fra/encounters.json` — 133 lines · {
+- `content/localization/fra/intents.json` — 8 lines · {
+- `content/localization/fra/monsters.json` — 252 lines · {
+- `content/localization/fra/powers.json` — 191 lines · {
+- `content/localization/fra/relics.json` — 17 lines · {
+
+## content/localization/ind
+- `content/localization/ind/ascension.json` — 9 lines · {
+- `content/localization/ind/cards.json` — 10 lines · {
+- `content/localization/ind/encounters.json` — 133 lines · {
+- `content/localization/ind/intents.json` — 8 lines · {
+- `content/localization/ind/monsters.json` — 252 lines · {
+- `content/localization/ind/powers.json` — 191 lines · {
+- `content/localization/ind/relics.json` — 17 lines · {
+
+## content/localization/ita
+- `content/localization/ita/ascension.json` — 9 lines · {
+- `content/localization/ita/cards.json` — 10 lines · {
+- `content/localization/ita/encounters.json` — 133 lines · {
+- `content/localization/ita/intents.json` — 8 lines · {
+- `content/localization/ita/monsters.json` — 252 lines · {
+- `content/localization/ita/powers.json` — 191 lines · {
+- `content/localization/ita/relics.json` — 17 lines · {
+
+## content/localization/jpn
+- `content/localization/jpn/ascension.json` — 9 lines · {
+- `content/localization/jpn/cards.json` — 10 lines · {
+- `content/localization/jpn/encounters.json` — 133 lines · {
+- `content/localization/jpn/intents.json` — 7 lines · {
+- `content/localization/jpn/monsters.json` — 252 lines · {
+- `content/localization/jpn/powers.json` — 191 lines · {
+- `content/localization/jpn/relics.json` — 17 lines · {
+
+## content/localization/kor
+- `content/localization/kor/ascension.json` — 9 lines · {
+- `content/localization/kor/cards.json` — 10 lines · {
+- `content/localization/kor/encounters.json` — 133 lines · {
+- `content/localization/kor/intents.json` — 8 lines · {
+- `content/localization/kor/monsters.json` — 252 lines · {
+- `content/localization/kor/powers.json` — 191 lines · {
+- `content/localization/kor/relics.json` — 17 lines · {
+
+## content/localization/pol
+- `content/localization/pol/ascension.json` — 9 lines · {
+- `content/localization/pol/cards.json` — 10 lines · {
+- `content/localization/pol/encounters.json` — 133 lines · {
+- `content/localization/pol/intents.json` — 8 lines · {
+- `content/localization/pol/monsters.json` — 252 lines · {
+- `content/localization/pol/powers.json` — 191 lines · {
+- `content/localization/pol/relics.json` — 17 lines · {
+
+## content/localization/ptb
+- `content/localization/ptb/ascension.json` — 9 lines · {
+- `content/localization/ptb/cards.json` — 10 lines · {
+- `content/localization/ptb/encounters.json` — 133 lines · {
+- `content/localization/ptb/intents.json` — 8 lines · {
+- `content/localization/ptb/monsters.json` — 252 lines · {
+- `content/localization/ptb/powers.json` — 191 lines · {
+- `content/localization/ptb/relics.json` — 17 lines · {
+
+## content/localization/rus
+- `content/localization/rus/ascension.json` — 9 lines · {
+- `content/localization/rus/cards.json` — 10 lines · {
+- `content/localization/rus/encounters.json` — 133 lines · {
+- `content/localization/rus/intents.json` — 8 lines · {
+- `content/localization/rus/monsters.json` — 252 lines · {
+- `content/localization/rus/powers.json` — 191 lines · {
+- `content/localization/rus/relics.json` — 17 lines · {
+
+## content/localization/spa
+- `content/localization/spa/ascension.json` — 9 lines · {
+- `content/localization/spa/cards.json` — 10 lines · {
+- `content/localization/spa/encounters.json` — 133 lines · {
+- `content/localization/spa/intents.json` — 8 lines · {
+- `content/localization/spa/monsters.json` — 252 lines · {
+- `content/localization/spa/powers.json` — 191 lines · {
+- `content/localization/spa/relics.json` — 17 lines · {
+
+## content/localization/tha
+- `content/localization/tha/ascension.json` — 9 lines · {
+- `content/localization/tha/cards.json` — 10 lines · {
+- `content/localization/tha/encounters.json` — 133 lines · {
+- `content/localization/tha/intents.json` — 8 lines · {
+- `content/localization/tha/monsters.json` — 252 lines · {
+- `content/localization/tha/powers.json` — 191 lines · {
+- `content/localization/tha/relics.json` — 16 lines · {
+
+## content/localization/tur
+- `content/localization/tur/ascension.json` — 9 lines · {
+- `content/localization/tur/cards.json` — 10 lines · {
+- `content/localization/tur/encounters.json` — 133 lines · {
+- `content/localization/tur/intents.json` — 8 lines · {
+- `content/localization/tur/monsters.json` — 252 lines · {
+- `content/localization/tur/powers.json` — 191 lines · {
+- `content/localization/tur/relics.json` — 17 lines · {
 
 ## content/localization/zhs
-- `content/localization/zhs/encounters.json` — 22 lines · {
-- `content/localization/zhs/intents.json` — 4 lines · {
-- `content/localization/zhs/monsters.json` — 19 lines · {
-- `content/localization/zhs/powers.json` — 20 lines · {
-- `content/localization/zhs/relics.json` — 6 lines · {
+- `content/localization/zhs/ascension.json` — 9 lines · {
+- `content/localization/zhs/cards.json` — 59 lines · {
+- `content/localization/zhs/encounters.json` — 132 lines · {
+- `content/localization/zhs/intents.json` — 8 lines · {
+- `content/localization/zhs/monsters.json` — 252 lines · {
+- `content/localization/zhs/powers.json` — 192 lines · {
+- `content/localization/zhs/relics.json` — 17 lines · {
+
+## content/localization/zht
+- `content/localization/zht/ascension.json` — 9 lines · {
+- `content/localization/zht/cards.json` — 10 lines · {
+- `content/localization/zht/encounters.json` — 133 lines · {
+- `content/localization/zht/intents.json` — 8 lines · {
+- `content/localization/zht/monsters.json` — 252 lines · {
+- `content/localization/zht/powers.json` — 191 lines · {
+- `content/localization/zht/relics.json` — 17 lines · {
+
+## docs
+- `docs/bosses.md` — 103 lines · > 登记规则：**「第几层 + 某角色的第几号」**。同一角色在同一场战斗里最多一只；主 Boss 的角色整局不重复。
+- `docs/index.html` — 20 lines · <!DOCTYPE html>
+- `docs/安装说明.txt` — 0 lines · [file too large]
 
 ## docs/plans
+- `docs/plans/HANDOVER-bgm-and-config.md` — 107 lines · > 本文件是**给新会话看的唯一入口**。先读它，再读 `docs/plans/config-ui-and-bgm.md`（规格原文）
 - `docs/plans/act3-boss-eradicate-bone.md` — 82 lines · > 状态：**待实现**。用户设计，逐字要点见 §1；ID 已核对（§2）。
-- `docs/plans/boss-silent-bladedancer.md` — 109 lines · > 用户设计。前两个 Boss：灾厄骨（亡灵契约师，第一幕）、能力机（故障机器人，第三幕）。
-- `docs/plans/boss-silent-poisoner.md` — 100 lines · > 用户设计。当前**只做特殊效果**，卡组 / 遗物 / 意图尚未设计（先用占位卡组）。
+- `docs/plans/arena-colosseum.md` — 57 lines · > 状态：**第一步已落地（v0.2.1114）**，第二步（回合推进）待做。
+- `docs/plans/boss-defect-claw.md` — 77 lines · > 用户 2026-10-24 口述设计。本文件是**唯一权威记录**，改设计先改这里。
+- `docs/plans/boss-defect-dark-orb.md` — 247 lines · > 用户 2026-10-26 晚设计稿。卡组 / 遗物 / 剧本 / 特殊效果 / 进阶全部按稿件实现。
+- `docs/plans/boss-ethereal-bone.md` — 67 lines · > 用户设计（2026-11-09 口述，逐字原话保存在 `src/Hooks/Core/EtherealBoneScript.cs` 的类注释里）。
+- `docs/plans/boss-fool-tarot.md` — 153 lines · > 状态：**需求已收齐，代码在建（分步落地）**。
+- `docs/plans/boss-ironclad-anger.md` — 97 lines · > 用户口述（2026-10-23），本文件是唯一权威记录。**暂时把一层 Boss 固定成他**。
+- `docs/plans/boss-ironclad-bleed.md` — 144 lines · > 用户 2026-10-27 口述设计。**本文件是唯一权威记录**，改设计先改这里。
+- `docs/plans/boss-ironclad-boulder-v2.md` — 71 lines · > ⚠ 本文件先记录**用户原话**。实现前需按 `docs/plans/cards-*.md` / `game-object-lookup.tsv` 逐个核对类名（下表「待核对」项）。
+- `docs/plans/boss-ironclad-boulder.md` — 106 lines · > 用户 2026-10-27 口述设计。**本文件是唯一权威记录**，改设计先改这里。
+- `docs/plans/boss-ironclad-ember.md` — 146 lines · > 状态：**设计已记录，代码未开工**。用户 2026-11-29 转述粉丝投稿，并说「我看着有点儿超模，做好削弱乃至重做的准备」。
+- `docs/plans/boss-ironclad-vulnerable.md` — 59 lines · > 用户 2026-10-24 首次设计，**2026-10-25 大改**（本文件记录的是大改后的版本）。
+- `docs/plans/boss-juggler.md` — 128 lines · > 用户 2026-11-02 口述设计。**本文件是唯一权威记录**，改设计先改这里。
+- `docs/plans/boss-king-regent.md` — 316 lines · > 状态：**已实现**（v0.2.317）。用户 2026-11-02 设计稿原话见 §1，实现落点见 §6。
+- `docs/plans/boss-lineups.md` — 75 lines · > 用户 2026-10-23：单人每层 Boss 等概率；双人 1/2 层三选二、3 层两套组合等概率；进阶 10 两场都打、先后随机。
+- `docs/plans/boss-necrobinder-flesh.md` — 362 lines · > 用户设计（2026-11-10 口述，逐字原话保存在 `src/Hooks/Core/FleshBoneScript.cs` 的类注释里）。
+- `docs/plans/boss-regent-bombard.md` — 87 lines · > 用户 2026-11-04 口述。**尚未实现**，本文件先记原稿 + 反编译核对 + 我的理解 + 待确认项。
+- `docs/plans/boss-regent-choice.md` — 220 lines · > 用户 2026-11-10 设计。状态：**代码已落地，待实机验证**（v0.2.559）。
+- `docs/plans/boss-regent-star.md` — 89 lines · > 用户 2026-10-28 口述设计。**本文件是唯一权威记录**，改设计先改这里。
+- `docs/plans/boss-selection-a2.md` — 133 lines · > 用户 2026-11-06 的需求原话：
+- `docs/plans/boss-silent-bladedancer.md` — 133 lines · > 用户设计。前两个 Boss：灾厄骨（亡灵契约师，第一幕）、能力机（故障机器人，第三幕）。
+- `docs/plans/boss-silent-brewer.md` — 145 lines · > 状态：**第一版（药水栏位 + 喝药）已实现**；进阶 / 多人站位**未做**（用户 2026-10-25 明确说先做出来实验）。
+- `docs/plans/boss-silent-poisoner.md` — 132 lines · > 用户设计。当前**只做特殊效果**，卡组 / 遗物 / 意图尚未设计（先用占位卡组）。
+- `docs/plans/boss-silent-sly.md` — 198 lines · > 用户 2026-10-26 晚给的设计稿。下面是**用户原话**（逐字保留）＋ 已核对过的游戏对象映射＋实现要点。
+- `docs/plans/boss-snake-eyes-and-event-machine.md` — 213 lines · > 状态：**已全部落地**。蛇眼猎（`SILENT_SNECKO`）落地 v0.2.337；事件机（`DEFECT_EVENT`）落地 v0.2.338。
+- `docs/plans/boss-soul-bone.md` — 259 lines · > 用户口述（2026-10-23）：「暂时先不搞联机（不用每次打包）。继续做新boss。2层boss灵魂骨 … 然后暂时把2层boss固定为她」
+- `docs/plans/boss-table-check-2026-11-11.md` — 93 lines · 对象：`玩家角色当Boss——Boss意图表.new.xlsx`（9 个页签）。备份：`.tmp/xlsx_backup.xlsx`（改动前原样）。
+- `docs/plans/boss-variants-and-multiplayer-roster.md` — 117 lines · > 用户原话（本次改动的唯一依据）：
+- `docs/plans/boss-watcher-divinity.md` — 0 lines · [file too large]
+- `docs/plans/boss-watcher-print.md` — 163 lines · > 状态：**已实现并装机**（v0.2.712，107/111 两个目标 0 错误，本地化 16 语言检查全绿）。
+- `docs/plans/boss-watcher-rushdown.md` — 100 lines · > 用户设计，2026-11-18 逐字给出。**内部名用「猛虎下山」的英文**（`Rushdown`）。
+- `docs/plans/brewer-intent-values-2026-10-26.md` — 446 lines · > 用户原话（这一批需求的来源）：
+- `docs/plans/brewer-potion-row-2026-10-26b.md` — 219 lines · > 装机 DLL：`sha256 F16AE2830ABFD2F0CD22AEF7B1C4B6DE1191B3F52EA0FBFC205A9FC4E7FFF401`（**v0.2.12**）。
 - `docs/plans/cards-colorless.md` — 84 lines · > 自动生成。任何角色都能往卡组里塞无色牌。
 - `docs/plans/cards-defect.md` — 146 lines · > 自动生成（`tools\gen-card-lists.ps1`）：费用/类型/稀有度/数值来自 `sts2.dll` 反编译，名字/效果来自游戏官方中文本地化。
 - `docs/plans/cards-ironclad.md` — 144 lines · > 自动生成（`tools\gen-card-lists.ps1`）：费用/类型/稀有度/数值来自 `sts2.dll` 反编译，名字/效果来自游戏官方中文本地化。
 - `docs/plans/cards-necrobinder.md` — 146 lines · > 自动生成（`tools\gen-card-lists.ps1`）：费用/类型/稀有度/数值来自 `sts2.dll` 反编译，名字/效果来自游戏官方中文本地化。
 - `docs/plans/cards-regent.md` — 146 lines · > 自动生成（`tools\gen-card-lists.ps1`）：费用/类型/稀有度/数值来自 `sts2.dll` 反编译，名字/效果来自游戏官方中文本地化。
 - `docs/plans/cards-silent.md` — 146 lines · > 自动生成（`tools\gen-card-lists.ps1`）：费用/类型/稀有度/数值来自 `sts2.dll` 反编译，名字/效果来自游戏官方中文本地化。
+- `docs/plans/changelog-history.md` — 0 lines · [file too large]
+- `docs/plans/character-voice-guide.md` — 186 lines · > 为什么有这份文档：`docs/plans/ancients-dialogue.md` 那份是**游戏本体的逐字原文**
 - `docs/plans/charbosses.md` — 0 lines · [file too large]
-- `docs/plans/game-object-lookup.tsv` — 1074 lines · kind	id	name	owner	mod
-- `docs/plans/handover-2026-10-17.md` — 234 lines · > 写于 2026-10-17 深夜。作者交接给下一个会话/下一个人。
-- `docs/plans/handover-multiplayer.md` — 75 lines · > 用途：换新对话时先读本文件 + `docs/plans/multiplayer-lockon.md` + `docs/plans/multiplayer-cards.md`。
-- `docs/plans/handover-osty-facing.md` — 196 lines · > 写给**下一个会话**。这份文件是为了让接手者**不要再重走已经试过的六条死路**。
-- `docs/plans/handover-regent-boss.LATEST.md` — 78 lines · > 给下一个会话：先读完这一页再动手。所有结论都是本会话**实机验证过**的（`mod_log.txt` 有日志行）。
-- `docs/plans/handover-regent-boss.md` — 137 lines · > 给下一个会话：先读完这一页再动手。所有结论都是本会话**实机验证过**的（`mod_log.txt` 有日志行）。
-- `docs/plans/multiplayer-cards.md` — 74 lines · > 状态：**设计已定，代码未实现**。用户 2026-10-22 口头给出三条，本文件是唯一权威记录。
-- `docs/plans/multiplayer-lockon.md` — 147 lines · > 状态：**阶段 1 代码已落地，待实机验证**（2026-10-22 更新）。阶段 2～4 未开始。
-- `docs/plans/osty-facing-body.md` — 115 lines · > 承接 `docs/plans/handover-osty-facing.md`。目标是**先把证据摆齐，再一次只改一处**。
-- `docs/plans/osty-fix-2026-10-20.md` — 41 lines · > 这一整串症状的**唯一根因**是：`src/Hooks/Core/BossOsty.cs` 的 `DropDeadPets()` 里
-- `docs/plans/recon-card-play.md` — 1251 lines · presentation delay AFTER the player commits a card but BEFORE effects (damage/powers) resolve**.
-- `docs/plans/recon-charboss-sts2.md` — 0 lines · [file too large]
-- `docs/plans/recon-combat-ui.md` — 1211 lines · 目标 Mod 需求：Darkest Dungeon 风格「行动演出」——找到每个 `Creature` 的屏幕节点、读取屏幕坐标/尺寸、遮挡/高亮任意生物、在角落画 HUD 横幅与完整卡牌、可选缩放/平移镜头。
-- `docs/plans/recon-damage-powers.md` — 0 lines · [file too large]
-- `docs/plans/recon-downfall-charbosses.md` — 0 lines · [file too large]
-- `docs/plans/recon-monster-intents.md` — 1264 lines · 目标：为 Harmony Mod 定位「特定 BOSS 使用特定大招时、在效果结算**之前**播放过场动画」的 Hook 点，
-- `docs/plans/recon-tooling.md` — 33 lines · 因为当前会话没有 ILSpy MCP 工具绑定，用 `tools/ilspy-cli` 代替。
-- `docs/plans/relics-shared.md` — 125 lines · > 自动生成。这些遗物不属于某个角色，原版里任何角色开箱/商店都可能拿到，Boss 也可以配。
-- `docs/plans/workshop-upload.md` — 98 lines · 上传器：`sts2-mod-uploader-main/`（独立仓库，`dotnet run -- upload <工作区目录>`）。
+- `docs/plans/colosseum-intent-cost.md` — 216 lines · > 写于 2026-12-07 深夜。当前已部署 **v0.2.1124**。
+- `docs/plans/config-ui-and-bgm.md` — 110 lines · > 本文件是**唯一权威记录**。
+- `docs/plans/console-boss-debug.md` — 117 lines · > 状态：**代码已落地、已构建 0 错误、已装进游戏（v0.1.12）**，但**还没实机验证过**
+- `docs/plans/crash-hermit-vs-defect-thunder.md` — 143 lines · > 日志来源：玩家发来的 `mod_log (61).txt`（96 MB，多次启动累积）+ `godot (39).log`。
+- `docs/plans/cricket-expose-tiers.md` — 53 lines · > 状态：**实现中**（2026-11-08）。来源：用户需求「不只是隐藏，还要能暴露出来、能自由操控档位；
+- `docs/plans/cvc-compat.md` — 128 lines · > 用户 2026-11-12：「本模组似乎和『CVC-跨版本兼容补丁』冲突。进行兼容」。
+- `docs/plans/desync-2026-11-06-next.md` — 109 lines · > 复盘数据在 `docs/plans/desync-2026-11-06-review.md`（那份是逐条时间线 + 数值对账，写得很细，先读它）。
+- `docs/plans/desync-2026-11-06-review.md` — 308 lines · > 只读分析。输入是 `ritsudesync_150225` 里的两份 5000 条 JSON 导出 + `state-divergence-report.txt`。
+- `docs/plans/desync-2026-11-08-modlog23.md` — 84 lines · > 本人未参与，是其它玩家反馈。文件 8.9 MB / 75967 行 / 最后一次写入 **21:06:50**（当场刚打完就发了），
+- `docs/plans/desync-2026-11-09-modlog25.md` — 132 lines · > 文件 20.6 MB / 181301 行 / 最后一次写入 **2026-11-09 17:00**。里面是很多段会话拼在一起（旧日志没清）。
+- `docs/plans/desync-2026-11-16-mp-act3-second-boss.md` — 150 lines · > 反馈来源：工坊评论区，无日志。「房主看到的是俩玩家 Boss，客人看到的是一个原来的 Boss」。
+- `docs/plans/diag-hand-duplicate-hang.md` — 78 lines · > 状态：**已实现（v0.2.966）**。诊断专用，**不改任何游戏逻辑**。
+- `docs/plans/downfall-collector-compat.md` — 118 lines · > 用户 2026-10-23：兼容 **mods 文件夹里那一份**（`mods\Downfall\Downfall.dll`，不是创意工坊版），
+- `docs/plans/dread-mode.md` — 0 lines · [file too large]
+- `docs/plans/dsh-web-perf-2026-11-06.md` — 57 lines · > 起因：用户反馈「浏览器 dsh 界面很卡」。以下是本机实测数据 + 结论 + 已约定的应对方式。
+- `docs/plans/dual-version.md` — 124 lines · > 状态：**代码已完成，两个 dll 都能编出来**（2026-11-05）。107 实机加载验证需要人手动启动游戏确认。
+- `docs/plans/feishu-group-bot.md` — 136 lines · 写于 2026-11-07。上游决策见 `docs/plans/feishu-relay-deploy-status.md`。
+- … 84 more file(s)
 
 ## docs/plans/_recon
+- `docs/plans/_recon/AttackCommand.txt` — 1143 lines · namespace MegaCrit.Sts2.Core.Commands.Builders;
+- `docs/plans/_recon/BWishWatcher.txt` — 187 lines · namespace Watcher.Code.Cards.Rare;
+- `docs/plans/_recon/CardCmd.txt` — 0 lines · [file too large]
+- `docs/plans/_recon/CardModel.111.txt` — 0 lines · [file too large]
+- `docs/plans/_recon/CardPoolModel.111.txt` — 97 lines · namespace MegaCrit.Sts2.Core.Models;
+- `docs/plans/_recon/CustomMessageWrapper.txt` — 134 lines · namespace BaseLib.Abstracts;
+- `docs/plans/_recon/DarkOrb.txt` — 219 lines · namespace MegaCrit.Sts2.Core.Models.Orbs;
+- `docs/plans/_recon/Intents.txt` — 222 lines · namespace MegaCrit.Sts2.Core.MonsterMoves.Intents;
+- `docs/plans/_recon/NCard.111.txt` — 0 lines · [file too large]
 - `docs/plans/_recon/NGame-members.txt` — 141 lines · M public System.Void _EnterTree()
+- `docs/plans/_recon/NPower.txt` — 571 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
+- `docs/plans/_recon/NPowerContainer.txt` — 249 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
+- `docs/plans/_recon/NRollingBoulderVfx.txt` — 743 lines · namespace MegaCrit.Sts2.Core.Nodes.Vfx;
 - `docs/plans/_recon/NRun-members.txt` — 36 lines · M public static MegaCrit.Sts2.Core.Nodes.NRun Create(MegaCrit.Sts2.Core.Runs.RunState state)
+- `docs/plans/_recon/PowerCmd.txt` — 1387 lines · namespace MegaCrit.Sts2.Core.Commands;
+- `docs/plans/_recon/PowerModel-methods.txt` — 9 lines · public virtual System.Threading.Tasks.Task AfterApplied(Creature? applier, CardModel? cardSource)
+- `docs/plans/_recon/PowerModel.txt` — 738 lines · namespace MegaCrit.Sts2.Core.Models;
 - `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Cards__NCard.txt` — 0 lines · [file too large]
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NCombatUi.txt` — 1480 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NCreature.txt` — 0 lines · [file too large]
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NCreatureStateDisplay.txt` — 726 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NCreatureVisuals.txt` — 879 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NHealthBar.txt` — 1143 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NIntent.txt` — 594 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NPlayerHand.txt` — 0 lines · [file too large]
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NSelectionReticle.txt` — 225 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NTargetManager.txt` — 1127 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Rooms__NCombatRoom.txt` — 1671 lines · namespace MegaCrit.Sts2.Core.Nodes.Rooms;
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Screens__Overlays__IOverlayScreen.txt` — 21 lines · namespace MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Screens__Overlays__NOverlayStack.txt` — 498 lines · namespace MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
-- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Vfx__NDamageNumVfx.txt` — 413 lines · namespace MegaCrit.Sts2.Core.Nodes.Vfx;
-- `docs/plans/_recon/Tanimator.txt` — 225 lines · namespace MegaCrit.Sts2.Core.Animation;
-- `docs/plans/_recon/Tanimstate.txt` — 193 lines · namespace MegaCrit.Sts2.Core.Animation;
-- `docs/plans/_recon/Tattackcommand.txt` — 1143 lines · namespace MegaCrit.Sts2.Core.Commands.Builders;
-- `docs/plans/_recon/Tattackcontext.txt` — 216 lines · namespace MegaCrit.Sts2.Core.Commands.Builders;
-- `docs/plans/_recon/Tcombatmanager.txt` — 0 lines · [file too large]
-- `docs/plans/_recon/Tcommonbanner.txt` — 311 lines · namespace MegaCrit.Sts2.Core.Nodes.CommonUi;
-- `docs/plans/_recon/Tcreaturecmd.txt` — 0 lines · [file too large]
-- `docs/plans/_recon/Tglobalui.txt` — 628 lines · namespace MegaCrit.Sts2.Core.Nodes.CommonUi;
-- `docs/plans/_recon/Tngame.txt` — 0 lines · [file too large]
-- `docs/plans/_recon/Tplayerbanner.txt` — 342 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
-- `docs/plans/_recon/anim-types.txt` — 5 lines · MegaCrit.Sts2.Core.Animation.AnimState
-- `docs/plans/_recon/camera-types.txt` — 0 lines
-- `docs/plans/_recon/cards-types.txt` — 8 lines · MegaCrit.Sts2.Core.Nodes.Cards.NCard
-- `docs/plans/_recon/combat-core-types.txt` — 13 lines · MegaCrit.Sts2.Core.Combat.CombatId
-- `docs/plans/_recon/combat-types.txt` — 34 lines · MegaCrit.Sts2.Core.Nodes.Combat.NCardPlay
-- `docs/plans/_recon/nodes-all.txt` — 0 lines · [file too large]
-- `docs/plans/_recon/overlays-types.txt` — 6 lines · MegaCrit.Sts2.Core.Nodes.Screens.Overlays.IOverlayScreen
-- `docs/plans/_recon/rooms-types.txt` — 10 lines · MegaCrit.Sts2.Core.Nodes.Rooms.IRoomWithProceedButton
-- `docs/plans/_recon/search-cam-lower.txt` — 21 lines · F static System.Text.Json.JsonEncodedText PropName_campfireUpgrades
-- `docs/plans/_recon/search-camera.txt` — 24 lines · M public virtual System.Single GetCameraScaling()
-
-## src
-- `src/CharacterBosses.csproj` — 30 lines · <Project Sdk="Microsoft.NET.Sdk">
-- `src/CharacterBosses.json` — 11 lines · Replaces each act boss with a vanilla playable character that fights you with its own deck and relics.
-- `src/ModEntry.cs` — 38 lines · ModEntry, Logger · namespace CharacterBosses;
-
-## src/Hooks/Core
-- `src/Hooks/Core/BladesGrowth.cs` — 222 lines · BladesGrowth · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossActIndex.cs` — 62 lines · BossActIndex · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossCardSelector.cs` — 105 lines · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossDamagePredictor.cs` — 255 lines · BossDamagePredictor · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossDefValidator.cs` — 121 lines · BossDefValidator · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossDefinition.cs` — 150 lines · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossDefs.cs` — 330 lines · BossDefs · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossHookBridge.SideTurn.cs` — 370 lines · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossHookBridge.cs` — 165 lines · GetTurnNumber, Snapshot · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossIntentBuilder.cs` — 409 lines · BossIntentBuilder · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossLoadout.cs` — 170 lines · BossLoadout · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossLockOn.cs` — 334 lines · BossLockOn · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossOrbMath.cs` — 126 lines · BossOrbMath · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossOrbSim.cs` — 249 lines · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossOsty.cs` — 1115 lines · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossPiles.cs` — 64 lines · BossPiles · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossPlanner.cs` — 201 lines · BossPlanner · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossRunStats.cs` — 41 lines · BossRunStats · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossScript.cs` — 425 lines · BossScriptRunner · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossScriptPlanner.cs` — 358 lines · BossScriptPlanner, Matches · namespace CharacterBosses.Core;
-- `src/Hooks/Core/BossShadowPets.cs` — 468 lines · BossShadowPets · namespace CharacterBosses.Core;
-- `src/Hooks/Core/DebrisRegentScript.cs` — 98 lines · DebrisRegentScript · namespace CharacterBosses.Core;
-- `src/Hooks/Core/DebugMode.cs` — 123 lines · DebugMode · namespace CharacterBosses.Core;
-- `src/Hooks/Core/DefectScript.cs` — 102 lines · DefectScript · namespace CharacterBosses.Core;
-- `src/Hooks/Core/MultiBossPlan.cs` — 153 lines · MultiBossPlan, EncounterRunStateCapturePatch · namespace CharacterBosses.Core;
-- `src/Hooks/Core/MultiplayerCardSwap.cs` — 64 lines · MultiplayerCardSwap · namespace CharacterBosses.Core;
-- `src/Hooks/Core/NecrobinderAct3Script.cs` — 91 lines · NecrobinderAct3Script · namespace CharacterBosses.Core;
-- `src/Hooks/Core/NecrobinderScript.cs` — 107 lines · NecrobinderScript · namespace CharacterBosses.Core;
-- `src/Hooks/Core/NeowBlessingToggle.cs` — 39 lines · NeowBlessingToggle · namespace CharacterBosses.Core;
-- `src/Hooks/Core/RawAttackIntent.cs` — 81 lines · namespace CharacterBosses.Core;
-- `src/Hooks/Core/RegentScript.cs` — 219 lines · RegentScript · namespace CharacterBosses.Core;
-- `src/Hooks/Core/SacrificeIntent.cs` — 33 lines · namespace CharacterBosses.Core;
-- `src/Hooks/Core/ShadowPlayerFactory.cs` — 199 lines · ShadowPlayerFactory · namespace CharacterBosses.Core;
-- `src/Hooks/Core/ShivPlays.cs` — 96 lines · ShivPlays · namespace CharacterBosses.Core;
-- `src/Hooks/Core/SilentBlades.cs` — 118 lines · SilentBlades · namespace CharacterBosses.Core;
-- `src/Hooks/Core/SilentPoisonScript.cs` — 107 lines · SilentPoisonScript · namespace CharacterBosses.Core;
-- `src/Hooks/Core/SilentScript.cs` — 112 lines · SilentScript · namespace CharacterBosses.Core;
-
-## src/Hooks/Encounters
-- `src/Hooks/Encounters/CharBossEncounters.cs` — 331 lines · IroncladBossEncounter, SilentBossEncounter, SilentPoisonBossEncounter, SilentShivBossEncounter, DefectBossEncounter, NecrobinderBossEncounter · namespace CharacterBosses.Encounters;
-
-## src/Hooks/Monsters
-- `src/Hooks/Monsters/BossThinkState.cs` — 30 lines · namespace CharacterBosses.Monsters;
-- `src/Hooks/Monsters/BossVisuals.cs` — 85 lines · BossVisuals · namespace CharacterBosses.Monsters;
-- `src/Hooks/Monsters/CharBossMonster.Descriptor.cs` — 90 lines · BeforeRemovedFromRoom · namespace CharacterBosses.Monsters;
-- `src/Hooks/Monsters/CharBossMonster.Turn.cs` — 350 lines · IsChargeBattery · namespace CharacterBosses.Monsters;
-- `src/Hooks/Monsters/CharBossMonster.cs` — 626 lines · namespace CharacterBosses.Monsters;
-- `src/Hooks/Monsters/CharacterBosses.cs` — 37 lines · namespace CharacterBosses.Monsters;
-
-## src/Hooks/Patches
-- `src/Hooks/Patches/BossEnemySpreadPatch.cs` — 80 lines · BossEnemySpreadPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/BossFrameTickPatch.cs` — 376 lines · BossFrameTickStarPatch, BossFrameTickEnergyPatch, BossBladeHoverPositionPatch, BossFrameTickBladePatch, BossFrameTick · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/BossHandUiPatches.cs` — 34 lines · ClearHandUiOnCombatEndPatch, ClearHandUiOnCombatVictoryPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/BossMultiplayerHpPatch.cs` — 39 lines · BossNoMultiplayerHpScalePatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/BossReplacementPatches.cs` — 85 lines · PullNextEncounterPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/BossSlotPatches.cs` — 131 lines · BossSlotAssignmentPatch, BossSlotGenerateRoomsPatch, BossSlotValidateAfterLoadPatch, SecondBossEncounterGetPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/BossSpecialPowerIconPatch.cs` — 53 lines · BossSpecialPowerIconPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/CharbossIsolationPatches.cs` — 37 lines · ShadowPlayerIsolationPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/CombatContainsSafePatch.cs` — 47 lines · CombatContainsSafePatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/CombatSidePatches.cs` — 286 lines · HittableEnemiesSidePatch, ShadowPetNotHittablePatch, ShadowPetNeverHittablePatch, ShadowPetIsSecondaryEnemyPatch, ShadowPetNotPrimaryEnemyPatch, ShadowPetNotAnOpponentPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/CometDebrisPatch.cs` — 142 lines · CometDebrisRedirect, MakeItSoNoReturnPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/CrackedCoreOncePatch.cs` — 53 lines · CrackedCoreOncePatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/FencingManualOncePatch.cs` — 52 lines · FencingManualForgeOncePatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/ModRelicPoolPatch.cs` — 43 lines · ModRelicPoolPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/OrbLocalVisualPatch.cs` — 64 lines · OrbAddSlotLocalPatch, OrbAddOrbLocalPatch, OrbEvokeLocalPatch, OrbStateChangedLocalPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/OstyNoCombatStartSummonPatch.cs` — 65 lines · OstyNoCombatStartSummonPatch · namespace CharacterBosses.Patches;
-- `src/Hooks/Patches/OstyPoisonImmuneP…
+- `docs/plans/_…
 (rendered map truncated at 16384 bytes)
 <!-- dsh-openwolf:end -->

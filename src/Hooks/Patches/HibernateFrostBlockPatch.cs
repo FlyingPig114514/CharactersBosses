@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
@@ -100,6 +100,7 @@ public static class HibernateFrostBlockPatch
             //   所以只让**这一圈里的第一次**（= 第一名真人玩家的那一次）负责转发，
             //   其余几次照样吞掉（真人不能拿），但**不再重复转发**。
             var others = FirstPlayerInLoop(creature) ? OtherBosses(creature?.CombatState, source?.Creature) : new List<Creature>();
+            HibernateOwner = source?.Creature;                 // ★ v0.2.1166：判阵营用（竞技场只发队友）
             if (others.Count > 0)
             {
                 if (_blocked++ < 40)
@@ -141,6 +142,9 @@ public static class HibernateFrostBlockPatch
             try
             {
                 if (other == null || !other.IsAlive) continue;
+                // ★★ v0.2.1166（用户 2026-12-09，斗蛐蛐 S7）：「多人卡牌……只对**队友**生效，不会对敌方生效」
+                //   ⇒ 竞技场里这一笔只发给**同阵营**的 Boss（敌方阵营一分都不给）。
+                if (!SameFactionAllowed(other)) continue;
                 await CreatureCmd.GainBlock(other, amount, ValueProp.Unpowered, null);
             }
             catch (Exception e)
@@ -150,6 +154,22 @@ public static class HibernateFrostBlockPatch
         }
         return 0m;
     }
+
+    /// <summary>竞技场里只允许「同阵营队友」；正常对局恒 true（一个字节都不变）。</summary>
+    private static bool SameFactionAllowed(Creature other)
+    {
+        try
+        {
+            if (!Core.ArenaCompat.NoRealPlayers) return true;
+            var src = HibernateOwner;
+            if (src == null) return true;
+            return Core.ArenaCompat.IsCloneMonster(other) == Core.ArenaCompat.IsCloneMonster(src);
+        }
+        catch { return true; }
+    }
+
+    /// <summary>「休眠」的施法者（用来判阵营；判不到就按同阵营处理）。</summary>
+    private static Creature? HibernateOwner;
 
     /// <summary>
     /// 这笔格挡的目标是不是「原版那一圈里的第一名真人玩家」。
@@ -166,13 +186,26 @@ public static class HibernateFrostBlockPatch
             if (target?.Player == null) return false;
             var combat = target.CombatState;
             if (combat?.Players == null) return false;
+
+            // ★★ v0.2.1169（2026-12-09 多人不同步，实机两头 godot 日志定案）：
+            //   **不能再认「列表里的第一个」**。原版那条 `foreach (真人)` 每名真人都会进来一次，
+            //   而「谁算这一圈的代表」如果取决于 `CombatState.Players` 的枚举顺序，
+            //   两端就可能挑到**不同的玩家** ⇒ 一端把这份冰球格挡转给我们的 Boss、
+            //   另一端吞掉/放行 ⇒ 同一帧两端状态就对不上。
+            //   实机证据（同一 checksum：房主 vs 客人）：
+            //     静默猎手格挡 3 vs 0、隐士格挡 59 vs 52、两只瓦皮 30/30 vs 23/30。
+            //   改成按 **NetId 最小者** 当代表 —— NetId 是联网同步的，两端必然挑到同一个玩家。
+            Player? best = null;
+            ulong bestId = ulong.MaxValue;
             foreach (var p in combat.Players)
             {
                 if (p?.Creature == null) continue;
                 if (p.Creature.Monster != null) continue;      // 我们的 Boss 不在这一圈里（也不在原版循环里）
-                return ReferenceEquals(p, target.Player);
+                ulong id;
+                try { id = p.NetId; } catch { id = 0UL; }
+                if (best == null || id < bestId) { best = p; bestId = id; }
             }
-            return false;
+            return best != null && ReferenceEquals(best, target.Player);
         }
         catch { return false; }
     }
@@ -214,7 +247,7 @@ public static class HibernateFrostBlockPatch
 
         // ④'' 他**正在**结算自己那颗冰球（激发时原版会先把球从队列里摘掉再结算，
         //      所以上面那条可能扑空）⇒ 这笔格挡是他的，放行。
-        if (OwnFrostInFlight(target)) return false;
+        if (OwnFrostInFlight(target, amount)) return false;
 
         // ④ 真人自己在玩「休眠 + 冰球」⇒ 那是他的原版行为，一律放行
         foreach (var p in combat.Players)
@@ -289,8 +322,14 @@ public static class HibernateFrostBlockPatch
     // `await orb.Evoke()` 之前），所以那一刻队列里已经没有那颗球、HasMatchingFrostOrb 会扑空。
     // 于是改成在 FrostOrb 自己的 Passive/Evoke 上打一条**只记录**的前缀：只要这名真人正在结算
     // 自己的冰球，这笔格挡就一定是他的 —— 一律放行（宁可少拦一次，也不能吞玩家的格挡）。
-    private static readonly Dictionary<Player, ulong> OwnFrostStamp = new();
-    private static readonly ulong OwnFrostWindowUsec = 1_500_000;   // 1.5 秒，足够跨过几次 await
+    // ★★ v0.2.1175（联机不同步，实机两端 dump：隐士格挡 59 vs 52、瓦皮 30/30 vs 23/30）：
+    //   这里原来用**墙钟**（`Time.GetTicksUsec()` 卡 1.5 秒）判断「是不是玩家自己那颗冰球」，
+    //   而它决定的是「这笔格挡拦不拦」—— 拦住就改发给我方 Boss、放行就给玩家 ⇒ **直接改状态**。
+    //   两端帧时序不同，同一笔格挡完全可能一端还在窗口内、另一端已出去 ⇒ 7 点格挡一端转给 Boss、
+    //   另一端发给玩家 ⇒ 格挡当场分叉。现在改成**纯状态判据**：记录「回合号 + 这颗球的数值」，
+    //   同回合内出现同一数值就认为是玩家自己那颗球（与时间无关，两端必然一致）。
+    private static readonly Dictionary<Player, (int Round, decimal Passive, decimal Evoke)> OwnFrostStamp = new();
+   // 1.5 秒，足够跨过几次 await
 
     /// <summary>记录「这名玩家刚触发了一次自己的冰球被动/激发」。</summary>
     internal static void NoteOwnFrostOrb(FrostOrb? orb)
@@ -300,19 +339,38 @@ public static class HibernateFrostBlockPatch
             var owner = orb?.Owner;
             if (owner?.Creature == null) return;
             if (owner.Creature.Monster != null) return;      // 我们的 Boss 不算（要拦的就是它的分发）
-            OwnFrostStamp[owner] = Time.GetTicksUsec();
+            OwnFrostStamp[owner] = (RoundOfPlayer(owner), PassiveOf(orb), EvokeOf(orb));
         }
         catch { /* 忽略 */ }
     }
 
-    private static bool OwnFrostInFlight(Creature target)
+    /// <summary>本机所在战斗的回合号（拿不到就记 0 —— 只要前后一致即可）。</summary>
+    private static int RoundOfPlayer(Player? player)
+    {
+        try { return player?.Creature?.CombatState?.RoundNumber ?? 0; } catch { return 0; }
+    }
+
+    /// <summary>这颗冰球这次要给出去的数值（被动值；拿不到给 -1）。</summary>
+    private static decimal PassiveOf(FrostOrb? orb)
+    {
+        try { return orb != null ? orb.PassiveVal : -1m; } catch { return -1m; }
+    }
+
+    /// <summary>这颗冰球激发的数值（激发与被动可能不同，所以两个都记）。</summary>
+    private static decimal EvokeOf(FrostOrb? orb)
+    {
+        try { return orb != null ? orb.EvokeVal : -1m; } catch { return -1m; }
+    }
+    private static bool OwnFrostInFlight(Creature target, decimal amount)
     {
         try
         {
             var player = target.Player;
             if (player == null) return false;
-            if (!OwnFrostStamp.TryGetValue(player, out var at)) return false;
-            return Time.GetTicksUsec() - at < OwnFrostWindowUsec;
+            if (!OwnFrostStamp.TryGetValue(player, out var stamp)) return false;
+            if (stamp.Round != RoundOfPlayer(player)) return false;      // 换了回合 ⇒ 旧记录作废
+            return (stamp.Passive > 0m && stamp.Passive == amount)        // 同回合、数值对得上（被动或激发都算）
+                || (stamp.Evoke > 0m && stamp.Evoke == amount);            // ⇒ 就是他自己那颗冰球发的，放行
         }
         catch { return false; }
     }

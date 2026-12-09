@@ -357,8 +357,30 @@ public static class BossScriptPlanner
                 if (autoPlayed || forcedHere)
                 {
                     var displayTarget = BossPlanner.ChooseTarget(boss, card) ?? boss.Creature;
+
+                    // ★★ v0.2.1176（用户 2026-12-09：多人时群攻预览「没显示肉盾导致的增伤」，
+                    //   并确认口径「**对不同玩家独立显示**，因为每人身上的 buff 不同 ——
+                    //   有的有易伤、肉盾同理」）：
+                    //   以前整张意图只按 `displayTarget` 算**一份**数字，别人的易伤 / 肉盾（×1.5）全被抹掉。
+                    //   现在群攻牌改用**本机玩家**当**预览**目标 —— 每个客户端算自己那份，
+                    //   走的是同一条伤害管道 ⇒ 易伤、力量、虚弱、肉盾全部自动算进去。
+                    //   ⚠ 只改预览用的目标；`Target`（真正出牌打谁）保持 `displayTarget` 不变，零战斗风险。
+                    var previewTarget = displayTarget;
+                    try
+                    {
+                        bool aoeCard = false;
+                        try { aoeCard = card.TargetType == TargetType.AllEnemies; } catch { aoeCard = false; }
+                        if (aoeCard)
+                        {
+                            var me = MegaCrit.Sts2.Core.Context.LocalContext
+                                        .GetMe(boss.Creature?.CombatState)?.Creature;
+                            if (me != null && !me.IsDead) previewTarget = me;
+                        }
+                    }
+                    catch { /* 拿不到本机玩家就沿用锁定目标 */ }
+
                     var displayIntents = autoPlayed
-                        ? PreviewIntents(card, displayTarget, pendingDrop, pendingRise, inTurnStrength + pendingBruise)
+                        ? PreviewIntents(card, previewTarget, pendingDrop, pendingRise, inTurnStrength + pendingBruise)
                         : ForcedIntents(entry.ForceIntents);
 
                     int drillPerHit = 0, drillGain = 0, drillBase = 0, drillTotal = 0;
@@ -505,6 +527,23 @@ public static class BossScriptPlanner
             // ⇒ 规划期把星费按「当前剩余星」记账并清零，否则后面吃星的牌会被误判成还够。
             bool starX = IsStarXCost(card);
             int starCost = starX ? Math.Max(0, stars) : BossPlanner.StarCostOf(card);
+            // ★ v0.2.1125（斗兽场「预借时间」/ 用户 2026-12-07）：
+            //   「角色 boss 获得时**卡牌耗能应当正常增加**，这也可能导致其当回合有牌打不出来」。
+            //   `BorrowedTimePower` 是「本回合所有卡牌耗能 +N」（原版走
+            //   `TryModifyEnergyCostInCombat`，那条钩子对**影子玩家的剧本手牌**不生效 ——
+            //   我们不走原版出牌管线），所以在这里按同样的语义把它加进预算判定。
+            //   X 费牌（`IsXCost` / `SpendsAllEnergy`）不叠加：它们的费用已经按「剩余能量」记账。
+            if (!IsXCost(card) && !entry.SpendsAllEnergy)
+            {
+                int borrowed = CharacterBosses.Patches.ArenaBorrowedTimeAdaptPatch.ExtraCostFor(boss.Creature);
+                if (borrowed > 0)
+                {
+                    int before = cost;
+                    cost += borrowed;
+                    if (cost != before)
+                        skipped.Add($"{card.Id.Entry}(预借时间 +{borrowed}：{before}->{cost})");
+                }
+            }
             if (cost > energy || starCost > stars)
             {
                 // ⚠ 这条消息**也覆盖星费不足**（原来只写 `cost>energy`，看不出到底是费还是星不够 ——

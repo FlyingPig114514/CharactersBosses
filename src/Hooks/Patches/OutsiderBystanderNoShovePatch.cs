@@ -109,3 +109,44 @@ internal static class OutsiderBystanderNoShovePatch
         }
     }
 }
+
+/// <summary>
+/// ★★ v0.2.1176（联机不同步；同一条链上的缺口）：**单张重载也要拦**。
+///
+/// `OutsiderBystanderNoShovePatch` 只覆盖了 `AddGeneratedCardsToCombat`（列表重载），
+/// 而原版很多牌（切断 `Severance` 的灵魂、分裂类、各种「印一张牌」）走的是
+/// `AddGeneratedCardToCombat`（**单张**重载）⇒ 旁观玩家照样会被塞牌。
+/// 更糟的是：这类生成会消耗 `CombatCardGeneration`，一旦两端「谁被塞」判断不同步，
+/// 随机计数器就会一端多一次（实机：`CombatCardGeneration` 194 vs 195、客人手牌多一张）。
+///
+/// 判据与列表重载完全一致（`OutsiderCompat.PlayerIsBystander(card.Owner)`，纯同步状态），
+/// 拦下时返回一个**占位结果**让调用方继续跑（不能让 `await` 挂住）。
+/// </summary>
+[HarmonyPatch(typeof(CardPileCmd), nameof(CardPileCmd.AddGeneratedCardToCombat))]
+internal static class OutsiderBystanderNoShoveSinglePatch
+{
+    private static int _logs;
+
+    [HarmonyPrefix]
+    public static bool Prefix(CardModel card, PileType newPileType, Player? creator,
+                              ref Task<CardPileAddResult> __result)
+    {
+        try
+        {
+            if (!OutsiderCompat.Installed) return true;
+            if (card == null) return true;
+            if (!OutsiderCompat.PlayerIsBystander(card.Owner)) return true;
+
+            string entry;
+            try { entry = card.Id.Entry; } catch { entry = card.GetType().Name; }
+            if (_logs++ < 20)
+            {
+                Logger.Log($"[CharBoss] 方外人「旁观」：拦下往 {card.Owner?.Creature?.Name ?? "?"} 塞的单张牌 " +
+                           $"{entry}（{newPileType}，单张重载）—— 旁观免疫干涉");
+            }
+            __result = Task.FromResult<CardPileAddResult>(default!);
+            return false;
+        }
+        catch { return true; }
+    }
+}

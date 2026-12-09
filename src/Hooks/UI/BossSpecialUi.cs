@@ -101,7 +101,40 @@ internal static class BossSpecialRichUi
         try
         {
             bool playerSide;
-            try { playerSide = boss.Creature?.Side == MegaCrit.Sts2.Core.Combat.CombatSide.Player; }
+            try
+            {
+                playerSide = boss.Creature?.Side == MegaCrit.Sts2.Core.Combat.CombatSide.Player;
+                // ★★ v0.2.1130（斗兽场）：两只 Boss **都在 Enemy 侧** ⇒ 上面那句把两边都算成 false
+                //   ⇒ 两块面板都挤到屏幕右边（用户：「应该左边的boss的在boss左边，右边的在右边」）。
+                //   ⇒ 竞技场里改用 **Boss 生物在屏幕上的 x** 与屏幕中点比较来决定左右。
+                if (Core.ArenaCompat.NoRealPlayers)
+                {
+                    MegaCrit.Sts2.Core.Nodes.Combat.NCreature? node = null;
+                    try
+                    {
+                        node = MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.GetCreatureNode(boss.Creature)
+                               as MegaCrit.Sts2.Core.Nodes.Combat.NCreature;
+                    }
+                    catch { node = null; }
+
+                    if (node != null)
+                    {
+                        float cx = node.GlobalPosition.X;
+                        float vw = 1920f;
+                        try { vw = node.GetViewport()?.GetVisibleRect().Size.X ?? 1920f; } catch { /* 默认 */ }
+                        if (vw > 0f)
+                        {
+                            bool left = cx < vw * 0.5f;
+                            if (left != playerSide)
+                            {
+                                Logger.Log($"[CharBoss] 特殊效果框：竞技场里按屏幕位置定左右 —— " +
+                                           $"{boss.Creature?.Name ?? "?"} x={cx:0} / 屏宽 {vw:0} ⇒ 挂{(left ? "左" : "右")}边");
+                            }
+                            playerSide = left;
+                        }
+                    }
+                }
+            }
             catch { playerSide = true; }
 
             int index = 0;
@@ -198,14 +231,18 @@ internal static class BossSpecialUi
     /// ★ v0.2.1114（用户 2026-12-07 截图：「特殊效果的框都跑到右上角并且用的不是原版的框」）：
     ///   斗兽场（`mvm` 的怪物互殴）**也会隐藏原版 CombatUi** ⇒ 这里原来判成「走自绘面板」，
     ///   而自绘面板的定位是按「有真人玩家 + 有战斗房 UI」算的 ⇒ 框跑到右上角、还换了样式。
-    ///   现在加一条：**场上没有真人玩家**（斗兽场）= 不来自绘面板，这个框干脆不显示。
+    ///   v0.2.1114 当时的处置是「竞技场干脆不画」。
+    ///
+    /// ★★ v0.2.1130（用户：「两个boss的特殊效果描述框都没有。应该左边的boss的在boss左边，
+    ///   右边的在右边（就像正常模式和玩家打的一样）」）：
+    ///   ⇒ **恢复绘制**。跑到右上角的根因已经由「按 Boss 生物屏幕 x 定左右」解决（见上面的定位代码），
+    ///   所以这里不再因为竞技场而关掉它。
     /// </summary>
     private static bool UseRich
     {
         get
         {
             try { if (Core.CricketCompat.Installed) return true; } catch { /* 忽略 */ }
-            try { if (Core.ArenaCompat.NoRealPlayers) return false; } catch { /* 忽略 */ }
             try { return !BossHudLayer.CombatUiVisible(); } catch { return false; }
         }
     }
@@ -220,6 +257,19 @@ internal static class BossSpecialUi
     {
         try
         {
+            // ★★ v0.2.1148（用户 2026-12-07：「把原版那个悬停框做成常显，并搬到对应 Boss 旁边」）：
+            //   竞技场（`mvm` 自动对局）里原版战斗 UI 被整层隐藏 ⇒ 以前这里判成「走自绘面板」，
+            //   于是两只 Boss 旁边显示的是**自绘面板**，不是用户要的原版框。
+            //   现在竞技场优先走 `BossSpecialVanillaUi`（原版 `NHoverTipSet`，每只一份、按屏幕左右定方向）；
+            //   只有原版框真的建不出来时才退回自绘面板（保证任何情况下都看得见）。
+            if (Core.ArenaCompat.NoRealPlayers)
+            {
+                BossSpecialTip.Hide();
+                if (BossSpecialVanillaUi.Ensure(boss)) { BossSpecialRichUi.HideAll(); return; }
+                BossSpecialRichUi.Ensure(boss);
+                return;
+            }
+
             if (UseRich)
             {
                 BossSpecialTip.Hide();               // 换到自绘面板时先把原版说明框收掉
@@ -242,6 +292,7 @@ internal static class BossSpecialUi
     {
         try
         {
+            try { BossSpecialVanillaUi.Hide(boss); } catch { /* 忽略 */ }
             if (UseRich) BossSpecialRichUi.Hide(boss);
             else BossSpecialTip.Hide();
         }
@@ -250,6 +301,7 @@ internal static class BossSpecialUi
 
     public static void HideAll()
     {
+        try { BossSpecialVanillaUi.HideAll(); } catch { /* 忽略 */ }
         try { BossSpecialRichUi.HideAll(); } catch { /* 忽略 */ }
         try { BossSpecialTip.Hide(); } catch { /* 忽略 */ }
     }

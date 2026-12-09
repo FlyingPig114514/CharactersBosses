@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -549,7 +549,42 @@ public abstract partial class CharBossMonster : MonsterModel
     /// 而剧本里已经写好了那张灵魂（用户 2026-10-29：「把切断的印牌拦了」），
     /// `SeveranceNoCardGenerationPatch` 靠它判断「现在被打的是不是被点名的牌」。
     /// </summary>
-    internal static string? CurrentPlayingEntry;
+        /// <summary>「她正在打哪张牌」的**栈**（v0.2.1177）。
+    ///
+    /// 以前是一个裸静态字段：出牌入口 set、`finally` 里置 null。单层没问题，但
+    /// **嵌套/重入**时（一张牌的 `OnPlay` 里又触发另一张牌、或她的牌与某个异步效果交错）
+    /// 内层收尾会把外层的值一起清掉 ⇒ 外层剩下的「印牌拦截」「同侧判定」全失效，
+    /// 而两端交错顺序不同 ⇒ 一端拦、一端不拦 ⇒ 生成牌/随机数计数分叉
+    /// （实机：客人端多一张 `SLIMEBOSS-SPLIT`、`CombatCardGeneration` 194 vs 195）。
+    /// 改成栈以后，内层只弹出自己那一层，外层窗口不会被破坏。
+    /// </summary>
+    private static readonly System.Collections.Generic.List<string?> _playingStack = new();
+
+    /// <summary>当前正在打出的牌（栈顶；没有就是 null）。读取方保持不变。</summary>
+    internal static string? CurrentPlayingEntry
+    {
+        get
+        {
+            try
+            {
+                var s = _playingStack;
+                return s.Count > 0 ? s[s.Count - 1] : null;
+            }
+            catch { return null; }
+        }
+    }
+
+    /// <summary>进入一张牌的出牌窗口（与 <see cref="PopPlayingEntry"/> 成对，必须写在 finally 里）。</summary>
+    internal static void PushPlayingEntry(string? entry)
+    {
+        try { _playingStack.Add(entry); } catch { /* 忽略 */ }
+    }
+
+    /// <summary>退出出牌窗口：只弹掉自己那一层。</summary>
+    internal static void PopPlayingEntry()
+    {
+        try { if (_playingStack.Count > 0) _playingStack.RemoveAt(_playingStack.Count - 1); } catch { /* 忽略 */ }
+    }
 
     /// <summary>
     /// **印牌要被拦掉的牌**（按 entry 点名）：它们生成出来的牌，剧本里已经摆好了，
@@ -975,6 +1010,29 @@ public abstract partial class CharBossMonster : MonsterModel
     private static int _deadTurnSkipLogs;
 
     /// <summary>
+    /// 最近一次**完整跑完**的回合号（v0.2.1124）。用来挡住斗兽场「同一回合把 PerformMove 派两次」：
+    /// 第二次进来时 `Plan` 已空、`PlanReady=false`、回合号没变 ⇒ 整手跳过，不重跑回合开始钩子。
+    /// </summary>
+    private int LastCompletedTurn;
+
+    private static int _dupTurnSkipLogs;
+
+    /// <summary>
+    /// **「打断这只 Boss 的回合」的一次性请求**（v0.2.1127）。
+    /// 目前唯一来源：恐惧模式下**红蓝观的时间扭曲**数满 12 张，打断她对面的那只角色 Boss
+    /// （用户口径：「给敌方角色 boss 计数并打断其回合，就像打断玩家的那样」）。
+    /// 出牌循环每张牌之间检查一次；`PlayPlannedCardsCoreAsync` 收尾时清掉，不会串到下一回合。
+    /// </summary>
+    internal bool InterruptRequested;
+
+    /// <summary>请求打断这只 Boss 这一回合剩下的出牌（幂等）。</summary>
+    internal void RequestInterrupt(string why)
+    {
+        InterruptRequested = true;
+        Logger.Log($"[CharBoss] {SafeEntryName()}：收到打断请求（{why}）⇒ 这一回合剩下的牌不再打");
+    }
+
+    /// <summary>
     /// 她**是不是已经死了**（v0.2.872）。
     ///
     /// 保守口径：**查不出来就当作还活着**（拿不到 `Creature`、属性读取抛异常都算「活着」），
@@ -1066,6 +1124,30 @@ public abstract partial class CharBossMonster : MonsterModel
         Logger.Log($"[CharBoss] 敌方行动入口：PlayPlannedCards（第 {TurnNumber} 回合，Plan={Plan.Count} 张）");
         MarkStage($"出牌入口(第{TurnNumber}回合)");
 
+        // ★★ v0.2.1124（斗兽场：**同一回合被派下来两次**）
+        //   日志实证（v0.2.1123，第 1 回合）：
+        //     19:22:04 敌方行动入口（第 1 回合，Plan=3）   ← 红蓝观正常这一手
+        //     19:22:07 敌方行动入口（第 1 回合，Plan=1）   ← 愚者正常这一手
+        //     19:22:10 敌方行动入口（第 1 回合，Plan=0）   ← **又进来一次**
+        //     19:22:10 敌方行动入口（第 1 回合，Plan=0）   ← 另一只也又进来一次
+        //   第二次是空的（计划已在第一次打完并清掉），但**「回合开始钩子」会被重跑一遍**
+        //   ⇒ 水银沙漏第一回合打两次（用户实测：「一次在他回合开始时，一次在结束时」），
+        //     观感上也就是「一方连续行动两次」。
+        //   闸门：**同一回合、计划已空、且上一手已经收尾完成** ⇒ 整手跳过（连钩子都不跑）。
+        //   ⚠ 不影响「补打」：补打时 `Plan.Count > 0`；也不影响「额外回合」——
+        //     那是本方法**内部**显式重跑 `FireTurnStart`，不是再进来一次。
+        if (Plan.Count == 0 && !PlanReady && LastCompletedTurn == TurnNumber && TurnNumber > 0)
+        {
+            MarkStage($"同回合重复派发已跳过(第{TurnNumber}回合)");
+            if (_dupTurnSkipLogs++ < 12)
+            {
+                Logger.Log($"[CharBoss] {SafeEntryName()}：第 {TurnNumber} 回合的行动被**重复派发**了" +
+                           "（斗兽场每回合会把每只怪的 PerformMove 再跑一遍）⇒ 这一手整手跳过，" +
+                           "不重跑「回合开始钩子」（否则水银沙漏这类效果会一回合触发两次）");
+            }
+            return;
+        }
+
         // ★ v0.2.872（玩家反馈：「多人模式的毒杀死对面其中一个会导致回合无法结束」）：
         //   单人局里她死了就是这一场打完 —— 这一手永远不会被派下来；
         //   多人局里**另一只 Boss 还活着、战斗继续**，原版仍可能把她这一回合的行动派下来。
@@ -1084,6 +1166,44 @@ public abstract partial class CharBossMonster : MonsterModel
             }
             return;
         }
+
+        // ★ v0.2.1138：**无条件**打出三个闸门值 —— 前面几版把日志打在 if 里面，闸门不成立时一行都看不到。
+        try
+        {
+            var swDiag = Def?.ScriptForAct(ActIndex);
+            if (ActIndex >= 0 && Core.ArenaCompat.NoRealPlayers)
+            {
+                Logger.Log($"[CharBoss] 切换闸门(第{TurnNumber}回合)：SwitchTurn={(swDiag?.SwitchTurn == null ? "空" : "有")} SwitchFromTurn={swDiag?.SwitchFromTurn} 已重建过={SwitchRebuiltForTurn == TurnNumber} 对面含攻击={ArenaOpponentWantsAttack()}");
+            }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 切换闸门诊断失败: " + e.Message); }
+
+        // ★★ v0.2.1136（斗兽场，用户：「意图还是不换不惧妖邪」）：把切换判定从**规划期**挪到**出牌前**。
+        //   规划期她可能比对面先算，那时对面 `Plan` 还是空的 ⇒ `ArenaOpponentWantsAttack()` 恒 false
+        //   （v0.2.1134 那版就是因此在日志里一行都没打出来）。出牌前两边意图都已经发布，判据才可靠。
+        try
+        {
+            var swNow = Def?.ScriptForAct(ActIndex);
+            if (swNow?.SwitchTurn != null && TurnNumber >= swNow.SwitchFromTurn
+                && Core.ArenaCompat.NoRealPlayers && SwitchRebuiltForTurn != TurnNumber)
+            {
+                bool foeAttacks = ArenaOpponentWantsAttack();
+                Logger.Log($"[CharBoss] 第 {TurnNumber} 回合（出牌前判定切换）：对面意图含攻击={foeAttacks}"
+                           + $"（切换段从第 {swNow.SwitchFromTurn} 回合起，已重建过={SwitchRebuiltForTurn == TurnNumber}）");
+                if (foeAttacks)
+                {
+                    // ★★ v0.2.1140（用户：「12回合不惧妖邪相关刚刚没生效」）：
+                    //   `BossScript.TurnAt` 换不换 `SwitchTurn` 真正的开关是 `PlayerAttackWatch.Flag`。
+                    //   我前面只调了 `RebuildForSwitch`（它内部仍然走 `TurnAt`），而竞技场里真人玩家没打过攻击牌
+                    //   ⇒ Flag=false ⇒ 拿到的还是**普通回合**（日志里那 12 张 WATCHER_ERUPTION_P 就是普通回合）。
+                    //   ⇒ 先把 Flag 置上，再重建。
+                    try { Core.PlayerAttackWatch.Flag = true; } catch { /* 忽略 */ }
+                    Logger.Log($"[CharBoss] 第 {TurnNumber} 回合：**对面那只 Boss 本回合意图含攻击** ⇒ 切成「不惧妖邪无限」");
+                    RebuildForSwitch("竞技场：对手意图含攻击（出牌前）", swNow.SwitchTurn);
+                }
+            }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 竞技场不惧妖邪切换失败: " + e.Message); }
 
         // 读档续战等情况下可能没走过 RollMove（没算过计划），这里补算一次，
         // 否则 Boss 会白站一回合。注意用 PlanReady 区分「算过了但没牌可打」。
@@ -1225,6 +1345,14 @@ public abstract partial class CharBossMonster : MonsterModel
         foreach (var play in Plan.ToList())
         {
             if (Creature.IsDead) break;
+            // ★ v0.2.1127（恐惧模式 + 竞技场）：红蓝观的时间扭曲计数满 12 ⇒ **打断**这只角色 Boss 的回合。
+            //   用户口径：「让红蓝观能在恐惧模式下给敌方角色 boss 计数并打断其回合，就像打断玩家的那样」。
+            if (InterruptRequested)
+            {
+                Logger.Log($"[CharBoss] {SafeEntryName()}：回合被「时间扭曲」打断（还剩 {Plan.Count - playedIndex} 张不打）");
+                MarkStage($"被时间扭曲打断(第{TurnNumber}回合)");
+                break;
+            }
             try
             {
                 // 「惊逃」那张：留着不动，回合结束由 StampedePlays 打出去
@@ -1569,6 +1697,8 @@ public abstract partial class CharBossMonster : MonsterModel
         // 记一个时间戳：原版派发「敌方回合结束」（炸弹/冰雹风暴等）时会打出与这里的差值，
         // 用来分辨那 2 秒的延迟是在我们这边还是在原版（见 SideTurnEndTimingPatch）。
         CharacterBosses.Patches.SideTurnEndTimingPatch.MarkOwnTurnEnded();
+        LastCompletedTurn = TurnNumber;                   // v0.2.1124：这一回合已经跑完了（同回合重复派发会被挡掉）
+        InterruptRequested = false;                       // v0.2.1127：打断是一次性的，不串到下一回合
         MarkStage($"回合收尾完成(第{TurnNumber}回合)");   // v0.2.872 诊断标记
     }
 
@@ -1873,6 +2003,29 @@ public abstract partial class CharBossMonster : MonsterModel
         var target = play.Target;
         if (target == null || target.IsDead || !target.IsAlive) target = BossPlanner.ChooseTarget(this, play.Card);
 
+        // ★★ v0.2.1157（用户 2026-12-09：「轰击储和仪式兽对打，为什么储君没法对仪式兽造成伤害」）：
+        //   竞技场的判据**开战第一秒内还不成立**（克隆方集合是战斗开始后才加进来的，日志：
+        //   `竞技场判定（还没成立）：… 克隆方非空=False` 紧跟 `PLAY BOMBARDMENT -> P#808eb0/看客`），
+        //   于是那一回合的计划里 `play.Target` 存的是**看戏的真人玩家**，出牌时又因为下面那道
+        //   「竞技场不许按锁定改判」的闸门不会纠正 ⇒ 整发轰击打在看客身上、斗兽场结算成 0 伤害。
+        //   这里在**出牌前**补一次纠正：只要场上确实判定成竞技场，且目标根本不是怪物（= 真人玩家），
+        //   就改成同场另一只怪物。
+        //   ⚠ 正常对局 `NoRealPlayers` 恒 false ⇒ 一个字节都不变。
+        try
+        {
+            if (CharacterBosses.Core.ArenaCompat.NoRealPlayers && target != null && target.Monster == null)
+            {
+                var arenaOpp = CharacterBosses.Core.ArenaCompat.OpponentOf(this);
+                if (arenaOpp != null)
+                {
+                    Logger.Log($"[CharBoss] 竞技场纠正出牌目标：{play.Card.Id.Entry} " +
+                               $"{DescribePlayer(target)} → {arenaOpp.Name}（真人玩家是看客，伤害会被结算成 0）");
+                    target = arenaOpp;
+                }
+            }
+        }
+        catch { /* 纯纠正，失败就按原目标 */ }
+
         // ⚠ 出牌这一刻以「**跟踪锁定**」为准，而不是计划里存的那个玩家
         //   （用户 2026-10-29 实测：储君攻击了**被别的 Boss 锁定**的那名玩家，却把碎屑塞给了自己锁的那位）。
         //
@@ -1883,7 +2036,15 @@ public abstract partial class CharBossMonster : MonsterModel
         // 所以只要这张牌是「需要对手」的，就用实时的锁重新取一次；取了也不影响群攻（群攻按全体结算）。
         try
         {
-            if (WantsOpponent(play.Card))
+            // ★★ v0.2.1121（斗兽场）：**竞技场里不许按锁定改判**。
+            //   日志实证（v0.2.1120，18:04:44）：
+            //     `竞技场对手表：红蓝观 的对手 = [愚者]`  ← 我们选对了
+            //     `WATCHER_BOWLING_BASH 的出牌目标按实时锁定改判：愚者 → P#101309/Collector`  ← 又被改回玩家
+            //     `PLAY WATCHER_BOWLING_BASH … -> P#101309/Collector(hp=56 side=Player)` → `Collector −0`
+            //   锁定到的「玩家」在竞技场里是**看戏的真人玩家**（Player 侧），与 Boss（Enemy 侧）
+            //   不同阵营 ⇒ 下面那道 sameSide 过滤拦不住它 ⇒ 把正确的对手覆盖掉 ⇒ 单体攻击 0 伤害。
+            //   群攻不受影响（它按 HittableEnemies 结算，已经能打出伤害了：`FOOL_TAROT_BOSS −16`）。
+            if (WantsOpponent(play.Card) && !CharacterBosses.Core.ArenaCompat.NoRealPlayers)
             {
                 var live = CharacterBosses.Core.BossLockOn.TargetFor(this)?.Creature;
                 // ⚠ 斗蛐蛐里 Boss 可能被塞进玩家侧：此时"锁定到的玩家"和它同阵营，
@@ -2128,7 +2289,7 @@ public abstract partial class CharBossMonster : MonsterModel
                 // 用户 2026-10-28：**祭品**的抽牌也要拦掉（巨石战的剧本手牌写死，抽牌只会打乱它）
                 if (playingEntry == "BATTLE_TRANCE" || playingEntry == "OFFERING") DrawBlockEntry = playingEntry;
                 // 正在打哪张牌（「切断」的印牌要靠它拦，见 BlocksGeneratedCardsEntries）
-                CurrentPlayingEntry = playingEntry;
+                PushPlayingEntry(playingEntry);
             }
             catch { /* 忽略 */ }
 
@@ -2298,6 +2459,9 @@ public abstract partial class CharBossMonster : MonsterModel
                 try { entryNow = play.Card?.Id.Entry ?? string.Empty; } catch { /* 忽略 */ }
                 MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(
                     Powers.BossTemperancePower.NoteCardPlayedAsync(temperCtx, this, play.Card));
+                // ★ v0.2.1127：**对面**的红蓝观也要数这一张（恐惧模式 + 竞技场）
+                // ★ v0.2.1131：**不再**数进红蓝观的「节制」（用户：「你搞反了」）—— 竞技场里对方 Boss 的牌改由
+                //   `BossTimeWarpPower.AfterCardPlayed` 数进她身上的「时间扭曲」。
                 if (Monsters.CharBossMonster.WatcherIdIs(entryNow, "FEAR_NO_EVIL") && Shadow != null
                     && !Core.WatcherCards.InCalm(Shadow))
                 {
@@ -2332,7 +2496,7 @@ public abstract partial class CharBossMonster : MonsterModel
             if (multiTargetCard && Patches.HittableEnemiesSidePatch.MultiTargetCardDepth > 0)
                 Patches.HittableEnemiesSidePatch.MultiTargetCardDepth--;
             DrawBlockEntry = null;      // 出牌结束就撤掉（只影响这一次出牌里的抽牌）
-            CurrentPlayingEntry = null; // 出牌结束就撤掉（印牌拦截只看这一次出牌）
+            PopPlayingEntry();   // 出牌结束就撤掉（印牌拦截只看这一次出牌；栈式，只弹自己这层）
             // 「原始力量」的第二半：巨石的真伤落定后，被砸的玩家各抽 1 张
             try
             {

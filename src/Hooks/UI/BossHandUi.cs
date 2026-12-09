@@ -139,6 +139,12 @@ public static class BossHandUi
             var panel = EnsurePanel(tree, boss);
             panel?.Rebuild(boss, (IReadOnlyList<MegaCrit.Sts2.Core.Models.CardModel>?)handWithPeek ?? hand);
 
+            // ★ v0.2.1148：交接文档 §6「观者被塞非凡技艺」的判定探针（每只 Boss 只打 2 行）。
+            //   写清「这块面板属于谁 / 画的是哪些牌 / 每张牌的 Owner 是谁 / 面板在屏幕哪儿」——
+            //   一局就能分清是「面板摆错位置」还是「牌的 Owner 真的错了」。
+            try { Core.HandPanelProbe.Note(boss, panel, (IReadOnlyList<MegaCrit.Sts2.Core.Models.CardModel>?)handWithPeek ?? hand); }
+            catch { /* 纯诊断 */ }
+
             // 球的激发数值：手里（计划里）有激发牌时，让原版把「将要被激发」的球显示激发值并变蓝
             BossOrbDisplay.HighlightEvokes(boss);
 

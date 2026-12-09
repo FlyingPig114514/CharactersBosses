@@ -77,6 +77,20 @@ internal static class SneakyOnBossAttack
                 //   真人玩家身上那条原版**本来就会派发**（v0.2.896 起不再被掐）⇒ 一律跳过。
                 if (IsRealPlayer(combat, holder)) continue;
 
+                // ★★ v0.2.1166（用户 2026-12-09，斗蛐蛐 S7「角色 Boss 多人内战」）：
+                //   「多人卡牌……/ 因队友（如鬼祟）生效，**不会对敌方生效**」
+                //   ⇒ 竞技场里鬼祟只被**同阵营队友**的攻击牌触发，敌方 Boss 的攻击不给她格挡。
+                //   ⚠ 正常对局 `NoRealPlayers` 恒 false ⇒ 一个字节都不变。
+                try
+                {
+                    if (Core.ArenaCompat.NoRealPlayers
+                        && Core.ArenaCompat.IsCloneMonster(creature) != Core.ArenaCompat.IsCloneMonster(self))
+                    {
+                        continue;
+                    }
+                }
+                catch { /* 忽略：判不出阵营就按原逻辑 */ }
+
                 // ① 出牌者自己 → 不触发（原版条件 `Card.Owner.Creature != Owner`）
                 if (ReferenceEquals(creature, self)) { LogSelfSkip(attacker, card); continue; }
                 // ② 卡牌 owner 也是自己（换牌/生成牌的极端情况）→ 同样不触发

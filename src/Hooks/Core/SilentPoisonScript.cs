@@ -77,6 +77,22 @@ public static class SilentPoisonScript
             Turns = turns,
             LoopFrom = 8,     // 8～10 回合循环
             LoopLength = 3,
+            // ★★ v0.2.1158（用户 2026-12-09，最终定稿）：
+            //   「涂毒猎恐惧增强：**第六回合的狩猎换成触媒**，特殊效果与普通模式保持一致」
+            //   ⇒ 只覆盖第 6 回合（恐惧模式换成「触媒」`Accelerant`），其它回合返回 null
+            //     走原来的静态表（连 8～10 的循环也不受影响）。
+            //   `DreadMode.IsActive` 只能**运行期**读（`BossDefs` 静态初始化那一刻恒为 false）⇒ 必须走 Resolve。
+            //   能量账：无尽刀刃 1 费 + 触媒 1 费 = 2 = 她的每回合 2 费，正好花完。
+            Resolve = turn =>
+            {
+                try
+                {
+                    if (turn != 6 || !Core.DreadMode.IsActive) return null;
+                    return Turn("无尽刀刃（之后每回合 1 刀）、**触媒**（恐惧模式：狩猎 → 触媒，中毒额外触发）；打击被烧掉", 6,
+                                C<InfiniteBlades>(), C<Accelerant>(), C<StrikeSilent>(burned: true));
+                }
+                catch { return null; }
+            },
         };
     }
 

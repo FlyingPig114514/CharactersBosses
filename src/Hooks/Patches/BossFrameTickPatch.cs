@@ -208,6 +208,13 @@ public static class BossFrameTick
         //   所以需要一个后台线程在「主线程不说话」时把现场落盘。这里只是每帧写一个 long（零分配），
         //   后台线程自己判断停摆（Core/StallWatchdog.cs）。
         try { Core.StallWatchdog.Beat(); } catch { /* 忽略 */ }
+        // ★ v0.2.1148：塔罗牌文案自检（只在战斗里跑一次，见 Core/LocOverrides.SelfTestOnce）。
+        //   用原版自己的格式化链把 24 张牌的描述各算一遍并写进日志 ⇒ 「文案到底对不对」不用再靠截图猜。
+        try { Core.LocOverrides.SelfTestOnce(() => MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.IsInProgress == true); }
+        catch { /* 纯诊断 */ }
+        // 同一件事的兜底：万一某次 `LocManager` 是在我们 PatchAll **之前**就把表建好了
+        // （那时 `SetLanguageInternal` 的后缀还没挂上），这里补一次（幂等，只读一个 static bool）。
+        try { CharacterBosses.Patches.LocTableOverrideLazy.EnsureApplied(); } catch { /* 忽略 */ }
         // ★ v0.2.968（用户 2026-11-26：「如果没什么影响，做吧」）：
         //   帧回调的**步骤路标**。每进入一个子步骤只写两个静态字段（零分配、零 IO），
         //   主线程真的卡死时后台看门狗会把「最后进入的步骤」写进停摆报告 ——
