@@ -1,4 +1,4 @@
-#if STS2_111   // 观者 Boss 只在 0.113 构建里（用户：107 不加这个 Boss）
+﻿#if STS2_111   // 观者 Boss 只在 0.113 构建里（用户：107 不加这个 Boss）
 using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models;
@@ -30,7 +30,7 @@ public static class WatcherScript
         var turns = new List<BossTurn>
         {
             // 进阶 8 起的升级：**警惕 / 旋身 / 欺瞒现实**（用户 2026-11-16 订正；
-            // 不再是「摆手」）。三张牌分别出现在第 1/8（警惕）、第 4/11（欺瞒现实）、第 5/9（旋身）回合。
+            // 不再是「摆手」）。三张牌分别出现在第 1/7（警惕）、第 4/9（欺瞒现实）、第 5/10（旋身）回合 —— 回合号随 v0.2.1180 的循环重排同步改过。
             T("1. 许愿+（永生不死）、打击（有费就打）、警惕（有费就打）",
                 W(WatcherCards.Wish, upgraded: true), W(WatcherCards.Strike, reasonOverride: @"有费就打"),
                 W(WatcherCards.Vigilance, reasonOverride: @"有费就打")),
@@ -55,24 +55,28 @@ public static class WatcherScript
                 W(WatcherCards.Strike), W(WatcherCards.Sanctity), W(WatcherCards.Conclude, reasonOverride: @"有费就打")),
 
             // 7～11 循环（LoopFrom = 7 / LoopLength = 5）。
-            // 「洗牌」查不到 ⇒ 本回合实际从「光辉」开始，待用户确认后再补。
-            T("7. 洗牌。",
-                W(WatcherCards.Brilliance), W(WatcherCards.Worship, reasonOverride: @"有费就打"), W(WatcherCards.Greed)),
-
-            T("8. 打击、供奉、警惕（有费就打）",
+            // 「洗牌」查不到 ⇒ 那一回合实际从「光辉」开始，待用户确认后再补。
+            //
+            // ★★ v0.2.1180（用户 2026-12-09）：「调换第 7 和第 8 回合（x 和 x+1）的意图，把第 11 回合放到
+            //   第 9 回合，9、10 回合后调一回合 ⇒ 循环内变为 8、7、11、9、10（x+1、x、x+4、x+2、x+3）」。
+            //   「新回合 ← 旧回合」：7←8、8←7、9←11、10←9、11←10。
+            T("7. 打击、供奉、警惕（有费就打）",
                 W(WatcherCards.Strike), W(WatcherCards.Consecrate),
                 W(WatcherCards.Vigilance, reasonOverride: @"有费就打")),
 
-            T("9. 灭除之刃、防御、旋身（有费就打）",
+            T("8. 光辉、敬拜（有费就打）、贪婪",
+                W(WatcherCards.Brilliance), W(WatcherCards.Worship, reasonOverride: @"有费就打"), W(WatcherCards.Greed)),
+
+            T("9. 化拳为空、摆手、欺瞒现实（有费就打）、平安（有费就打）",
+                W(WatcherCards.EmptyFist), W(WatcherCards.WaveOfTheHand),
+                W(WatcherCards.DeceiveReality, reasonOverride: @"有费就打"), W(WatcherCards.Safety, reasonOverride: @"有费就打")),
+
+            T("10. 灭除之刃、防御、旋身（有费就打）",
                 W(WatcherCards.Expunger), W(WatcherCards.Defend),
                 W(WatcherCards.Swivel, reasonOverride: @"有费就打")),
 
-            T("10. 打击、圣洁、结末（有费就打）",
+            T("11. 打击、圣洁、结末（有费就打）",
                 W(WatcherCards.Strike), W(WatcherCards.Sanctity), W(WatcherCards.Conclude, reasonOverride: @"有费就打")),
-
-            T("11. 化拳为空、摆手、欺瞒现实（有费就打）、平安（有费就打）",
-                W(WatcherCards.EmptyFist), W(WatcherCards.WaveOfTheHand),
-                W(WatcherCards.DeceiveReality, reasonOverride: @"有费就打"), W(WatcherCards.Safety, reasonOverride: @"有费就打")),
         };
 
         return new BossScript

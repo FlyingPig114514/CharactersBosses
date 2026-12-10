@@ -8747,3 +8747,79 @@ Chronological action log.
 | 2026-12-09 00:10 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
 | 2026-12-10 08:17 | write | `src/Hooks/Core/BossPoolCompat.cs` | ok | 0 |
 | 2026-12-10 08:17 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-10 11:26 | edit | `src/Hooks/Core/WatcherScript.cs` | error | 0 |
+| 2026-12-10 11:26 | edit | `src/Hooks/Core/WatcherScript.cs` | ok | 0 |
+| 2026-12-10 12:22 | edit | `src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-10 12:52 | edit | `src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-10 12:55 | edit | `src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-10 13:00 | write | `docs/plans/config-page-i18n.md` | ok | 0 |
+| 2026-12-10 13:01 | write | `tools/tmp/cfg-i18n/set2/_map.json` | ok | 0 |
+| 2026-12-10 13:02 | write | `tools/tmp/cfg-i18n/set2/jpn.json` | ok | 0 |
+| 2026-12-10 13:02 | write | `tools/tmp/cfg-i18n/set2/kor.json` | ok | 0 |
+| 2026-12-10 13:02 | write | `tools/tmp/cfg-i18n/set2/rus.json` | ok | 0 |
+| 2026-12-10 13:02 | write | `tools/tmp/cfg-i18n/part1.json` | ok | 0 |
+| 2026-12-10 13:02 | write | `tools/tmp/cfg-i18n/part2.json` | ok | 0 |
+| 2026-12-10 13:03 | write | `tools/tmp/cfg-i18n/set2/pol.json` | ok | 0 |
+| 2026-12-10 13:03 | write | `tools/tmp/cfg-i18n/set2/tur.json` | ok | 0 |
+| 2026-12-10 13:03 | write | `tools/tmp/cfg-i18n/part3.json` | ok | 0 |
+| 2026-12-10 13:03 | write | `tools/tmp/cfg-i18n/part4.json` | ok | 0 |
+| 2026-12-10 13:03 | write | `tools/tmp/cfg-i18n/set2/tha.json` | ok | 0 |
+| 2026-12-10 13:03 | write | `tools/tmp/cfg-i18n/part5.json` | ok | 0 |
+| 2026-12-10 13:03 | write | `tools/tmp/cfg-i18n/set2/ind.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/part4.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/part4.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/part4.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/part4.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/part4.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/part4.json` | ok | 0 |
+| 2026-12-10 13:04 | write | `tools/tmp/cfg-i18n/set2/zht.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/set2/tha.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/set2/tha.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/set2/tha.json` | ok | 0 |
+| 2026-12-10 13:04 | write | `tools/tmp/cfg-i18n/key-map.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/part5.json` | ok | 0 |
+| 2026-12-10 13:04 | edit | `tools/tmp/cfg-i18n/part5.json` | ok | 0 |
+| 2026-12-10 13:04 | write | `tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:07 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/build-lang-final.ps1` | ok | 0 |
+| 2026-12-10 13:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/build-lang-final.ps1` | ok | 0 |
+| 2026-12-10 13:07 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/check-lang-final.ps1` | ok | 0 |
+| 2026-12-10 13:09 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/analyze-match.ps1` | ok | 0 |
+| 2026-12-10 13:09 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/analyze-match.ps1` | ok | 0 |
+| 2026-12-10 13:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:11 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/apply-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigModConfig.cs` | error | 0 |
+| 2026-12-10 13:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-10 13:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigModConfig.cs` | ok | 0 |
+| 2026-12-10 13:11 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/check-cjk.ps1` | ok | 0 |
+| 2026-12-10 13:11 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/validate-lang.ps1` | ok | 0 |
+| 2026-12-10 13:13 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/final-scan.ps1` | ok | 0 |
+| 2026-12-10 13:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | error | 0 |
+| 2026-12-10 13:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/gen-configloc.ps1` | ok | 0 |
+| 2026-12-10 13:20 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/info-set1.json` | ok | 0 |
+| 2026-12-10 13:20 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/info-terms.json` | ok | 0 |
+| 2026-12-10 13:20 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/info-skeleton.json` | ok | 0 |
+| 2026-12-10 13:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/info-terms.json` | ok | 0 |
+| 2026-12-10 13:20 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/design-final.json` | ok | 0 |
+| 2026-12-10 13:20 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/build-info-set2.ps1` | ok | 0 |
+| 2026-12-10 13:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/build-info-set2.ps1` | ok | 0 |
+| 2026-12-10 13:20 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/check-info-set2.ps1` | ok | 0 |
+| 2026-12-10 13:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/check-info-set2.ps1` | ok | 0 |
+| 2026-12-10 13:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/cfg-i18n/build-info-set2.ps1` | ok | 0 |
+| 2026-12-10 13:21 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-10 13:22 | write | `tools/tmp/cfg-i18n/infotable-dryrun.ps1` | ok | 0 |
+| 2026-12-10 13:22 | write | `tools/tmp/cfg-i18n/infotable-replace.ps1` | ok | 0 |
+| 2026-12-10 13:22 | edit | `tools/tmp/cfg-i18n/infotable-replace.ps1` | ok | 0 |
+| 2026-12-10 13:22 | edit | `src/Hooks/Core/BossInfoTable.cs` | ok | 0 |
+| 2026-12-10 13:23 | write | `tools/tmp/cfg-i18n/infotable-verify.ps1` | ok | 0 |
+| 2026-12-10 13:23 | write | `tools/tmp/cfg-i18n/check-rows.ps1` | ok | 0 |
+| 2026-12-10 13:23 | edit | `tools/tmp/cfg-i18n/check-rows.ps1` | ok | 0 |
+| 2026-12-10 13:23 | write | `tools/tmp/cfg-i18n/check-leftover-cjk.ps1` | ok | 0 |

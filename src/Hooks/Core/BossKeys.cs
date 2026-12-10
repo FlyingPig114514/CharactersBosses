@@ -280,10 +280,18 @@ internal static class BossKeys
         ["IRONCLAD_EMBER"] = "添柴战",     // 三层 3 号（用户 2026-11-29 的粉丝投稿）
     };
 
-    /// <summary>Key → 设计的中文短名（没登记就返回 Key 本身）。</summary>
+    /// <summary>
+    /// Key → 当前语言的**设计短名**。
+    /// 先查多语言表 `ConfigLoc`（键 = `DESIGN_` + Key）；表里没有（新加的设计还没翻）就退回
+    /// 下面 <see cref="DesignNames"/> 里的中文名；再没有就原样返回 Key 本身。
+    /// </summary>
     internal static string DesignNameOf(string? key)
     {
-        if (string.IsNullOrEmpty(key)) return "?";
+        if (string.IsNullOrEmpty(key)) return "";
+        // 翻译表里有就用当前语言的译名；没有（新加设计还没翻）就退回原来的中文名/Key，绝不显示成 DESIGN_xxx
+        string id = "DESIGN_" + key;
+        string translated = Config.ConfigLoc.T(id);
+        if (!string.Equals(translated, id, StringComparison.Ordinal)) return translated;
         try { if (DesignNames.TryGetValue(key!, out var n) && !string.IsNullOrEmpty(n)) return n; }
         catch { /* 忽略 */ }
         return key!;

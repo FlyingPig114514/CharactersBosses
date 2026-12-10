@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using BaseLib.Config;
 using BaseLib.Config.UI;
@@ -45,29 +45,30 @@ public sealed class BossConfigModConfig : SimpleModConfig
             _initializing = true;
             // 顺序 = 编号顺序 A1 → A2 → A3 → A4（用户 2026-10-29：「你这什么神秘排列顺序…
             // 把顺序调对」—— 之前 A4 是在 A1 里顺手加进去的，所以画面上的编号是 1/4/2/3）。
-            BuildMapAndBossSection(optionContainer);   // v0.2.454：A1 与 A2 合并成一节
+            // 顺序 = 标题编号顺序 A1 → A2 → A3 → A4 → A5 → A6
+            // ★★ v0.2.1183（用户 2026-12-09：「本模组设置页面的顺序是乱的，A1 后面是 A6，然后是 A2」）：
+            //   以前 BGM（A6）被塞在 A1 后面、共用匹配池（A2）排在它之后，A3/A4 也是倒的。
+            //   现在严格按编号排；「斗蛐蛐」那一节没有编号，放最后（只有装了怪物乱斗才出现）。
+            BuildMapAndBossSection(optionContainer);   // A1 · 替换的地图与 Boss 选择
             optionContainer.AddChild(CreateDividerControl());
+            BuildSharePoolSection(optionContainer);    // A2 · 与原本 Boss 共用匹配池 / 一定不替换
             optionContainer.AddChild(CreateDividerControl());
-            BuildBgmSection(optionContainer);
+            BuildNeowBlessingSection(optionContainer); // A3 · 涅奥的祝福（玩家版）
             optionContainer.AddChild(CreateDividerControl());
-            BuildSharePoolSection(optionContainer);
+            BuildTelemetrySection(optionContainer);    // A4 · 本地对战数据
             optionContainer.AddChild(CreateDividerControl());
-            BuildTelemetrySection(optionContainer);
+            BuildLogSection(optionContainer);          // A5 · 日志在哪里 / 一键导出
             optionContainer.AddChild(CreateDividerControl());
-            // A7（用户 2026-11-27：「设置里加一个。手机端的日志会导到哪里？在设置那里写一下手机/电脑日志会保存到哪里」）
-            BuildLogSection(optionContainer);
+            BuildBgmSection(optionContainer);          // A6 · Boss 战 BGM 来源
             optionContainer.AddChild(CreateDividerControl());
-            // 用户 2026-11-08：斗蛐蛐专用的那一节，**只有装了怪物乱斗才出现**。
+            // 用户 2026-11-08：斗蛐蛐专用的那一节，**只有装了怪物乱斗才出现**（无编号，放最后）。
             if (CricketCompat.Installed)
             {
                 BuildCricketSection(optionContainer);
                 optionContainer.AddChild(CreateDividerControl());
             }
-            // ★ v0.2.1022（用户 2026-11-30）：「涅奥的祝福」玩家版的开关（A8）
-            BuildNeowBlessingSection(optionContainer);
-            optionContainer.AddChild(CreateDividerControl());
-            optionContainer.AddChild(InfoLabel("改动立刻保存到：" + BossConfig.DescribeConfigPath() +
-                                               "\n（用户数据目录，**不在**模组文件夹里 —— 创意工坊更新模组不会覆盖你的设置）"));
+            optionContainer.AddChild(InfoLabel(ConfigLoc.T("CFG_INFO_SAVED_TO") + BossConfig.DescribeConfigPath() +
+                                               ConfigLoc.T("CFG_INFO_SAVED_TO_NOTE")));
 
             SetupFocusNeighbors(optionContainer);
 
@@ -147,27 +148,40 @@ public sealed class BossConfigModConfig : SimpleModConfig
 
     private void BuildMapAndBossSection(Control container)
     {
-        container.AddChild(CreateSectionHeader("A1 · 替换的地图与 Boss 选择"));
+        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A1_TITLE")));
+
+        // ★★ v0.2.1180（用户 2026-12-09）：「让装载该模组时 A1 也被接管」——
+        //   装了工坊「自定义 Boss 池 (BossPool)」时，每一幕抽谁由它的池子决定（见 Core/BossPoolCompat），
+        //   所以 A1 这一整节（地图勾选 + 每张图的 Boss 勾选）**不再生效**。这里在最上面直接说清楚，
+        //   免得玩家以为改这里还有用；勾选值本身保留，卸载 BossPool 后立刻恢复作用。
+        if (Core.BossPoolCompat.Installed)
+        {
+            container.AddChild(InfoLabel(
+                ConfigLoc.T("CFG_BODY_TAKEOVER") +
+                ConfigLoc.T("CFG_A1_BODY_TAKEOVER_2") +
+                ConfigLoc.T("CFG_A1_BODY_TAKEOVER_3")));
+        }
+
         container.AddChild(InfoLabel(
-            "**勾上地图** ⇒ 这张地图的 Boss 会被换掉；它下面那一片勾选决定「这一幕会遇到哪些」。\n" +
-            "· 同一**列** = 同一个角色。每个角色至少留 1 个，**第三幕至少留 2 个** ——\n" +
-            "　 取消到下限以下会被直接拦住（一层/二层全场至少 5 个，三层至少 10 个）。\n" +
-            "· 没勾的地图，它下面的勾选**暂不生效**（但会保留，随时勾回来）。\n" +
-            "· ⚠ 多人联机时**以房主的设置为准**（主 Boss 与第 2、3 只「搭子」**都**按房主的勾选抽）：\n" +
-            "　 房主会在开局时把这份勾选同步给所有客人，两端算出的阵容因此完全一致。\n" +
-            "　 客人自己那一份勾选在「自己当房主」时才会生效。\n" +
-            "· 单人局只有 1 只 Boss ⇒ 这里的勾选 100% 生效。"));
+            ConfigLoc.T("CFG_A1_BODY_L1") +
+            ConfigLoc.T("CFG_A1_BODY_L2") +
+            ConfigLoc.T("CFG_A1_BODY_L3") +
+            ConfigLoc.T("CFG_A1_BODY_L4") +
+            ConfigLoc.T("CFG_A1_BODY_L5") +
+            ConfigLoc.T("CFG_A1_BODY_L6") +
+            ConfigLoc.T("CFG_A1_BODY_L7") +
+            ConfigLoc.T("CFG_A1_BODY_L8")));
 
         List<BossConfig.MapInfo>[] maps;
         try { maps = BossConfig.MapsByAct(); }
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 配置界面：列地图失败: " + e.Message);
-            container.AddChild(InfoLabel("（读取地图清单失败，详见 mod_log.txt）"));
+            container.AddChild(InfoLabel(ConfigLoc.T("CFG_MAPLIST_FAIL")));
             return;
         }
 
-        string[] actTitles = { "第一幕", "第二幕", "第三幕" };
+        string[] actTitles = { ConfigLoc.T("CFG_ACT_1"), ConfigLoc.T("CFG_ACT_2"), ConfigLoc.T("CFG_ACT_3") };
         bool any = false;
         for (int act = 0; act < maps.Length; act++)
         {
@@ -176,7 +190,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
             container.AddChild(InfoLabel("[b]" + actTitles[act] + "[/b]"));
             foreach (var map in maps[act]) AddMapWithPicks(container, act, map);
         }
-        if (!any) container.AddChild(InfoLabel("（没读到任何地图模型）"));
+        if (!any) container.AddChild(InfoLabel(ConfigLoc.T("CFG_MAPLIST_EMPTY")));
     }
 
     // ── A2：与原本 Boss 共用匹配池 / 一定不替换（用户 2026-10-29 / 2026-12-03） ────
@@ -186,9 +200,12 @@ public sealed class BossConfigModConfig : SimpleModConfig
     private MegaRichTextLabel? _asc10SplitLabel;
     private MegaRichTextLabel? _neverReplaceLabel;
 
-    private const string SharePoolHead = "与原本 Boss 共用匹配池";
-    private const string Asc10SplitHead = "进阶 10 第三幕固定「一场原本 + 一场角色」";
-    private const string NeverReplaceHead = "角色 Boss 一定不替换原本的 Boss";
+    // ⚠ 这三行原来是 `const string` —— 现在文案要过 ConfigLoc.T() 查表，`const` 不允许方法调用。
+    //   用**表达式体属性**（每次现取）而不是 `static readonly`：静态初始化可能早于 LocManager 就绪，
+    //   那样会**永久锁成英文**（readonly 只算一次）。
+    private static string SharePoolHead => ConfigLoc.T("CFG_ROW_SHARE_POOL");
+    private static string Asc10SplitHead => ConfigLoc.T("CFG_ROW_ASC10_SPLIT");
+    private static string NeverReplaceHead => ConfigLoc.T("CFG_ROW_NEVER_REPLACE");
 
     /// <summary>三行互斥 ⇒ 任何一行变了就把三行都重画。</summary>
     private void RefreshPoolRows()
@@ -211,15 +228,26 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildSharePoolSection(Control container)
     {
-        container.AddChild(CreateSectionHeader("A2 · 与原本 Boss 共用匹配池 / 一定不替换"));
-        container.AddChild(InfoLabel("开启「共用匹配池」后：勾了替换的地图不再「一定是角色 Boss」，而是从" +
-                                     "「这张地图原本的 Boss」和「本模组的角色 Boss」里按本局种子随机抽一个。\n" +
-                                     "抽取在一幕开始时就定好 ⇒ 地图预告与实际 Boss 一致；联机两端也一致。\n" +
-                                     "开启最后一项「一定不替换」后：**所有幕都保持原版 Boss**（角色 Boss 一次都不出现）。\n" +
-                                     "这三项互斥（后两项依赖第一项）；多人时**以房主的这一组为准**（音乐除外）。\n" +
-            "⚠ 装了工坊的「**自定义 Boss 池 (BossPool)**」时，本模组会**整层让位**：每一幕抽谁由它的池子决定，" +
-            "上面这些开关（换不换、混不混匹、一定不替换）**都不再决定 Boss 结果**。\n" +
-            "两者是二选一：想用我们的混匹 ⇒ 在 BossPool 里别勾我们的 Boss；想让 BossPool 管 ⇒ 我们的开关留作备用即可。"));
+        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A2_TITLE")));
+
+        // ★★ v0.2.1184（用户 2026-12-09：「A2 在装 boss 池时也应该注明被接管吧」）：
+        //   和 A1 一样给一条**醒目横幅**（以前只有段落末尾一句灰字，很容易漏看）。
+        if (Core.BossPoolCompat.Installed)
+        {
+            container.AddChild(InfoLabel(
+                ConfigLoc.T("CFG_BODY_TAKEOVER") +
+                ConfigLoc.T("CFG_A2_BODY_TAKEOVER_2") +
+                ConfigLoc.T("CFG_A2_BODY_TAKEOVER_3")));
+        }
+
+        container.AddChild(InfoLabel(ConfigLoc.T("CFG_A2_BODY_L1") +
+                                     ConfigLoc.T("CFG_A2_BODY_L2") +
+                                     ConfigLoc.T("CFG_A2_BODY_L3") +
+                                     ConfigLoc.T("CFG_A2_BODY_L4") +
+                                     ConfigLoc.T("CFG_A2_BODY_L5") +
+            ConfigLoc.T("CFG_A2_BODY_L6") +
+            ConfigLoc.T("CFG_A2_BODY_L7") +
+            ConfigLoc.T("CFG_A2_BODY_L8")));
         AddSharePoolRow(container);
         AddAsc10SplitRow(container);
         AddNeverReplaceRow(container);
@@ -301,35 +329,35 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildCricketSection(Control container)
     {
-        container.AddChild(CreateSectionHeader("B1 · 斗蛐蛐（怪物乱斗）"));
+        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_B1_TITLE")));
         container.AddChild(InfoLabel(
-            "这一节只在装了「怪物乱斗 / 斗蛐蛐（CricketFightMod）」时出现，调的是**斗蛐蛐战斗里**这套 UI 的表现。\n" +
-            "说明面板：左右上角那块小面板，按住可以拖动，位置会记住。\n" +
-            "出牌动画：Boss 打出一张牌时，那张牌从手牌栏飞向屏幕中间再淡出的节奏；\n" +
-            "默认 200 / 180 / 200 毫秒就是原版 AnimCardToPlayPile 的参数。"));
+            ConfigLoc.T("CFG_B1_BODY_L1") +
+            ConfigLoc.T("CFG_B1_BODY_L2") +
+            ConfigLoc.T("CFG_B1_BODY_L3") +
+            ConfigLoc.T("CFG_B1_BODY_L4")));
 
         AddNumberRow(container, "CricketFontRow", BossConfig.CricketPanelFontSize, 9, 28, 1,
             v => BossConfig.CricketPanelFontSize = v,
-            v => $"说明文字字号：{v}（9~28）");
+            v => ConfigLoc.T("CFG_ROW_FONT_SIZE").Replace("{v}", v.ToString()));
 
         AddToggleRow(container, "CricketFxRow", BossConfig.CricketFxEnabled,
-            "斗蛐蛐里播放 Boss 出牌动画",
+            ConfigLoc.T("CFG_ROW_CRICKET_FX"),
             v => BossConfig.CricketFxEnabled = v);
 
         AddNumberRow(container, "CricketFlyRow", BossConfig.CricketFxFlyMs, 80, 600, 20,
             v => BossConfig.CricketFxFlyMs = v,
-            v => $"出牌动画飞行时长：{v} 毫秒（越小越快）");
+            v => ConfigLoc.T("CFG_ROW_ANIM_FLY").Replace("{v}", v.ToString()));
 
         AddNumberRow(container, "CricketHoldRow", BossConfig.CricketFxHoldMs, 0, 600, 20,
             v => BossConfig.CricketFxHoldMs = v,
-            v => $"出牌动画停留时长：{v} 毫秒（0 = 不停顿）");
+            v => ConfigLoc.T("CFG_ROW_ANIM_HOLD").Replace("{v}", v.ToString()));
 
         AddNumberRow(container, "CricketFadeRow", BossConfig.CricketFxFadeMs, 60, 500, 20,
             v => BossConfig.CricketFxFadeMs = v,
-            v => $"出牌动画淡出时长：{v} 毫秒");
+            v => ConfigLoc.T("CFG_ROW_ANIM_FADE").Replace("{v}", v.ToString()));
 
         AddToggleRow(container, "CricketOstyFlipRow", BossConfig.CricketOstyFlip,
-            "奥斯提（骨妹召唤物）额外翻转一次：画反了才勾",
+            ConfigLoc.T("CFG_ROW_CRICKET_OSTY_FLIP"),
             v => BossConfig.CricketOstyFlip = v);
     }
 
@@ -367,8 +395,8 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// <summary>通用开关的状态文字（就是「开关」两个字，不带任何某一项专用的尾巴）。</summary>
     private static string StateTextSimple(string head, bool enabled)
         => head + (enabled
-            ? "　[b]开[/b]"
-            : "　[color=#8a8a8a]关[/color]");
+            ? ConfigLoc.T("CFG_STATE_ON")
+            : ConfigLoc.T("CFG_STATE_OFF"));
 
     /// <summary>B1 的一行开关：勾选框 + 说明。</summary>
     private void AddToggleRow(Control container, string rowName, bool value, string head, Action<bool> setter)
@@ -406,19 +434,19 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildNeowBlessingSection(Control container)
     {
-        container.AddChild(CreateSectionHeader("A3 · 涅奥的祝福（玩家版）"));
+        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A3_TITLE")));
         container.AddChild(InfoLabel(
-            "开启后，使用**原版角色或观者**开局时，涅奥的第三个先古选项（代价先古）有机会是「涅奥的祝福」：\n" +
-            "拾起时 +120 最大生命、失去所有药水栏位，并按**当前幕**获得该角色的专属特殊效果\n" +
-            "（拾起=第 1 层，进第二幕再叠第 2 层，进第三幕再叠第 3 层；buff 类每场战斗开始时重新获得）。\n" +
-            "⚠ 它同时带有代价：每回合少抽 2 张牌、少 1 点能量。\n" +
-            "多人联机时**以房主的设置为准**。"));
+            ConfigLoc.T("CFG_A3_BODY_L1") +
+            ConfigLoc.T("CFG_A3_BODY_L2") +
+            ConfigLoc.T("CFG_A3_BODY_L3") +
+            ConfigLoc.T("CFG_A3_BODY_L4") +
+            ConfigLoc.T("CFG_A3_BODY_L5")));
 
         CheckBoxButton? child = null;
         Action syncChild = null;
 
         var master = AddToggleRowWithBox(container, "NeowBlessingRow", BossConfig.NeowBlessingPlayer,
-            "让「涅奥的祝福」出现在涅奥的第三个先古选项（代价先古）",
+            ConfigLoc.T("CFG_ROW_NEOW_BLESSING"),
             v =>
             {
                 BossConfig.NeowBlessingPlayer = v;
@@ -426,7 +454,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
             });
 
         child = AddToggleRowWithBox(container, "NeowBlessingAlwaysRow", BossConfig.NeowBlessingPlayerAlways,
-            "↑ 开启后：第三个先古遗物[b]必定[/b]是「涅奥的祝福」",
+            ConfigLoc.T("CFG_ROW_NEOW_BLESSING_FORCE"),
             v =>
             {
                 if (!BossConfig.NeowBlessingPlayer) return;      // 主开关关着：子开关无效
@@ -449,15 +477,15 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildTelemetrySection(Control container)
     {
-        container.AddChild(CreateSectionHeader("A4 · 本地对战数据（默认关）"));
+        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A4_TITLE")));
         container.AddChild(InfoLabel(
-            "开启后：每场**本模组的 Boss 战**结束时，把结果记一行到本机文件 ——\n" +
-            "幕/场、遭遇、进阶、人数、Boss 血量与剩余、回合数、胜负、本局种子，以及当时几项设置；\n" +
-            "同时把我们自己的异常 / 失败日志也记一份，方便作者做强度平衡与修 bug。\n" +
-            "**不收集 SteamID 或昵称**；随时可以关掉（关掉后不再写任何数据）。\n" +
-            "本机文件 → " + CharacterBosses.Core.Telemetry.DescribePath() + "\n" +
-            "上传去处（作者在 charbosses_config.cfg 里配，默认全空 = 不联网）：telemetryUrl（自建/Worker）/\n" +
-            "feishuBotUrl（飞书群机器人）/ feishuAppId+appSecret+bitableAppToken+tableId（飞书多维表格）。"));
+            ConfigLoc.T("CFG_A4_BODY_L1") +
+            ConfigLoc.T("CFG_A4_BODY_L2") +
+            ConfigLoc.T("CFG_A4_BODY_L3") +
+            ConfigLoc.T("CFG_A4_BODY_L4") +
+            ConfigLoc.T("CFG_INFO_LOCAL_FILE") + CharacterBosses.Core.Telemetry.DescribePath() + "\n" +
+            ConfigLoc.T("CFG_A4_BODY_L5") +
+            ConfigLoc.T("CFG_A4_BODY_L6")));
         AddTelemetryRow(container);
         AddTelemetryUploadRow(container);
         AddTelemetryExportRow(container);
@@ -471,13 +499,13 @@ public sealed class BossConfigModConfig : SimpleModConfig
     {
         bool configured = BossConfig.AnyUploadEndpoint;
         bool enabled = BossConfig.TelemetryUpload;
-        string head = "上传游玩数据给作者（匿名对战数据）";
+        string head = ConfigLoc.T("CFG_ROW_TELEMETRY_UPLOAD");
 
         string State() => head + (!configured
-            ? "　[color=#8a8a8a]（作者未配置收集端点 ⇒ 只在本机记录）[/color]"
+            ? ConfigLoc.T("CFG_STATE_UPLOAD_NO_ENDPOINT")
             : enabled
-                ? "　[b]开（上传到作者配置的收集端点）[/b]"
-                : "　[color=#8a8a8a]关（只在本机记录）[/color]");
+                ? ConfigLoc.T("CFG_STATE_UPLOAD_ON")
+                : ConfigLoc.T("CFG_STATE_UPLOAD_OFF"));
 
         var label = RowLabel(State());
 
@@ -495,7 +523,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// <summary>「把数据文件复制到桌面」——不想自动上传的玩家可以手动发给作者。</summary>
     private void AddTelemetryExportRow(Control container)
     {
-        string head = "把数据文件复制到桌面（方便手动发给作者）";
+        string head = ConfigLoc.T("CFG_ROW_TELEMETRY_EXPORT");
 
         var label = RowLabel(head);
 
@@ -509,8 +537,8 @@ public sealed class BossConfigModConfig : SimpleModConfig
             try
             {
                 label.Text = path == null
-                    ? head + "　[color=#8a8a8a]（还没有数据文件）[/color]"
-                    : head + "　[b]已导出[/b]";
+                    ? head + ConfigLoc.T("CFG_STATE_EXPORT_NO_DATA")
+                    : head + ConfigLoc.T("CFG_STATE_EXPORTED");
             }
             catch { /* 忽略 */ }
         };
@@ -522,11 +550,11 @@ public sealed class BossConfigModConfig : SimpleModConfig
     private void AddTelemetryRow(Control container)
     {
         bool enabled = BossConfig.TelemetryEnabled;
-        string head = "记录本地对战数据（帮助作者平衡与修 bug）";
+        string head = ConfigLoc.T("CFG_ROW_TELEMETRY_RECORD");
 
         var label = RowLabel(head + (enabled
-            ? "　[b]开（写入本机文件）[/b]"
-            : "　[color=#8a8a8a]关（不记录任何数据）[/color]"));
+            ? ConfigLoc.T("CFG_STATE_TELEMETRY_ON")
+            : ConfigLoc.T("CFG_STATE_TELEMETRY_OFF")));
 
         var box = new CheckBoxButton();
         box.Setup(enabled);
@@ -536,8 +564,8 @@ public sealed class BossConfigModConfig : SimpleModConfig
             try
             {
                 label.Text = head + (on
-                    ? "　[b]开（写入本机文件）[/b]"
-                    : "　[color=#8a8a8a]关（不记录任何数据）[/color]");
+                    ? ConfigLoc.T("CFG_STATE_TELEMETRY_ON")
+                    : ConfigLoc.T("CFG_STATE_TELEMETRY_OFF"));
             }
             catch { /* 改字失败不影响功能 */ }
         };
@@ -561,7 +589,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildLogSection(Control container)
     {
-        container.AddChild(CreateSectionHeader("A5 · 日志在哪里 / 一键导出（报 bug 用）"));
+        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A5_TITLE")));
         container.AddChild(InfoLabel(LogWhereText()));
         BuildLogExportRow(container);
 
@@ -599,36 +627,36 @@ public sealed class BossConfigModConfig : SimpleModConfig
         var sb = new System.Text.StringBuilder();
         if (mobile)
         {
-            sb.Append("[b]日志就存在这个文件夹里（本机实测）[/b]\n");
+            sb.Append(ConfigLoc.T("CFG_A5_BODY_MOBILE_HEAD"));
             sb.Append(dir).Append('\n');
         }
         else
         {
-            sb.Append("[b]日志就存在这个文件夹里[/b]（下面这行粘到 Win+R 里就能打开）\n");
+            sb.Append(ConfigLoc.T("CFG_A5_BODY_PC_HEAD"));
             sb.Append(dir).Append('\n');
         }
 
-        sb.Append("· [b]mod_log.txt[/b] —— 整份日志，会一直变大，[color=#8a8a8a]不用整份发[/color]\n");
+        sb.Append(ConfigLoc.T("CFG_A5_BODY_MODLOG"));
         if (!string.Equals(exportDir, dir, StringComparison.Ordinal))
         {
-            sb.Append("[b]上面那颗「导出」按钮生成的文件在[/b]\n").Append(exportDir).Append('\n');
+            sb.Append(ConfigLoc.T("CFG_A5_BODY_EXPORT_DIR")).Append(exportDir).Append('\n');
         }
-        sb.Append("· [b]characterbosses_recent.txt[/b] —— 最近约 1 小时的日志（按 F8 / 点下面的「导出」生成）\n");
-        sb.Append("· [b]characterbosses_report_日期_时间.zip[/b] —— 上面那份 + 崩溃面包屑 / 停摆 / 不同步报告，" +
-                  "[b]发这个最省事[/b]\n");
+        sb.Append(ConfigLoc.T("CFG_A5_BODY_RECENT"));
+        sb.Append(ConfigLoc.T("CFG_A5_BODY_REPORT") +
+                  ConfigLoc.T("CFG_A5_BODY_SEND_THIS"));
 
         if (mobile)
         {
-            sb.Append("\n[b]手机[/b]：没有键盘、按不了 F8 ⇒ 请用下面那颗「导出」按钮，点完这里会写出文件路径。\n");
-            sb.Append("[b]文件实在翻不到？用「复制到剪贴板」，粘到 QQ / 微信 直接发我 —— 那条路不需要任何权限。[/b]\n");
-            sb.Append("[color=#8a8a8a]（Android 11 起系统文件管理器看不到 Android/data；应用私有目录更是没 root/adb 进不去，"
-                      + "所以我们把导出物尽量放到公开的「下载/CharacterBosses」里）[/color]");
+            sb.Append(ConfigLoc.T("CFG_A5_BODY_MOBILE_HINT"));
+            sb.Append(ConfigLoc.T("CFG_A5_BODY_MOBILE_COPY"));
+            sb.Append(ConfigLoc.T("CFG_A5_BODY_ANDROID_NOTE_1")
+                      + ConfigLoc.T("CFG_A5_BODY_ANDROID_NOTE_2"));
         }
         else
         {
-            sb.Append("\n[b]电脑[/b]：也是 %APPDATA%\\SlayTheSpire2\\logs —— \n");
-            sb.Append("Win+R → 粘贴 %APPDATA%\\SlayTheSpire2\\logs → 回车，直接打开这个文件夹。\n");
-            sb.Append("游戏里也可以随时按 [b]F8[/b] 导出最近日志（F9 是导出界面节点树，一般不用发）");
+            sb.Append(ConfigLoc.T("CFG_A5_BODY_PC_HINT"));
+            sb.Append(ConfigLoc.T("CFG_A5_BODY_PC_WINR"));
+            sb.Append(ConfigLoc.T("CFG_A5_BODY_PC_F8"));
         }
 
         return sb.ToString();
@@ -637,25 +665,26 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// <summary>「导出」按钮那一行 + 结果文字（结果里带绝对路径，玩家照着去找文件）。</summary>
     private void BuildLogExportRow(Control container)
     {
-        const string head = "导出最近日志（最近约 1 小时）+ 报告包";
+        // 原来是 `const string head = "..."` —— ConfigLoc.T() 是方法调用，不能是 const（局部用 string 即可）。
+        string head = ConfigLoc.T("CFG_ROW_EXPORT_LOGS");
 
         var label = RowLabel(head);
 
         var button = new Button
         {
-            Text = "导出",
+            Text = ConfigLoc.T("CFG_BTN_EXPORT"),
             CustomMinimumSize = new Vector2(110, 44),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             FocusMode = Control.FocusModeEnum.All,
         };
 
-        var result = InfoLabel("[color=#8a8a8a]（还没导出过：点左边的「导出」；电脑上也可以随时按 F8）[/color]");
+        var result = InfoLabel(ConfigLoc.T("CFG_STATE_EXPORT_NONE"));
 
         // ★ v0.2.1105（玩家 2026-12-05：「我没有权限访问」）：手机上文件可能根本拿不出来
         //   ⇒ 再加一颗「复制到剪贴板」，粘到 QQ / 微信 就能发，完全不依赖文件系统权限。
         var copyButton = new Button
         {
-            Text = "复制到剪贴板",
+            Text = ConfigLoc.T("CFG_BTN_COPY"),
             CustomMinimumSize = new Vector2(190, 44),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             FocusMode = Control.FocusModeEnum.All,
@@ -667,12 +696,12 @@ public sealed class BossConfigModConfig : SimpleModConfig
             try
             {
                 string summary = CharacterBosses.Core.RecentLogDumper.Dump();
-                try { label.Text = head + "　[b]已导出[/b]"; } catch { /* 忽略 */ }
+                try { label.Text = head + ConfigLoc.T("CFG_STATE_EXPORTED"); } catch { /* 忽略 */ }
                 result.Text = summary;
             }
             catch (Exception e)
             {
-                try { result.Text = "导出失败：" + e.Message; } catch { /* 忽略 */ }
+                try { result.Text = ConfigLoc.T("CFG_ERR_EXPORT_FAIL") + e.Message; } catch { /* 忽略 */ }
             }
         };
 
@@ -681,11 +710,11 @@ public sealed class BossConfigModConfig : SimpleModConfig
             try
             {
                 result.Text = CharacterBosses.Core.RecentLogDumper.CopyToClipboard();
-                try { label.Text = head + "　[b]已复制[/b]"; } catch { /* 忽略 */ }
+                try { label.Text = head + ConfigLoc.T("CFG_STATE_COPIED"); } catch { /* 忽略 */ }
             }
             catch (Exception e)
             {
-                try { result.Text = "复制失败：" + e.Message; } catch { /* 忽略 */ }
+                try { result.Text = ConfigLoc.T("CFG_ERR_COPY_FAIL") + e.Message; } catch { /* 忽略 */ }
             }
         };
 
@@ -705,18 +734,18 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private static string StateText2(string head, bool enabled)
         => head + (enabled
-            ? "　[b]开（原版 Boss 与角色 Boss 混抽）[/b]"
-            : "　[color=#8a8a8a]关（一定是角色 Boss）[/color]");
+            ? ConfigLoc.T("CFG_STATE_SHARE_POOL_ON")
+            : ConfigLoc.T("CFG_STATE_SHARE_POOL_OFF"));
 
     /// <summary>A4 子项的状态文字：混匹没开时明确写「暂不生效」。</summary>
     private static string StateText3(string head, bool enabled)
     {
         string state = enabled
-            ? "　[b]开（第三幕一场原版、一场角色）[/b]"
-            : "　[color=#8a8a8a]关（两场各抽各的）[/color]";
+            ? ConfigLoc.T("CFG_STATE_ASC10_ON")
+            : ConfigLoc.T("CFG_STATE_ASC10_OFF");
         if (!BossConfig.SharePool)
         {
-            state += "　[color=#8a8a8a]（需要开启「与原本 Boss 共用匹配池」才生效）[/color]";
+            state += ConfigLoc.T("CFG_STATE_ASC10_NEEDS_SHARE_POOL");
         }
         return head + state;
     }
@@ -724,7 +753,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
 
     /// <summary>行文字 + 当前状态（文字里也写一遍：万一图没加载出来，还能看出开关）。</summary>
     private static string StateText(string head, bool enabled)
-        => head + (enabled ? "　[b]已替换[/b]" : "　[color=#8a8a8a]保持原版[/color]");
+        => head + (enabled ? ConfigLoc.T("CFG_STATE_MAP_REPLACED") : ConfigLoc.T("CFG_STATE_MAP_KEEP_VANILLA"));
 
     /// <summary>
     /// **能打勾的方框** —— 直接用游戏自己的两张勾选框贴图：
@@ -910,8 +939,8 @@ public sealed class BossConfigModConfig : SimpleModConfig
     {
         int picked = total;
         try { picked = BossSelection.AvailableForUi(act, entry).Length; } catch { /* 用总数 */ }
-        string state = map.Enabled ? "[b]已替换[/b]" : "[color=#8a8a8a]保持原版[/color]";
-        return $"[b]{map.DisplayName}[/b]（{entry}）　已选 {picked}/{total}　{state}";
+        string state = map.Enabled ? ConfigLoc.T("CFG_STATE_BOSS_REPLACED") : ConfigLoc.T("CFG_STATE_BOSS_KEEP_VANILLA");
+        return ConfigLoc.T("CFG_MAP_ROW").Replace("{map.DisplayName}", map.DisplayName).Replace("{entry}", entry).Replace("{picked}", picked.ToString()).Replace("{total}", total.ToString()).Replace("{state}", state);
     }
     // ── Boss 信息框（用户 2026-11-07：鼠标停在名字上，用原版说明框显示）──────
 
@@ -984,20 +1013,20 @@ public sealed class BossConfigModConfig : SimpleModConfig
 
     private void BuildBgmSection(Control container)
     {
-        container.AddChild(CreateSectionHeader("A6 · Boss 战 BGM 来源"));
+        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A6_TITLE")));
 
         int current = BossConfig.BgmSource;
-        AddBgmRow(container, "① 原版其他 Boss 的音乐（默认）", BossConfig.BgmVanillaOtherBoss, current);
-        AddBgmRow(container, "② 一代 Boss 战的音乐", BossConfig.BgmGen1Boss, current);
+        AddBgmRow(container, ConfigLoc.T("CFG_ROW_BGM_VANILLA"), BossConfig.BgmVanillaOtherBoss, current);
+        AddBgmRow(container, ConfigLoc.T("CFG_ROW_BGM_GEN1"), BossConfig.BgmGen1Boss, current);
 
         // ③ 锁定关闭：只显示，不给按钮
-        container.AddChild(InfoLabel("[color=#8a8a8a]③ 本模组自制的音乐 —— 不可用（暂无）[/color]"));
+        container.AddChild(InfoLabel(ConfigLoc.T("CFG_ROW_BGM_MOD")));
     }
 
     private void AddBgmRow(Control container, string text, int value, int current)
     {
         bool selected = current == value;
-        var label = RowLabel(text + (selected ? "　[b]当前[/b]" : ""));
+        var label = RowLabel(text + (selected ? ConfigLoc.T("CFG_STATE_CURRENT") : ""));
 
         // 三选一也用同一种「原版勾选框」：点一下就把别的取消（radio 行为），
         // 好处是**一定看得见、一定点得到**（BaseLib 的按钮控件同样有「没有视觉子节点」的风险）。

@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-10 00:21",
+  "generatedAt": "2026-12-10 15:37",
   "cardNameMisses": [],
   "bosses": [
     {
@@ -24818,25 +24818,7 @@
           "deck": [
             "许愿+",
             "打击",
-            "警惕",
-            "光辉",
-            "防御",
-            "敬拜",
-            "奇迹",
-            "奇迹",
-            "聚能成刃",
-            "供奉",
-            "贪婪",
-            "化拳为空",
-            "摆手",
-            "欺瞒现实",
-            "平安",
-            "灭除之刃",
-            "虔信",
-            "旋身",
-            "打击",
-            "圣洁",
-            "结末"
+            "警惕"
           ],
           "deckRegistered": [
             "打击",
@@ -24846,7 +24828,7 @@
             "防御",
             "防御"
           ],
-          "deckNote": "按首次洗牌之前的回合统计（剧本标注：首次洗牌在第 7 回合）",
+          "deckNote": "按首次洗牌之前的回合统计（剧本没标洗牌，按「卡组÷每回合抽牌」推算首次洗牌在第 2 回合）",
           "relics": [
             "至纯之水",
             "涅奥的祝福",
@@ -24873,30 +24855,12 @@
             "loopFrom": 7,
             "loopLength": 5,
             "loopLabelOffset": 0,
-            "shuffleTurn": 7,
-            "shuffleGuessed": false,
+            "shuffleTurn": 2,
+            "shuffleGuessed": true,
             "deckFromScript": [
               "许愿+",
               "打击",
-              "警惕",
-              "光辉",
-              "防御",
-              "敬拜",
-              "奇迹",
-              "奇迹",
-              "聚能成刃",
-              "供奉",
-              "贪婪",
-              "化拳为空",
-              "摆手",
-              "欺瞒现实",
-              "平安",
-              "灭除之刃",
-              "虔信",
-              "旋身",
-              "打击",
-              "圣洁",
-              "结末"
+              "警惕"
             ],
             "turns": [
               {
@@ -25214,53 +25178,7 @@
                 ]
               },
               {
-                "note": "7. 洗牌。",
-                "energy": 3,
-                "shuffle": true,
-                "cards": [
-                  {
-                    "name": "光辉",
-                    "type": "WatcherBrilliance",
-                    "cost": 1,
-                    "cardType": "Attack",
-                    "WouldPlayIfEnergy": true,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  },
-                  {
-                    "name": "敬拜",
-                    "type": "WatcherWorship",
-                    "cost": 2,
-                    "cardType": "Skill",
-                    "WouldPlayIfEnergy": true,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "ReasonOverride": "有费就打",
-                    "played": false,
-                    "reason": "有费就打"
-                  },
-                  {
-                    "name": "贪婪",
-                    "type": "Greed",
-                    "cost": -1,
-                    "cardType": "Curse",
-                    "WouldPlayIfEnergy": true,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": false,
-                    "reason": "打不出·诅咒或状态"
-                  }
-                ]
-              },
-              {
-                "note": "8. 打击、供奉、警惕（有费就打）",
+                "note": "7. 打击、供奉、警惕（有费就打）",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
@@ -25305,13 +25223,13 @@
                 ]
               },
               {
-                "note": "9. 灭除之刃、防御、旋身（有费就打）",
+                "note": "8. 光辉、敬拜（有费就打）、贪婪",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
                   {
-                    "name": "灭除之刃",
-                    "type": "WatcherExpunger",
+                    "name": "光辉",
+                    "type": "WatcherBrilliance",
                     "cost": 1,
                     "cardType": "Attack",
                     "WouldPlayIfEnergy": true,
@@ -25322,20 +25240,8 @@
                     "played": true
                   },
                   {
-                    "name": "防御",
-                    "type": "WatcherDefend_P",
-                    "cost": 1,
-                    "cardType": "Skill",
-                    "WouldPlayIfEnergy": true,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  },
-                  {
-                    "name": "旋身",
-                    "type": "WatcherSwivel",
+                    "name": "敬拜",
+                    "type": "WatcherWorship",
                     "cost": 2,
                     "cardType": "Skill",
                     "WouldPlayIfEnergy": true,
@@ -25346,56 +25252,24 @@
                     "ReasonOverride": "有费就打",
                     "played": false,
                     "reason": "有费就打"
-                  }
-                ]
-              },
-              {
-                "note": "10. 打击、圣洁、结末（有费就打）",
-                "energy": 3,
-                "shuffle": false,
-                "cards": [
-                  {
-                    "name": "打击",
-                    "type": "WatcherStrike_P",
-                    "cost": 1,
-                    "cardType": "Attack",
-                    "WouldPlayIfEnergy": true,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
                   },
                   {
-                    "name": "圣洁",
-                    "type": "WatcherSanctity",
-                    "cost": 1,
-                    "cardType": "Skill",
+                    "name": "贪婪",
+                    "type": "Greed",
+                    "cost": -1,
+                    "cardType": "Curse",
                     "WouldPlayIfEnergy": true,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
-                    "played": true
-                  },
-                  {
-                    "name": "结末",
-                    "type": "WatcherConclude",
-                    "cost": 1,
-                    "cardType": "Attack",
-                    "WouldPlayIfEnergy": true,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "ReasonOverride": "有费就打",
                     "played": false,
-                    "reason": "有费就打"
+                    "reason": "打不出·诅咒或状态"
                   }
                 ]
               },
               {
-                "note": "11. 化拳为空、摆手、欺瞒现实（有费就打）、平安（有费就打）",
+                "note": "9. 化拳为空、摆手、欺瞒现实（有费就打）、平安（有费就打）",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
@@ -25442,6 +25316,96 @@
                     "type": "WatcherSafety",
                     "cost": 1,
                     "cardType": "Skill",
+                    "WouldPlayIfEnergy": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "ReasonOverride": "有费就打",
+                    "played": false,
+                    "reason": "有费就打"
+                  }
+                ]
+              },
+              {
+                "note": "10. 灭除之刃、防御、旋身（有费就打）",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "灭除之刃",
+                    "type": "WatcherExpunger",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "WouldPlayIfEnergy": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "WatcherDefend_P",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "WouldPlayIfEnergy": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "旋身",
+                    "type": "WatcherSwivel",
+                    "cost": 2,
+                    "cardType": "Skill",
+                    "WouldPlayIfEnergy": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "ReasonOverride": "有费就打",
+                    "played": false,
+                    "reason": "有费就打"
+                  }
+                ]
+              },
+              {
+                "note": "11. 打击、圣洁、结末（有费就打）",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "打击",
+                    "type": "WatcherStrike_P",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "WouldPlayIfEnergy": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "圣洁",
+                    "type": "WatcherSanctity",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "WouldPlayIfEnergy": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "结末",
+                    "type": "WatcherConclude",
+                    "cost": 1,
+                    "cardType": "Attack",
                     "WouldPlayIfEnergy": true,
                     "DamageOverride": 0,
                     "BlockOverride": 0,

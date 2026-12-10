@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Godot;
 using MegaCrit.Sts2.Core.Models;
@@ -10,7 +10,7 @@ namespace CharacterBosses.Encounters;
 
 // 5 个角色 Boss 的遭遇类。类名同样决定本地化 key（IroncladBossEncounter → IRONCLAD_BOSS_ENCOUNTER）。
 
-public class IroncladBossEncounter : CharBossEncounterBase<IroncladBoss>
+public abstract class IroncladBossEncounter : CharBossEncounterBase<IroncladBoss>
 {
 }
 
@@ -23,7 +23,7 @@ public sealed class IroncladJugglerBossEncounter : IroncladBossEncounter
     public override int? TierAct => 1;
 }
 
-public class SilentBossEncounter : CharBossEncounterBase<SilentBoss>
+public abstract class SilentBossEncounter : CharBossEncounterBase<SilentBoss>
 {
 }
 
@@ -67,7 +67,7 @@ public class SilentShivBossEncounter : SilentBossEncounter
     public override int? TierAct => 2;
 }
 
-public class DefectBossEncounter : CharBossEncounterBase<DefectBoss>
+public abstract class DefectBossEncounter : CharBossEncounterBase<DefectBoss>
 {
     // 地图图标（用户 2026-11-18 规则：**一个图标只对应唯一一个 Boss**）：
     // 这里**故意不覆写** ⇒ 走基类兜底的 TheKinBoss 剪影。
@@ -75,11 +75,11 @@ public class DefectBossEncounter : CharBossEncounterBase<DefectBoss>
     // 能力机 `defect_focus`；其余（状态机 / 事件机 / 调试遭遇）继续用剪影。
 }
 
-public class NecrobinderBossEncounter : CharBossEncounterBase<NecrobinderBoss>
+public abstract class NecrobinderBossEncounter : CharBossEncounterBase<NecrobinderBoss>
 {
 }
 
-public class RegentBossEncounter : CharBossEncounterBase<RegentBoss>
+public abstract class RegentBossEncounter : CharBossEncounterBase<RegentBoss>
 {
 }
 
@@ -88,7 +88,7 @@ public class RegentBossEncounter : CharBossEncounterBase<RegentBoss>
 /// **愚者**（0.113 才有的角色）的遭遇。他本身不是「五角色」之一，只有「塔罗愚」这一套设计，
 /// 所以这里只做一个基础遭遇 + 一个档位钉死的专属遭遇（用户 2026-11-14 设计，见 docs/plans/boss-fool-tarot.md）。
 /// </summary>
-public class FoolBossEncounter : CharBossEncounterBase<FoolBoss>
+public abstract class FoolBossEncounter : CharBossEncounterBase<FoolBoss>
 {
 }
 
@@ -604,11 +604,11 @@ public static class CharBossEncounters
     /// <summary>角色下标：0 铁甲战士 / 1 静默猎手 / 2 故障机器人 / 3 亡灵契约师 / 4 储君。</summary>
     private static readonly Lazy<EncounterModel?[]> Encounters = new(() => new EncounterModel?[]
     {
-        ModelDb.Encounter<IroncladBossEncounter>(),
-        ModelDb.Encounter<SilentBossEncounter>(),
-        ModelDb.Encounter<DefectBossEncounter>(),
-        ModelDb.Encounter<NecrobinderBossEncounter>(),
-        ModelDb.Encounter<RegentBossEncounter>(),
+        ModelDb.Encounter<IroncladAngerBossEncounter>(),
+        ModelDb.Encounter<SilentEnvenomBossEncounter>(),
+        ModelDb.Encounter<DefectClawBossEncounter>(),
+        ModelDb.Encounter<NecrobinderFleshBossEncounter>(),
+        ModelDb.Encounter<RegentColorlessBossEncounter>(),
     });
 
     /// <summary>调试开关用的「普通战斗」版本，下标与 <see cref="Encounters"/> 一一对应。</summary>

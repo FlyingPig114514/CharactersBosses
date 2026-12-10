@@ -82,6 +82,7 @@ internal static class WikiDump
     };
     private static int Main(string[] args)
     {
+        Environment.SetEnvironmentVariable("CHARBOSSES_FORCE_LOC", "zhs");   // 导出要中文源文本
         if (args.Length < 3)
         {
             Console.Error.WriteLine("usage: wiki-dump <impl.dll> <gameManagedDir> <out.json> [<projectRoot>]");

@@ -4,6 +4,7 @@ Learned preferences, project conventions, and corrections.
 
 ## Preferences
 
+- 用户 2026-12-09：装机（install-mod.bat，不带 pack）不需要问，每改完一版就直接装上去方便他测；只有「打包（.dist zip）／上传工坊／git push」才需要先征得同意。
 - 【用户偏好·硬规矩】不要自己起游戏/驱动游戏做测试，除非用户明确说「去测试」。改完代码只需 3 份构建 0 错误 + install-mod.bat（[verify] OK），实机验证交给用户；他可以自己跑并回传 mod_log。另：不要用模拟鼠标/键盘/截图去操作他屏幕上的游戏（他会拒绝 danger-full-access），测试开关（charbosses_debug.txt / charbosses_open_config.txt）用完必须删掉。
 - 【用户 2026-11-19 明确要求】**不要在没说的时候打包 + 上传**：改完代码只做「双目标编译 0 错误 → 装机（install-mod）」并汇报；`pack-dist` / `upload-workshop` / `git push` 必须等用户明确说「打包」「上传」才做。（此前每轮自动发版，用户明确叫停。）
 - 角色第三人称（游戏内文案）：铁甲战士=他、储君=他（男）；静默猎手=她、亡灵契约师=她（女）；故障机器人=它（无性别）；愚者=杝（优先）/它（开发者说性别是树）。权威记录见 docs/plans/pronouns.md，含 power 键→角色的对照表。
@@ -14,6 +15,7 @@ Learned preferences, project conventions, and corrections.
 - 打包（Compress-Archive 出 .dist\CharacterBosses-vX.zip）必须等用户明确要求，默认不打包；只构建 + 装进游戏。
 ## Conventions
 
+- Windows PowerShell 5.1 对**无 BOM** 的 .ps1 按 ANSI(936/GBK) 解码：脚本里只要有中文（注释或字符串），没有 UTF-8 BOM 就会乱码并报 UnexprectedToken 语法错；`edit`/`write` 文件工具写出的是无 BOM，所以改完这类 .ps1 必须用 [System.IO.File]::WriteAllText(..., UTF8Encoding($true)) 补 BOM 再跑（tools/gen-configloc.ps1 就是这种文件）。
 - 先古之民对话：本地化表 localization/<lang>/ancients.json，key = `<先古>.talk.<角色|ANY|firstVisitEver>.<段>-<行>[r].<ancient|char>`，`.next` 是按钮文字；段落由代码 AncientDialogueSet.GetValidDialogues 按 VisitIndex 选（0/1r/4；建筑师按通关次数且无 ANY）。角色语气：故障机器人只会 `<…>` 拟声、静默猎手只会 `……`/动作、铁甲战士破碎短句、亡灵契约师完整冷静句、储君话痨、愚者叽/啾。模组本地化**不能新开表名**（LocManager 只合并本体已有的 json 文件名）。
 - Godot mono（tools\godot\..._console.exe）跑 --import / --script 前必须把 `tools\dotnet` 加进 PATH 且设 `DOTNET_ROOT`，否则报「ERROR: .NET Sdk not found. The required version is '9.0.8'」；它还会往 stderr 打无害噪音（root certificate store / editor_settings 保存失败被沙箱挡）⇒ 包它的脚本不能是 ErrorActionPreference=Stop，要临时降级为 Continue。
 - 地图图标别指望 SD1.5 img2img「润色」：本机 ComfyUI 只有 `v1-5-pruned-emaonly` + `control_v11p_sd15_lineart`、**没装任何自定义节点**（无 IPAdapter / CLIP-vision，喂参考图学风格这条路不存在）。实测 denoise 0.45~0.50 几乎原样返回、0.70 把战士角盔重画成黑盾、0.85 直接画成恶魔脸、蛇头匕首变爪子 ⇒ 风格细节来自**素材自带的内部线稿**，正确做法是结构拼接出 icon 规格（保留 alpha 镂空细节），不要过 AI。
@@ -50,6 +52,7 @@ Learned preferences, project conventions, and corrections.
 - 本 mod 里 Boss 的影子 Player 也满足 Creature.IsPlayer（Creature.Player != null）⇒ 会出现在 CombatState.Players 里；凡「玩家」判定必须用 BossLockOn.RealPlayers（Creature.Monster == null 过滤），判断是否多人要用 MultiBossPlan.WantsSecondBoss（读 RunState.Players）。
 ## Do-Not-Repeat
 
+- 除非用户明确说「打包/上传/装机」，否则改完代码只做编译验证（111/113 0 错误），不要自动跑 install-mod.bat pack、不要上传创意工坊、不要 git commit/push —— 用户 2026-12-09 明确要求。
 - 改 tools\wiki\*.ps1 后必须把文件写回 **UTF-8 with BOM**：edit/write 工具会写无 BOM 的 UTF-8，Windows PowerShell 5.1 按 GBK 读会直接语法报错（现象：`Missing ')' in method call` / 中文变 `锛?`）。改完用 [System.IO.File]::WriteAllText(path, text, UTF8Encoding($true)) 补回。
 - 【Do-Not-Repeat】绝不在「算数字」的钩子里发起真实伤害/加格挡/挂能力 —— `PowerModel.ModifyHpLostBeforeOsty/AfterOsty`、`ModifyDamage*`、`Calculate`、`GetDescriptionForPile` 这些**在伤害预览与意图试算时也会被反复调用**。2026-12-03 我在 ModifyHpLostBeforeOsty 里补了一笔 CreatureCmd.Damage 把「溢出」转给 Boss 本人 ⇒ 玩家不出牌、只是悬停刷新，Boss 就自己掉血（用户：「我不出牌 boss 怎么也自己掉血了」）。要产生真实效果必须换到「确认是真实一次伤害」的位置：本项目用 BossOstyUndyingPower.RealDamageGate —— 给 CreatureCmd.Damage 的全部重载套计数（Prefix +1、返回 Task 真正结束时 -1），钩子里用 Inside 判断，预览期间只做纯算术。
 - 【Do-Not-Repeat】绝不用「3 秒/5 秒」这类计时器去清理本模组的全局状态（如 HittableEnemiesSidePatch.ForceRelativeSide）。用户 2026-12-03 明确否掉：「你怎么这么喜欢什么 3 秒 5 秒的开关，这我要打牌打快了是不是就不生效了，能不能从根上解决？」计时器会误伤手快的局，而且掩盖了真问题。正确做法：① 需要「翻侧」的效果尽量**直接把目标列表算出来传进去**（例如 BossPiles.GrantSpeedsterDamage 改用 BossLockOn.RealPlayers），不要借用全局开关；② 不得不保留的全局开关，用**语义锚定**（设开关时记下 CombatState.CurrentSide，换侧即视为「finally 没跑到的残留」并复位）——与手速/帧数/时间无关；③ 拿不准就先加只读探针（例如 TimesUpDamageTracePatch），把「目标是谁/几层/算出多少/当时的翻侧状态」打出来，再改。
