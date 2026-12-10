@@ -63,10 +63,29 @@ internal static class AutoPlayFromDrawPileSideHoldPatch
                 Pop();
                 return;
             }
-            // 任务真正跑完再放掉计数（async：Postfix 只拿到 Task，所以要挂续延）
-            _ = __result.ContinueWith(_ => Pop(), TaskScheduler.Default);
+            // ★★ v0.2.1190（联机不同步）：以前是 `__result.ContinueWith(pop, TaskScheduler.Default)`
+            //   —— 那个续延跑在**线程池**上，什么时候执行与游戏的 await 链毫无关系；
+            //   于是同一张牌在两端 `ForceRelativeHold` 归零的时刻可能落在**不同的 await 间隙**里，
+            //   那一段里任何一次 `HittableEnemies` 读取就会一端翻、一端不翻 ⇒ 原版随机目标走岔
+            //   （与 v0.2.1173 的 `PushNarrowTo` 是同一类，只是这次跨线程）。
+            //   现在换成**自己的 async 包装**：`await` 之后在 `finally` 里减回去，
+            //   续延注册在调用方 await 之前 ⇒ 顺序由 await 链本身决定，不再有线程池竞速。
+            __result = AwaitThenPop(__result);
         }
         catch { Pop(); }
+    }
+
+    /// <summary>等这条自动出牌链跑完再放掉计数（`await` 保证顺序，`finally` 保证成对、异常也照原样抛回）。</summary>
+    private static async Task AwaitThenPop(Task inner)
+    {
+        try
+        {
+            await inner.ConfigureAwait(true);
+        }
+        finally
+        {
+            Pop();          // 异常也一定成对；不吞异常（调用方看到的失败与改前一致）
+        }
     }
 
     private static void Pop()

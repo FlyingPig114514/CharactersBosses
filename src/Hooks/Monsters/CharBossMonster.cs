@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -398,6 +398,17 @@ public abstract partial class CharBossMonster : MonsterModel
     /// </summary>
     internal int PreparedRealTurn = -1;
 
+    /// <summary>
+    /// 上一次真的重算计划时，**战斗回合号**（`CombatState.RoundNumber`）。
+    ///
+    /// ★ v0.2.1192（斗蛐蛐：她只打第一手就再也不出牌）：
+    ///   `PrepareTurn` 开头那道「同回合重复派发」闸门原来只看 `LastCompletedTurn == TurnNumber`，
+    ///   而 `TurnNumber` 的唯一 `++` 就在被它挡住的代码里 ⇒ **死锁**。
+    ///   现在闸门再加一条「回合号也没变」，与 `Patches/ColosseumRoundAdvancePatch` 配套。
+    ///   默认 -1 = 还没排过（第一次一定放行）。
+    /// </summary>
+    internal int PlannedArenaRound = -1;
+
     /// <summary>**这一回合**她已经打出的攻击牌张数（终结技段数要用它，见 <see cref="Core.BladesGrowth"/>）。</summary>
     internal int AttacksPlayed;
 
@@ -433,8 +444,72 @@ public abstract partial class CharBossMonster : MonsterModel
     /// <summary>本回合的「倒吊人额外回合」是否已经触发过（每回合开始清零）。</summary>
     internal bool _extraTurnFired;
 
-    /// <summary>额外回合的第一张牌要**再打一遍**（用户 2026-11-14；回响形态的计数在影子玩家上不可靠，自己实现）。</summary>
-    internal bool _doubleNextCardOnce;
+    /// <summary>
+    /// 额外回合之后的那一张牌**这一回合已经重打过几次**（v0.2.1195 起只是去重计数，每回合清零）。
+    ///
+    /// 以前这里是 `_doubleNextCardOnce`（bool）——「要不要重打」由它决定，而它是**本机状态**：
+    /// 哪一端没走到、或者顺序差一点，两端判断就不再一致（本次要修的联机不同步）。
+    /// 现在「要不要重打」由**剧本**决定（<see cref="ScriptExtraTurnDoubleEntry"/>：额外回合点名
+    /// 第 N 张，则第 N+1 张要重打），这个计数只保证额外回合那一张不会被打第三遍。
+    /// </summary>
+    internal int _extraTurnDoubled;
+
+    /// <summary>
+    /// 「额外回合刚刚开过 ⇒ **下一张**牌要重打」的一次性兜底标记（v0.2.1195）。
+    ///
+    /// 主判据是**剧本牌名**（<see cref="ScriptExtraTurnDoubleEntry"/>），这个标记只在
+    /// 「剧本 entry 与卡实例 entry 对不上」时接管（否则额外回合的第一张就白丢了）。
+    /// 一次性：下一张牌处理完（无论有没有重打）就清掉。
+    /// </summary>
+    internal bool _extraTurnPendingDouble;
+
+    /// <summary>
+    /// **本回合剧本里「额外回合」点名在第几张之后**（-1 = 本回合没有）。
+    /// 两端都从剧本读，不依赖任何本机状态（v0.2.1195）。
+    /// </summary>
+    internal int ScriptExtraTurnAfterCard()
+    {
+        try { return Def.ScriptForAct(ActIndex)?.TurnAt(TurnNumber)?.ExtraTurnAfterCard ?? -1; }
+        catch { return -1; }
+    }
+
+    /// <summary>
+    /// **本回合剧本第 <paramref name="index"/> 张牌的 entry 名**（0 起；越界/读不到 → 空串）。
+    /// 用途：「额外回合」的触发与重打判据都认这个名字，于是两端结论必然一致（v0.2.1195）。
+    /// </summary>
+    internal string ScriptCardEntryAt(int index)
+    {
+        try
+        {
+            var cards = Def.ScriptForAct(ActIndex)?.TurnAt(TurnNumber)?.Cards;
+            if (cards == null || index < 0 || index >= cards.Count) return string.Empty;
+            var type = cards[index]?.Card;
+            if (type == null) return string.Empty;
+            return MegaCrit.Sts2.Core.Models.ModelDb.GetId(type).Entry ?? string.Empty;
+        }
+        catch { return string.Empty; }
+    }
+
+    /// <summary>额外回合之后**要重打的那张牌**的 entry（= 剧本第 N+1 张；本回合没有额外回合 → 空串）。</summary>
+    internal string ScriptExtraTurnDoubleEntry()
+    {
+        int after = ScriptExtraTurnAfterCard();
+        return after < 0 ? string.Empty : ScriptCardEntryAt(after + 1);
+    }
+
+    /// <summary>
+    /// 「能量 / 星 记账不一致」日志的配额（v0.2.1195，每类 ≤8 行）。
+    /// 这两类日志是**联机对账**用的：玩家复测时两端日志里这两行的**条数是否相等**，
+    /// 就能看出「谁的记账先飘了」（牌数则已经不再受它影响）。
+    /// </summary>
+    private static int _energyMismatchLogs;
+    private static int _starMismatchLogs;
+
+    /// <summary>「目标为空 ⇒ 走兜底链」日志的配额（v0.2.1195，≤8 行）。</summary>
+    private static int _targetFallbackLogs;
+
+    /// <summary>「不再等这张牌收尾」日志的配额（v0.2.1195，≤8 行）。</summary>
+    private static int _playGiveUpLogs;
 
     /// <summary>本回合的计划是否已经算过（即使算出来是空的也算）。用于读档等「没走过 RollMove」的情况。</summary>
     internal bool PlanReady;
@@ -617,6 +692,7 @@ public abstract partial class CharBossMonster : MonsterModel
         CombatStartFired = false;   // 新的一场战斗
         TurnNumber = 0;
         PreparedRealTurn = -1;      // 幂等闸门跟着新战斗清零
+        PlannedArenaRound = -1;     // ★ v0.2.1192：竞技场「同回合重复派发」闸门的回合号也跟着清零
         NextTurnEnergyBonus = 0;
         // ★ v0.2.573：「能量汲取」的升级进度也必须每场清零。
         //   怪物 Model 在同一次运行里会被复用（上面那行 `CombatStartFired = false` 就是为此），
@@ -1245,14 +1321,24 @@ public abstract partial class CharBossMonster : MonsterModel
         // 替影子 Player 补触发「玩家回合开始」的钩子：它的遗物/能力（召 Osty、给辉星、
         // 下回合加抽/加能量…）都挂在这上面，而它不在 CombatState.Players 里，原版不会替它触发。
         // ⚠ v0.2.351（用户 2026-11-03：「我回合结束按钮呢？事件机怎么还是不让我结束回合？」）：
-        //   她的回合必须**一定能走完**。这里给「回合开始的遗物/能力钩子」加 3 秒上限：
-        //   哪个钩子不返回就不再等它（日志里会留一行），继续往下走 —— 绝不把整个回合挂死。
+        //   她的回合必须**一定能走完** ⇒ 必须有「不再等它」的退路。
+        //
+        // ★★ v0.2.1196（用户 2026-12-10）：「**绝不能用墙钟决定战斗状态**」。
+        //   以前这里是 `Task.WhenAny(turnStartTask, Task.Delay(3000))` —— 3 秒到点就往下走，
+        //   **但那条钩子链还在后台继续跑** ⇒ 它会插进「她的牌」中间结算 ⇒ 随机消耗顺序、段数两端分叉
+        //   （一端到点、另一端没到点）。现在改成**纯状态判据**（与 `WaitPlaySettledAsync` 同一套，
+        //   两端在同一游戏时刻得出同一个结论）：她死了 / 战斗结束 / 钩子确已收尾 /
+        //   战斗进度指纹连续 45 组零变化。判据实现见 `BossHookBridge.WaitSettledAsync`。
         {
             var turnStartTask = BossHookBridge.FireTurnStart(this, ctx);
-            var turnStartDone = await Task.WhenAny(turnStartTask, Task.Delay(3000));
-            if (!ReferenceEquals(turnStartDone, turnStartTask))
+            string giveUp = await BossHookBridge.WaitSettledAsync(turnStartTask, Shadow);
+            if (giveUp.Length > 0)
             {
-                Logger.Log("[CharBoss] ⚠ 回合开始钩子超过 3000ms 没返回 ⇒ 不再等它，继续这一回合（玩家不会再被卡住）");
+                if (_turnStartGiveUpLogs++ < 8)
+                {
+                    Logger.Log($"[CharBoss] 回合开始钩子等不到收尾 ⇒ {giveUp}" +
+                               "（不再等它，继续这一回合）");
+                }
             }
             else await turnStartTask;
         }
@@ -1401,12 +1487,27 @@ public abstract partial class CharBossMonster : MonsterModel
                 catch (Exception e) { Logger.Log("[CharBoss] 印牌触发失败: " + e.Message); }
 #endif
                 // 额外回合的第一张牌：**真的再打一遍**（用户 2026-11-14）
-                if (_doubleNextCardOnce && !Creature.IsDead)
+                //
+                // ★★ v0.2.1195（联机不同步）：判据**不再是本机 bool `_doubleNextCardOnce`**，
+                //   而是**剧本里点名的那张牌**：「额外回合点名第 N 张（`ExtraTurnAfterCard`）」之后的那一张
+                //   = 剧本第 N+1 张。两端都从**剧本**读同一个牌名 ⇒ 判断必然一致
+                //   （本机 bool 一旦哪一端少打/多打一张就再也不会同步回来）。
+                //   `_extraTurnDoubled` 只是「本回合已经重打过一次了」的去重计数，每回合清零。
+                string doubleEntry = ScriptExtraTurnDoubleEntry();
+                bool doubleNameHit = doubleEntry.Length > 0
+                                     && string.Equals(SafeEntryOf(play.Card), doubleEntry, StringComparison.Ordinal);
+                // 兜底（`_extraTurnPendingDouble`）：剧本牌名万一和卡实例的 entry 对不上，
+                // 「额外回合开过之后打出的**第一张**」照样要重打（= 以前那个本机 bool 的语义）。
+                bool doubleByOrder = _extraTurnPendingDouble;
+                _extraTurnPendingDouble = false;      // 一次性：无论重打与否，都只管这一张
+                if (((doubleNameHit && _extraTurnFired) || doubleByOrder) && _extraTurnDoubled == 0
+                    && !Creature.IsDead)
                 {
-                    _doubleNextCardOnce = false;
+                    _extraTurnDoubled++;
                     try
                     {
-                        Logger.Log($"[CharBoss] 额外回合：{SafeEntryOf(play.Card)} 再打一遍（回响形态式重打）");
+                        Logger.Log($"[CharBoss] 额外回合：{SafeEntryOf(play.Card)} 再打一遍" +
+                                   $"（回响形态式重打；判据={(doubleNameHit ? "剧本牌名 " + doubleEntry : "额外回合后第一张")}）");
                         await MegaCrit.Sts2.Core.Commands.CardCmd.AutoPlay(
                             ctx, play.Card, (MegaCrit.Sts2.Core.Entities.Creatures.Creature?)null,
                             AutoPlayType.Default);
@@ -1425,13 +1526,30 @@ public abstract partial class CharBossMonster : MonsterModel
                 playedIndex++;
                 try
                 {
-                    int extraAfter = -1;
-                    try { extraAfter = Def.ScriptForAct(ActIndex)?.TurnAt(TurnNumber)?.ExtraTurnAfterCard ?? -1; }
-                    catch { extraAfter = -1; }
-                    if (extraAfter >= 0 && playedIndex > extraAfter && !_extraTurnFired)
+                    // ★★ v0.2.1195（联机不同步）：**触发判据从「本机张数」改成「剧本点名的牌名」**。
+                    //   以前是 `playedIndex > extraAfter`（本机计数器）—— 只要某一端的计划里少了一张
+                    //   （资源门吞牌 / 兜底目标为空 …），额外回合就会落到**不同那张牌**之后
+                    //   ⇒ 后面重跑一次「回合开始」钩子的时机不同 ⇒ 力量/球/沙漏的段数两端全不一样。
+                    //   现在：剧本 `ExtraTurnAfterCard = N` ⇒ 打完**剧本第 N 张**（牌名匹配）才触发。
+                    //   两端读同一份剧本，判据完全一致。
+                    //
+                    // ⚠ 牌名匹配是**主判据**，张数判据留着当**兜底**（`|| playedIndex > extraAfter`）：
+                    //   万一某个 Boss 的卡实例 entry 与剧本里那个类型算出来的 entry 对不上
+                    //   （自定义卡 / 前缀），不能因此把「额外回合」整个丢掉 —— 那时退回旧张数判据，
+                    //   至少行为和以前一样（这两条**同时**满足去重：`_extraTurnFired` 每回合只放行一次）。
+                    int extraAfter = ScriptExtraTurnAfterCard();
+                    string pointEntry = extraAfter >= 0 ? ScriptCardEntryAt(extraAfter) : string.Empty;
+                    bool nameHit = pointEntry.Length > 0
+                                   && string.Equals(SafeEntryOf(play.Card), pointEntry, StringComparison.Ordinal);
+                    bool byCount = extraAfter >= 0 && playedIndex > extraAfter;
+                    bool atPointCard = extraAfter >= 0 && (nameHit || byCount);
+                    if (atPointCard && !_extraTurnFired)
                     {
                         _extraTurnFired = true;
-                        Logger.Log($"[CharBoss] 倒吊人的额外回合：打完第 {playedIndex} 张 ⇒ 重跑一次「回合开始」钩子" +
+                        _extraTurnPendingDouble = true;   // ← 「额外回合之后的第一张」的重打兜底（见下面的重打块）
+                        Logger.Log($"[CharBoss] 倒吊人的额外回合：打完剧本第 {extraAfter + 1} 张" +
+                                   $"（{pointEntry}；判据={(nameHit ? "剧本牌名" : "已打张数")}）" +
+                                   "⇒ 重跑一次「回合开始」钩子" +
                                    "（水银沙漏 / 恶魔形态 / 遗物…），再补一份本回合能量");
                         await Core.BossHookBridge.FireTurnStart(this, ctx);
                         // ★ 用户 2026-11-14：额外回合 = 「又一个回合」⇒
@@ -1457,8 +1575,11 @@ public abstract partial class CharBossMonster : MonsterModel
 
                         // 用户 2026-11-14：「第 14 回合额外回合的第一张牌塔没有被打出两次」——
                         // 回响形态的「本回合前 N 张重打」计数在影子玩家身上读不到/清不掉（`Data` 是 private 嵌套类），
-                        // 所以不靠它：这里直接打一个标记，**额外回合的第一张牌由我们自己再打一遍**。
-                        _doubleNextCardOnce = true;
+                        // 所以不靠它：额外回合之后**剧本点名的那一张**（第 N+1 张）由我们自己再打一遍。
+                        // ★ v0.2.1195：这里不再打「本机 bool 标记」，改由 `ScriptExtraTurnDoubleEntry()`
+                        //   在出牌那一刻从剧本里读牌名（见上面重打那块），两端判据一致。
+                        Logger.Log($"[CharBoss] 额外回合：重打判据 = 剧本第 {extraAfter + 2} 张" +
+                                   $"（{ScriptExtraTurnDoubleEntry()}）；再补一份本回合能量");
 #if STS2_111
                         try { Core.EchoFormTurnReset.ResetForNewTurn(this); } catch { /* 忽略 */ }
                         try { await Core.OrbPassiveTick.RunAsync(this, ctx); } catch (Exception e) { Logger.Log("[CharBoss] 额外回合结算球被动失败: " + e.Message); }
@@ -1920,6 +2041,351 @@ public abstract partial class CharBossMonster : MonsterModel
     /// </summary>
     internal int ScriptEnergySpent;
 
+    /// <summary>
+    /// **把「翻侧计数」的减号交给 <paramref name="playTask"/> 的完成时刻**（v0.2.1190）。
+    ///
+    /// 起因：`PlayOne` 里那 5 秒兜底 `Task.WhenAny(playTask, Task.Delay(5000))` 用的是**墙钟** ——
+    /// 它以前直接决定了 `BossActingDepth / PlayerSideBossDepth / MultiTargetCardDepth` 什么时候归零。
+    /// 两端帧时序不同 ⇒ 同一张牌在两端「翻侧窗口」的边界落在不同时刻 ⇒ 那一段里任何一次
+    /// `HittableEnemies` 读取就不一样 ⇒ 原版 `Rng.CombatTargets` 的消耗次数不同（两端 dump 里
+    /// 唯一那行差异就是这么来的）。现在超时只表示「不再等这张牌」，减计数改成跟着**牌自己的完成**走。
+    ///
+    /// 续延不再用 `ContinueWith(…, TaskScheduler.Default)` —— 那个续延跑在**线程池**上，
+    /// 改静态计数的时刻与游戏自己的 await 链无关（v0.2.1190 在
+    /// `Patches/AutoPlayFromDrawPileSideHoldPatch` 里踩过同一个坑，那边已经换成 await 包装，
+    /// 这里同步照做，v0.2.1192）。现在 `await` 之后在 `finally` 里减：顺序由 await 链本身决定。
+    ///
+    /// 万一 `playTask` 永远不完成，`PlayOne` 下次开头的「深度 &gt; 4 就归零」兜底会收干净。
+    /// </summary>
+    private static void HandOffDepthRelease(Task? playTask, bool playerSideBoss, bool multiTargetCard)
+    {
+        try
+        {
+            if (playTask == null)
+            {
+                ReleaseSideDepth(playerSideBoss, multiTargetCard);
+                return;
+            }
+            _ = AwaitThenReleaseAsync(playTask, playerSideBoss, multiTargetCard);
+            Logger.Log("[CharBoss] 不再等这张牌 ⇒ 翻侧计数改为跟随这张牌的完成时刻（墙钟不决定状态）");
+        }
+        catch
+        {
+            ReleaseSideDepth(playerSideBoss, multiTargetCard);
+        }
+    }
+
+    /// <summary>
+    /// 等这张牌**真的**结算完再把三个翻侧计数减回去（异常也成对，绝不吞掉状态）。
+    ///
+    /// ⚠ v0.2.1192：以前这里是 `ContinueWith(…, TaskScheduler.Default)`，续延落在**线程池**上
+    /// ⇒ 减计数的时刻与游戏 await 链无关，而且是在非主线程上改静态 int（非原子、与主线程的 `++` 竞速）。
+    /// 换成本方法后：续延注册在 `await` 之前，顺序由 await 链决定；`finally` 保证成对。
+    /// </summary>
+    private static async Task AwaitThenReleaseAsync(Task playTask, bool playerSideBoss, bool multiTargetCard)
+    {
+        try
+        {
+            await playTask.ConfigureAwait(true);
+        }
+        catch
+        {
+            /* 这张牌自己失败了：计数照样要收（吞掉即可 —— 调用方已经不再等它） */
+        }
+        finally
+        {
+            ReleaseSideDepth(playerSideBoss, multiTargetCard);
+        }
+    }
+
+    /// <summary>成对地把 `PlayOne` 抬起来的那三个翻侧计数减回去（全部带下界保护，幂等）。</summary>
+    private static void ReleaseSideDepth(bool playerSideBoss, bool multiTargetCard)
+    {
+        try
+        {
+            if (Patches.HittableEnemiesSidePatch.BossActingDepth > 0)
+                Patches.HittableEnemiesSidePatch.BossActingDepth--;
+            if (playerSideBoss && Patches.HittableEnemiesSidePatch.PlayerSideBossDepth > 0)
+                Patches.HittableEnemiesSidePatch.PlayerSideBossDepth--;
+            if (multiTargetCard && Patches.HittableEnemiesSidePatch.MultiTargetCardDepth > 0)
+                Patches.HittableEnemiesSidePatch.MultiTargetCardDepth--;
+        }
+        catch { /* 纯记账 */ }
+    }
+
+    /// <summary>轮询间隔：只是**采样频率**，绝不参与任何战斗状态判断（v0.2.1195）。</summary>
+    private const int PlayWaitPollMs = 100;
+
+    /// <summary>「这张牌自己已经收尾了」这个放弃理由的字面量（<see cref="PlayWaitGiveUpReason"/> 返回它时要去抖）。</summary>
+    private const string PlayGiveUpSettled = "这张牌已结算完";
+
+    /// <summary>「回合开始钩子等不到收尾」这一类日志的行数上限（v0.2.1196，每类 ≤8 行）。</summary>
+    private static int _turnStartGiveUpLogs;
+
+    /// <summary>「已经收尾」这个判据要连续命中多少次才真的放弃（见 `PlayOne` 里的去抖注释）。</summary>
+    private const int PlayGiveUpSettledPolls = 30;
+
+    /// <summary>
+    /// **最后退路**的判据：`playTask` 一直不完成、又没有同步状态可判定时，
+    /// 「战斗进度指纹连续这么多组（每组 10 次采样 ≈ 1 秒）一个字节都没变」才允许放弃。
+    /// 45 秒是刻意选的**大**值：它只用来救「真的死掉了」的那张牌，绝不能因为「慢」就提前放弃。
+    /// </summary>
+    private const int PlayGiveUpStallSeconds = 45;
+
+    /// <summary>最后退路的理由字面量（两端逐字可比）。</summary>
+    private const string PlayGiveUpStall = "45 秒战斗进度一个字节都没变（这张牌不可能再结算）";
+
+    /// <summary>
+    /// **战斗进度指纹**（v0.2.1195）：只由**游戏状态**组成 —— 当前侧 / 玩家是否都已结束回合 /
+    /// 我们自己的路标 / 场上每个生物的名字·HP·格挡 / 每只 Boss 的回合号与计划张数。
+    ///
+    /// 为什么要它：`WaitPlaySettledAsync` 的最后退路需要一个「这张牌是不是已经死了」的判据，
+    /// 而**墙钟不能当判据**（一端到点、另一端没到点 ⇒ 两端走不同退路）。指纹里全是同步状态，
+    /// 两端在同一游戏时刻算出来**逐字相同** ⇒ 只要它长时间不变，两端就会得出同一个结论：
+    /// 「这张牌已经不可能再产出任何结算」—— 此时放弃**不会**造成并发交错（它什么都不会再做了）。
+    ///
+    /// ⚠ 纯判据：不 await、不改任何状态、不参与伤害/胜负计算。
+    /// </summary>
+    internal static string CombatProgressFingerprint()
+    {
+        var sb = new System.Text.StringBuilder(128);
+        try
+        {
+            var mgr = MegaCrit.Sts2.Core.Combat.CombatManager.Instance;
+            var combat = mgr?.DebugOnlyGetState();
+            if (combat == null) return "no-combat";
+
+            sb.Append(combat.CurrentSide).Append('|').Append(StageMarker).Append('|');
+            try { sb.Append(mgr!.AllPlayersReadyToEndTurn() ? '1' : '0'); } catch { sb.Append('?'); }
+            sb.Append('|');
+            foreach (var c in combat.Creatures)
+            {
+                if (c == null) continue;
+                int hp = -1;
+                decimal block = -1m;
+                try { hp = c.CurrentHp; } catch { /* 忽略 */ }
+                try { block = c.Block; } catch { /* 忽略 */ }
+                sb.Append(c.Name ?? "?").Append(':').Append(hp).Append('+').Append(block).Append(' ');
+                if (c.Monster is CharBossMonster cb)
+                {
+                    try
+                    {
+                        sb.Append("t").Append(cb.TurnNumber)
+                          .Append("p").Append(cb.Plan?.Count ?? 0).Append(' ');
+                    }
+                    catch { /* 忽略 */ }
+                }
+            }
+        }
+        catch { sb.Append("err"); }
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// **等一张牌真的结算完**，返回放弃的理由（空串 = 等到了）。纯状态判据，墙钟不参与
+    /// （判据见 <see cref="PlayWaitGiveUpReason"/>）。
+    ///
+    /// v0.2.1195：`PlayOne`（原来的 5 秒）与 `Core.HellraiserPlays`（原来的 8 秒）共用这一套 ——
+    /// 两个墙钟是同一个病：一端到点、另一端没到点 ⇒ 下一张牌提前开始 ⇒ 两张牌并发交错。
+    /// </summary>
+    internal static async Task<string> WaitPlaySettledAsync(CharBossMonster boss, Task task, MegaCrit.Sts2.Core.Models.CardModel? card)
+    {
+        try
+        {
+            if (task == null) return "没有可等的任务";
+            int sawFinished = 0;
+            int pollsSinceFp = 0;
+            int noProgressGroups = 0;
+            string fp0 = boss == null ? string.Empty : CombatProgressFingerprint();
+            while (!task.IsCompleted)
+            {
+                string why = boss?.PlayWaitGiveUpReason(card) ?? string.Empty;
+                if (why.Length > 0)
+                {
+                    // 「已经收尾」这条要**连续**看到足够多次才算数：回响形态这类「一张牌打两遍」的牌，
+                    // 两遍之间 `AfterCardPlayed` 已经派发过、第二遍的 `BeforeCardPlayed` 还没进来
+                    // ⇒ 单次采样会把它误判成「打完了」，于是下一张牌和第二遍并发（正是要修的东西）。
+                    // 3 秒的连续窗口（30 × 100ms）远大于那两遍之间的间隔；真正卡死的牌是**永远**
+                    // 停在这个状态，多等这 3 秒不影响任何结论。
+                    if (why == PlayGiveUpSettled)
+                    {
+                        if (++sawFinished >= PlayGiveUpSettledPolls) return why;
+                    }
+                    else return why;
+                }
+                else sawFinished = 0;
+
+                // ★ 最后退路（v0.2.1195）：`playTask` 一直不完成、`PlayWaitGiveUpReason` 又给不出
+                //   「同步状态」判据时，用**战斗进度指纹**兜底。判据是「连续 45 组（≈45 秒）采样
+                //   战斗状态一个字节都没变」，而这份指纹**两端算出来逐字相同** ⇒ 两端会走**同一条**退路
+                //   （不会出现「一端放弃、另一端还在等」）。而且既然 45 秒里什么都没发生，说明这张牌
+                //   已经不可能再产出任何结算，此时放弃**不会**让两张牌并发交错。
+                if (++pollsSinceFp >= 10)
+                {
+                    pollsSinceFp = 0;
+                    string fp = CombatProgressFingerprint();
+                    if (string.Equals(fp, fp0, StringComparison.Ordinal))
+                    {
+                        if (++noProgressGroups >= PlayGiveUpStallSeconds) return PlayGiveUpStall;
+                    }
+                    else { fp0 = fp; noProgressGroups = 0; }   // 有推进 ⇒ 重新计时
+                }
+                await Task.Delay(PlayWaitPollMs);      // 只是采样间隔，不参与任何战斗状态判断
+            }
+            return string.Empty;
+        }
+        catch { return string.Empty; }
+    }
+    ///
+    /// <summary>
+    /// **「不再等这张牌」的判据** —— 全部是**同步状态**，墙钟一个都不许参进来（v0.2.1195）。
+    ///
+    /// 为什么必须全部是同步状态：以前这里是 `Task.WhenAny(playTask, Task.Delay(5000))`，
+    /// 两端帧时序不同 ⇒ 一端「已经放弃、开始打下一张」，另一端「还在等这一张」
+    /// ⇒ 两张牌并发交错 ⇒ **同一回合打出的牌数 / 段数两端不同**（本次要修的联机不同步）。
+    ///
+    /// 三个判据（任一成立才放弃，否则一直等）：
+    ///   ① 她已经不在场上了（死亡 = 这名 Boss 的回合马上结束，再等也没有意义）；
+    ///   ② 战斗已经结束（`CombatState` 没了）；
+    ///   ③ 这张牌**自己已经收尾**（`Hook.AfterCardPlayed` 到过、且此刻不在结算中）
+    ///      —— 这是**游戏事件**，两端在同一游戏时刻派发，所以两端判据同时成立。
+    ///
+    /// 三个都不成立时**一直等**；万一 playTask 永远不完成，退路见
+    /// <see cref="WaitPlaySettledAsync"/> 尾部的「45 秒战斗进度指纹没变」（同样是同步判据）。
+    ///
+    /// 返回空串 = 继续等。
+    /// </summary>
+    private string PlayWaitGiveUpReason(MegaCrit.Sts2.Core.Models.CardModel? card)
+    {
+        try
+        {
+            if (Creature == null) return "她已不在场上";
+            try
+            {
+                if (Creature.IsDead || !Creature.IsAlive) return "她已死亡";
+            }
+            catch { /* 读不到就按「没死」 */ }
+
+            if (CombatState == null) return "战斗已结束";
+
+            // ③ 这张牌自己的结算已经收尾（只剩动画/音效没回去）。两端都由同一个游戏事件决定。
+            if (Patches.CardPlayWatchdog.HasSettled(card) && !Patches.CardPlayWatchdog.IsPending(card))
+                return PlayGiveUpSettled;
+
+            return string.Empty;
+        }
+        catch { return string.Empty; }
+    }
+
+    /// <summary>
+    /// **目标解析不到时的确定性兜底链**（v0.2.1195）。
+    ///
+    /// 以前 `PlayOne` 里是 `if (target == null) return;` —— 而「解析不到」用到的全是**本机状态**
+    /// （跟踪锁定表、玩家集合、竞技场判定），两端各算一遍就可能一端有、一端没有
+    /// ⇒ 同一回合打出的牌数两端不同（本次要修的联机不同步）。
+    ///
+    /// 这里把兜底链钉死成**同一个顺序**，两端必然选出同一个目标：
+    ///   ① 竞技场（`ArenaCompat.NoRealPlayers`）里：同场另一只怪物（`ArenaCompat.OpponentOf`）；
+    ///   ② 跟踪锁定到的那名玩家（`BossLockOn.TargetFor`；必须活着、且不同阵营）；
+    ///   ③ 场上第一个活着的真人玩家（按 **NetId 升序** —— 两端顺序完全一致）；
+    ///   ④ 非竞技场也兜一次「同场另一只怪物」（斗蛐蛐那种全员同阵营的场合）；
+    ///   ⑤ 这张牌本来就不需要对手（`WantsOpponent == false`）⇒ 目标就是她自己
+    ///      （与规划期 `BossPlanner.ChooseTarget` 的结论一致）。
+    /// 五级全空才返回 null（= 真的一个候选都没有，这时才允许跳过这张牌）。
+    /// </summary>
+    private Creature? DeterministicTargetFallback(MegaCrit.Sts2.Core.Models.CardModel? card, out string how)
+    {
+        how = string.Empty;
+        try
+        {
+            var self = Creature;
+
+            // ① 竞技场：同场另一只怪物优先（和 `BossPlanner.ChooseTarget` 的顺序一致）
+            try
+            {
+                if (Core.ArenaCompat.NoRealPlayers)
+                {
+                    var arenaOpp = Core.ArenaCompat.OpponentOf(this);
+                    if (arenaOpp != null && arenaOpp.IsAlive && !arenaOpp.IsDead)
+                    {
+                        how = "①竞技场对手（同场另一只怪物）";
+                        return arenaOpp;
+                    }
+                }
+            }
+            catch { /* 忽略 */ }
+
+            // ② 跟踪锁定
+            try
+            {
+                var locked = Core.BossLockOn.TargetFor(this)?.Creature;
+                if (locked != null && locked.IsAlive && !locked.IsDead
+                    && (self == null || locked.Side != self.Side))
+                {
+                    how = "②跟踪锁定的玩家";
+                    return locked;
+                }
+            }
+            catch { /* 忽略 */ }
+
+            // ③ 第一个活着的真人玩家（NetId 升序 ⇒ 两端顺序一致）
+            try
+            {
+                var candidates = new List<Creature>();
+                foreach (var p in Core.BossLockOn.RealPlayers(CombatState))
+                {
+                    var c = p?.Creature;
+                    if (c == null) continue;
+                    if (!c.IsAlive || c.IsDead) continue;
+                    if (self != null && c.Side == self.Side) continue;
+                    candidates.Add(c);
+                }
+                if (candidates.Count > 0)
+                {
+                    candidates.Sort((a, b) => NetIdOf(a).CompareTo(NetIdOf(b)));
+                    how = candidates.Count == 1
+                        ? "③唯一的真人玩家"
+                        : "③第一个真人玩家（按 NetId 升序）";
+                    return candidates[0];
+                }
+            }
+            catch { /* 忽略 */ }
+
+            // ④ 非竞技场也兜一次同场另一只怪物（斗蛐蛐：全员同阵营，玩家侧没有对手）
+            try
+            {
+                var anyOpp = Core.ArenaCompat.OpponentOf(this);
+                if (anyOpp != null && anyOpp.IsAlive && !anyOpp.IsDead)
+                {
+                    how = "④同场另一只怪物";
+                    return anyOpp;
+                }
+            }
+            catch { /* 忽略 */ }
+
+            // ⑤ 这张牌不需要对手 ⇒ 她自己（与规划期一致）
+            if (!WantsOpponent(card) && self != null)
+            {
+                how = "⑤她自己（这张牌不需要对手）";
+                return self;
+            }
+        }
+        catch { /* 落到 null */ }
+        return null;
+    }
+
+    /// <summary>真人玩家的 `NetId`（拿不到就给最大值，保证排序稳定且两端一致）。</summary>
+    private static ulong NetIdOf(Creature? creature)
+    {
+        try
+        {
+            var player = creature?.Player;
+            if (player == null) return ulong.MaxValue;
+            return player.NetId;
+        }
+        catch { return ulong.MaxValue; }
+    }
+
     private async Task PlayOne(PlayerChoiceContext ctx, PlayerCombatState pcs, PlannedPlay play)
     {
         // v0.2.872 诊断标记：卡住时日志里能看出停在**哪一张牌**上
@@ -2084,19 +2550,60 @@ public abstract partial class CharBossMonster : MonsterModel
             target = allyTarget;
             Logger.Log($"[CharBoss] 恶魔护盾 → 给 {allyTarget.Name}（友方中格挡最少）");
         }
-        if (target == null) return;
+        // ★★ v0.2.1195（联机不同步）：以前这里是 `if (target == null) return;` —— 目标解析不到就**整张不打**。
+        //   而「解析不到」依赖本机状态（锁定表、玩家集合、竞技场判定这些每端各算一遍），
+        //   一端能解析、另一端解析不到 ⇒ 同一回合的牌数两端不同。
+        //   现在走**同一套确定性兜底链**（两端顺序完全一致，见 `DeterministicTargetFallback`），
+        //   只有「一个候选都没有」才跳过，并把用了哪一级兜底打进日志。
+        if (target == null)
+        {
+            string how;
+            target = DeterministicTargetFallback(play.Card, out how);
+            if (target == null)
+            {
+                if (_targetFallbackLogs < 8)
+                {
+                    _targetFallbackLogs++;
+                    Logger.Log($"[CharBoss] 跳过 {SafeEntryOf(play.Card)}：兜底链全空" +
+                               "（锁定玩家 / 真人玩家 / 竞技场对手 / 同场怪物 / 她自己 都没有可用的）");
+                }
+                return;
+            }
+            if (_targetFallbackLogs < 8)
+            {
+                _targetFallbackLogs++;
+                Logger.Log($"[CharBoss] {SafeEntryOf(play.Card)} 目标为空 ⇒ 确定性兜底：{how}（两端同一套链）");
+            }
+        }
 
-        // **执行期兜底**（用户 2026-10-23：「怎么有的时候有的牌没费也出」）：
-        // 规划期的能量是我们自己记账模拟出来的，而牌面上的 `Energy` 变量并不都等于「现在真的回能」
-        //（拖延 = 下回合才给、自动化 = 每抽 10 张才给）⇒ 偶尔会把后面的牌算成"打得起"。
-        // 而 `CardCmd.AutoPlay` **既不检查也不扣费**，所以不在这里挡住就会白打出去。
+        // **执行期资源检查**（用户 2026-10-23：「怎么有的时候有的牌没费也出」）。
+        //
+        // ★★ v0.2.1195（联机不同步）：**这里不再「资源对不上就整张不打」**。
+        //   以前是 `if (play.Cost > pcs.Energy || play.StarCost > pcs.Stars) return;`
+        //   —— 而 `pcs.Energy` / `pcs.Stars` 是**本机记账**，两端差 1 点就一端打、一端吞
+        //   ⇒ 同一回合她打出的牌数两端不同（本次要修的联机不同步）。
+        //   现在：**照剧本预算显式记账**（能量/星星的扣款本来就在本方法末尾按 `play.Cost` /
+        //   `play.StarCost` 走 `pcs.LoseEnergy` / `pcs.LoseStars`，即「剧本该扣多少就扣多少」；
+        //   `ScriptEnergySpent` 那份剧本台账在方法开头就累加完了），记账与实际不一致时**只打一行日志**。
+        //   宁可让她打出一张「按理说打不起」的牌，也不要两端牌数分叉。
         try
         {
-            if (play.Cost > pcs.Energy || play.StarCost > pcs.Stars)
+            bool shortEnergy = play.Cost > pcs.Energy;
+            bool shortStars = play.StarCost > pcs.Stars;
+            if (shortEnergy || shortStars)
             {
-                Logger.Log($"[CharBoss] 跳过 {play.Card.Id.Entry}（执行期资源不够：" +
-                           $"费 {play.Cost}>{pcs.Energy}，星 {play.StarCost}>{pcs.Stars}）");
-                return;
+                if (shortEnergy && _energyMismatchLogs < 8)
+                {
+                    _energyMismatchLogs++;
+                    Logger.Log($"[CharBoss] 能量记账不一致：剧本预算 {play.Cost}、实际 {pcs.Energy}（已按剧本扣）" +
+                               $"｜{play.Card.Id.Entry} 照常打出（吞牌会让两端牌数分叉）");
+                }
+                if (shortStars && _starMismatchLogs < 8)
+                {
+                    _starMismatchLogs++;
+                    Logger.Log($"[CharBoss] 星记账不一致：剧本预算 {play.StarCost}、实际 {pcs.Stars}（已按剧本扣）" +
+                               $"｜{play.Card.Id.Entry} 照常打出（吞牌会让两端牌数分叉）");
+                }
             }
         }
         catch { /* 读不到资源就照旧打 */ }
@@ -2234,7 +2741,15 @@ public abstract partial class CharBossMonster : MonsterModel
         //   以前判据是「当前阵营 == 敌方」，于是**玩家自己的**延迟效果在她的回合结算时也被翻
         //   （亡灵精通的奥斯提反伤、崩坠「灼魂」引爆都会打到玩家自己）。
         //   现在只在她真的打这张牌的这段时间翻（计数跨越 await，覆盖整个 AutoPlay 生命周期）。
+        // ★★ v0.2.1190（联机不同步）：**这一层计数绝不能由墙钟决定何时归零**。
+        //   下面 `Task.WhenAny(playTask, Task.Delay(5000))` 那个 5 秒兜底以前会让 `finally`
+        //   在「超时那一刻」把 `BossActingDepth` 减回去 —— 可超时是**墙钟**，两端帧时序不同
+        //   ⇒ 同一张牌的一端「还在翻侧窗口里」、另一端「已经出窗口」⇒ 那一段里任何一次
+        //   `HittableEnemies` 读取两端就不一样（空/非空不同 ⇒ 原版随机次数不同 ⇒ 分叉）。
+        //   现在：只有「这张牌真的结算完」才减；超时只是**不再等它**，计数交给 `playTask` 的续延。
+        if (Patches.HittableEnemiesSidePatch.BossActingDepth > 4) Patches.HittableEnemiesSidePatch.BossActingDepth = 0;   // 兜底防泄漏
         Patches.HittableEnemiesSidePatch.BossActingDepth++;
+        bool depthReleased = false;      // 谁负责把上面这些计数减回去（本方法的 finally / playTask 的续延）
         // 斗蛐蛐红队：她自己就在玩家侧 ⇒ 不能把「可命中敌人」翻成玩家侧，否则打自己（见该字段注释）
         bool playerSideBoss = SafeSide(Creature) == "Player";
         if (playerSideBoss) Patches.HittableEnemiesSidePatch.PlayerSideBossDepth++;
@@ -2344,6 +2859,28 @@ public abstract partial class CharBossMonster : MonsterModel
                 Patches.BossAttackVfxFacing.End();   // 同步就抛了的话窗口没关（下面那段 finally 进不去）
                 throw;
             }
+            // ★★ v0.2.1195（联机不同步，实机证据 CONFLAGRATION）：**这一手结算完之前，禁止收她的卡面**。
+            //
+            //   原来的 `HoldReap` 只在「抉择，抉择」等玩家选牌时置上，其它时候慢车道 4 Hz 照常调
+            //   `StrayBossCardQueuePatch.Reap()` —— 而它用原版的 `RemoveCardFromQueueForCancellation`
+            //   把卡面**从出牌队列里真正摘掉**（那边注释自己写着「等于把她这一手提前打断」）。
+            //
+            //   玩家的实机日志抓到的是：烈焰（`CONFLAGRATION` = 2 伤 ×4 段、打全体，反编译见
+            //   `Models/Cards/Conflagration.OnPlay`：先按 `HittableEnemies` 给每个目标铺一片地火 VFX，
+            //   再 `DamageCmd.Attack(2).WithHitCount(4).TargetingAllOpponents(…).WithHitFx(…)`）
+            //   这种**合法地要好几秒**的牌，5 秒墙钟一超时就往下走了，于是下一张牌开始、
+            //   慢车道又把还在结算的那张卡面摘掉 ⇒ 那条 await 链再也回不来 ⇒
+            //   两端 `CardPlay 至今没有收尾`（6.0s 那行日志），而且两端断在不同那一段。
+            //
+            //   现在：整个「这一手」期间都 HoldReap（`finally` 里恢复），收卡面只发生在
+            //   这一手真的结算完之后（本方法末尾那句 `Reap()`），不再有「按帧率断牌」这条路径。
+            bool reapHeldHere = false;
+            try
+            {
+                Patches.StrayBossCardQueuePatch.HoldReap = true;
+                reapHeldHere = true;
+            }
+            catch { reapHeldHere = false; }
             // ★ v0.2.450（联机不同步取证）：出牌前后各记一次「翻侧决策的全部输入」。
             //   这套记账（深度计数 + 真人出牌登记 + 15 秒过期）是纯本机的，一旦两端不同，
             //   同一张群攻牌就会一端打玩家、另一端打 Boss。两端 mod_log 逐字一比即可确认。
@@ -2382,10 +2919,32 @@ public abstract partial class CharBossMonster : MonsterModel
                 }
                 else
                 {
-                    var finished = await Task.WhenAny(playTask, Task.Delay(5000));
-                    if (!ReferenceEquals(finished, playTask))
+                    // ★★ v0.2.1195（联机不同步）：**「5 秒墙钟」这个判据删掉了**。
+                    //   以前是 `Task.WhenAny(playTask, Task.Delay(5000))`：一端到点、另一端没到点
+                    //   ⇒ 下一张牌在上一张还没结算完时就开始 ⇒ 两张牌并发交错
+                    //   ⇒ 段数与随机顺序两端都不同（本仓库铁律：**墙钟不许决定战斗状态**）。
+                    //   现在只按**同步状态**放弃，判据见 `PlayWaitGiveUpReason`：
+                    //   她死了 / 战斗结束了 / 这张牌自己已经收尾（`Hook.AfterCardPlayed` 到过）。
+                    //   三个都不成立就一直等 —— 宁可等，也不要让两端牌数分叉。
+                    string giveUp = await WaitPlaySettledAsync(this, playTask, play.Card);
+                    if (giveUp.Length > 0)
                     {
-                        Logger.Log($"[CharBoss] PLAY {play.Card.Id.Entry} 超时(5s)，跳过继续");
+                        if (_playGiveUpLogs < 8)
+                        {
+                            _playGiveUpLogs++;
+                            Logger.Log($"[CharBoss] PLAY {play.Card.Id.Entry} 不等它的收尾（{giveUp}）→ 继续下一张" +
+                                       "（纯状态判据，不再用 5 秒墙钟）");
+                        }
+                        // ★ v0.2.1190：翻侧计数跟着 playTask 走，不在这一刻减
+                        //   （否则墙钟决定状态 ⇒ 两端翻侧窗口长短不同 ⇒ 随机次数不同）。
+                        HandOffDepthRelease(playTask, playerSideBoss, multiTargetCard);
+                        depthReleased = true;
+                    }
+                    else
+                    {
+                        // 真的等到它结算完。异常照老规矩吞掉：以前 `WhenAny` 那条路也从不观察它。
+                        try { await playTask; }
+                        catch (Exception e) { Logger.Log("[CharBoss] PLAY 结算自身抛异常（已吞掉，继续这一手）: " + e.GetType().Name); }
                     }
                 }
             }
@@ -2393,6 +2952,13 @@ public abstract partial class CharBossMonster : MonsterModel
             {
                 // 攻击特效镜像的窗口只包住「这一手」——异常路径也必须关掉，否则会漏到玩家回合
                 Patches.BossAttackVfxFacing.End();
+                // ★ v0.2.1195：恢复「出牌队列收卡面」（见上面 HoldReap 那段）。
+                //   这一手已经结算完（或按同步判据放弃）⇒ 现在让慢车道照常收卡面。
+                if (reapHeldHere)
+                {
+                    try { Patches.StrayBossCardQueuePatch.HoldReap = false; }
+                    catch { /* 纯显示 */ }
+                }
             }
 
             try { await Patches.SneakyOnBossAttack.EnsureGrantedAsync(this, play.Card, sneakyBefore, sneakyAmount); }
@@ -2490,11 +3056,15 @@ public abstract partial class CharBossMonster : MonsterModel
         }
         finally
         {
-            Patches.HittableEnemiesSidePatch.BossActingDepth--;
-            if (playerSideBoss && Patches.HittableEnemiesSidePatch.PlayerSideBossDepth > 0)
-                Patches.HittableEnemiesSidePatch.PlayerSideBossDepth--;
-            if (multiTargetCard && Patches.HittableEnemiesSidePatch.MultiTargetCardDepth > 0)
-                Patches.HittableEnemiesSidePatch.MultiTargetCardDepth--;
+            // ★ v0.2.1190：超时那条路已经把「减计数」交给 playTask 的续延了 ⇒ 这里不能重复减。
+            if (!depthReleased)
+            {
+                Patches.HittableEnemiesSidePatch.BossActingDepth--;
+                if (playerSideBoss && Patches.HittableEnemiesSidePatch.PlayerSideBossDepth > 0)
+                    Patches.HittableEnemiesSidePatch.PlayerSideBossDepth--;
+                if (multiTargetCard && Patches.HittableEnemiesSidePatch.MultiTargetCardDepth > 0)
+                    Patches.HittableEnemiesSidePatch.MultiTargetCardDepth--;
+            }
             DrawBlockEntry = null;      // 出牌结束就撤掉（只影响这一次出牌里的抽牌）
             PopPlayingEntry();   // 出牌结束就撤掉（印牌拦截只看这一次出牌；栈式，只弹自己这层）
             // 「原始力量」的第二半：巨石的真伤落定后，被砸的玩家各抽 1 张
@@ -2592,6 +3162,8 @@ public abstract partial class CharBossMonster : MonsterModel
         }
         catch { autoPlayedFromPile = false; }
         bool fromExhaust = autoPlayedFromPile;   // 变量名沿用，语义已推广
+        // ★ v0.2.1195：`LoseEnergy` 自己会把负数夹成 0（见 docs/plans/boss-soul-bone.md §反编译），
+        //   所以「剧本预算 > 实际能量」时她最多把这回合的能量花光，不会出现负能量。
         if (!fromExhaust && play.Cost > 0) pcs.LoseEnergy(play.Cost);
         // ⚠ 还要往**战斗历史**里补一条 `EnergySpentEntry`：原版是玩家真的付钱时记的，
         //   而我们走 `CardCmd.AutoPlay` 从不经过那条路径。读这条历史的牌会因此算错 ——
@@ -2608,7 +3180,11 @@ public abstract partial class CharBossMonster : MonsterModel
         }
         if (play.StarCost > 0)
         {
-            pcs.LoseStars(play.StarCost);
+            // ★ v0.2.1195：星也一样「照剧本扣」，但**扣到 0 为止**（不赌 `LoseStars` 自己夹不夹负数）。
+            //   正常的「星够」那一支算出来和以前一模一样（min(预算, 实际) = 预算）。
+            int starPay = play.StarCost;
+            try { starPay = Math.Min(play.StarCost, Math.Max(0, pcs.Stars)); } catch { starPay = play.StarCost; }
+            if (starPay > 0) pcs.LoseStars(starPay);
             // 黑洞：**花星这一刻**也要对真人玩家结算（原版 AfterCardPlayed 那条对影子玩家会按
             // HittableEnemies 解析成敌方阵营 ⇒ 打到自己/友方，玩家这边看不到伤害；用户 2026-10-28 实测）
             try

@@ -246,6 +246,10 @@ public static class BossFrameTick
         // ★ v0.2.1110：斗兽场（mvm）的兼容补丁要抢在它自己 PatchAll 之前 —— 它可能比我们晚加载，
         //   所以这里在前 900 帧里反复试一次（内部幂等、装上或判定不可能后就停）。
         try { CharacterBosses.Patches.ColosseumLegacyLookupCompat.TickRetry(); } catch { /* 忽略 */ }
+        // ★ v0.2.1189（用户 2026-12-09：「关掉斗兽场自己给双方的增强或削弱（包括水银沙漏）」）：
+        //   它的「支援遗物」入口是私有方法，只能等它程序集加载出来再挂（和我们谁先初始化不确定）
+        //   ⇒ 同一条重试链（内部前 900 次才真扫类型，装上/判死后立刻早退）。
+        try { CharacterBosses.Patches.ColosseumNoForcedBuffs.TickRetry(); } catch { /* 忽略 */ }
         // 场景树导出器（按 F9 导出，幂等挂载；用户 2026-11-11 要「能看各种节点」）
         try { Core.TickSteps.Enter("场景树/日志导出器挂载"); } catch { /* 忽略 */ }
         try { Core.SceneTreeDumper.Ensure(); } catch { /* 忽略 */ }

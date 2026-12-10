@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -115,6 +115,12 @@ public static class RegentBombardScript
                 }
                 else if (!Powers.BossOrbitalBombardPower.Awake)
                 {
+                    // ★★ v0.2.1192（用户实测：「轰击打出一次后就不再打了」）：
+                    //   走到这里 = 轰击已经打出去了、她在等仪式兽的「野兽咆哮」把她打醒。
+                    //   斗兽场里那只仪式兽不一定喊得出来（它的招会被重复执行/被犁卡住），
+                    //   一旦喊不出来她就整场不出牌 ⇒ 这里查一条**竞技场兜底**：
+                    //   空过 3 个回合还没醒就强制唤醒一次（函数内部自带「只在竞技场」的判断）。
+                    Powers.BossOrbitalBombardPower.ArenaWakeFallbackIfStalled(turn, bombardTurn);
                     picked = new BossTurn
                     {
                         Note = "被击晕（轰击在她的消耗牌堆里，每回合自动复燃）",
@@ -192,9 +198,10 @@ public static class RegentBombardScript
     {
         typeof(DivineRight),         // 天赋君权（起始）：战斗开始获得辉星
         typeof(NeowBlessing),        // 涅奥的祝福（第 2 件，所有 Boss 都一样）
-        typeof(RedMask),             // 红面具：战斗开始给对手 1 层虚弱
+        // 红面具（战斗开始给对手 1 层虚弱）—— ★ v0.2.1196 用户 2026-12-10：「削弱轰击储，全难度移除红面具」
         typeof(Chandelier),          // 烛台：第 3 回合开始 +3 能量
         typeof(PotionBelt),          // 药水腰带：2 个药水栏位（用户 2026-12-09，全难度）
+        typeof(Orichalcum),          // 奥利哈钢：回合结束时若没有格挡则获得格挡（用户 2026-12-10，全难度）
     };
 
     /// <summary>

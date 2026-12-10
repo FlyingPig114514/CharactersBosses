@@ -18,6 +18,25 @@ namespace CharacterBosses.Patches;
 ///   · 回响斩击 → 打自己
 /// 修法：敌方回合（也就是 Boss 出牌的时段）把「可命中的敌人」解释成**玩家侧**；
 /// 玩家回合保持原样，所以玩家侧一切行为不受影响。
+///
+/// ★★ v0.2.1192 —— **随机数消耗次数的铁律**（联机不同步「同一次事件两端 `RNG counter CombatTargets` 差 2」）：
+///   反编译 `MegaCrit.Sts2.Core.Random.Rng`：
+/// <code>
+/// public T? NextItem&lt;T&gt;(IEnumerable&lt;T&gt; items) {
+///     int num = Enumerable.Count(items);
+///     if (num == 0) return default(T);   // 空表 ⇒ 提前返回，**不** ++_counter（0 次消耗）
+///     int num2 = NextInt(0, num);        // 非空 ⇒ **必** ++_counter（**1 个元素也照滚**）
+/// }
+/// </code>
+///   ⇒ 「原版随机选目标」的消耗次数**只**取决于 ①这次调用发生了没有、②传进去的列表**空不空**。
+///     **列表长度（3→2→1）一次都不会少滚**，所以我们「收窄成 1 个 / 只留真人玩家 / 翻成玩家侧」
+///     这些动作本身**不会**改变次数（它们只改变「挑到谁」，也就是谁掉血、谁得格挡）。
+///     会改变次数的只有两种：把非空变空（1→0 次）、把空变非空（0→1 次）。
+///   ⇒ 本补丁因此承担一条硬约束：**`HittableEnemies` 的空 / 不空必须与原版一致**
+///     （见 <see cref="VanillaWouldBeEmpty"/> 与 `Prefix` 里那几处 `VanillaEmptyNow()` 闸门）。
+///     唯一例外是「玩家侧已无活人 ⇒ 返回空表」（用户点名的「打空不打她自己」），
+///     那个条件来自**同步状态**（谁死了），两端必然一致，所以不构成不对称。
+///   另一半在 <see cref="AutoPlayTargetRngParity"/>：我们替原版填目标时会把那一次消耗补回去。
 /// </summary>
 [HarmonyPatch(typeof(CombatState), "get_HittableEnemies")]
 public static class HittableEnemiesSidePatch
@@ -166,7 +185,7 @@ public static class HittableEnemiesSidePatch
     private static readonly HashSet<object> _realPlayerPlays = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
-    /// `CardCmd.AutoPlay` 入口登记的**卡牌**实例 → 登记时刻（秒）。
+    /// `CardCmd.AutoPlay` 入口登记的**卡牌**实例 → **登记那一刻的 `CombatState.RoundNumber`**。
     ///
     /// ★★ v0.2.531（用户 2026-11-09：「炼药猎的**尖啸怎么给自己减力量了**？」）——
     ///   **这条登记天生没有配对注销**：`CardCmd.AutoPlay` 里的很多分支（打不出的牌、预览/弃置路径、
@@ -179,38 +198,59 @@ public static class HittableEnemiesSidePatch
     ///   </code>
     ///   ⇒ `RealPlayerCardDepth = 4 > 0` 且「距上次登记 8.7s < 15s」⇒ 走「真人玩家出牌豁免」= 原版语义
     ///     ⇒ 原版 `HittableEnemies` 恒等于**怪物侧** ⇒ 尖啸把她自己的力量减了。
-    ///   现在改成**逐条按时间过期**（<see cref="AutoPlayExemptSeconds"/>）：
-    ///   这份登记只在「选目标的那一瞬」有用（同帧内完成），给它 3 秒余量已经非常宽松，
-    ///   但绝不会像以前那样把她的**整回合**都毒掉。
+    ///
+    /// ★★ v0.2.1196（用户 2026-12-10：「**把 3 秒过期换成游戏事件驱动** —— 这条登记直接决定
+    ///   `HittableEnemies` 翻不翻侧，从而影响『挑到谁』，绝不能让墙钟参与」）：
+    ///   以前是 `Dictionary&lt;object,double&gt;` + 「3 秒过期」。两端帧时序不同 ⇒ 一端还认这条登记、
+    ///   另一端已经作废 ⇒ 同一张群攻牌在**一端挑 Boss、一端挑玩家**。
+    ///   现在记的是**登记时的回合号**，`PruneAutoPlays()` 只做「**不是本轮登记的 ⇒ 摘掉**」——
+    ///   **彻底没有墙钟**。语义上它比墙钟更准：一张牌的结算**不可能跨回合**，
+    ///   所以「换轮」就是把残留登记作废的那个游戏事件（同一时刻两端都能看到）。
+    ///   另外两条**真正的游戏事件**清理仍然照旧、而且更早生效：
+    ///   · `Hook.AfterCardPlayed`（<see cref="PopRealPlayerCard"/>）—— 正常收尾立刻摘；
+    ///   · 她开始出牌（<see cref="ClearAutoPlaysOnBossPlay"/>）—— 上一段残留一律清掉。
     /// </summary>
-    private static readonly Dictionary<object, double> _realPlayerAutoPlays =
+    private static readonly Dictionary<object, int> _realPlayerAutoPlays =
         new(ReferenceEqualityComparer.Instance);
 
-    /// <summary>AutoPlay 登记的存活时间（秒）。超过就当作「那条 After 没跑到」，自动作废。</summary>
-    private const double AutoPlayExemptSeconds = 3.0;
+    /// <summary>
+    /// 当前的战斗回合号（拿不到 ⇒ -1）。**只用来判断「这条登记是不是本轮的」**，
+    /// 它与 `HittableEnemies` 的翻侧结果无关，两端读的是同一份同步状态。
+    /// </summary>
+    private static int CurrentRound()
+    {
+        try { return CombatManager.Instance?.DebugOnlyGetState()?.RoundNumber ?? -1; }
+        catch { return -1; }
+    }
 
     private static double _realPlayerPlayAt;          // 最近一次登记的秒数（含兜底过期）
 
-    /// <summary>把过期的 AutoPlay 登记摘掉（每次查询都顺手做一次，成本可忽略）。</summary>
+    /// <summary>
+    /// 把**不属于本轮**的 AutoPlay 登记摘掉（每次查询都顺手做一次，成本可忽略）。
+    /// **没有任何墙钟**：判据只有「登记时的回合号 != 现在的回合号」（v0.2.1196）。
+    /// </summary>
     private static void PruneAutoPlays()
     {
         try
         {
             if (_realPlayerAutoPlays.Count == 0) return;
-            double now = NowSeconds();
+            int round = CurrentRound();
+            if (round <= 0) return;                 // 读不到回合号：这次不动它（绝不猜）
             List<object>? dead = null;
+            int deadFrom = int.MinValue;
             foreach (var kv in _realPlayerAutoPlays)
             {
-                if (now - kv.Value <= AutoPlayExemptSeconds) continue;
+                if (kv.Value == round) continue;
                 (dead ??= new List<object>()).Add(kv.Key);
+                if (deadFrom == int.MinValue) deadFrom = kv.Value;
             }
             if (dead == null) return;
             foreach (var k in dead) _realPlayerAutoPlays.Remove(k);
             if (_prunedLogged++ < 5)
             {
-                Logger.Log($"[CharBoss] 真人玩家自动出牌登记已过期 {dead.Count} 条" +
-                           $"（超过 {AutoPlayExemptSeconds:0.#}s 还没等到结算结束）⇒ 摘掉，" +
-                           "「可命中敌人」恢复翻成玩家侧");
+                Logger.Log($"[CharBoss] 真人玩家自动出牌登记作废 {dead.Count} 条" +
+                           $"（登记在第 {deadFrom} 轮、现在是第 {round} 轮 ⇒ 换轮即失效，" +
+                           "不再用墙钟）⇒「可命中敌人」恢复翻成玩家侧");
             }
         }
         catch { /* 忽略 */ }
@@ -380,7 +420,8 @@ public static class HittableEnemiesSidePatch
             if (card == null) return;
             PruneAutoPlays();
             if (_realPlayerAutoPlays.Count > 32) _realPlayerAutoPlays.Clear();   // 兜底
-            _realPlayerAutoPlays[card] = NowSeconds();                            // ★ v0.2.531：逐条记时刻
+            // ★ v0.2.1196：记「登记时的回合号」而不是时刻 —— 换轮即作废，**不用墙钟**
+            _realPlayerAutoPlays[card] = CurrentRound();
             _realPlayerPlayAt = NowSeconds();
             LogRealPlayerCardInEnemyTurn(combat, SafeEntry(card));
         }
@@ -475,20 +516,22 @@ public static class HittableEnemiesSidePatch
     {
         try
         {
-            int plays = 0, autos = 0;
-            double age = 0, autoAge = -1;
+            int plays = 0, autos = 0, autosThisRound = 0;
+            double age = 0;
             try
             {
                 PruneAutoPlays();
                 plays = _realPlayerPlays.Count;
                 autos = _realPlayerAutoPlays.Count;
                 age = _realPlayerPlayAt > 0 ? Math.Max(0, NowSeconds() - _realPlayerPlayAt) : -1;
-                // 最新那条 AutoPlay 登记多大了 —— 这条记录就是「她的群攻会不会打自己」的直接线索
-                double now = NowSeconds();
-                foreach (var kv in _realPlayerAutoPlays)
+                // 其中有多少条是**本轮**登记的 —— 这条记录就是「她的群攻会不会打自己」的直接线索
+                int round = CurrentRound();
+                if (round > 0)
                 {
-                    double a = now - kv.Value;
-                    if (autoAge < 0 || a < autoAge) autoAge = a;
+                    foreach (var kv in _realPlayerAutoPlays)
+                    {
+                        if (kv.Value == round) autosThisRound++;
+                    }
                 }
             }
             catch { /* 忽略 */ }
@@ -496,7 +539,7 @@ public static class HittableEnemiesSidePatch
                    $"NarrowToTargetDepth={NarrowToTargetDepth} 真人出牌登记={plays}/自动={autos} " +
                    $"玩家效果深度={PlayerEffectDepth} " +
                    $"最近登记={age:0.0}s前" +
-                   (autoAge >= 0 ? $"（最新自动登记 {autoAge:0.0}s 前，>{AutoPlayExemptSeconds:0.#}s 即作废）" : string.Empty);
+                   (autos > 0 ? $"（其中本轮登记 {autosThisRound} 条；不是本轮登记的一律作废，不用墙钟）" : string.Empty);
         }
         catch { return "?"; }
     }
@@ -631,6 +674,31 @@ public static class HittableEnemiesSidePatch
             //   它就一定是一条**没来得及复位**的残留（她的遗物/药水效果都在同一侧内结算完），
             //   于是直接忽略并复位 —— 与手速无关，只与「回合有没有换过」有关。
             bool forceSide = UpdateForceSide(__instance);
+
+            // ★★ v0.2.1192 —— **消耗次数铁律**（联机不同步「`RNG counter CombatTargets` 差 2」）：
+            //
+            // 反编译事实（`MegaCrit.Sts2.Core.Random.Rng`，见 Patches/AutoPlayTargetRngParity 的注释）：
+            //   `NextItem` 在**列表为空**时提前 return（**不** ++`_counter`），列表非空时**必定**
+            //   `NextInt(0, num)` ⇒ ++`_counter`（**只有 1 个元素也照样滚**）。
+            // ⇒ 原版随机选目标的**消耗次数**只取决于「这一次调用发生了没有」和「列表空不空」，
+            //   与我们「挑到谁」无关。所以本补丁（以及收窄）唯一**不允许**改的就是「空 / 不空」。
+            //
+            // 以前的漏洞：我们一边收窄/翻侧（只改挑谁，安全），一边在**少数分支里凭空造出**或
+            // **凭空抹掉**非空列表（危险）—— 只要两端那一刻进的分支不同，同一张牌就会一端滚一次、
+            // 另一端一次都不滚。这里把「空 / 不空」**钉成原版说了算**：原版这一刻是空表，我们就
+            // 一律交还原版（返回空表），绝不凭空造人；原版非空时我们也不会返回空表
+            // （唯一例外见下面两处「玩家侧已无活人」，那是同步状态，两端必然一致）。
+            bool vanillaEmptyKnown = false, vanillaEmpty = false;
+            bool VanillaEmptyNow()
+            {
+                if (!vanillaEmptyKnown)
+                {
+                    vanillaEmptyKnown = true;
+                    vanillaEmpty = VanillaWouldBeEmpty(__instance);
+                }
+                return vanillaEmpty;
+            }
+
             // ⓪ 「只打被锁定的那位」（群蛇形态的随机敌人）：优先级最高，直接给那一个。
             //    作用域版（Push/Pop）现在只剩兼容用；真正生效的是**一次性**版，
             //    这样它不会串到别人的牌上（播种只打一个人那次事故）。
@@ -639,6 +707,7 @@ public static class HittableEnemiesSidePatch
                 var only = NarrowTarget;
                 if (only != null && only.IsAlive)
                 {
+                    if (VanillaEmptyNow()) return true;      // 原版此刻就是空表 ⇒ 不许我们造出 1 个
                     __result = new List<Creature> { only };
                     return false;
                 }
@@ -646,6 +715,7 @@ public static class HittableEnemiesSidePatch
 
             if (ConsumeNarrowOnce(out var once) && once != null && once.IsAlive)
             {
+                if (VanillaEmptyNow()) return true;          // 同上
                 __result = new List<Creature> { once };
                 return false;
             }
@@ -687,6 +757,10 @@ public static class HittableEnemiesSidePatch
                         Logger.Log($"[CharBoss] 可命中敌人：{cardEntry} 结算时玩家侧**已无活人** ⇒ 返回空表（打空，不打她自己）");
                     return false;
                 }
+
+                // ★★ v0.2.1192：原版此刻没有可命中的敌人（`Enemies` 里全都 `IsHittable == false`）
+                //   ⇒ 交还原版返回**空表**。这是「空/不空」铁律的另一半：不许我们把 0 次消耗变成 1 次。
+                if (VanillaEmptyNow()) return true;
 
                 __result = targets;
                 if (_cardOwnerLogs++ < 200)
@@ -766,6 +840,9 @@ public static class HittableEnemiesSidePatch
                 return false;
             }
 
+            // ★★ v0.2.1192：同上 —— 原版此刻是空表时不许我们造出非空表（会把 0 次消耗变成 1 次）。
+            if (VanillaEmptyNow()) return true;
+
             __result = players;
             return false;
         }
@@ -840,6 +917,50 @@ public static class HittableEnemiesSidePatch
         }
         catch { /* 纯兜底 */ }
     }
+
+    /// <summary>
+    /// **原版这一刻的 `HittableEnemies` 会不会是空表**（= `CombatState.Enemies.Where(e =&gt; e.IsHittable)` 有没有元素）。
+    ///
+    /// 为什么必须问这一句（v0.2.1192，反编译实证）：
+    /// <code>
+    /// // MegaCrit.Sts2.Core.Random.Rng
+    /// public T? NextItem&lt;T&gt;(IEnumerable&lt;T&gt; items) {
+    ///     int num = Enumerable.Count(items);
+    ///     if (num == 0) return default(T);   // 空表 ⇒ **不** ++_counter（0 次消耗）
+    ///     int num2 = NextInt(0, num);        // 非空 ⇒ **必** ++_counter（1 个元素也滚）
+    ///     ...
+    /// }
+    /// </code>
+    /// 于是「消耗次数」只取决于**空 / 不空**和**调用发生没发生**，与列表长度、与我们挑到谁完全无关。
+    /// 原版这条判据用的是**同步数据**（谁死了、谁 `IsHittable`），两端必然一致；
+    /// 而本模组「翻不翻侧 / 收不收窄」用的是**本机记账**（深度计数、时间窗、出牌登记…），两端可能不同。
+    /// ⇒ 只要把「空 / 不空」钉成「原版说了算」，本补丁就再也不可能改变随机数的消耗次数。
+    /// </summary>
+    internal static bool VanillaWouldBeEmpty(CombatState state)
+    {
+        try
+        {
+            var enemies = state.Enemies;
+            if (enemies == null) return false;
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                var each = enemies[i];
+                if (each == null) continue;
+                try { if (each.IsHittable) return false; }
+                catch { return false; }        // 读不出来 ⇒ 按「非空」处理（保持原行为）
+            }
+            if (_emptyParityLogs++ < 3)
+            {
+                Logger.Log("[CharBoss] 可命中敌人：原版这一刻**本来就没有**可命中的敌人" +
+                           "（Enemies 里全都 IsHittable=false）⇒ 原样交还原版。" +
+                           "这样「空 / 不空」两端都与原版一致，Rng.CombatTargets 的消耗次数才恒等");
+            }
+            return true;
+        }
+        catch { return false; }
+    }
+
+    private static int _emptyParityLogs;
 
     /// <summary>玩家侧的**真人玩家**生物（排除宠物/召唤物）。</summary>
     private static List<Creature> PlayerCharacters(CombatState state, bool requireHittable = true)

@@ -108,11 +108,15 @@ internal static class HellraiserPlays
             try { CharacterBosses.Patches.HellraiserVfx.Spawn(boss.Creature, victim); }   // 刀阵挂在被打的敌人脚下
             catch { /* 特效失败不影响出牌 */ }
             var task = CardCmd.AutoPlay(ctx, card, (Creature?)null, AutoPlayType.Default);
-            var finished = await Task.WhenAny(task, Task.Delay(8000));
-            // 演出结束（或超时）后才解除「压制攻击动画」，否则压不到后面的动画
-            if (!ReferenceEquals(finished, task))
+            // ★★ v0.2.1195（联机不同步）：这里原来是 `Task.WhenAny(task, Task.Delay(8000))` ——
+            //   又一个**墙钟**：一端到点、另一端没到点 ⇒ 下一张牌在上一张还没结算完时就开始
+            //   ⇒ 两张牌并发交错 ⇒ 同一回合打出的牌数 / 段数两端不同。
+            //   现在和 `PlayOne` 共用同一套**纯状态判据**（她死了 / 战斗结束 / 这张牌自己收尾了）。
+            string giveUp = await CharBossMonster.WaitPlaySettledAsync(boss, task, card);
+            if (giveUp.Length > 0)
             {
-                Logger.Log("[CharBoss] 地狱狂徒：自动打出超时(8s)，跳过");
+                Logger.Log($"[CharBoss] 地狱狂徒：{card.Id.Entry} 不等它的收尾（{giveUp}）" +
+                           "（纯状态判据，不再用 8 秒墙钟）");
             }
 
             // 打出去的牌从手牌里挪走（AutoPlay 之后它可能还留在手牌栏）

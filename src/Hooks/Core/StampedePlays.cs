@@ -88,6 +88,17 @@ internal static class StampedePlays
                     //   现在只把目标显式钉给她锁定的那位（`locked` 直接传给 AutoPlay），
                     //   不再动本机的 `HittableEnemies`，随机流两端天然一致。
                     bool pushed = false;
+                    // ★★ v0.2.1192（`Rng.CombatTargets` 消耗次数恒等）：
+                    //   `locked != null` 时我们替原版把目标填上了 ⇒ 原版 `CardCmd.AutoPlay` 里那句
+                    //   `NextItem(HittableEnemies)` **不会跑**（0 次消耗）；而锁定在本机解析不到时
+                    //   我们传 null ⇒ 原版自己滚 1 次。两端「锁定表」只要差一拍，同一张牌就是 1 vs 0
+                    //   ⇒ 整局随机流错位（实测 signature：`RNG counter CombatTargets` 244 vs 246）。
+                    //   这里把「我们填」也补成 1 次（值丢弃，我们反正要覆盖它）⇒ 两种情形次数一样。
+                    if (!aoe && locked != null)
+                    {
+                        try { Patches.AutoPlayTargetRngParity.BurnIfWeSupplied(card, null, "惊逃：目标钉成锁定玩家"); }
+                        catch { /* 纯兜底 */ }
+                    }
                     try
                     {
                         await CardCmd.AutoPlay(ctx, card, aoe ? null : locked, AutoPlayType.Default);

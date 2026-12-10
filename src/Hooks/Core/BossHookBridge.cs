@@ -262,15 +262,15 @@ public static partial class BossHookBridge
 
         foreach (var relic in relics)
         {
-            await RunModelHook(relic, "遗物", "AfterPlayerTurnStartEarly", () => relic.AfterPlayerTurnStartEarly(ctx, shadow));
-            await RunModelHook(relic, "遗物", "AfterPlayerTurnStart", () => relic.AfterPlayerTurnStart(ctx, shadow));
-            await RunModelHook(relic, "遗物", "AfterPlayerTurnStartLate", () => relic.AfterPlayerTurnStartLate(ctx, shadow));
+            await RunModelHook(relic, "遗物", "AfterPlayerTurnStartEarly", () => relic.AfterPlayerTurnStartEarly(ctx, shadow), shadow);
+            await RunModelHook(relic, "遗物", "AfterPlayerTurnStart", () => relic.AfterPlayerTurnStart(ctx, shadow), shadow);
+            await RunModelHook(relic, "遗物", "AfterPlayerTurnStartLate", () => relic.AfterPlayerTurnStartLate(ctx, shadow), shadow);
         }
         foreach (var power in powers)
         {
-            await RunModelHook(power, "能力", "AfterPlayerTurnStartEarly", () => power.AfterPlayerTurnStartEarly(ctx, shadow));
-            await RunModelHook(power, "能力", "AfterPlayerTurnStart", () => power.AfterPlayerTurnStart(ctx, shadow));
-            await RunModelHook(power, "能力", "AfterPlayerTurnStartLate", () => power.AfterPlayerTurnStartLate(ctx, shadow));
+            await RunModelHook(power, "能力", "AfterPlayerTurnStartEarly", () => power.AfterPlayerTurnStartEarly(ctx, shadow), shadow);
+            await RunModelHook(power, "能力", "AfterPlayerTurnStart", () => power.AfterPlayerTurnStart(ctx, shadow), shadow);
+            await RunModelHook(power, "能力", "AfterPlayerTurnStartLate", () => power.AfterPlayerTurnStartLate(ctx, shadow), shadow);
         }
     }
 
@@ -296,25 +296,40 @@ public static partial class BossHookBridge
 
     /// <summary>跑一条 model 钩子；失败只记一行并继续（同一件+同一钩子每场只记一次，别刷屏）。</summary>
     private static async Task RunModelHook(MegaCrit.Sts2.Core.Models.AbstractModel model, string kind,
-                                           string hook, Func<Task> call)
+                                           string hook, Func<Task> call, Player? shadow = null)
     {
         try
         {
             // ★ v0.2.348（用户 2026-11-03：「对战事件机时回合仍然无法正常结束」）：
             //   遗物钩子偶尔会**永远不返回**（等一个永远不来的玩家选择 / 卡在动画上），
             //   而她这一整回合都在 await 它 ⇒ 表现为「回合卡住、结束回合没反应」。
-            //   这里给每个钩子加 1.5 秒上限：超时就记录下来、当它没做完，继续往下走。
+            //   ⇒ 必须有「不再等它」的退路。
+            //
+            // ★★ v0.2.1196（用户 2026-12-10）：「**绝不能用墙钟决定战斗状态**」。
+            //   以前这里是 `Task.WhenAny(task, Task.Delay(1500))` —— 1.5 秒到点就往下走，**但钩子本身
+            //   还在后台继续跑**。两端帧时序不同 ⇒ 一端「已经放弃、开始打她的牌」，另一端「还在等这个钩子」
+            //   ⇒ 那个迟到的钩子插进「她的牌」中间结算 ⇒ 随机消耗顺序、段数两端分叉。
+            //   现在改成**纯状态判据**（与 v0.2.1195 的 `CharBossMonster.WaitPlaySettledAsync` 同一套）：
+            //   ① 钩子自己收尾了（`task.IsCompleted`，循环自然结束）；
+            //   ② 她已死亡 / 已不在场上；
+            //   ③ 战斗已经结束（`CombatState` 没了）；
+            //   ④ 最后退路：`CharBossMonster.CombatProgressFingerprint()` 连续
+            //      <see cref="HookStallGroups"/> 组（每组 <see cref="HookFingerprintPolls"/> 次采样）
+            //      **一个字节都没变** ⇒ 这个钩子不可能再产出任何结算。
+            //   ①②③ 全是**同步状态**（两端在同一游戏时刻算出来一样）；④ 是「状态没动」才成立 ⇒
+            //   两端会在同一个游戏时刻得出同一个结论，不会再出现「一端放弃、另一端还在等」。
+            //   ⚠ `Task.Delay` 在这里**只是采样间隔**，不参与任何判断（与 v0.2.1195 同口径）。
             var task = call();
-            var finished = await Task.WhenAny(task, Task.Delay(HookTimeoutMs));
-            if (!ReferenceEquals(finished, task))
+            string why = await WaitSettledAsync(task, shadow);
+            if (why.Length > 0)
             {
                 string stuckName = "?";
                 try { stuckName = model.Id.Entry; } catch { /* 用问号 */ }
-                string stuckKey = kind + ":" + stuckName + ":" + hook;
-                if (_hookFailureLogged.Add(stuckKey))
+                string stuckKey = kind + ":" + stuckName + ":" + hook + ":" + why;
+                if (_hookFailureLogged.Add(stuckKey) && _hookGiveUpLogs++ < 8)
                 {
-                    Logger.Log($"[CharBoss] {kind} {stuckName} 的 {hook} 超过 {HookTimeoutMs}ms 没返回 ⇒ " +
-                               "不再等它（继续这一回合）");
+                    Logger.Log($"[CharBoss] {kind} {stuckName} 的 {hook} 等不到收尾 ⇒ {why}" +
+                               "（不再等它，继续这一回合）");
                 }
                 return;
             }
@@ -332,10 +347,95 @@ public static partial class BossHookBridge
         }
     }
 
-    /// <summary>单个遗物/能力钩子的等待上限（毫秒）。超时就不等了，避免把她整个回合拖死。</summary>
-    private const int HookTimeoutMs = 1500;
+    // ─────────────────────────────────────────────────────────────
+    // 「不再等这个钩子」的判据（**纯同步状态**，墙钟一个都不许参进来）
+    // ─────────────────────────────────────────────────────────────
+
+    /// <summary>采样间隔（毫秒）。只决定多久看一眼，不参与任何判断。</summary>
+    private const int HookPollMs = 100;
+
+    /// <summary>多少组「战斗进度指纹没变」才允许放弃（每组 10 次采样 ≈ 1 秒）。</summary>
+    private const int HookStallGroups = 45;
+
+    /// <summary>一组指纹采几次。</summary>
+    private const int HookFingerprintPolls = 10;
+
+    private const string HookGiveUpGone = "她已不在场上";
+    private const string HookGiveUpDead = "她已死亡";
+    private const string HookGiveUpCombatOver = "战斗已结束";
+    private const string HookGiveUpStall = "45 组采样的战斗进度一个字节都没变（这个钩子不可能再结算）";
+
+    /// <summary>
+    /// 等这个钩子**真正收尾**，返回放弃的理由（空串 = 等到了）。**公开**是给
+    /// <c>CharBossMonster.PlayPlannedCards</c> 那层「整条回合开始钩子链」用的（同一个病、同一套判据）。
+    ///
+    /// 判据见 <see cref="HookGiveUpReason"/>；`task` 一直不完成时走
+    /// 「<see cref="HookStallGroups"/> 组指纹零变化」。**没有任何一处依赖「等了多久」**。
+    /// </summary>
+    internal static async Task<string> WaitSettledAsync(Task task, Player? shadow)
+    {
+        try
+        {
+            if (task == null) return "没有可等的任务";
+            int pollsSinceFp = 0;
+            int noProgressGroups = 0;
+            string fp0 = CharacterBosses.Monsters.CharBossMonster.CombatProgressFingerprint();
+            while (!task.IsCompleted)
+            {
+                string why = HookGiveUpReason(shadow);
+                if (why.Length > 0) return why;      // 钩子还在后台跑，但我们不再等它
+
+                if (++pollsSinceFp >= HookFingerprintPolls)
+                {
+                    pollsSinceFp = 0;
+                    string fp = CharacterBosses.Monsters.CharBossMonster.CombatProgressFingerprint();
+                    if (string.Equals(fp, fp0, StringComparison.Ordinal))
+                    {
+                        if (++noProgressGroups >= HookStallGroups) return HookGiveUpStall;
+                    }
+                    else
+                    {
+                        fp0 = fp;                        // 有推进 ⇒ 从零重新观察
+                        noProgressGroups = 0;
+                    }
+                }
+                await Task.Delay(HookPollMs);
+            }
+            return string.Empty;
+        }
+        catch { return string.Empty; }
+    }
+
+    /// <summary>同步状态判据（任一成立才放弃，否则继续等）。返回空串 = 继续等。</summary>
+    private static string HookGiveUpReason(Player? shadow)
+    {
+        try
+        {
+            Creature? creature;
+            try { creature = shadow?.Creature; } catch { creature = null; }
+            if (creature == null) return HookGiveUpGone;          // 拿不到就按「不在场上」
+            try
+            {
+                if (creature.IsDead || !creature.IsAlive) return HookGiveUpDead;
+            }
+            catch { /* 读不到就当没死 */ }
+
+            try
+            {
+                if (MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState() == null)
+                    return HookGiveUpCombatOver;
+            }
+            catch { /* 读不到就当战斗还在 */ }
+        }
+        catch { return string.Empty; }
+        return string.Empty;
+    }
+
     /// <summary>已经记过的「某件 model 的某个钩子失败」（避免每个 Boss 回合刷一条）。</summary>
     private static readonly HashSet<string> _hookFailureLogged = new(StringComparer.Ordinal);
+
+    /// <summary>「等不到收尾」这一类日志的总行数上限（每类 ≤8 行）。</summary>
+    private static int _hookGiveUpLogs;
 
     private static List<RelicModel> Snapshot(IReadOnlyList<RelicModel> relics)    {        var copy = new List<RelicModel>();
         for (int i = 0; i < relics.Count; i++)

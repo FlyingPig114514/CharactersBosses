@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-10 15:37",
+  "generatedAt": "2026-12-10 23:55",
   "cardNameMisses": [],
   "bosses": [
     {
@@ -13268,9 +13268,9 @@
               "relics": [
                 "天赋君权",
                 "涅奥的祝福",
-                "红面具",
                 "吊灯",
-                "药水腰带"
+                "药水腰带",
+                "奥利哈钢"
               ],
               "ascensionUpgrades": [
                 "8: 群星斗篷",

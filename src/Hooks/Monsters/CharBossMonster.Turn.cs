@@ -17,6 +17,24 @@ public abstract partial class CharBossMonster
     /// <summary>「同回合重复推进被跳过」的日志计数（v0.2.1171）。</summary>
     private static int _dupPrepareSkipLogs;
 
+    /// <summary>
+    /// 此刻的**战斗回合号**（`CombatState.RoundNumber`）。读不到就返回 0。
+    ///
+    /// ⚠ 斗兽场里这个数以前会一直卡在 1（原版唯一的 `+1` 在 `CombatManager.SwitchSides` 的
+    ///   「敌方侧 → 玩家侧」那一支，斗兽场那一支可能整轮跑不到）。现在由
+    ///   `Patches/ColosseumRoundAdvancePatch` 在原版没推进时补上 ⇒ 这里读到的才是真回合号。
+    /// </summary>
+    internal int ArenaRoundNow()
+    {
+        try
+        {
+            var combat = CombatState;
+            if (combat == null) return 0;
+            return combat.RoundNumber;
+        }
+        catch { return 0; }
+    }
+
     internal void PrepareTurn()
     {
         // ★★ v0.2.1171（用户 2026-12-09 斗蛐蛐实测：「boss 在左边时，第一回合会被行动 2 次」）：
@@ -25,14 +43,32 @@ public abstract partial class CharBossMonster
         //   「计划已空 && 未就绪」的重复派发，而这里**重新算出了计划** ⇒ 闸门失效 ⇒ 她真的打两轮。
         //   所以要在源头挡住：本回合她已经完整跑完过 ⇒ **不再为她重算计划**。
         //   只在斗兽场生效（正常对局一个字节都不变）。
+        // ★★ v0.2.1192（用户实测：**斗蛐蛐里她只打第一手就再也不出牌**）：
+        //   上面那道闸门是**死锁**：`TurnNumber` 唯一的 ++ 就在**本方法内部**（下面第 `TurnNumber++`
+        //   那一行），而闸门的条件是 `LastCompletedTurn == TurnNumber` ⇒ 她跑完第 1 回合之后
+        //   每一次 `PrepareTurn` 都被挡回去 ⇒ `TurnNumber` 永远是 1 ⇒ 计划再也不重算。
+        //   日志实证（v0.2.1191，20:57:46 / 20:57:51 / 20:57:55 / 20:57:59 / 20:58:04 / 20:58:08 …）：
+        //   <code>
+        //   REGENT_BOSS：第 1 回合已经完整行动过（斗兽场给克隆方又派了一次回合推进）⇒ 跳过重算计划
+        //   </code>
+        //   连续 6 次以上 —— 那根本不是「同一回合重复派发」，而是**新的一轮被当成了重复派发**。
+        //   修法：闸门再加一条「**战斗回合号也没变**」—— 斗兽场里 `CombatState.RoundNumber`
+        //   现在由 `Patches/ColosseumRoundAdvancePatch` 兜底推进（原版自己推进时不插手），
+        //   于是「真的重复派发」（同一轮里被问第二次）与「新的一轮」终于能区分开：
+        //   · 同一轮 ⇒ 回合号相同 ⇒ 跳过（原意保留）；
+        //   · 新的一轮 ⇒ 回合号变了 ⇒ **放行**，`TurnNumber` 正常 +1。
+        //   回合号读不到（0/负数）时退回旧行为，绝不因此多打一轮。
         try
         {
-            if (Core.ArenaCompat.NoRealPlayers && LastCompletedTurn > 0 && LastCompletedTurn == TurnNumber)
+            int arenaRound = ArenaRoundNow();
+            bool sameRound = arenaRound <= 0 || arenaRound == PlannedArenaRound;
+            if (Core.ArenaCompat.NoRealPlayers && LastCompletedTurn > 0 && LastCompletedTurn == TurnNumber
+                && sameRound)
             {
                 if (_dupPrepareSkipLogs++ < 12)
                 {
                     Logger.Log($"[CharBoss] {SafeEntryName()}：第 {TurnNumber} 回合已经完整行动过" +
-                               "（斗兽场给克隆方又派了一次回合推进）⇒ 跳过重算计划，避免一回合行动两次");
+                               $"（战斗回合号仍是 {arenaRound} ⇒ 同一轮里的重复派发）⇒ 跳过重算计划，避免一回合行动两次");
                 }
                 return;
             }
@@ -60,6 +96,7 @@ public abstract partial class CharBossMonster
         //   不会再插进「别人的牌 + 瓦皮替伤链」的结算中间 ⇒ 两端她那一回合的出招段数一致。
         try { CharacterBosses.Powers.InstinctReactionPower.ApplyPending(this); }
         catch { /* 绝不影响战斗 */ }
+        try { CharacterBosses.Powers.SharedFatePower.ApplyPending(this); } catch { /* 绝不影响战斗 */ }
 
         // ★★ v0.2.1171：竞技场 #12（无色储 vs 女王）—— 原版不会把缚魂锁链发给我们的 Boss，
         //   这里在**她回合开始**补挂一次（挂上后由 ArenaChainsOfBindingPatch 刷新牌/计划/意图）。
@@ -161,6 +198,9 @@ public abstract partial class CharBossMonster
 
         Plan.Clear();
         PlanReady = true;
+        // ★ v0.2.1192：记下「这份计划是哪一轮排的」—— 上面那道「同回合重复派发」闸门用它区分
+        //   「同一轮被问第二次」与「新的一轮」（见方法开头那段注释）。
+        try { PlannedArenaRound = ArenaRoundNow(); } catch { /* 纯记账 */ }
         try
         {
             Shadow ??= ShadowPlayerFactory.Attach(this);
@@ -289,7 +329,8 @@ public abstract partial class CharBossMonster
             }
             catch { LeftoverEnergyLastTurn = 0; }
             _extraTurnFired = false;   // 「倒吊人额外回合」每回合重置
-            _doubleNextCardOnce = false;
+            _extraTurnDoubled = 0;     // ★ v0.2.1195：重打判据已改成「剧本点名的牌名」，这里只重置去重计数
+            _extraTurnPendingDouble = false;
             ScriptEnergySpent = 0;         // ★ v0.2.532：本回合「已花能量」从 0 起（补打重算预算要用）
             var script = Def.ScriptForAct(ActIndex);
             var scriptedTurn = script?.TurnAt(TurnNumber);

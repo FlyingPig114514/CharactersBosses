@@ -105,6 +105,7 @@ public sealed class BossOrbitalBombardPower : PowerModel
         WakeTurn = 0;
         CountedTurn = -1;
         SpectrumGivenTo = 0;
+        ResetPhase2Booking();          // ★ v0.2.1196：兜底用的「进二阶段回合」按场清零
     }
 
     /// <summary>还差几个「打出过无色牌的回合」他就醒（5 → 4 → … → 1；到 0 就醒了）。</summary>
@@ -127,6 +128,161 @@ public sealed class BossOrbitalBombardPower : PowerModel
             Logger.Log("[CharBoss] 环绕轨道：同步计数层数失败（不影响唤醒）: " + e.Message);
         }
     }
+
+    /// <summary>
+    /// ★★ v0.2.1192 加的兜底；**v0.2.1196 按用户口径收紧**（用户 2026-12-10：
+    /// 「轰击储**在仪式兽还没进二阶段时就自己进了二阶段**」+「正确时机 = 仪式兽第一次打出野兽咆哮」）。
+    ///
+    /// 实机证据（v0.2.1195，`mod_log.txt` 23:26:38 / 23:26:57，同一场「轰击储 vs 仪式兽」）：
+    /// <code>
+    /// 23:26:38 轰击储：等不到野兽咆哮 ⇒ 兜底唤醒（她的回合=5、打轰击回合=1、已空 4 回合 &gt; 3）
+    /// 23:26:38 环绕轨道：等不到野兽咆哮（打完轰击后已空 4 回合） ⇒ **立刻进入二阶段**（她的回合=5、WakeTurn=6）
+    /// </code>
+    /// 而整场**没有任何一行** `仪式兽使用了「野兽咆哮」` —— 那一刻仪式兽 HP 195/292、犁 160、
+    /// 还在 PLOW 阶段（二阶段要等 HP ≤ 犁才由 `SetStunned()` 触发）
+    /// ⇒ **这条兜底就是「它还没进二阶段、她却先醒了」的元凶**。
+    /// （23:26:57 那次是她阵亡、`ResetForNewFight` 把 `WakeTurn` 清 0 之后 `Resolve` 又跑一遍 ⇒ 同一假判据又唤醒了一次。）
+    ///
+    /// 现在兜底改成**纯同步状态**，而且只在仪式兽**确实已经进了二阶段**之后才可能生效：
+    /// <list type="number">
+    /// <item>场上得找得到原版「仪式兽」（`CeremonialBeast`），否则这条兜底不适用；</item>
+    /// <item>它**必须**已经 `IsInSecondPhase == true`（反编译：全类只在 `SetStunned()` 里置 true，
+    ///   而 `SetStunned()` 唯一调用者是 `PlowPower.AfterDamageReceived`）；
+    ///   还没进二阶段 ⇒ **绝不唤醒**，只记一行「等它的野兽咆哮」；</item>
+    /// <item>进二阶段之后又空过 <see cref="ArenaWakeFallbackAfterPhase2Rounds"/> 个她的回合
+    ///   仍然没等到 `BEAST_CRY` ⇒ 才兜底（只救「它进了二阶段却卡在 STUN/CRY 之间」这种真卡死）。</item>
+    /// </list>
+    /// `IsInSecondPhase` 与「她的剧本回合号」都是**同步状态** ⇒ 两端必然同时成立，不会一端唤醒一端不醒。
+    ///
+    /// ⚠ 只在竞技场（`ArenaCompat.NoRealPlayers`）生效 —— 正常对局里她的唤醒完全由
+    ///   「玩家打出过无色牌的 5 个回合」决定（<see cref="NoteColorlessPlay"/>），一行都不改。
+    /// </summary>
+    internal static void ArenaWakeFallbackIfStalled(int scriptTurn, int bombardTurn)
+    {
+        try
+        {
+            if (Awake) return;                                   // 醒了就别管
+            if (!Core.ArenaCompat.NoRealPlayers) return;          // 只有斗蛐蛐
+            if (bombardTurn <= 0) return;                        // 还没到打轰击那一回合
+
+            // ① 场上那只**原版仪式兽** —— 找不到就没有「等野兽咆哮」这回事，绝不兜底
+            var beast = FindCeremonialBeast();
+            if (beast == null) return;
+
+            // ② 它到底进二阶段了没有（同步状态）
+            bool phase2 = BeastInSecondPhase(beast);
+            if (phase2 && _beastPhase2SeenTurn <= 0) _beastPhase2SeenTurn = Math.Max(1, scriptTurn);
+
+            if (!phase2)
+            {
+                // ★ 还没进二阶段 ⇒ **绝不唤醒**（用户口径 B：只有「仪式兽的野兽咆哮」才算）
+                if (_notYetPhase2Logs++ < 1)
+                {
+                    Logger.Log("[CharBoss] 轰击储：仪式兽还没进二阶段 ⇒ 不兜底唤醒（等它的野兽咆哮）");
+                }
+                return;
+            }
+
+            // ③ 进二阶段之后又空过 N 个她的回合还没等到 BEAST_CRY ⇒ 才允许兜底
+            int afterPhase2 = scriptTurn - _beastPhase2SeenTurn;
+            if (afterPhase2 <= ArenaWakeFallbackAfterPhase2Rounds) return;
+
+            var boss = FindBombardBoss(scriptTurn);
+            if (boss == null) return;
+
+            if (_fallbackLogs++ < 4)
+            {
+                Logger.Log($"[CharBoss] 轰击储：仪式兽进了二阶段 {afterPhase2} 个回合仍没等到野兽咆哮 ⇒ 兜底唤醒" +
+                           $"（她的回合={scriptTurn}、打轰击回合={bombardTurn}、进二阶段的回合={_beastPhase2SeenTurn}）");
+            }
+            ForceAwake(boss, $"仪式兽已进二阶段但 {afterPhase2} 回合没喊野兽咆哮");
+        }
+        catch { /* 绝不影响战斗 */ }
+    }
+
+    /// <summary>
+    /// 场上的**原版仪式兽**（`CeremonialBeast`）。竞技场里两侧都在 `Enemies` 里，所以遍历它。
+    /// 找不到 ⇒ null（= 这一场没有「等野兽咆哮」这回事）。
+    /// </summary>
+    private static MegaCrit.Sts2.Core.Models.Monsters.CeremonialBeast? FindCeremonialBeast()
+    {
+        try
+        {
+            var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (combat == null) return null;
+            foreach (var enemy in combat.Enemies)
+            {
+                try
+                {
+                    if (enemy == null || enemy.IsDead) continue;
+                    if (enemy.Monster is MegaCrit.Sts2.Core.Models.Monsters.CeremonialBeast beast) return beast;
+                }
+                catch { /* 单只读不到就跳过 */ }
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
+
+    /// <summary>
+    /// 读 `CeremonialBeast.IsInSecondPhase`（public 只读）。反编译：全类只在 `SetStunned()` 里置 true。
+    /// ⇒ 它就是「仪式兽真的进了二阶段」的**同步状态**判据。
+    /// </summary>
+    private static bool BeastInSecondPhase(MegaCrit.Sts2.Core.Models.Monsters.CeremonialBeast? beast)
+    {
+        try { return beast != null && beast.IsInSecondPhase; }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// 「仪式兽已经喊过野兽咆哮」的记账（由 `Patches/ArenaBombardPhase2Patch` 调）。
+    /// 只用来让兜底知道二阶段早已发生过 —— 真正的唤醒走 <see cref="ForceAwake"/>。
+    /// </summary>
+    internal static void NoteBeastCryUsed(int scriptTurn)
+    {
+        try
+        {
+            if (_beastPhase2SeenTurn <= 0) _beastPhase2SeenTurn = Math.Max(1, scriptTurn);
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>「仪式兽第一次被观察到进二阶段」的那一个她的回合号（0 = 还没见过；换战斗清零）。</summary>
+    private static int _beastPhase2SeenTurn;
+
+    /// <summary>换战斗清零。</summary>
+    private static void ResetPhase2Booking() => _beastPhase2SeenTurn = 0;
+    /// <summary>在本场战斗里找那只「轰击储」（挂着本 Power 的我们的 Boss）。</summary>
+    private static CharBossMonster? FindBombardBoss(int scriptTurn)
+    {
+        try
+        {
+            var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (combat == null) return null;
+            foreach (var enemy in combat.Enemies)
+            {
+                if (enemy?.Monster is not CharBossMonster boss) continue;
+                if (boss.Creature == null) continue;
+                if (boss.Creature.GetPower<BossOrbitalBombardPower>() == null) continue;
+                // 只在「她自己的剧本回合号对得上」时才认（同时场上不会有两个轰击储，纯保险）
+                if (boss.TurnNumber != scriptTurn) continue;
+                return boss;
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
+
+    /// <summary>
+    /// 「仪式兽进二阶段之后」还要再空过几个她的回合才允许兜底唤醒（v0.2.1196，用户口径：
+    /// 只有「它确实进了二阶段、此后又空了 N 回合没有野兽咆哮」才兜底）。
+    /// </summary>
+    private const int ArenaWakeFallbackAfterPhase2Rounds = 3;
+
+    private static int _fallbackLogs;
+
+    /// <summary>「仪式兽还没进二阶段 ⇒ 不兜底唤醒」这条日志的次数（用户要求**一次即可**）。</summary>
+    private static int _notYetPhase2Logs;
 
     /// <summary>
     /// ★★ v0.2.1162（用户 2026-12-09，斗蛐蛐 #2「轰击储 vs 仪式兽」）：

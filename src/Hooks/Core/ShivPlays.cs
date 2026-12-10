@@ -58,9 +58,12 @@ public static class ShivPlays
                 try
                 {
                     var playTask = CardCmd.AutoPlay(ctx, shiv, target, AutoPlayType.Default);
-                    var finished = await Task.WhenAny(playTask, Task.Delay(5000));
-                    if (!ReferenceEquals(finished, playTask))
-                        Logger.Log("[CharBoss] 小刀超时(5s)，跳过继续");
+                    // ★★ v0.2.1195（联机不同步）：这里原来是 `Task.WhenAny(playTask, Task.Delay(5000))` ——
+                    //   墙钟一端到点、另一端没到点 ⇒ 下一把刀在上一把还没结算完时就开始
+                    //   ⇒ 并发交错 ⇒ 段数/随机顺序两端不同。改用 `PlayOne` 同一套纯状态判据。
+                    string giveUp = await CharBossMonster.WaitPlaySettledAsync(boss, playTask, shiv);
+                    if (giveUp.Length > 0)
+                        Logger.Log($"[CharBoss] 小刀不等它的收尾（{giveUp}）→ 继续下一把（纯状态判据，不再用 5 秒墙钟）");
                 }
                 catch (Exception e)
                 {

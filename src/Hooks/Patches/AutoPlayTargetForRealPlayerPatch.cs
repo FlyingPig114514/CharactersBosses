@@ -40,6 +40,15 @@ internal static class AutoPlayTargetForRealPlayerPatch
     {
         try
         {
+            // ★★ v0.2.1192：动手**之前**的 target。
+            //   原版 `CardCmd.AutoPlay` 只在 `target == null` 时才
+            //   `Rng.CombatTargets.NextItem(HittableEnemies)`；我们一旦替它填上 target，
+            //   那一次消耗就消失了。而「填不填得上」在本模组里依赖本机记账（锁定表 /
+            //   `BossOrbitalBombardPower.Awake` / 竞技场判定）⇒ 两端可能一端填、一端不填
+            //   ⇒ 同一张牌随机数次数 1 vs 0 ⇒ 联机不同步。
+            //   所以凡是我们替它填，都要用 `AutoPlayTargetRngParity` 把那次消耗补回去。
+            var targetBefore = target;
+
             // ★ 一层「轰击储」的「环绕轨道」：**唤醒之后，轰击的伤害反过来打她自己**。
             //   轰击（`Bombardment`）是 `AfterAutoPrePlayPhaseEnteredEarly` 里
             //   `CardCmd.AutoPlay(ctx, this, target: null)` 自动打出来的 ⇒ 这里把目标直接改成她本人，
@@ -56,6 +65,8 @@ internal static class AutoPlayTargetForRealPlayerPatch
                 if (CharacterBosses.Powers.BossOrbitalBombardPower.Awake)
                 {
                     target = bombardBoss.Creature;
+                    // ★ v0.2.1192：Awake 是本机静态状态 ⇒ 必须补掉原版那次随机消耗（见上）
+                    AutoPlayTargetRngParity.BurnIfWeSupplied(card, targetBefore, "轰击·环绕轨道已唤醒 → 打她自己");
                     NoteBombardTarget(bombardBoss, "她自己（反噬）");
                     MarkAutoPlay("BOMBARDMENT 已唤醒 ⇒ 目标改成她自己（反噬）");
                     return;
@@ -84,9 +95,14 @@ internal static class AutoPlayTargetForRealPlayerPatch
             string why = "没判定";
             if (owner.Monster == null && owner.Player != null)
             {
-                side = "Boss 侧";
-                picked = FirstAlive(combat.Enemies) ?? FirstAlive(combat.HittableEnemies);
-                why = "Boss 侧第一个活着的";
+                // ★★ v0.2.1190（玩家 2026-12-10：「干嘛老想改人家原版的破灭呀」「原版那个没目标的你不要乱改」）：
+                //   这一支命中的是**真人玩家自己的牌**被自动打出（最典型：破灭 `HAVOC` 打出抽牌堆顶那张）。
+                //   原版这种牌本来就「没目标 ⇒ 由原版自己挑」，我们去替他挑会造成两件事：
+                //     ① 观感错（打到了不该打的人）；
+                //     ② 原版那次「随机选目标」被我们跳过 ⇒ 两端 `Rng.CombatTargets` 消耗次数不同 ⇒ 联机不同步。
+                //   所以这里**一律不碰真人玩家的自动出牌**，交还原版。
+                MarkAutoPlay($"{SafeEntry(card)}：真人玩家的自动出牌 ⇒ 目标交还原版（我们不参与）");
+                return;
             }
             else if (owner.Monster is Monsters.CharBossMonster boss)
             {
@@ -144,6 +160,10 @@ internal static class AutoPlayTargetForRealPlayerPatch
 
             if (picked == null) return;
             target = picked;
+            // ★★ v0.2.1192：我们替原版挑了目标 ⇒ 原版那次 `Rng.CombatTargets.NextItem` 不会跑了。
+            //   这里把**同一次消耗**补上（值丢弃），于是「我们填」与「原版自己滚」对随机数的
+            //   消耗次数一样多 ⇒ 两端不会再因为「谁填得上、谁填不上」而错位。
+            AutoPlayTargetRngParity.BurnIfWeSupplied(card, targetBefore, side + "：" + why);
             Logger.Log($"[CharBoss] 自动出牌没给目标：{SafeEntry(card)}（拥有者 {SafeName(owner)}）⇒ " +
                        $"补成{side} {SafeName(picked)}（依据={why}）｜花名册(NetId 升序)={RosterPrint(combat)}");
         }

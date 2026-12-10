@@ -1811,6 +1811,27 @@
       "fix": "把那 15 处注入片段全部还原成左花括号，恢复 191 键的合法 JSON；并逐个 ConvertFrom-Json 校验 16 个语种的 cards.json、zhs/powers.json、CharacterBosses.json。规矩：改 JSON 绝不批量替换 '{'，只做定点插入；每次改完先 ConvertFrom-Json 验一遍再 install-mod.bat。",
       "file": "content/localization/zhs/powers.json",
       "at": "2026-12-08T12:46:55.649Z"
+    },
+    {
+      "id": "bug-276-mxhpe8uf",
+      "error_message": "联机不同步：铁甲战士 Boss 的烈焰（CONFLAGRATION）两端都打「出牌未完成 6.0s / CardPlay 至今没有收尾」，随后 After enemy turn end 分叉（Rng.CombatTargets 差 2 + 两端格挡/血量不同）",
+      "fix": "反编译 Conflagration.OnPlay = 每个 HittableEnemies 铺一片地火 VFX + DamageCmd.Attack(2).WithHitCount(4).TargetingAllOpponents().WithHitFx() —— 4×N 段、合法地要好几秒，**不是死锁**。真正的病是两层墙钟：(1) PlayOne 的 Task.WhenAny(playTask, Delay(5000)) 在 5 秒时切进下一张牌（两端断在 4 段序列的不同位置）；(2) StrayBossCardQueuePatch.Reap()（慢车道 4Hz，用原版 RemoveCardFromQueueForCancellation 真把卡面从出牌队列摘掉）会把还在结算的那张卡面拆了 ⇒ 那条 await 链再也回不来。修法：PlayOne 改成纯状态判据等待（她死/战斗结束/Hook.AfterCardPlayed 到过且不在结算中，去抖 3 秒；最后退路 = 战斗进度指纹连续 45 秒一个字节没变），并且整个「这一手」期间置 HoldReap=true（原来只对 DECISIONS_DECISIONS 置）。",
+      "file": "src/Hooks/Monsters/CharBossMonster.cs + src/Hooks/Patches/StrayBossCardQueuePatch.cs",
+      "at": "2026-12-10T15:20:07.239Z"
+    },
+    {
+      "id": "bug-277-mxhq5eeh",
+      "error_message": "斗兽场（mvm）里原版怪「同一招执行两遍」：仪式兽第 1 回合的 STAMP_MOVE 执行两次（PlowPower 叠到 320、满血进二阶段），去重补丁 ArenaVanillaMoveDedupPatch 一行日志都没打（等于没拦住），用户看到「第 1、2 回合都用第 1 回合意图」",
+      "fix": "根因：去重键用了 CombatState.RoundNumber，而 ColosseumRoundAdvancePatch 在 EndEnemyTurn 收尾时 RoundNumber++ —— 那一刻正落在「同一个怪物回合的两次派发之间」⇒ 第二次派发看到新回合号 ⇒ 键不同 ⇒ 当成合法新招放行。改法：判据不再用 RoundNumber，改成只由真实回合边界推进的「回合窗口 epoch」（Hook.AfterPlayerTurnStart 后缀 + MonsterModel.RollMove 前缀各 +1），键 = (CombatId, epoch, StateId)，换窗口整表清空。证据：godot.log 里 STAMP_MOVE 连续两条夹着 mod_log 的「竞技场回合推进：1 → 2」，且「犁被重复叠到 320」。另外 mvm 的 TakeMonsterTurnWithPersonalBlock 只调 PerformMove、从不调 RollMove（反编译 .tmp/mvmdump），所以换招只可能来自原版 CombatManager.StartTurn 的 PrepareForNextTurn 循环。",
+      "file": "src/Hooks/Patches/ArenaVanillaMoveDedupPatch.cs",
+      "at": "2026-12-10T15:41:14.154Z"
+    },
+    {
+      "id": "bug-278-mxhqaa25",
+      "error_message": "斗兽场「轰击储 vs 仪式兽」：轰击储在仪式兽还没进二阶段时就自己进了二阶段（日志 23:26:38 兜底唤醒，全场没有一行「野兽咆哮」）",
+      "fix": "根因是 v0.2.1192 自己加的兜底 ArenaWakeFallbackIfStalled：判据只有「她打完轰击后空过 3 个回合」，完全不看仪式兽在哪个阶段 ⇒ 仪式兽还在 PLOW 时就把她强制唤醒。改法：兜底改成纯同步状态 —— 先找场上的 CeremonialBeast，必须 IsInSecondPhase==true（反编译：全类只在 SetStunned() 里置 true）才继续，且进二阶段后还要再空 N=3 个她的回合没等到 BEAST_CRY 才兜底；还没进二阶段只记一行「仪式兽还没进二阶段 ⇒ 不兜底唤醒（等它的野兽咆哮）」。主路径 ArenaBombardPhase2Patch 同步收紧：__instance 必须是 CeremonialBeast（以前是「任意非我们 Boss 的原版怪」），字符串 Contains→StartsWith。另：她阵亡后 ResetForNewFight 把 WakeTurn 清 0，Resolve 又跑一遍会在同一假判据上二次唤醒，新判据（需要见到二阶段）顺带堵掉了。",
+      "file": "src/Hooks/Powers/BossOrbitalBombardPower.cs",
+      "at": "2026-12-10T15:45:01.806Z"
     }
   ]
 }

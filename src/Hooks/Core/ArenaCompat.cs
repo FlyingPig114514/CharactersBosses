@@ -137,6 +137,10 @@ internal static class ArenaCompat
                         // 接管斗兽场的回合顺序：以 `mvsfirst` 为准，不再每回合交换先后
                         // （否则第 2 回合的后手会紧接着第 3 回合的先手 = 同一只怪连动两次）
                         try { CharacterBosses.Patches.ColosseumTurnOrderPatch.TryInstall(); } catch { /* 忽略 */ }
+                        // ★ v0.2.1189（用户 2026-12-09：「关掉斗兽场自己给双方的增强或削弱（包括水银沙漏）」）：
+                        //   它按看台玩家的遗物给双方套 buff/debuff 的入口是 `ApplySupportRelicEffects()`
+                        //   （在 `OnVoted` 里、投票之后才跑）⇒ 这里装上就赶得上；`BossFrameTick` 慢车道还会重试。
+                        try { CharacterBosses.Patches.ColosseumNoForcedBuffs.InstallForArena(); } catch { /* 忽略 */ }
                         try { CharacterBosses.Patches.ColosseumLocCompat.LogOnce(); } catch { /* 忽略 */ }
                     }
                     catch { /* 忽略 */ }

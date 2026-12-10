@@ -272,12 +272,26 @@ internal static class RainbowMimic
             var target = BossPlanner.ChooseTarget(self, card);
             try { pcs.DiscardPile.AddInternal(card, -1, true); } catch { /* 放不进就算了 */ }
 
-            var task = CardCmd.AutoPlay(ctx, card, target, AutoPlayType.Default);
-            var finished = await Task.WhenAny(task, Task.Delay(5000));
-            if (!ReferenceEquals(finished, task))
+            // ★★ v0.2.1192（`Rng.CombatTargets` 消耗次数恒等）：`target` 有值时原版
+            //   `CardCmd.AutoPlay` 里那句 `NextItem(HittableEnemies)` 不会跑；没有时原版自己滚一次。
+            //   而 `ChooseTarget` 读的是本机锁定/花名册记账 ⇒ 两端可能一端有一个没有 ⇒ 1 vs 0。
+            //   统一成「有目标也照样滚一次」（值丢弃）⇒ 消耗次数与目标解耦。
+            if (target != null)
             {
-                Logger.Log("[CharBoss] 模仿学习的复制品超时(5s)，跳过");
-                return;
+                try { Patches.AutoPlayTargetRngParity.BurnIfWeSupplied(card, null, "模仿学习：ChooseTarget 给了目标"); }
+                catch { /* 纯兜底 */ }
+            }
+
+            var task = CardCmd.AutoPlay(ctx, card, target, AutoPlayType.Default);
+            // ★★ v0.2.1195（联机不同步）：原来是 `Task.WhenAny(task, Task.Delay(5000))`（墙钟）——
+            //   一端到点、另一端没到点 ⇒ 下一张复制品在上一张还没结算完时就开始 ⇒ 并发交错。
+            //   改用 `PlayOne` 同一套纯状态判据；也不在「放弃」时 `return`（后面熔炉去重那步
+            //   是按牌堆状态算的，两端都该跑）。
+            string giveUp = await CharBossMonster.WaitPlaySettledAsync(self, task, card);
+            if (giveUp.Length > 0)
+            {
+                Logger.Log($"[CharBoss] 模仿学习的复制品不等它的收尾（{giveUp}）" +
+                           "（纯状态判据，不再用 5 秒墙钟）");
             }
             // ★ v0.2.493（用户 2026-11-08：「模仿学习学到熔炉时，熔炉铸造的那把剑必须就是
             //   它在循环内打的那一把」）：熔炉(`FURNACE`)会铸一把「君王之剑」，
@@ -333,12 +347,20 @@ internal static class RainbowMimic
             var target = BossPlanner.ChooseTarget(self, shiv);
             try { pcs.Hand.AddInternal(shiv); } catch { /* 加不进手牌也试着打 */ }
 
-            var task = CardCmd.AutoPlay(ctx, shiv, target, AutoPlayType.Default);
-            var finished = await Task.WhenAny(task, Task.Delay(5000));
-            if (!ReferenceEquals(finished, task))
+            // ★★ v0.2.1192：同上一处 —— 有目标也照样滚一次，让消耗次数与「挑到谁」解耦。
+            if (target != null)
             {
-                Logger.Log("[CharBoss] 模仿学习的「小刀」超时(5s)，跳过");
-                return;
+                try { Patches.AutoPlayTargetRngParity.BurnIfWeSupplied(shiv, null, "模仿学习·无尽刀刃：给了目标"); }
+                catch { /* 纯兜底 */ }
+            }
+
+            var task = CardCmd.AutoPlay(ctx, shiv, target, AutoPlayType.Default);
+            // ★★ v0.2.1195（联机不同步）：同上一处 —— 5 秒墙钟换成纯状态判据。
+            string giveUp = await CharBossMonster.WaitPlaySettledAsync(self, task, shiv);
+            if (giveUp.Length > 0)
+            {
+                Logger.Log($"[CharBoss] 模仿学习的「小刀」不等它的收尾（{giveUp}）" +
+                           "（纯状态判据，不再用 5 秒墙钟）");
             }
 
             try

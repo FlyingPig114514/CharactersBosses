@@ -36,6 +36,56 @@ internal static class CardPlayWatchdog
     private static readonly object Gate = new();
     private static int _logs;
 
+    /// <summary>
+    /// ★ v0.2.1195（联机不同步）：**「这张牌已经结算完」的同步判据**，给 `CharBossMonster.PlayOne` 用。
+    ///
+    /// 起因：`PlayOne` 以前用 **5 秒墙钟**（`Task.WhenAny(playTask, Task.Delay(5000))`）决定「不再等这张牌」。
+    /// 一端到点、另一端没到点 ⇒ 下一张牌在上一张还没结算完时就开始 ⇒ 两张牌并发交错
+    /// ⇒ 段数与随机顺序两端都不同（本仓库铁律：**墙钟不许决定战斗状态**）。
+    ///
+    /// `Hook.AfterCardPlayed` 是**游戏事件**（两端在同一游戏时刻派发），拿它当「这一手收尾了」的判据，
+    /// 两端一定同时成立。这里按**卡牌实例引用**记最近收尾过的那几张（她的手牌每回合新建，不会串）。
+    /// 纯记账：不 await、不改任何战斗状态。
+    /// </summary>
+    private static readonly List<CardModel> Settled = new();
+    private const int SettledKeep = 64;
+
+    /// <summary>这张牌**结算完了**吗（`Hook.AfterCardPlayed` 至少到过一次）。见 <see cref="Settled"/>。</summary>
+    internal static bool HasSettled(CardModel? card)
+    {
+        try
+        {
+            if (card == null) return false;
+            lock (Gate)
+            {
+                for (int i = 0; i < Settled.Count; i++)
+                    if (ReferenceEquals(Settled[i], card)) return true;
+            }
+            return false;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// 这张牌**此刻还挂在「正在结算」集合里**吗（`BeforeCardPlayed` 进、`AfterCardPlayed` 出）。
+    /// 回响形态这类「一张牌打两遍」的牌：两遍都在 `Play` 态之间往复，所以
+    /// 「已经收尾过（<see cref="HasSettled"/>）但此刻又不在结算中」才是**真的打完**。
+    /// </summary>
+    internal static bool IsPending(CardModel? card)
+    {
+        try
+        {
+            if (card == null) return false;
+            lock (Gate)
+            {
+                for (int i = 0; i < Active.Count; i++)
+                    if (ReferenceEquals(Active[i].Play?.Card, card)) return true;
+            }
+            return false;
+        }
+        catch { return false; }
+    }
+
     [HarmonyPatch(typeof(Hook), nameof(Hook.BeforeCardPlayed))]
     internal static class BeforePatch
     {
@@ -72,11 +122,22 @@ internal static class CardPlayWatchdog
             {
                 lock (Gate)
                 {
+                    bool matched = false;
                     for (int i = Active.Count - 1; i >= 0; i--)
                     {
-                        if (ReferenceEquals(Active[i].Play, cardPlay)) { Active.RemoveAt(i); return; }
+                        if (ReferenceEquals(Active[i].Play, cardPlay)) { Active.RemoveAt(i); matched = true; break; }
                     }
-                    if (Active.Count > 0) Active.RemoveAt(Active.Count - 1);   // 引用对不上就按 LIFO 摘
+                    if (!matched && Active.Count > 0) Active.RemoveAt(Active.Count - 1);   // 引用对不上就按 LIFO 摘
+
+                    // ★ v0.2.1195：记「这一手收尾了」（`CharBossMonster.PlayOne` 的同步判据，见 Settled）。
+                    //   按卡牌实例记，最多保留最近 64 张；回响形态重打时同一实例再来一次 ⇒ 挪到队尾即可。
+                    var card = cardPlay?.Card;
+                    if (card != null)
+                    {
+                        Settled.RemoveAll(c => ReferenceEquals(c, card));
+                        Settled.Add(card);
+                        if (Settled.Count > SettledKeep) Settled.RemoveRange(0, Settled.Count - SettledKeep);
+                    }
                 }
             }
             catch { /* 忽略 */ }

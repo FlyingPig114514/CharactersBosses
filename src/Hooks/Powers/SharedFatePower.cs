@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
@@ -65,6 +65,7 @@ public sealed class SharedFatePower : PowerModel
             if (combat == null) return;
 
             _firedThisTurn = true;
+        if (Owner?.Monster is Monsters.CharBossMonster pendingBoss) _pendingBosses.Add(pendingBoss);   // ★ v0.2.1191：只登记
 
             // 只给**被她锁定的那位玩家**（用户 2026-10-26 订正；单人时恒成立）。
             // `BossLockOn.SpecialEffectAppliesTo` 就是「对应型特殊效果」的统一判据：
@@ -79,9 +80,7 @@ public sealed class SharedFatePower : PowerModel
                 if (player?.Creature == null || !player.Creature.IsAlive) continue;
                 if (player.Creature.Monster != null) continue;       // 只给真人玩家，不给召唤物
                 if (!BossLockOn.SpecialEffectAppliesTo(boss, player)) continue;
-                await PowerCmd.Apply<SharedFateDiscardPower>(
-                    choiceContext, player.Creature, stacks, Owner, null);
-                count++;
+                count++;   // ★ v0.2.1191：这里不施加，只计数；真正施加挪到她回合开始（ApplyPending）
             }
 
             Logger.Log($"[CharBoss] 命运同担：她本回合第一次弃牌（{SafeEntry(card)}）→ " +
@@ -94,6 +93,41 @@ public sealed class SharedFatePower : PowerModel
         }
     }
 
+    // ★★ v0.2.1191（联机不同步；两端 dump：客人端多一层 SHARED_FATE_DISCARD_POWER:2、房主没有）：
+    //   以前这条「本回合第一次弃牌 ⇒ 给被锁定玩家上命运同担」是在弃牌钩子里**当场 Apply**，
+    //   钩子触发次数/时机由本机状态决定 ⇒ 一端挂上、另一端没挂上。现在只登记，等她**自己回合开始**统一施加。
+    private static readonly System.Collections.Generic.HashSet<Monsters.CharBossMonster> _pendingBosses = new();
+
+    internal static void ApplyPending(Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            if (boss == null) return;
+            if (!_pendingBosses.Remove(boss)) return;
+            var creature = boss.Creature;
+            if (creature == null || creature.IsDead) return;
+            var combat = creature.CombatState;
+            if (combat == null) return;
+
+            int stacks = Core.DreadMode.IsActive ? 2 : 1;
+            int count = 0;
+            foreach (var player in Core.BossLockOn.RealPlayers(combat))
+            {
+                if (player?.Creature == null || !player.Creature.IsAlive) continue;
+                if (player.Creature.Monster != null) continue;
+                if (!Core.BossLockOn.SpecialEffectAppliesTo(boss, player)) continue;
+                var ctx = new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext();
+                _ = MegaCrit.Sts2.Core.Commands.PowerCmd
+                        .Apply<SharedFateDiscardPower>(ctx, player.Creature, stacks, creature, null)
+                        .ContinueWith(tt => Logger.Log("[CharBoss] 命运同担：施加失败 " + tt.Exception?.GetBaseException().Message),
+                                      System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+                count++;
+            }
+            if (count > 0)
+                Logger.Log($"[CharBoss] 命运同担：回合起补结算 ⇒ {count} 名玩家各获得 {stacks} 层");
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 命运同担补结算失败: " + e.Message); }
+    }
     private static string SafeEntry(CardModel card)
     {
         try { return card.Id.Entry; } catch { return "?"; }

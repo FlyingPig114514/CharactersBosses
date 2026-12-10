@@ -354,6 +354,12 @@ public partial class BossHandPanel
     {
         try
         {
+            // ★ v0.2.1189（用户 2026-12-09：「关掉斗兽场自己给双方的增强或削弱（包括水银沙漏）」）：
+            //   竞技场里这一笔**不再结算**（见 `Patches/ColosseumNoForcedBuffsPatch` 的
+            //   `ColosseumMercuryHourglassOffPatch`）⇒ 这里必须返回 0，
+            //   否则最左列会画一条永远打不出来的伤害意图（`Core/MintySpireDamagePreviewCompat` 复用同一个数字）。
+            if (CharacterBosses.Core.ArenaCompat.NoRealPlayers) return 0;
+
             var relics = boss?.Shadow?.Relics;
             if (relics == null) return 0;
             foreach (var relic in relics)
