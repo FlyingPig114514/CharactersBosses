@@ -9199,3 +9199,17 @@ v0.2.1175 实测后只剩一个缺陷：客人端多生成一张 `SLIMEBOSS-SPLI
 改成 `_playingStack` + `PushPlayingEntry` / `PopPlayingEntry`：内层只弹自己那层；
 `CurrentPlayingEntry` 仍是同名只读属性 ⇒ `SeveranceNoCardGenerationPatch`、`DamageOverload`、
 `OrbPrefersDieForYouPetPatch` 等所有读取方**零改动**。
+
+## v0.2.1178（2026-12-09）与工坊「自定义 Boss 池 (BossPool)」兼容
+
+玩家 `CrazyCatParents` 留言：「希望和 Boss 池模组兼容，把我们的 Boss 加进可出场的池子，而不是把所有 Boss 全顶掉」。
+
+反编译 `BossPool.dll`（Coliber，v0.1.4，依赖 `BaseLib ≥3.3.8`）实证它的机制：
+`AllBossEncountersPatch` 枚举**所有** Boss 遭遇（含其它模组加的）、`DiscoveryOrderBossPoolPatch` 接管
+「这一幕抽谁」、`RememberGenerationRngPatch` 记住 RNG、`BossPool*MusicPatch` ×4 按抽中的 Boss 放 BGM。
+⇒ 它**能发现我们**；冲突真因是**我们抢 Boss 槽**（`ForVanillaBossCore` 每幕强制替换 + `BossSlotPatches` 写存档槽）。
+
+改法：新增 `Core/BossPoolCompat`（按程序集名 / 类型名**懒探测**，绝不硬引用它的程序集 —— 它依赖 BaseLib 我们不依赖）。
+检测到 BossPool 时 `ForVanillaBossCore` 直接返回「不替换」，每一幕交给它的池子决定；
+我们的 12+ 套遭遇仍在 `ModelDb` 里 ⇒ 会自动出现在它的 Boss 列表，勾上就能抽到。
+没装它的玩家一个字节都不受影响。日志会打一行：`检测到「自定义 Boss 池 (BossPool)」⇒ 每一幕的 Boss 交给它的池子决定`。

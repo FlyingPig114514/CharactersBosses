@@ -8745,3 +8745,5 @@ Chronological action log.
 | 2026-12-09 23:36 | edit | `src/Hooks/Patches/HibernateFrostBlockPatch.cs` | error | 0 |
 | 2026-12-09 23:36 | edit | `src/Hooks/Patches/HibernateFrostBlockPatch.cs` | ok | 0 |
 | 2026-12-09 00:10 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-10 08:17 | write | `src/Hooks/Core/BossPoolCompat.cs` | ok | 0 |
+| 2026-12-10 08:17 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |

@@ -1053,6 +1053,20 @@ public static class CharBossEncounters
 
     private static EncounterModel? ForVanillaBossCore(ActModel act, EncounterModel? vanilla, bool secondBoss)
     {
+        // ★★ v0.2.1178（玩家 CrazyCatParents 的工坊留言：「希望和 Boss 池模组兼容，
+        //   把我们的 Boss 加进可出场的池子里，而不是把所有 Boss 全顶掉」）：
+        //   装了「自定义 Boss 池 (BossPool)」时**让它说了算** —— 我们这一层直接不替换，
+        //   每一幕抽谁由它的池子决定；我们的遭遇仍在 ModelDb 里 ⇒ 会出现在它的设置界面里可勾选。
+        //   没装它的玩家一个字节都不受影响。
+        if (act != null)
+        {
+            try
+            {
+                if (Core.BossPoolCompat.ShouldYieldToBossPool(act.Index, secondBoss)) return null;
+            }
+            catch { /* 探测失败就按原逻辑替换 */ }
+        }
+
         // ★ 用户 2026-10-29（装了「第四幕心脏」模组）：**第 4 幕及以后一律不碰** ——
         //   我们的设计只做到前三幕；第四幕（心脏）以及以后任何模组加出来的幕，
         //   它们的 Boss 必须原样保留，不能被我们换成角色 Boss。
