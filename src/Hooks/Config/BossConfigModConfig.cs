@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BaseLib.Config;
 using BaseLib.Config.UI;
@@ -216,7 +216,10 @@ public sealed class BossConfigModConfig : SimpleModConfig
                                      "「这张地图原本的 Boss」和「本模组的角色 Boss」里按本局种子随机抽一个。\n" +
                                      "抽取在一幕开始时就定好 ⇒ 地图预告与实际 Boss 一致；联机两端也一致。\n" +
                                      "开启最后一项「一定不替换」后：**所有幕都保持原版 Boss**（角色 Boss 一次都不出现）。\n" +
-                                     "这三项互斥（后两项依赖第一项）；多人时**以房主的这一组为准**（音乐除外）。"));
+                                     "这三项互斥（后两项依赖第一项）；多人时**以房主的这一组为准**（音乐除外）。\n" +
+            "⚠ 装了工坊的「**自定义 Boss 池 (BossPool)**」时，本模组会**整层让位**：每一幕抽谁由它的池子决定，" +
+            "上面这些开关（换不换、混不混匹、一定不替换）**都不再决定 Boss 结果**。\n" +
+            "两者是二选一：想用我们的混匹 ⇒ 在 BossPool 里别勾我们的 Boss；想让 BossPool 管 ⇒ 我们的开关留作备用即可。"));
         AddSharePoolRow(container);
         AddAsc10SplitRow(container);
         AddNeverReplaceRow(container);
