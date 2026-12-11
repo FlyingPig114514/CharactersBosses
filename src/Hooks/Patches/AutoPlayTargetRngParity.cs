@@ -89,10 +89,26 @@ internal static class AutoPlayTargetRngParity
             catch { return; }
 
             var rng = owner.RunState?.Rng?.CombatTargets;
-            if (rng == null) return;
+            if (rng == null)
+            {
+                if (_burns++ < 8) Logger.Log($"[CharBoss] 自动出牌目标由我们指定（{Entry(card)}）：拿不到 Rng.CombatTargets ⇒ **没有补**（这会让两端次数不同！）");
+                return;
+            }
+
+            // ★ 2026-12-11：把「补之前/之后」的计数打出来 —— 联机复盘时两端一对就知道
+            //   这一笔补偿是否两端都真的发生了（上一份反馈就是卡在「日志说补了、实际行为却不同」）。
+            int before = -1, after = -1, cand = -1;
+            try { before = CounterOf(rng); } catch { before = -1; }
+            try { cand = combat.HittableEnemies?.Count ?? -1; } catch { cand = -1; }
 
             // ← 与 `CardCmd.AutoPlay` 里那一行逐字等价（空表不滚、非空必滚 1 次）
             rng.NextItem(combat.HittableEnemies);
+
+            try { after = CounterOf(rng); } catch { after = -1; }
+            if (_burns++ < 40)
+            {
+                Logger.Log($"[CharBoss] 随机数指纹：补 CombatTargets {before}→{after}（候选 {cand} 个）← {Entry(card)}｜{why}");
+            }
 
             if (_burns++ < 8)
             {
@@ -102,6 +118,24 @@ internal static class AutoPlayTargetRngParity
             }
         }
         catch { /* 纯兜底：出错就不补，绝不打断出牌 */ }
+    }
+
+    /// <summary>读 <c>Rng</c> 的计数器（反射，跨版本稳；读不到返回 -1）。</summary>
+    private static int CounterOf(object rng)
+    {
+        try
+        {
+            var t = rng.GetType();
+            for (var cur = t; cur != null; cur = cur.BaseType)
+            {
+                var f = cur.GetField("_counter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (f != null) return Convert.ToInt32(f.GetValue(rng));
+                var p = cur.GetProperty("Counter", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (p != null) return Convert.ToInt32(p.GetValue(rng));
+            }
+        }
+        catch { /* 读不到就算 -1 */ }
+        return -1;
     }
 
     private static string Entry(CardModel? card)

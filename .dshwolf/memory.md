@@ -9077,3 +9077,12 @@ Chronological action log.
 | 2026-12-11 13:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
 | 2026-12-11 13:30 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | error | 0 |
 | 2026-12-11 13:30 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-11 14:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 14:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-11 14:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-11 14:36 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ParryingShieldTurnStartPatch.cs` | ok | 0 |
+| 2026-12-11 14:38 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/add-parry-sentence.ps1` | ok | 0 |
+| 2026-12-11 15:09 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ParryingShieldTurnStartPatch.cs` | error | 0 |
+| 2026-12-11 15:09 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ParryingShieldTurnStartPatch.cs` | ok | 0 |
+| 2026-12-11 15:12 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/fix-parry-text.ps1` | ok | 0 |
+| 2026-12-11 21:31 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/desync-2026-12-11-ironclad-strike.md` | ok | 0 |

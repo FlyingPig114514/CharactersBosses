@@ -9,13 +9,20 @@ namespace CharacterBosses.Core;
 /// 第三幕「**根除骨**」（亡灵契约师）的剧本与卡组 —— 用户设计。
 ///
 /// ## 0.115 版剧本（★ 2026-12-11，只编译进 `STS2_115`）
-/// 起因：0.115 把「恐惧」（`Fear`）从**攻击牌**改成**技能牌**（0.113「1 费：7 伤 + 1 易伤」⇒
-/// 0.115「1 费：不再造成伤害，改 2 层易伤，升级 3 层」），用户的判断是「根除骨受影响较大」，
-/// 于是重排了整条意图链（逐字见 <see cref="Build"/> 里 115 分支的注释）：
-/// 1 不变 → 2 出击/重压/违逆 → 3 吸引仇恨/能量汲取/根除（保留）→ 4 死亡之舞/根除/钙化/洁净（不出）
-/// → 5 洗牌；吸引仇恨/违逆+/根除（保留）→ 6 戳击/重压(0费)/根除/恐惧+ → 7 洁净/出击/能量汲取，之后 5～7 循环。
-/// 配套的「能量汲取」升级顺序也换了：<b>违逆+恐惧 → 吸引仇恨+戳击 → 根除+重压 → 出击+洁净</b>（洁净与出击一开始都是**未升级**的，第 4 次能量汲取才把它们变成升级版）
-/// （见 `CharBossMonster.DrainUpgradeOrderAct3`）。
+/// 起因：0.115 把「恐惧」（`Fear`）从**攻击牌**改成了**技能牌**（0.113「1 费：7 伤 + 1 易伤」⇒
+/// 0.115「1 费：不再造成伤害，改 2 层易伤，升级 3 层」）。用户最后的方案不是重排意图，而是
+/// **把恐惧换成「飞溅 + 刺杀」**：
+///   · 「飞溅」（`Splash`，1 费技能）原本随机印 3 张**别人的攻击牌** —— 这条路对我们 Boss
+///     早被 `Patches/ScriptedCardGenerationPatch` 拦掉了（它还会滚 `Rng.CombatCardGeneration`，
+///     联机两端会分叉）⇒ 她打出飞溅时什么都不会印出来；
+///   · 「刺杀」（`Assassinate`）是 **0 费 10 伤（升级 13）+ 1 层易伤（升级 2）** 的攻击牌，
+///     剧本把它当成"飞溅印出来的牌"摆在她手上 ⇒ 伤害与易伤一起回来了。
+///   ⇒ 于是**回调**到 113 的剧本骨架，只改两个回合的意图：
+///      1. 戳击、飞溅、刺杀、友谊
+///      5. 出击、违逆、飞溅、刺杀
+///   「能量汲取」升级顺序也回调成 <b>违逆+飞溅 → 吸引仇恨+戳击 → 根除+重压 → 出击+洁净</b>
+///   （第 4 次「出击+洁净」保留；洁净从头到尾都是**未升级**的）。飞溅一旦升级，
+///   印出来的刺杀也自动变升级版（见 `CharBossMonster.UpgradeDrainTargets`）。
 ///
 /// ## 113 及更早（旧剧本，原样保留）
 ///   · 血上限 66 基础（第三幕涅奥祝福 +480 = 拾起 120 + 每幕 180×2）＋ 布质果实 +31 ⇒ **577**。
@@ -26,53 +33,52 @@ namespace CharacterBosses.Core;
 ///   · 第 3 回合「钙化」附魔**播种**（打出时 +1 费）；根除会正常触发象牙麻将牌回费。
 ///   · 7 回合，之后 **5～7 循环**；循环里「能量汲取」的升级顺序：先根除+重压、再出击。
 ///
-/// 两种版本的共同点：血量、卡组、遗物、特殊效果「预借时间」全部不变；第 3 幕默认能量 4
-/// （`BossDefs` 的 `Energy = { 3, 3, 4, 4 }`），所以新剧本每一回合的牌都在 4 费以内打得完。
+/// 两种版本的共同点：血量、遗物、特殊效果「预借时间」不变；卡组只有一张差别（115 用「飞溅」替掉「恐惧」）。
+/// 能量是**逐回合写死**的：第 1 回合 **2 费**、之后每回合 **3 费**（冰淇淋把多余的费带到下回合）。
 /// </summary>
 public static class NecrobinderAct3Script
 {
     public static BossScript Build()
     {
 #if STS2_115
-        // ★ 2026-12-11（用户按 0.115 重做后的「恐惧」重新排的意图，只给 115 用）：
-        //   1. 戳击、恐惧、友谊（**不变**）
-        //   2. 出击、重压、违逆
-        //   3. 吸引仇恨、能量汲取、根除（保留在手，不出）
-        //   4. 死亡之舞、根除、钙化、洁净+（不出）   ← 2026-12-11 用户：「死亡之舞移除播种」⇒ 115 里没有附魔
-        //   5. 洗牌；吸引仇恨、违逆+、根除（保留在手，不出）
-        //   6. 戳击、重压（0 费）、根除、恐惧+
-        //   7. 洁净、出击、能量汲取
-        //   之后 5～7 循环（LoopFrom=5 / LoopLength=3 不变）。
+        // ★ 2026-12-11（用户新方案：把「恐惧」换成「飞溅 + 刺杀」）：
+        //   0.115 把恐惧从攻击牌改成了纯易伤技能牌（7 伤 + 1 易伤 ⇒ 只 2 层易伤），
+        //   她这条剧本原本靠恐惧补伤害 + 补易伤 ⇒ 用户决定直接换牌而不是重排意图：
+        //   「飞溅」印「刺杀」，而刺杀是 **0 费 10 伤（升级 13）+ 1 层易伤（升级 2）** 的攻击牌
+        //   ⇒ 伤害和易伤一起回来了，还不用动其它回合。
+        //   于是**回调**到 113 的剧本骨架，只改第 1、5 两个回合的意图。
         //
         // 费用（用户 2026-12-11 订正过我的错算）：
         //   · 第 1 回合 **2 费**，之后每回合 **3 费** —— 冰淇淋（IceCream）会把多余能量留到下回合；
         //   · 「重压」**始终 0 费** ⇒ 这里写死（CostThisTurn = 0，改的是这一张实例的 EnergyCost，
-        //     所以卡面、意图、真正扣的能量三者一致）；
-        //   · 象牙麻将牌（原版条件：这张牌实际花费 **≥3 能量**时回 1 费）—— 根除是 0 费牌，
-        //     **不计入预算**（宁可少算不多算；每回合的牌本来在 3 费内就装得下，多出来的费留给下回合）。
+        //     所以卡面、意图、真正扣的能量三者一致）。
+        //   · 飞溅原版会随机印 3 张**别人的攻击牌**（`CardFactory.GetDistinctForCombat` +
+        //     `Rng.CombatCardGeneration`，联机还会两端分叉）—— 那条路已经被
+        //     `Patches/ScriptedCardGenerationPatch.ShadowBossNoRandomCardPatch` 对整个 Boss 拦掉了，
+        //     所以这里剧本自己把「刺杀」摆在手上，她也只打这一张。
         var turns = new List<BossTurn>
         {
-            TE("", 1, 2,
-                C<Poke>(), C<Fear>(), C<Friendship>()),
+            TE("戳击、飞溅、刺杀、友谊", 1, 2,
+                C<Poke>(), C<Splash>(), Printed<Assassinate>(), C<Friendship>()),
 
-            TE("出击、重压、违逆", 2, 3,
-                C<Unleash>(), FreeFlatten(), C<Defy>()),
+            TE("死亡之舞、吸引仇恨、根除（保留在手，不出）", 2, 3,
+                C<DanseMacabre>(), C<PullAggro>(), Hold<Eradicate>()),
 
-            TE("吸引仇恨、能量汲取、根除（保留在手，不出）", 3, 3,
-                C<PullAggro>(), C<DrainPower>(), Hold<Eradicate>()),
+            TE("钙化（附魔播种）、根除、违逆、洁净（不出）", 3, 3,
+                new ScriptCard { Card = typeof(Calcify), EnchantSown = true }, C<Eradicate>(), C<Defy>(),
+                NoPlay<Cleanse>()),
 
-            TE("死亡之舞、根除、钙化、洁净（不出）", 4, 3,
-                C<DanseMacabre>(), C<Eradicate>(),
-                C<Calcify>(), NoPlay<Cleanse>()),
+            TE("出击、重压（0 费）、能量汲取", 4, 3,
+                C<Unleash>(), FreeFlatten(), C<DrainPower>()),
 
-            TE("洗牌；吸引仇恨、违逆+、根除（保留在手，不出）", 5, 3,
-                C<PullAggro>(), C<Defy>(true), Hold<Eradicate>()),
+            TE("出击、违逆、飞溅、刺杀", 5, 3,
+                C<Unleash>(), C<Defy>(), C<Splash>(), Printed<Assassinate>()),
 
-            TE("戳击、重压（0 费）、根除、恐惧+", 6, 3,
-                C<Poke>(), FreeFlatten(), C<Eradicate>(), C<Fear>(true)),
+            TE("洁净、吸引仇恨+、根除（保留在手，不出）", 6, 3,
+                C<Cleanse>(), C<PullAggro>(true), Hold<Eradicate>()),
 
-            TE("洁净、出击、能量汲取", 7, 3,
-                C<Cleanse>(), C<Unleash>(), C<DrainPower>()),
+            TE("戳击、根除、重压（0 费）、能量汲取", 7, 3,
+                C<Poke>(), C<Eradicate>(), FreeFlatten(), C<DrainPower>()),
         };
 #else
         // 113 及更早的剧本（原样保留）。费用与「重压」0 费是**卡组事实**，两个版本都按同一套写死。
@@ -108,17 +114,24 @@ public static class NecrobinderAct3Script
             LoopFrom = 5,     // 5～7 回合循环
             LoopLength = 3,
             // 这里**故意留空**：第三幕的升级一律由「能量汲取」负责（顺序写在
-            // CharBossMonster.DrainUpgradeOrderAct3：115 = 违逆+恐惧 → 吸引仇恨+戳击 → 根除+重压 → 出击；
+            // CharBossMonster.DrainUpgradeOrderAct3：115 = 违逆+飞溅 → 吸引仇恨+戳击 → 根除+重压 → 出击+洁净；
             // 113 及更早 = 违逆+吸引仇恨 → 恐惧+戳击 → 根除+重压 → 出击）。
             // 之前这里按循环自动升级根除/重压，会和能量汲取的顺序打架（升级被吃掉、能量汲取什么也不显示）。
             UpgradeByCycle = new List<Type[]>(),
         };
     }
 
-    /// <summary>第三幕「根除骨」的卡组。</summary>
+    /// <summary>
+    /// 第三幕「根除骨」的卡组。
+    /// 115 起「恐惧」换成「飞溅」（刺杀是飞溅印出来的，不在卡组里）。
+    /// </summary>
     public static List<Type> Deck() => new()
     {
+#if STS2_115
+        typeof(Poke), typeof(Splash), typeof(Friendship),
+#else
         typeof(Poke), typeof(Fear), typeof(Friendship),
+#endif
         typeof(DanseMacabre), typeof(PullAggro), typeof(Eradicate),
         typeof(Calcify), typeof(Defy), typeof(Cleanse),
         typeof(Unleash), typeof(Flatten), typeof(DrainPower),
@@ -152,6 +165,14 @@ public static class NecrobinderAct3Script
         where T : MegaCrit.Sts2.Core.Models.CardModel
         => new() { Card = typeof(T), Upgraded = upgraded, From = from };
 
+    /// <summary>
+    /// **某张牌印出来的牌**（<c>From = "generated"</c>）：剧本提前摆在手上，她照剧本打。
+    /// 目前只有 115 的「刺杀」用它 —— 飞溅原版那种「随机印 3 张别人的攻击牌」已经被
+    /// `Patches/ScriptedCardGenerationPatch` 对整个 Boss 拦掉了（那条路还会滚
+    /// `Rng.CombatCardGeneration`，联机两端会分叉）。
+    /// </summary>
+    private static ScriptCard Printed<T>(bool upgraded = false) where T : MegaCrit.Sts2.Core.Models.CardModel
+        => new() { Card = typeof(T), Upgraded = upgraded, From = "generated" };
     /// <summary>「即使有费也不出，留在手里下回合照常出」。</summary>
     private static ScriptCard Hold<T>() where T : MegaCrit.Sts2.Core.Models.CardModel
         => new() { Card = typeof(T), HoldInstead = true };

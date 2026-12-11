@@ -305,6 +305,8 @@ public sealed class BossOrbitalBombardPower : PowerModel
             if (Awake) return;                                   // 已经醒了：不重复
             ColorlessTurns = TurnsToWake;
             WakeTurn = Math.Max(1, boss.TurnNumber) + 1;
+            // ★ 2026-12-11（用户）：进二阶段 ⇒ BGM 切到仪式兽二阶段（两端同一时点）
+            try { Core.BossBgm.OnBombardWoke(); } catch { /* BGM 失败绝不影响战斗 */ }
             SyncAmount(boss);
             Logger.Log($"[CharBoss] 环绕轨道：{why} ⇒ **立刻进入二阶段**" +
                        $"（她的回合={boss.TurnNumber}、WakeTurn={WakeTurn}；" +
@@ -344,6 +346,8 @@ public sealed class BossOrbitalBombardPower : PowerModel
             // 唤醒：她的下一份计划（= 下一个玩家回合开始时的规划）就用「唤醒后 A」。
             // 计划是按 `TurnNumber` 取的，而这个数在她回合结束前不会变 ⇒ +1 正好是下一份计划。
             WakeTurn = Math.Max(1, boss.TurnNumber) + 1;
+            // ★ 2026-12-11（用户）：进二阶段 ⇒ BGM 切到仪式兽二阶段（两端同一时点）
+            try { Core.BossBgm.OnBombardWoke(); } catch { /* BGM 失败绝不影响战斗 */ }
             Logger.Log($"[CharBoss] 环绕轨道：无色牌回合攒够 {TurnsToWake} 个 ⇒ **她醒了**" +
                        $"（下一份计划起用唤醒后循环；此后轰击反过来打她自己）");
             // ★ v0.2.1107：同步落盘的面包屑（玩家 2026-12-06：「轰击储联机醒来卡退」）——

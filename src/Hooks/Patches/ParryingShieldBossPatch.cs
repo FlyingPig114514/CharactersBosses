@@ -68,50 +68,26 @@ internal static class ParryingShieldBossPatch
             }
             catch { /* 读不到就用反编译里的 10 / 6 */ }
 
-            if (owner.Block < threshold) { __result = Task.CompletedTask; return false; }
-
-            // ★ 目标：多人时**只打她锁定的那位玩家**
-            Creature? target = null;
-            try { target = Core.BossLockOn.TargetFor(boss)?.Creature; } catch { target = null; }
-            if (target == null)
+            // ★★ 2026-12-11（用户订正：「并不是在她回合结束时记账，而是延迟到和触发时间一致，
+            //   即下回合开始时。玩家是可以攻击她、把格挡打到 10 以下来规避那 6 点伤害的」）：
+            //   这里**什么都不做**，只把原版那一刀压掉；真正结算挪到她**下个回合开始时**
+            //   （`ParryingShieldTurnStartPatch`，`Hook.BeforeSideTurnStart` 的敌方一侧，
+            //   那时她的格挡还没被清、玩家这一回合的攻击已经把它削掉了）。
+            try
             {
-                // 没锁定对象（单人局开局那一瞬等）⇒ 退回原版随机，别自己造一个错的目标
-                return true;
+                if (Core.FleshBone.FleshLogs++ < 20)
+                {
+                    Logger.Log($"[CharBoss] 招架盾：原版「回合结束结算」已接管，改由她回合开始时按当时的格挡结算");
+                }
             }
-            if (!target.IsAlive) { __result = Task.CompletedTask; return false; }
-
-            __result = HitAsync(choiceContext, relic!, owner, target, damage);
+            catch { /* 纯日志 */ }
+            __result = Task.CompletedTask;
             return false;
         }
         catch (Exception e)
         {
             try { Logger.Log("[CharBoss] 招架盾（Boss 版）判定失败，放行原版: " + e.Message); } catch { /* 忽略 */ }
             return true;
-        }
-    }
-
-    private static async Task HitAsync(MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext choiceContext,
-                                       ParryingShield relic, Creature owner, Creature target, int damage)
-    {
-        try
-        {
-            MegaCrit.Sts2.Core.Localization.DynamicVars.DamageVar var = null!;
-            try { var = relic.DynamicVars.Damage; } catch { /* 忽略 */ }
-
-            if (var != null)
-            {
-                await MegaCrit.Sts2.Core.Commands.CreatureCmd.Damage(choiceContext, target, var, owner);
-            }
-            else
-            {
-                await MegaCrit.Sts2.Core.Commands.CreatureCmd.Damage(
-                    choiceContext, target, damage, MegaCrit.Sts2.Core.ValueProps.ValueProp.Unpowered, owner);
-            }
-            Logger.Log($"[CharBoss] 招架盾：回合结束格挡 {owner.Block} ≥ 门槛 ⇒ 对她锁定的 {target.Name} 造成 {damage} 点无来源伤害");
-        }
-        catch (Exception e)
-        {
-            Logger.Log("[CharBoss] 招架盾（Boss 版）结算失败: " + e.Message);
         }
     }
 }

@@ -559,3 +559,20 @@ public static class BossRelicExhaustPatch
         catch (Exception e) { Logger.Log("[CharBoss] 消耗钩子桥接异常: " + e.Message); }
     }
 }
+
+/// <summary>
+/// 压掉原版「锚」（`Anchor.BeforeCombatStart`）对**我们 Boss** 的那一次 —— 影子玩家本来就收不到
+/// 这条广播，而我们在 `BossHookBridge.FireCombatStart` 里按卡面补了一次（见那里的注释）。
+/// 万一某个游戏版本开始广播给影子玩家，这里也不会变成双份。
+/// </summary>
+[HarmonyPatch(typeof(Anchor), nameof(Anchor.BeforeCombatStart))]
+public static class BossRelicSuppressAnchorPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix(Anchor __instance, ref Task __result)
+    {
+        if (!BossRelicHookBridge.IsOurBossRelicPublic(__instance)) return true;
+        __result = Task.CompletedTask;
+        return false;
+    }
+}

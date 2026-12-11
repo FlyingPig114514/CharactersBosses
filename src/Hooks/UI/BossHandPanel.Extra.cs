@@ -136,6 +136,17 @@ public partial class BossHandPanel
         }
         catch (Exception e) { Logger.Log("[CharBoss] 水银沙漏意图绘制失败: " + e.Message); }
 
+        // ★ 2026-12-11（用户「血肉骨」第三次订正）：「把招架盾的伤害显示放到最左侧（代表她回合开始时）」
+        //   —— 她的招架盾现在是**她回合开始时**按她**那一刻的真实格挡**结算（玩家在自己回合里打她、
+        //   把格挡打到 10 以下就规避掉了）⇒ 和水银沙漏同属「她回合开始、不在任何一张牌意图里」这一类，
+        //   所以画在**最左列**，数字用 `FleshBone.ParryDamage`（读当前格挡，玩家打她时会跟着掉）。
+        try
+        {
+            int parry = Core.FleshBone.ParryDamage(boss);
+            if (parry > 0) leftDamages.Add((parry, "招架盾（她回合开始）"));
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 招架盾意图绘制失败: " + e.Message); }
+
         // ★ v0.2.770（用户 2026-11-19：「塔罗愚第 12 回合开始，他应该显示滚石的伤害，
         //   在水银沙漏那个位置」）：他每回合滚一次的「滚石」（`RollingBoulder`）不在任何一张牌的
         //   意图里（它是「回合开始/循环」那类效果）⇒ 和水银沙漏一样画在**最左列**。
@@ -241,15 +252,9 @@ public partial class BossHandPanel
             // 玻璃球被动是**群体**：另起一条，不和单体那个数字混在一起
             if (orbsAoe > 0) damages.Add((orbsAoe, "充能球被动（群体）"));
 
-            // ★ 2026-11-10（用户「血肉骨」需求）：「如果回合结束时她的格挡会不小于 10 点，
-            //   在显示电球、炸弹等的位置显示招架盾的 6 点伤害，记得考虑她特殊效果和骇人头盔
-            //   为她带来的格挡」。
-            //   反编译 `ParryingShield`：`AfterSideTurnEnd` 里若 `Block >= 10` ⇒ 对 `HittableEnemies`
-            //   **随机一个**造成 6 点 `ValueProp.Unpowered` 伤害。因为是无来源伤害，用 Raw 意图
-            //   （不吃她的力量、也不吃目标的易伤）正合适。
-            //   格挡预测见 `Core.FleshBone.EndOfTurnBlock`（plan 里的 Block 变量 + 骇人头盔 + 吞噬生命）。
-            int parry = Core.FleshBone.ParryDamage(boss);
-            if (parry > 0) damages.Add((parry, "招架盾"));
+            // ★ 2026-12-11（用户：「把招架盾的伤害显示放到最左侧（代表她回合开始时）」）：
+            //   招架盾的结算时点从「她回合结束」挪到了「她回合开始」⇒ 这一笔不再属于「独立意图行」，
+            //   改画在**最左列**（和水银沙漏 / 黑洞 / 抱抱先生同一个位置），见上面的 `leftDamages`。
         }
         catch (Exception e)
         {

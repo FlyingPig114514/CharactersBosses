@@ -107,7 +107,34 @@ internal static class HellraiserPlays
             // 演出：铁山靠（Cast）+ 脚下一小片刀阵；**不压制任何动画**（压制会卡住出牌链）
             try { CharacterBosses.Patches.HellraiserVfx.Spawn(boss.Creature, victim); }   // 刀阵挂在被打的敌人脚下
             catch { /* 特效失败不影响出牌 */ }
-            var task = CardCmd.AutoPlay(ctx, card, (Creature?)null, AutoPlayType.Default);
+            // ★★ 2026-12-11（玩家联机反馈 v0.2.1206，复盘的铁证见
+            //   `docs/plans/desync-2026-12-11-ironclad-strike.md`）：
+            //   以前这里是 `AutoPlay(ctx, card, target: **null**)`，靠
+            //   `Patches/AutoPlayTargetForRealPlayerPatch` 在前缀里把 target 填成被锁定的玩家，
+            //   再用 `AutoPlayTargetRngParity` 把原版那次 `Rng.CombatTargets` 消耗补回去。
+            //   实测（客人端）：**填进去的目标有一次没生效** ⇒ 原版自己滚了一次随机、
+            //   挑到了没被锁定的 Fool ⇒ 那 4 点伤害从 Silent 的格挡挪到 Fool 的格挡，
+            //   同时 `CombatTargets` 计数 +2（客人 14 / 房主 12）。
+            //   ⇒ 不再依赖「填 target」这条脆弱链：**目标直接传进去**。
+            //   原版只有在 target == null 时才会滚随机，传了目标两端都是 0 次滚，
+            //   也就不用再补任何消耗 ⇒ 这一条链从此与随机数无关。
+            // ★★ 2026-12-11 晚（自查 v0.2.1212 引入的洞）：**绝不要把 null 传进去**。
+            //   原版只有在 `target == null` 时才会 `Rng.CombatTargets.NextItem(HittableEnemies)`；
+            //   而「锁定对象解析出来没有」是**本机时点相关**的（战斗开始那一瞬 / 重连 / 有人掉线）。
+            //   一旦一端解析到、另一端没解析到，就会变成「一端不滚、一端滚一次」⇒ 回合 1 第一个校验和就分叉。
+            //   ⇒ 拿不到锁定对象时用**确定性兜底**（`StableFirstAlivePlayer`：RunState 花名册按 NetId 升序的第一个活人，
+            //   两端必然同一个人），永远不给原版留 null。
+            if (victim == null || !victim.IsAlive)
+            {
+                try { victim = BossLockOn.StableFirstAlivePlayer(boss.CombatState)?.Creature; }
+                catch { victim = null; }
+                if (victim != null)
+                {
+                    Logger.Log($"[CharBoss] 地狱狂徒：{card.Id.Entry} 拿不到锁定对象 ⇒ 用确定性兜底 " +
+                               $"{victim.Name}（NetId 升序第一个活人；绝不传 null 给原版，否则两端随机数次数会差）");
+                }
+            }
+            var task = CardCmd.AutoPlay(ctx, card, victim, AutoPlayType.Default);
             // ★★ v0.2.1195（联机不同步）：这里原来是 `Task.WhenAny(task, Task.Delay(8000))` ——
             //   又一个**墙钟**：一端到点、另一端没到点 ⇒ 下一张牌在上一张还没结算完时就开始
             //   ⇒ 两张牌并发交错 ⇒ 同一回合打出的牌数 / 段数两端不同。

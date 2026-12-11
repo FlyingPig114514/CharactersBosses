@@ -69,7 +69,30 @@ public static class FoolTheFoolOrderedPatch
             if (pick == null) return;
             try
             {
-                await CardCmd.AutoPlay(ctx, pick, (Creature?)null);
+                // ★ 2026-12-11：**目标自己传进去**，不再交给 `AutoPlayTargetForRealPlayerPatch` 去填
+                //   —— 「填 target + 补一次随机数」那条链实测会在某一端悄悄失效（见
+                //   `docs/plans/desync-2026-12-11-ironclad-strike.md`），一旦失效原版就自己滚随机、
+                //   打错人、两端次数还差 1。这里先按「她锁定的那位」定死，拿不到才交还原版（两端都会滚）。
+                Creature? foolTarget = null;
+                try
+                {
+                    if (card.Owner?.Creature?.Monster is CharBossMonster foolBoss)
+                        foolTarget = Core.BossLockOn.TargetFor(foolBoss)?.Creature;
+                }
+                catch { foolTarget = null; }
+                if (foolTarget != null && !foolTarget.IsAlive) foolTarget = null;
+                // ★ 2026-12-11 晚：同样**不留 null** —— 拿不到锁定对象就用确定性兜底，
+                //   否则一端传 null（原版滚一次随机）、另一端传人（不滚）⇒ 回合 1 就分叉。
+                if (foolTarget == null)
+                {
+                    try
+                    {
+                        var combat = card.Owner?.Creature?.CombatState;
+                        foolTarget = Core.BossLockOn.StableFirstAlivePlayer(combat)?.Creature;
+                    }
+                    catch { foolTarget = null; }
+                }
+                await CardCmd.AutoPlay(ctx, pick, foolTarget);
             }
             catch (Exception e)
             {

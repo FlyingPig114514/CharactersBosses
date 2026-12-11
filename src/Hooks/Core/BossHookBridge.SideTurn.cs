@@ -1287,6 +1287,28 @@ public static partial class BossHookBridge
             Logger.Log("[CharBoss] 战斗开始前准备失败: " + e.Message);
         }
 
+        // ★ 2026-12-11（用户：「第一回合因为锚触发的招架盾的伤害不会显示在预览里」）：
+        //   锚的钩子是 `Anchor.BeforeCombatStart()`，而影子玩家**收不到**这条广播
+        //   （`FireCombatStart` 只补 Before/AfterSideTurnStart）⇒ 她那 10 点格挡其实一直没到账，
+        //   于是「第 1 回合她开局就有 10 格挡 ⇒ 招架盾打 6」这条根本没发生过，预览也自然是 0。
+        //   现在在这里（= 玩家第 1 回合、建意图之前）按卡面补给一次；原版那条对影子玩家已被
+        //   `BossRelicSuppressAnchorPatch` 压掉，不会双份。
+        try
+        {
+            if (relics != null)
+            {
+                foreach (var relic in Snapshot(relics))
+                {
+                    if (SafeEntry(relic) != "ANCHOR") continue;
+                    int amount = 10;
+                    try { amount = (int)Math.Round((double)relic.DynamicVars.Block.BaseValue); } catch { amount = 10; }
+                    await MegaCrit.Sts2.Core.Commands.CreatureCmd.GainBlock(boss.Creature!, relic.DynamicVars.Block, null);
+                    Logger.Log($"[CharBoss] 锚：战斗开始给她 {amount} 点格挡（原版 BeforeCombatStart 影子玩家收不到）");
+                    break;
+                }
+            }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 锚的格挡补给失败（不影响战斗）: " + e.Message); }
         HittableEnemiesSidePatch.ForceRelativeSide = true;
         try
         {

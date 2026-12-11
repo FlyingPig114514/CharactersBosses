@@ -3492,14 +3492,17 @@ public abstract partial class CharBossMonster : MonsterModel
     ///
     /// ★ 2026-12-11：0.115 把「恐惧」从攻击牌改成技能牌（7 伤 + 1 易伤 ⇒ 纯 2 层易伤，升级 3 层），
     /// 用户据此重排了根除骨的整条意图链，并给出**只给 115 用**的新升级顺序：
-    /// 违逆+恐惧 → 吸引仇恨+戳击 → 根除+重压 → 出击+洁净（第 4 次；洁净与出击**一开始都是未升级的**，
+    /// 违逆+飞溅 → 吸引仇恨+戳击 → 根除+重压 → 出击+洁净（第 4 次；洁净与出击一开始都是**未升级**的，
     /// 在这一刻才变成升级版 —— 用户原话「之后才变成升级的而不再是一开始就是升级的」）。
+    /// ★ 2026-12-11 后半：用户把「恐惧」换成「飞溅 + 刺杀」⇒ 顺序**回调**成
+    /// 违逆+飞溅 → 吸引仇恨+戳击 → 根除+重压（第 4 次「出击+洁净」保留）；
+    /// 并且飞溅升级后，它印出来的「刺杀」也要跟着升级（见 <see cref="UpgradeDrainTargets"/>）。
     /// 113 及更早仍用旧顺序：违逆+吸引仇恨 → 恐惧+戳击 → 根除+重压 → 出击。
     /// </summary>
     private static readonly string[][] DrainUpgradeOrderAct3 =
     {
 #if STS2_115
-        new[] { "DEFY", "FEAR" },              // 第 1 次：违逆、恐惧
+        new[] { "DEFY", "SPLASH" },            // 第 1 次：违逆、飞溅
         new[] { "PULL_AGGRO", "POKE" },        // 第 2 次：吸引仇恨、戳击
         new[] { "ERADICATE", "FLATTEN" },      // 第 3 次：根除、重压
         new[] { "UNLEASH", "CLEANSE" },        // 第 4 次：出击、洁净
@@ -3555,6 +3558,16 @@ public abstract partial class CharBossMonster : MonsterModel
         return list;
     }
 
+    /// <summary>
+    /// **招架盾**：她上一回合结束时留下的格挡（0 = 没有待结算的一刀）。
+    ///
+    /// ★ 2026-12-11（用户：「她的招架盾改为在她回合开始时根据她上回合留存的格挡数触发」）：
+    ///   原版是「她这侧回合**结束**时」看当前格挡 ≥ 10 就打 6 点无来源伤害；
+    ///   现在改成回合结束时**只记账**（<c>ParryingShieldBossPatch</c>），
+    ///   到她**下个回合开始**（<c>ParryingShieldTurnStartPatch</c>）再按这笔账结算。
+    ///   意图预览用的也是这个值（<c>FleshBone.ParryDamage</c>）⇒ 显示的和真正打的完全一致。
+    /// </summary>
+    internal int ParryBlockReady;
     /// <summary>这张能量汲取是第几次（决定升哪一对）。</summary>
     internal int DrainUpgradeStep;
 
@@ -3626,6 +3639,20 @@ public abstract partial class CharBossMonster : MonsterModel
                     target, MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle.None);
                 result.Add(target);
                 try { _persistentlyUpgraded.Add(target.Id.Entry); } catch { /* 忽略 */ }
+            }
+
+            // ★ 2026-12-11（用户：「在飞溅升级后，被其印出的刺杀也应该升级」）：
+            //   刺杀不在她的卡组里，是被「飞溅」印出来的（剧本第 1/5 回合摆在手上）。
+            //   所以飞溅一升级，就把刺杀也记进「持续升级表」⇒ 之后每回合按剧本造手牌时，
+            //   那张印刷版刺杀直接是升级版（0 费 13 伤 + 2 层易伤）。
+            if (Array.IndexOf(pair, "SPLASH") >= 0)
+            {
+                try
+                {
+                    if (_persistentlyUpgraded.Contains("SPLASH") && _persistentlyUpgraded.Add("ASSASSINATE"))
+                        Logger.Log("[CharBoss] 能量汲取：飞溅已升级 ⇒ 印出来的「刺杀」也改成升级版");
+                }
+                catch { /* 忽略 */ }
             }
         }
         catch (Exception e)

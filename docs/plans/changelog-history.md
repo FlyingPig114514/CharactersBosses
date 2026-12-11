@@ -9552,3 +9552,152 @@ SleightOfFlesh 全部逐字段相同）。
   **本来就不会**预升洁净或出击，所以这条能如实生效。
 - 费用复核：T5 吸引仇恨 2 + 违逆+ 1 = 3；T6 戳击 0 + 重压 0 + 根除 0 + 恐惧+ 1 = 1；
   T7 洁净 1 + 出击 1 + 能量汲取 1 = 3 —— 都在 3 费预算内。
+
+## v0.2.1207（2026-12-11）根除骨 115：改用「飞溅 + 刺杀」替代「恐惧」，剧本与升级顺序回调
+
+用户换了思路：「把恐惧换成飞溅和刺杀，这样就能解决易伤层数的问题」。
+
+**为什么这样能解决**：「飞溅」（Splash，1 费技能）印「刺杀」（Assassinate），而刺杀是
+**0 费 10 伤（升级 13）+ 1 层易伤（升级 2）** 的攻击牌 ⇒ 0.115 版恐惧丢掉的那 7 点伤害与那一层易伤
+一起回来了，还不用重排整条意图链。
+
+| 回合 | 牌 |
+|---|---|
+| 1 | 戳击、**飞溅、刺杀**、友谊（原：戳击、恐惧、友谊） |
+| 2 | 死亡之舞、吸引仇恨、根除（保留不出） |
+| 3 | 钙化（附魔播种）、根除、违逆、洁净（不出） |
+| 4 | 出击、重压（0 费）、能量汲取 |
+| 5 | 出击、违逆、**飞溅、刺杀**（原：出击、违逆+、恐惧） |
+| 6 | 洁净、吸引仇恨+、根除（保留不出） |
+| 7 | 戳击、根除、重压（0 费）、能量汲取 |
+
+之后 5～7 循环。要点：
+
+- **回调**到 113 的剧本骨架（v0.2.1203 那次重排作废），只改第 1、5 两回合；
+  附魔「播种」也随之回到**钙化**（第 3 回合）。
+- 卡组里「恐惧」换成「飞溅」；刺杀**不在卡组**，由剧本以 From = 生成的 摆在她手上。
+- **原版的印牌不用新代码拦**：飞溅走的是 CardFactory.GetDistinctForCombat，而
+  Patches/ScriptedCardGenerationPatch.ShadowBossNoRandomCardPatch 早就对我们 Boss 返回空集合
+  （否则它会随机印 3 张**别人的攻击牌**，还会滚 Rng.CombatCardGeneration ⇒ 联机两端分叉）。
+- 「能量汲取」升级顺序**回调**并换牌：**违逆+飞溅 → 吸引仇恨+戳击 → 根除+重压 → 出击+洁净**
+  （第 4 次「出击+洁净」的改动保留）。
+- **飞溅升级后，印出来的刺杀也升级**：UpgradeDrainTargets 里只要本组含 SPLASH，
+  就把 ASSASSINATE 一并记进「持续升级表」⇒ 之后按剧本造手牌那张刺杀直接是升级版（13 伤 + 2 层易伤）。
+- 保留：洁净全线降级（第 3、6 回合都未升级）、重压写死 0 费、第 1 回合 2 费 / 之后每回合 3 费。
+
+费用复核：T1 = 0+1+0+1 = 2（2 费）；T5 = 1+1+1+0 = 3（3 费）；其余回合不变，全部装得下。
+
+## v0.2.1208（2026-12-11）增强血肉骨：加回招架盾 + 招架盾改成「她回合开始时按上回合留存格挡」结算
+
+用户：「增强血肉骨，获得招架盾并更改特殊效果」。
+
+1. **招架盾加回她身上**（2026-11-10 曾被换成「锚」）—— 现在**锚与招架盾都带**。
+2. **触发时点改了**：
+   - 原版（反编译 ParryingShield.AfterSideTurnEnd）：她这一侧回合**结束**时，当前格挡 ≥ 10 ⇒ 对
+     HittableEnemies 里随机一人打 6 点无来源伤害。
+   - 现在：**结束那一侧只记账**（ParryingShieldBossPatch 把 owner.Block 记进
+     CharBossMonster.ParryBlockReady，原版那一刀压掉、不重复结算）⇒ 到她**下个回合开始时**
+     由新文件 Patches/ParryingShieldTurnStartPatch（Hook.AfterSideTurnStart + 敌方一侧）按那笔账结算。
+     实现上把原版那串钩子 ef Task __result 包一层「先 await 完原版、再打招架盾」，钩子顺序不动，
+     两端都在同一个同步点结算 ⇒ 不会引入联机分叉。目标仍是**她锁定的那位玩家**（BossLockOn.TargetFor），
+     只有拿不到锁定对象时才退回原版口径（Rng.CombatTargets 随机）。
+3. **意图说明跟着走**：FleshBone.ParryDamage 改成直接读 ParryBlockReady ⇒ 预览里那 6 点
+   就是真正会打出来的那一刀（不再按「本回合计划的格挡」预测）。
+4. **特殊效果数值不变**（吞噬生命 普通 4 / 恐惧 6；恐惧模式血肉戏法每层 9→13 —— 都在 v0.2.798 前后就位），
+   本次只把「招架盾」这句写进说明：16 种语言 × (monsters.json 的 NECROBINDER_BOSS.devour_life /
+   _dread + powers.json 的 BOSS_DEVOUR_LIFE_POWER.description / _dread) = **64 处**，
+   新句子插在 [red]警告 那一句之前，全部通过 ConvertFrom-Json 校验。
+
+## v0.2.1209（2026-12-11）血肉骨：招架盾改成「她回合开始那一刻的格挡」判定 + 显示挪到最左列
+
+用户第二次订正：
+
+> 「并不是在她回合结束时记账，而是延迟到和触发时间一致，即下回合开始时。
+>   玩家是可以通过造成伤害让她的格挡降到 10 以下来规避招架盾的 6 点伤害的。」
+> 「第一回合因为战斗开始时锚给了 10 格挡，如果不打她招架盾也应该让她对玩家造成 6 点伤害。」
+
+v0.2.1208 的实现是「回合结束记账、下回合消费」—— 记的是她**回合结束时**的格挡，
+玩家这一回合的攻击削不掉它（面板上说不躲也得躲）。本版改正：
+
+- ParryingShieldBossPatch：把原版「回合结束结算」那一刀整个压掉，**什么都不记**。
+- 新增 Patches/ParryingShieldTurnStartPatch：挂 Hook.BeforeSideTurnStart 的**敌方一侧**
+  —— 那是**清格挡之前**的时点（AfterSideTurnStart 一侧读到的格挡已经被清零，钻石头冠那次实测过）。
+  Prefix 同步把她**此刻**的格挡抄进 CharBossMonster.ParryBlockReady（不跨 await），
+  Postfix 把那串钩子包一层「先 await 完原版、再结算招架盾」⇒ 钩子顺序不变、两端同一同步点。
+- **第 1 回合天然成立**：锚在战斗开始给的 10 点还没被清 ⇒ 不打她也会吃那 6 点。
+- **显示挪到最左列**（和水银沙漏 / 黑洞 / 抱抱先生同一个位置，代表「她回合开始」）：
+  FleshBone.ParryDamage 改成读她**当前真实格挡** ⇒ 玩家打她时预览跟着掉，掉到 10 以下就不显示。
+- **说明文字**（16 语言 × monsters.json devour_life/_dread + powers.json description/_dread）同步：
+  招架盾那句改成「在她回合开始时按她当时的格挡结算：不少于 **10** 时对被锁定的玩家造成 **6** 点无来源伤害
+  （在自己回合里把她格挡打到 10 以下即可规避）」；**警告句里把招架盾也列进去**
+  —— 「血肉戏法与招架盾属于无来源伤害，带有为你而死和瓦皮的忠诚的召唤物不会替你承受该伤害」。
+
+## v0.2.1210（2026-12-11）修「锚」对她从来没生效 ⇒ 招架盾第 1 回合既不触发也不显示
+
+用户：「第一回合因为锚触发的招架盾的伤害不会显示在预览里」。
+
+顺着查才发现**根因不是显示，是锚那 10 点格挡压根没到账**：
+
+- 锚挂的是 Anchor.BeforeCombatStart()；
+- 而影子玩家**收不到** BeforeCombatStart 广播 —— BossHookBridge.FireCombatStart 只补
+  BeforeSideTurnStart / AfterSideTurnStart（Turn.cs 里那句注释「锚给格挡必须在玩家第 1 回合
+  就生效」其实一直没兑现）；
+  ⇒ 她第 1 回合开局 0 格挡 ⇒ 招架盾不该触发（也确实没触发）、预览自然是 0。
+
+修法（按用户口径「第 1 回合她应该有这 10 点格挡」）：
+
+1. BossHookBridge.FireCombatStart 里**按卡面补一次**锚的格挡
+   （CreatureCmd.GainBlock(boss.Creature, relic.DynamicVars.Block, null)）——
+   这个时点正是「玩家第 1 回合、建意图之前」，所以预览也能看到。
+2. 新增 Patches/BossRelicHookBridge.cs 的 BossRelicSuppressAnchorPatch：把原版
+   Anchor.BeforeCombatStart 对**我们 Boss** 压掉（万一某个游戏版本开始广播给影子玩家，也不会双份）。
+
+结果：第 1 回合她开局 10 格挡 ⇒ 最左列显示招架盾 **6** 点；玩家在自己回合里把她格挡打到 10 以下
+就不再触发（判定读的是她回合开始那一刻的真实格挡）。
+
+## v0.2.1211（2026-12-11）轰击储改用仪式兽的音乐，醒来后切仪式兽二阶段
+
+用户：「让轰击储 boss 战用仪式兽的音乐，轰击储进二阶段（玩家在 5 个回合内出无色牌然后储君醒来）后
+改用仪式兽 2 阶段的音乐（之前女王的能用 2 阶段这个应该也行吧）」。
+
+- BossBgm 的对照表加一条：REGENT_BOMBARD_BOSS_ENCOUNTER → event:/music/act1_boss_ceremonial_beast。
+  反编译 CeremonialBeastBoss.CustomBgm 就是这个事件名；仪式兽属于**第一幕**，和轰击储同幕
+  ⇒ 同一套音乐 bank，BossBgm 的 bank 守卫不会把它换掉。
+- 新增 BossBgm.OnBombardWoke()：在 BossOrbitalBombardPower 里两处 WakeTurn = … 落地处调用
+  （= 储君醒来那一刻，两端同一时点），把 ceremonial_beast_progress 从 **1** 切到 **2** ——
+  和女王那首 queen_progress 的 1 → 2 是同一套 FMOD 参数机制。
+- OnBossTurn 每回合也会按标志重发一次参数，防止被别的系统覆盖。
+- 只有「这一场确实用仪式兽那首接管了音乐」时才动（IsCeremonialTrack()），别的遭遇零影响；
+  任何异常只记日志，绝不影响战斗。
+
+⚠ 待实机确认：ceremonial_beast_progress 的「二阶段」取值是否真的是 2（女王那首是 2）。
+如果不是，日志里能看到切了但听感没变，把实际取值告诉我即可。
+
+## v0.2.1212（2026-12-11）联机不同步：不再靠「填 target + 补一次随机数」那条脆链
+
+玩家反馈（0.2.1206，三人局，IRONCLAD_STRIKE_BOSS_ENCOUNTER），分叉在校验和 **#127「After enemy turn end」**。
+完整复盘见 docs/plans/desync-2026-12-11-ironclad-strike.md，结论一句话：
+
+> **RitsuLib 报告的三处差异（Silent 格挡 23/19、Fool 格挡 2/6、CombatTargets 14/12）不是三个 bug，
+> 是同一个 bug**：地狱狂徒自动打出的 2 张 STRIKE_IRONCLAD，其中**有一次的目标在客户端没按我们填的走**
+> （原版自己滚了随机 ⇒ 打到未锁定的 Fool）⇒ 4 点伤害（6 × 虚弱 0.75）从 Silent 的格挡挪到 Fool 的格挡
+> （全被格挡吃掉所以血量不分叉），同时两端随机消耗差 2。
+
+真因链：HellraiserPlays 传 	arget: null → AutoPlayTargetForRealPlayerPatch 前缀填目标 →
+AutoPlayTargetRngParity 补掉原版那次 Rng.CombatTargets 消耗。**这条链依赖「填进去的 target 真的生效」**，
+实测在客人端有一次没生效（日志说填了、效果追踪 的伤害栈却是 AutoPlay 内部自己选的靶）。
+
+本版掐掉这条链：
+
+1. HellraiserPlays（地狱狂徒）与 FoolTheFoolOrderedPatch（塔罗愚·愚者）的自动出牌
+   **把目标直接传进 CardCmd.AutoPlay** —— 原版只有 	arget == null 才滚随机 ⇒ 两端都 0 次，
+   不需要任何补偿，也就不可能再因为「填不填得上」而错位。
+2. AutoPlayTargetRngParity 增加「随机数指纹」诊断：每次补偿都打
+   随机数指纹：补 CombatTargets {before}→{after}（候选 N 个）← 卡名｜原因；
+   拿不到 Rng 时直接打 **没有补**（这会让两端次数不同！）。
+3. 仍依赖填 target 的地方（轰击那类由**原版自己发起**的自动出牌，我们只能在前缀里改）保留原机制，
+   但下次复现时两端日志的「随机数指纹」一对比就能立刻定位。
+
+⚠ 仍未定案的部分（已在文档里写明）：我们无法从这份日志证明「为什么填的 target 会失效」，
+两个候选（同一 AutoPlay 上挂了 9 个补丁导致执行顺序敏感 / 补消耗时用的 HittableEnemies 与
+AutoPlay 内部不是同一时点）留待下一份日志定性。

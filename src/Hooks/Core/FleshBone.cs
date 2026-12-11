@@ -273,6 +273,8 @@ public static class FleshBone
 
     /// <summary>招架盾预测日志限流。</summary>
     private static int _blockLogs;
+    /// <summary>招架盾/吞噬生命相关日志的限流计数器（多个类共用一个，别各自刷屏）。</summary>
+    internal static int FleshLogs;
 
     /// <summary>
     /// 招架盾这一手会造成几点伤害（0 = 不显示）。**无来源伤害**（`ValueProp.Unpowered`），
@@ -283,7 +285,12 @@ public static class FleshBone
         try
         {
             if (!HasRelic(boss, "PARRYING_SHIELD")) return 0;
-            return EndOfTurnBlock(boss) >= ParryBlockThreshold ? ParryDamageAmount : 0;
+            // ★ 2026-12-11（用户订正）：判定用的是**她回合开始那一刻的格挡**，
+            //   玩家这一回合的攻击会把它削掉 ⇒ 这里读**她此刻的真实格挡**，
+            //   玩家打她的时候预览会跟着降，打到 10 以下就不显示这 6 点了。
+            int block = 0;
+            try { block = (int)(boss!.Creature?.Block ?? 0); } catch { block = 0; }
+            return block >= ParryBlockThreshold ? ParryDamageAmount : 0;
         }
         catch { return 0; }
     }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Godot;
 using MegaCrit.Sts2.Core.Nodes.Audio;
@@ -62,6 +62,11 @@ public static class BossBgm
         // 靠的是 `<boss>_progress` 参数 —— 实测这种参数对我们播的曲目完全无效，所以换掉）。
         ["REGENT_DEBRIS_BOSS_ENCOUNTER"]      = new("event:/music/act1_b_boss_waterfall_giant",   0, "瀑布巨兽"),   // v0.2.378 用户指定：意图循环与墨影幻灵同类（4 回合循环、第 3 回合重击），改用它这首可分段的曲子
         ["DEFECT_DARK_BOSS_ENCOUNTER"]        = new("event:/music/act1_b_boss_waterfall_giant",   0, "瀑布巨兽"),
+        // ★ 2026-12-11（用户：「让轰击储 boss 战用仪式兽的音乐，进二阶段后改用仪式兽 2 阶段的音乐」）：
+        //   仪式兽是原版**第一幕** Boss，`CustomBgm = event:/music/act1_boss_ceremonial_beast`
+        //   （和轰击储同属第一幕 ⇒ 同一套 bank，守卫不会拒）。二阶段用它的
+        //   `ceremonial_beast_progress` 参数切段（女王那首的 `queen_progress` 是同一套机制，1→2）。
+        ["REGENT_BOMBARD_BOSS_ENCOUNTER"]     = new("event:/music/act1_boss_ceremonial_beast",    0, "仪式兽"),
         ["NECROBINDER_DOOM_BOSS_ENCOUNTER"]   = new("event:/music/act1_b_boss_soul_fysh",         0, "灵魂异鱼"),
 
         // 一层「奇巧猎」：**v0.2.514 起不再保持原版**。
@@ -166,6 +171,17 @@ public static class BossBgm
     /// <summary>女王的「二阶段」（火炬头死后）—— 炼药猎喝了/触发了瓶中精灵就切这一段。</summary>
     private const float QueenPhase2 = 2f;
 
+    /// <summary>
+    /// 仪式兽那首的段落参数（★ 2026-12-11，轰击储用它）：和 <see cref="QueenParam"/> 同一套机制 ——
+    /// 1 = 一阶段、2 = 二阶段（女王那首的二阶段也是 2）。
+    /// 反编译里原版只在**背景特效**里写过 1 / 5（`NCeremonialBeastBgVfx.UpdateVfxAndMusic`），
+    /// 二阶段的音乐段落由 `queen_progress` 那一类参数驱动，这里按同一语义发 1 → 2。
+    /// </summary>
+    private const string CeremonialParam = "ceremonial_beast_progress";
+
+    private const float CeremonialPhase1 = 1f;
+    private const float CeremonialPhase2 = 2f;
+
     // ── 运行期状态 ─────────────────────────────────────────
 
     private static AudioStreamPlayer? _player;
@@ -178,6 +194,9 @@ public static class BossBgm
 
     private static string? _playingEncounter;
     private static bool _queenPhase2;
+
+    /// <summary>仪式兽那首是不是已经切到二阶段（轰击储醒来之后）。</summary>
+    private static bool _ceremonialPhase2;
 
     /// <summary>延迟还原的截止时刻（<c>Time.GetTicksUsec()</c>，0 = 没有待办）。</summary>
     private static long _restoreAtUsec;
@@ -212,7 +231,7 @@ public static class BossBgm
             _deathPendingRestore = false;
             _deathPlaybackScheduled = false;
             _restoreGen++;
-            if (string.IsNullOrEmpty(encounterEntry)) { _playingEncounter = encounterEntry; _queenPhase2 = false; return; }
+            if (string.IsNullOrEmpty(encounterEntry)) { _playingEncounter = encounterEntry; _queenPhase2 = false; _ceremonialPhase2 = false; return; }
 
             // ⚠ 原版这只 Boss **自己有专属曲目**（`EncounterModel.CustomBgm` 非空 ⇒ `HasBgm`）⇒ 音乐本来
             //   就是它自己在管，我们不要抢。「与原本 Boss 共用匹配池」打开时对手可能是原版女王 / 无厌沙虫 /
@@ -251,6 +270,7 @@ public static class BossBgm
 
             _playingEncounter = encounterEntry;
             _queenPhase2 = false;
+            _ceremonialPhase2 = false;
 
             // 诊断（每场一次）：本幕用的是哪一套音乐库 —— 决定「战斗结束过渡（Progress=7）」到底存不存在。
             if (!_loggedBanks)
@@ -291,6 +311,12 @@ public static class BossBgm
             // ⚠ 2026-10-28 实测：这个参数对我们自己播的曲目听不出变化（保留只为与原版一致），
             //   但一旦哪天它真的起作用，那「一次都没发」就是「整场没声音」。
             if (IsQueenTrack()) SetParam(QueenParam, _queenPhase2 ? QueenPhase2 : QueenPhase1);
+            // ★ 2026-12-11：轰击储用的是**仪式兽**的曲子 ⇒ 按它自己的段落参数发 1 / 2
+            if (IsCeremonialTrack())
+            {
+                float v = _ceremonialPhase2 ? CeremonialPhase2 : CeremonialPhase1;
+                SetParam(CeremonialParam, v);
+            }
             // ★ v0.2.378（用户 2026-11-04）：「碎屑储君的意图循环和墨影幻灵同类（4 回合循环、第 3 回合重击）」
             //   ⇒ 用它的曲子，并按同一个语义切段：平静 1 / 蓄力 2 / 重音 3（肢解 ↔ 她的彗星）。
             //   她的剧本是 5～8 回合循环（`DebrisRegentScript.LoopFrom=5, LoopLength=4`）⇒ 先折回 1..4。
@@ -319,6 +345,40 @@ public static class BossBgm
             Logger.Log("[CharBoss] BGM：瓶中精灵救下炼药猎 → 女王二阶段音乐（queen_progress=2）");
         }
         catch (Exception e) { Logger.Log("[CharBoss] BGM 二阶段切换失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// **轰击储进入二阶段**（玩家在 5 个回合内打出无色牌 ⇒ 储君醒来）⇒ 把仪式兽那首切到二阶段段落。
+    /// 由 <see cref="Powers.BossOrbitalBombardPower"/> 在 `WakeTurn` 落地的那一刻调用（两端同一时点）。
+    /// 只有「这一场确实是我们用仪式兽的曲子接管了音乐」时才动，别的遭遇零影响。
+    /// </summary>
+    internal static void OnBombardWoke()
+    {
+        try
+        {
+            if (!Active)
+            {
+                Logger.Log("[CharBoss] BGM：轰击储醒来，但这一场我们没接管音乐 ⇒ 不做二阶段切换");
+                return;
+            }
+            if (!IsCeremonialTrack())
+            {
+                Logger.Log($"[CharBoss] BGM：轰击储醒来，但当前曲目不是仪式兽那首（{_playing}）⇒ 不做二阶段切换");
+                return;
+            }
+            _ceremonialPhase2 = true;
+            SetParam(CeremonialParam, CeremonialPhase2);
+            Logger.Log("[CharBoss] BGM：轰击储进入二阶段（醒来）⇒ 仪式兽二阶段音乐" +
+                       "（ceremonial_beast_progress=2）");
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM 轰击储二阶段切换失败: " + e.Message); }
+    }
+
+    /// <summary>我们现在是不是正在播仪式兽那首（= 轰击储）。</summary>
+    private static bool IsCeremonialTrack()
+    {
+        try { return _playing != null && _playing.IndexOf("ceremonial_beast", StringComparison.OrdinalIgnoreCase) >= 0; }
+        catch { return false; }
     }
 
     /// <summary>我们现在是不是正在接管音乐（日志/判断用）。</summary>
