@@ -29,9 +29,9 @@ Because the bosses' intents are fairly complex, working out the total incoming d
 
 All of the code in this mod was written by DeepSeek-Harness — I am merely the lead designer. I would also like to sincerely thank every friend who helped during development by contributing content, testing and so on!
 
-本模组依赖BaseLib用于编写设置界面，若你未装载该模组，设置和联机等功能可能受到影响。
+本模组不再硬依赖 BaseLib：设置界面由模组自绘，入口是主菜单「角色Boss设置」按钮（游戏中也可按 F7 开关）。BaseLib（3737335127）是可选联动 —— 不装只影响多人联机的房主设置同步，联机时建议装上。注意：用 ModLaunchManager（MLM 模组启动器）时请不要打开「隔离模组加载」，否则会触发 .NET 致命错误、一进游戏就崩（该开关默认关闭，保持默认即可）。
 
-This mod depends on BaseLib for building its settings screen — if you do not have it installed, settings and multiplayer features may be affected.
+BaseLib is optional now: the settings screen is drawn by the mod itself — open it with the Boss Settings button on the main menu, or press F7 in game. BaseLib (3737335127) only adds host-settings sync in multiplayer, so install it if you play co-op. Note: with the MLM launcher do not enable isolated mod loading — the game crashes on startup (that option is off by default; leave it that way).
 
 若遇到bug，欢迎向作者反馈！反馈qq群：971526482；作者B站：疯狂的飞猪_
 

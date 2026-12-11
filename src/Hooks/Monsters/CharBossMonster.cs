@@ -3465,20 +3465,22 @@ public abstract partial class CharBossMonster : MonsterModel
     /// <summary>
     /// 「能量汲取」的**固定**升级顺序（用户设计，不是随机）。
     ///
-    /// 用户 2026-10-24 改后的顺序：第 1 次 鞭打 + 死亡之门；第 2 次 死亡使者 + 播种；
+    /// 用户 2026-10-24 改后的顺序：第 1 次 鞭打 + 死亡之门；第 2 次 死亡使者 + **碎骨**；
     /// 第 3 次 荒疫打击 + 无处可逃（**进阶 9 跳过**，那时这两张本来就是升级版）；
     /// **第 4～7 次各升一对「打击+防御」**（卡组里正好 4 对）。
     /// 尖塔的牌只能升级一次 ⇒ 第 8 次起就没有可升的了，能量汲取什么也不升（不会重复升级）。
+    /// ★ 0.115（2026-12-11）：`SOW`（播种）涨到 2 费、剧本换成 `BONE_SHARDS`（碎骨，仍是 1 费）
+    ///   ⇒ 这里的牌名跟着换成 `BONE_SHARDS`，否则第 4 次能量汲取会升级一张她卡组里已经不存在的牌。
     /// </summary>
     private static readonly string[][] DrainUpgradeOrder =
     {
         // ★ 2026-11-07 用户订正（原顺序不对，而且漏了「出击 / 护卫」这一对）：
         //   鞭打+死亡之门 → 无处可逃+荒疫打击（进阶 9 及以上跳过，因为战斗开始就升过了）
-        //   → 出击+护卫 → 播种+死亡使者 → 之后每次升级一对「打击+防御」。
+        //   → 出击+护卫 → 碎骨+死亡使者 → 之后每次升级一对「打击+防御」。
         new[] { "SCOURGE", "DEATHS_DOOR" },                     // 第 1 次：鞭打、死亡之门
         new[] { "NO_ESCAPE", "BLIGHT_STRIKE" },                 // 第 2 次：无处可逃、荒疫打击（进阶 9 跳过）
         new[] { "UNLEASH", "BODYGUARD" },                       // 第 3 次：出击、护卫
-        new[] { "SOW", "DEATHBRINGER" },                        // 第 4 次：播种、死亡使者
+        new[] { "BONE_SHARDS", "DEATHBRINGER" },                // 第 4 次：碎骨、死亡使者（0.115 起由播种换成碎骨）
         new[] { "STRIKE_NECROBINDER", "DEFEND_NECROBINDER" },   // 第 5 次
         new[] { "STRIKE_NECROBINDER", "DEFEND_NECROBINDER" },   // 第 6 次
         new[] { "STRIKE_NECROBINDER", "DEFEND_NECROBINDER" },   // 第 7 次
@@ -3486,17 +3488,27 @@ public abstract partial class CharBossMonster : MonsterModel
     };
 
     /// <summary>
-    /// **第三幕（根除骨）**的「能量汲取」升级顺序（用户给的完整顺序，第 4 次之后不再升级）：
-    /// 违逆+吸引仇恨 → 恐惧+戳击 → 根除+重压 → 出击。
-    /// 这 7 张之外，第三幕卡组里的死亡之舞、友谊、钙化、洁净在进阶/剧本里本来就是升级版，
-    /// 所以走完这 4 次就「除能量汲取外全升级完」。
+    /// **第三幕（根除骨）**的「能量汲取」升级顺序（第 4 次之后不再升级）。
+    ///
+    /// ★ 2026-12-11：0.115 把「恐惧」从攻击牌改成技能牌（7 伤 + 1 易伤 ⇒ 纯 2 层易伤，升级 3 层），
+    /// 用户据此重排了根除骨的整条意图链，并给出**只给 115 用**的新升级顺序：
+    /// 违逆+恐惧 → 吸引仇恨+戳击 → 根除+重压 → 出击+洁净（第 4 次；洁净与出击**一开始都是未升级的**，
+    /// 在这一刻才变成升级版 —— 用户原话「之后才变成升级的而不再是一开始就是升级的」）。
+    /// 113 及更早仍用旧顺序：违逆+吸引仇恨 → 恐惧+戳击 → 根除+重压 → 出击。
     /// </summary>
     private static readonly string[][] DrainUpgradeOrderAct3 =
     {
+#if STS2_115
+        new[] { "DEFY", "FEAR" },              // 第 1 次：违逆、恐惧
+        new[] { "PULL_AGGRO", "POKE" },        // 第 2 次：吸引仇恨、戳击
+        new[] { "ERADICATE", "FLATTEN" },      // 第 3 次：根除、重压
+        new[] { "UNLEASH", "CLEANSE" },        // 第 4 次：出击、洁净
+#else
         new[] { "DEFY", "PULL_AGGRO" },        // 第 1 次：违逆、吸引仇恨
         new[] { "FEAR", "POKE" },              // 第 2 次：恐惧、戳击
         new[] { "ERADICATE", "FLATTEN" },      // 第 3 次：根除、重压
         new[] { "UNLEASH" },                   // 第 4 次：出击
+#endif
     };
 
     /// <summary>当前进阶下实际生效的升级顺序（进阶 9 去掉「无处可逃+荒疫打击」那一对）。</summary>
@@ -3508,14 +3520,23 @@ public abstract partial class CharBossMonster : MonsterModel
         {
             var act3 = new List<string[]>(DrainUpgradeOrderAct3);
 
-            // 多人换牌 A2：「吸引仇恨」被换成「骸骨军团」⇒ 第 1 组要升级的也换成骸骨军团
-            //（用户明确要求：`{ "DEFY", "PULL_AGGRO" }` → `{ "DEFY", "LEGION_OF_BONE" }`）。
-            // 单人局 IsSwapped 恒为 false，这一行不会改任何东西。
+            // 多人换牌 A2：「吸引仇恨」被换成「骸骨军团」⇒ 它所在的那一组也跟着换
+            //（用户要求：`{ "DEFY", "PULL_AGGRO" }` → `{ "DEFY", "LEGION_OF_BONE" }`）。
+            // ★ 2026-12-11：115 的升级顺序里「吸引仇恨」从第 1 组挪到了第 2 组
+            // ⇒ 这里改成**按牌找组**，不再硬编码下标（113 是第 1 组、115 是第 2 组）。
+            // 单人局 IsSwapped 恒为 false，这一段不会改任何东西。
             if (CharacterBosses.Core.MultiplayerCardSwap.IsSwapped(
                     typeof(MegaCrit.Sts2.Core.Models.Cards.PullAggro), this))
             {
-                act3[0] = new[] { "DEFY", "LEGION_OF_BONE" };
-                Logger.Log("[CharBoss] 多人换牌：能量汲取第 1 组改为 违逆 + 骸骨军团");
+                for (int i = 0; i < act3.Count; i++)
+                {
+                    int at = Array.IndexOf(act3[i], "PULL_AGGRO");
+                    if (at < 0) continue;
+                    var swapped = (string[])act3[i].Clone();
+                    swapped[at] = "LEGION_OF_BONE";
+                    act3[i] = swapped;
+                    Logger.Log($"[CharBoss] 多人换牌：能量汲取第 {i + 1} 组改为 " + string.Join(" + ", swapped));
+                }
             }
             return act3;
         }

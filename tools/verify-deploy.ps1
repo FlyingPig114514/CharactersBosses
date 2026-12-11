@@ -73,9 +73,18 @@ if (-not $ExpectedVersion) {
 
 # ★ v0.2.733（2026-11-17）：构建目标早就从「107 / 111」改成「111（正式）/ 113（测试）」，
 #   这里的白名单却还守着 Impl107 ⇒ 每次装机都误报「缺文件 ⇒ 部署版本不一致」。
-#   现在按 loader 真正会加载的那两份核。
+#   现在按 loader 真正会加载的那几份核。
+# ★ 2026-12-11：游戏主线到 0.115（生命损失链多了 DamagePreviewTiming ⇒ 五参 override 在 0.115 上绑不上），
+#   打包改成**三份全带**：Impl111（0.111 正式）/ Impl113（0.113 测试）/ Impl115（0.115 主线）。
+#   外壳（loader）按运行时版本挑一份，所以**缺哪一份都要立刻报出来**（玩家那个版本会退化）。
+#   清单与 loader\Loader.cs 里的 Impl111 / Impl113 / Impl115 常量保持一致。
+$impls = @(
+    'CharacterBosses.Impl111.dll.bin',
+    'CharacterBosses.Impl113.dll.bin',
+    'CharacterBosses.Impl115.dll.bin'
+)
 $bad = @()
-foreach ($name in @('CharacterBosses.Impl111.dll.bin', 'CharacterBosses.Impl113.dll.bin')) {
+foreach ($name in $impls) {
     $p = Join-Path $ModDir $name
     if (-not (Test-Path $p)) {
         # 兼容旧安装方式（.dll）
@@ -93,7 +102,7 @@ foreach ($name in @('CharacterBosses.Impl111.dll.bin', 'CharacterBosses.Impl113.
 }
 
 if ($bad.Count -eq 0) {
-    Write-Host ('[verify] 两份实现的版本串都是 v' + $ExpectedVersion + '  OK') -ForegroundColor Green
+    Write-Host ('[verify] ' + $impls.Count + ' 份实现的版本串都是 v' + $ExpectedVersion + '  OK') -ForegroundColor Green
     exit 0
 }
 

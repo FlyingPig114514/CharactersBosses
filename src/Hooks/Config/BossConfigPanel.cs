@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using BaseLib.Config;
-using BaseLib.Config.UI;
 using Godot;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.addons.mega_text;
@@ -10,35 +8,48 @@ using CharacterBosses.Core;
 namespace CharacterBosses.Config;
 
 /// <summary>
-/// **本模组的配置界面** —— 交给 BaseLib 的「模组配置」子菜单渲染（用户 2026-10-28 要求：
-/// 之前自绘的那块面板和原版不契合，改用 BaseLib）。
+/// **本模组的配置界面 —— 纯构建器**（★ 2026-12-11 路线 B2：与 BaseLib 彻底解耦）。
 ///
-/// 外壳、标题、字体、主题、返回/恢复默认都是 BaseLib 用原版控件搭的，我们只往容器里塞行。
-/// 数据存在 <see cref="BossConfig"/> 自己的 `charbosses_config.cfg` 里，**位置在用户数据目录**
-/// （`%APPDATA%\SlayTheSpire2\mod_configs\CharacterBosses\`，见 `BossConfig.FilePath`）——
-/// 以前写在模组目录（DLL 同目录），上创意工坊后那个目录是 workshop 的，更新会覆盖、也可能只读。
-/// **不**用 BaseLib 自己的 .cfg 存一份，理由：
-///   · 地图清单是**动态**的（装了加地图的模组会多出条目），而 BaseLib 的配置项是编译期的属性；
-///   · 没装 BaseLib 的玩家也得能玩（那种情况下界面不可用，但手改同一个 JSON 照样生效）。
+/// 历史：2026-10-28 用户说「自绘面板和原版不契合」⇒ 当时改成继承 BaseLib 的
+/// `SimpleModConfig`，让 BaseLib 的「模组配置」子菜单帮我们搭外壳。代价是**程序集里出现了
+/// 一个继承 BaseLib 类型的类**，而 BaseLib 在 MLM「隔离模组加载」下会落进可卸载 ALC ⇒
+/// `A non-collectible assembly may not reference a collectible assembly` 致命错误。
 ///
-/// 入口：主菜单 →「模组配置」，见 <see cref="BossConfigBaseLibBootstrap"/>。
+/// 现在改回来：本类**不继承任何 BaseLib 类型**，只负责「把这一屏控件画出来」：
+///   · <see cref="Build"/>  造一个填满行的普通 `VBoxContainer`（谁把它塞进哪个窗口都行）；
+///   · <see cref="Fill"/>   原来的 `SetupConfigUI` 正文，**逻辑一行没动**，只换了 4 个 helper 的名字
+///     （`CreateSectionHeader` / `CreateDividerControl` / `CreateRawLabelControl` / `SetupFocusNeighbors`
+///      → <see cref="ConfigWidgets"/> 里的同名副本）。
+/// 外壳（标题 / 滚动 / 关闭按钮 / 主菜单入口 / F7）在 <see cref="BossConfigUi"/> 里。
+///
+/// 数据仍然存在 <see cref="BossConfig"/> 自己的 `charbosses_config.cfg` 里（**路径与键名都没动**），
+/// 位置在用户数据目录（`%APPDATA%\SlayTheSpire2\mod_configs\CharacterBosses\`，见 `BossConfig.FilePath`）。
+/// 之所以一直没用 BaseLib 的 .cfg 存一份：地图清单是**动态**的（装了加地图的模组会多出条目），
+/// 而 BaseLib 的配置项是编译期的属性。
 /// </summary>
-public sealed class BossConfigModConfig : SimpleModConfig
+internal sealed class BossConfigPanel
 {
-    // 注：`SimpleModConfig` 只有无参构造，BaseLib 用**根命名空间**给 .cfg 定名
-    // ⇒ 配置文件是 `%APPDATA%\SlayTheSpire2\mod_configs\CharacterBosses.cfg`。
-    // 本类一个配置属性都没有，那个文件实际是空的；真正的数据在 charbosses_config.cfg。
-
-    /// <summary>
-    /// 本类**没有任何配置属性**（全部内容是动态行），而 BaseLib 的注册条件是
-    /// 「有可见属性」或「有按钮」—— 两个都不满足就不会出现在模组列表里，所以这里直接放行。
-    /// </summary>
-    public override bool VisibleInModList() => true;
-
     /// <summary>构建期标记（这段时间里勾选框的程序化赋值不该写配置）。</summary>
     private bool _initializing;
 
-    public override void SetupConfigUI(Control optionContainer)
+    /// <summary>
+    /// 造一屏配置界面并返回（返回的是普通 `VBoxContainer`，调用方自己决定塞进哪儿）。
+    /// 每次调用都现读一遍配置 ⇒ 关掉再打开显示的是当前值。
+    /// </summary>
+    internal static Control Build()
+    {
+        var body = new VBoxContainer { Name = "BossConfigBody" };
+        body.AddThemeConstantOverride("separation", 10);
+        body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        new BossConfigPanel().Fill(body);
+        return body;
+    }
+
+    /// <summary>
+    /// 把 A1–A6（+ 斗蛐蛐）所有行画进 <paramref name="optionContainer"/>
+    /// —— 这是原来的 `SetupConfigUI`，逻辑与顺序完全不变。
+    /// </summary>
+    private void Fill(Control optionContainer)
     {
         try
         {
@@ -50,29 +61,29 @@ public sealed class BossConfigModConfig : SimpleModConfig
             //   以前 BGM（A6）被塞在 A1 后面、共用匹配池（A2）排在它之后，A3/A4 也是倒的。
             //   现在严格按编号排；「斗蛐蛐」那一节没有编号，放最后（只有装了怪物乱斗才出现）。
             BuildMapAndBossSection(optionContainer);   // A1 · 替换的地图与 Boss 选择
-            optionContainer.AddChild(CreateDividerControl());
+            optionContainer.AddChild(ConfigWidgets.Divider());
             BuildSharePoolSection(optionContainer);    // A2 · 与原本 Boss 共用匹配池 / 一定不替换
-            optionContainer.AddChild(CreateDividerControl());
+            optionContainer.AddChild(ConfigWidgets.Divider());
             BuildNeowBlessingSection(optionContainer); // A3 · 涅奥的祝福（玩家版）
-            optionContainer.AddChild(CreateDividerControl());
+            optionContainer.AddChild(ConfigWidgets.Divider());
             BuildTelemetrySection(optionContainer);    // A4 · 本地对战数据
-            optionContainer.AddChild(CreateDividerControl());
+            optionContainer.AddChild(ConfigWidgets.Divider());
             BuildLogSection(optionContainer);          // A5 · 日志在哪里 / 一键导出
-            optionContainer.AddChild(CreateDividerControl());
+            optionContainer.AddChild(ConfigWidgets.Divider());
             BuildBgmSection(optionContainer);          // A6 · Boss 战 BGM 来源
-            optionContainer.AddChild(CreateDividerControl());
+            optionContainer.AddChild(ConfigWidgets.Divider());
             // 用户 2026-11-08：斗蛐蛐专用的那一节，**只有装了怪物乱斗才出现**（无编号，放最后）。
             if (CricketCompat.Installed)
             {
                 BuildCricketSection(optionContainer);
-                optionContainer.AddChild(CreateDividerControl());
+                optionContainer.AddChild(ConfigWidgets.Divider());
             }
             optionContainer.AddChild(InfoLabel(ConfigLoc.T("CFG_INFO_SAVED_TO") + BossConfig.DescribeConfigPath() +
                                                ConfigLoc.T("CFG_INFO_SAVED_TO_NOTE")));
 
-            SetupFocusNeighbors(optionContainer);
+            ConfigWidgets.SetupFocusNeighbors(optionContainer);
 
-            Logger.Log($"[CharBoss] 配置界面已由 BaseLib 构建（容器 {optionContainer?.Name}，" +
+            Logger.Log($"[CharBoss] 配置界面已由自绘面板构建（容器 {optionContainer?.Name}，" +
                        $"BGM 来源 {BossConfig.DescribeBgmSource(BossConfig.BgmSource)}）");
         }
         catch (Exception e)
@@ -123,32 +134,26 @@ public sealed class BossConfigModConfig : SimpleModConfig
 
     /// <summary>
     /// 行内文字标签。
-    /// ⚠ `ModConfig.CreateRawLabelControl` 造出来的 `MegaRichTextLabel` **高度是 0**
+    /// ⚠ `ConfigWidgets.CreateRawLabelControl` 造出来的 `MegaRichTextLabel` **高度是 0**
     /// （`AutoSizeEnabled=false`），不给最小高度就**整块不画**（实测：文字全消失、只剩分割线）。
     /// BaseLib 的 `NConfigOptionRow` 也是内部给 label 设了 `CustomMinimumSize(0,64)` 才显示的。
     /// </summary>
     private static MegaRichTextLabel RowLabel(string text, int fontSize = 28)
     {
-        var label = ModConfig.CreateRawLabelControl(text, fontSize);
-        label.CustomMinimumSize = new Vector2(0f, 64f);
-        label.VerticalAlignment = VerticalAlignment.Center;
-        return label;
+        return ConfigWidgets.RowLabelControl(text, fontSize);
     }
 
     /// <summary>说明性小字（不是行内控件那一列，用 FitContent 让它自己长高）。</summary>
     private static MegaRichTextLabel InfoLabel(string text, int fontSize = 24)
     {
-        var label = ModConfig.CreateRawLabelControl(text, fontSize);
-        label.FitContent = true;
-        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        return label;
+        return ConfigWidgets.InfoLabelControl(text, fontSize);
     }
 
     // ── A1：要替换的地图 ──────────────────────────────────
 
     private void BuildMapAndBossSection(Control container)
     {
-        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A1_TITLE")));
+        container.AddChild(ConfigWidgets.SectionHeader(ConfigLoc.T("CFG_A1_TITLE")));
 
         // ★★ v0.2.1180（用户 2026-12-09）：「让装载该模组时 A1 也被接管」——
         //   装了工坊「自定义 Boss 池 (BossPool)」时，每一幕抽谁由它的池子决定（见 Core/BossPoolCompat），
@@ -228,7 +233,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildSharePoolSection(Control container)
     {
-        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A2_TITLE")));
+        container.AddChild(ConfigWidgets.SectionHeader(ConfigLoc.T("CFG_A2_TITLE")));
 
         // ★★ v0.2.1184（用户 2026-12-09：「A2 在装 boss 池时也应该注明被接管吧」）：
         //   和 A1 一样给一条**醒目横幅**（以前只有段落末尾一句灰字，很容易漏看）。
@@ -329,7 +334,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildCricketSection(Control container)
     {
-        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_B1_TITLE")));
+        container.AddChild(ConfigWidgets.SectionHeader(ConfigLoc.T("CFG_B1_TITLE")));
         container.AddChild(InfoLabel(
             ConfigLoc.T("CFG_B1_BODY_L1") +
             ConfigLoc.T("CFG_B1_BODY_L2") +
@@ -434,7 +439,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildNeowBlessingSection(Control container)
     {
-        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A3_TITLE")));
+        container.AddChild(ConfigWidgets.SectionHeader(ConfigLoc.T("CFG_A3_TITLE")));
         container.AddChild(InfoLabel(
             ConfigLoc.T("CFG_A3_BODY_L1") +
             ConfigLoc.T("CFG_A3_BODY_L2") +
@@ -477,7 +482,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildTelemetrySection(Control container)
     {
-        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A4_TITLE")));
+        container.AddChild(ConfigWidgets.SectionHeader(ConfigLoc.T("CFG_A4_TITLE")));
         container.AddChild(InfoLabel(
             ConfigLoc.T("CFG_A4_BODY_L1") +
             ConfigLoc.T("CFG_A4_BODY_L2") +
@@ -589,7 +594,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
     /// </summary>
     private void BuildLogSection(Control container)
     {
-        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A5_TITLE")));
+        container.AddChild(ConfigWidgets.SectionHeader(ConfigLoc.T("CFG_A5_TITLE")));
         container.AddChild(InfoLabel(LogWhereText()));
         BuildLogExportRow(container);
 
@@ -1013,7 +1018,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
 
     private void BuildBgmSection(Control container)
     {
-        container.AddChild(CreateSectionHeader(ConfigLoc.T("CFG_A6_TITLE")));
+        container.AddChild(ConfigWidgets.SectionHeader(ConfigLoc.T("CFG_A6_TITLE")));
 
         int current = BossConfig.BgmSource;
         AddBgmRow(container, ConfigLoc.T("CFG_ROW_BGM_VANILLA"), BossConfig.BgmVanillaOtherBoss, current);
@@ -1043,7 +1048,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
         AddInlineRow(container, box, label, "BgmRow_" + value);
     }
 
-    /// <summary>清空容器再重建（BaseLib 给的容器就是个普通 VBox，重建是安全的）。</summary>
+    /// <summary>清空容器再重建（容器就是个普通 VBox，重建是安全的）。</summary>
     private void Refresh(Control container)
     {
         try
@@ -1054,7 +1059,7 @@ public sealed class BossConfigModConfig : SimpleModConfig
                 container.RemoveChild(node);
                 node.QueueFree();
             }
-            SetupConfigUI(container);
+            Fill(container);
         }
         catch (Exception e) { Logger.Log("[CharBoss] 配置界面刷新失败: " + e.Message); }
     }

@@ -8,16 +8,21 @@ using MegaCrit.Sts2.Core.Modding;
 namespace CharacterBosses;
 
 /// <summary>
-/// **双版本外壳（loader）** —— 游戏只会加载这一个 dll（文件名 = 清单里的模组 id），
-/// 真正的实现放在同目录的 `CharacterBosses.Impl111.dll.bin`（正式 0.111）/ `CharacterBosses.Impl113.dll.bin`（测试 0.113）：
+/// **多版本外壳（loader）** —— 游戏只会加载这一个 dll（文件名 = 清单里的模组 id），
+/// 真正的实现放在同目录的三份 `.dll.bin` 里，运行时**按游戏版本挑一份**加载：
 ///
 /// <code>
 /// mods/CharacterBosses/
-///   CharacterBosses.dll            ← 本文件（外壳：版本判断 + 转发）
+///   CharacterBosses.dll             ← 本文件（外壳：版本判断 + 转发）
 ///   CharacterBosses.Impl111.dll.bin ← **正式版 v0.111** 的实现（无愚者/恐惧）
 ///   CharacterBosses.Impl113.dll.bin ← **测试分支 v0.113** 的实现（含愚者/恐惧）
+///   CharacterBosses.Impl115.dll.bin ← **主线 v0.115** 的实现（生命损失链多一个 `DamagePreviewTiming` 参数）
 ///   CharacterBosses.pck / .json
 /// </code>
+///
+/// 判定顺序**越新越优先**：0.115 → 0.113 → 0.111（判据见 `DetectEra`）。
+/// 三份**不必都在场**：首选那份缺文件时按顺序退到下一份，并打一行显眼的 ★ 警告；
+/// 三份全缺才算「放弃」。
 ///
 /// ⚠ 关键坑（2026-11-05 实测踩过）：**不能**用 `Assembly.LoadFrom` ——
 ///   那会把实现装进**默认 ALC**，而游戏是在它自己的 ALC 里加载模组的，
@@ -33,8 +38,10 @@ public static class LoaderEntry
     /// <summary>清单里的模组 id（登记程序集归属要用它）。</summary>
     private const string ModId = "CharacterBosses";
 
-    private const string ImplBeta = "CharacterBosses.Impl113.dll";
-    private const string ImplRelease = "CharacterBosses.Impl111.dll";
+    /// <summary>实现 dll 的文件名（都在模组目录里；发布时以 `.dll.bin` 的名义，见下方 ★ v0.2.588 注释）。</summary>
+    private const string ImplRelease = "CharacterBosses.Impl111.dll";   // 0.111 正式版（无愚者/恐惧）
+    private const string ImplBeta = "CharacterBosses.Impl113.dll";      // 0.113 测试分支（含愚者/恐惧）
+    private const string Impl115 = "CharacterBosses.Impl115.dll";       // 0.115 主线（生命损失链多一个参数）
 
     public static void Initialize()
     {
@@ -42,27 +49,42 @@ public static class LoaderEntry
         {
             BootTrace.Mark("Initialize 开始");
             string dir = Path.GetDirectoryName(typeof(LoaderEntry).Assembly.Location) ?? ".";
-            bool isBeta = DetectBeta();
-            BootTrace.Mark("游戏版本=" + VersionText() + "，探测 beta=" + isBeta);
+            string era;
+            string[] order = PickImplOrder(out era);
+            BootTrace.Mark("游戏版本=" + VersionText() + "，探测=" + era);
 
-            string want = isBeta ? ImplBeta : ImplRelease;
-            string other = isBeta ? ImplRelease : ImplBeta;
+            // ★★ 2026-12-11（游戏 0.115）：0.115 给整条「生命损失修正」链追加了 `DamagePreviewTiming`
+            //   参数 ⇒ `BossOstyUndyingPower` 的两个 override 从五参变六参（编译期就分叉了，见 csproj 的
+            //   `Sts2Target=115`）。而 0.115 主线**也有** `TheFool` ⇒ 旧的「有 TheFool 就加载 Impl113」
+            //   会挑中**五参**那份：不崩、不报错，但奥斯提「至少留 1 血」的逻辑静默失效（最危险的一类）。
+            //   ⇒ 判定顺序必须 **115 → 113 → 111**（越新越优先），并且缺文件要能优雅退到下一份。
+            string? path = null;
+            string want = order[0];
+            foreach (var candidate in order)
+            {
+                path = FindImpl(dir, candidate);
+                if (path != null) { want = candidate; break; }
+                Log($"双版本外壳：{candidate} 不在 {dir}（.dll / .dll.bin 都没有）⇒ 跳过");
+            }
+            if (path == null)
+            {
+                Log($"双版本外壳：{string.Join(" / ", order)} 三份实现全都不在 {dir} ⇒ 放弃（模组不会生效）");
+                return;
+            }
+            if (want != order[0])
+            {
+                Log($"双版本外壳：★ 探测到 {era}，但首选 {order[0]} 缺文件 ⇒ 退回加载 {want}" +
+                    "（这一版新增/改动的那部分逻辑会失效，建议把缺的那份补上）");
+            }
+
+            Log($"双版本外壳：游戏={VersionText()}（探测到 {era}）⇒ 加载实现 {want}");
 
             // ★ v0.2.588：实现文件现在以 **`.dll.bin`** 的名义随包发布（见 install-mod.bat / pack-dist.ps1）。
             //   原因：`CVC-跨版本兼容补丁`（以及其它扫描器）会把 mod 目录里**每一个 `.dll`** 当成一个模组实现去
             //   指纹识别；我们同时带 107/111 两份，于是它扫到休眠的那份 `Impl107.dll`，把整个模组判定成
             //   「目标 0.107（older→newer）」—— 那是 CVC 报告里对我们唯一不利的推断，还会让它去 rewrite
             //   一份根本不会被加载的 DLL。改成 `.dll.bin` 后扫描器看不见它，我们自己照样能按路径加载。
-            string path = FindImpl(dir, want);
-            if (path == null)
-            {
-                Log($"双版本外壳：找不到 {want}（.dll / .dll.bin 都没有），尝试退回另一份");
-                path = FindImpl(dir, other);
-                if (path == null) { Log($"双版本外壳：{want} 与 {other} 都不在 {dir} ⇒ 放弃"); return; }
-                want = other;
-            }
-
-            Log($"双版本外壳：游戏={VersionText()}（探测 beta={isBeta}）⇒ 加载实现 {want}");
+            //   （`FindImpl` 两个名字都试：`.dll` 优先，`.dll.bin` 次之。）
 
             var alc = AssemblyLoadContext.GetLoadContext(typeof(LoaderEntry).Assembly)
                       ?? AssemblyLoadContext.Default;
@@ -412,16 +434,61 @@ public static class LoaderEntry
         }
     }
 
+    /// <summary>游戏版本「代」—— 决定加载哪一份实现。数值只是给人看的（越小越旧）。</summary>
+    private enum GameEra
+    {
+        /// <summary>0.111 正式版（以及更早的版本）。</summary>
+        Era111 = 111,
+        /// <summary>0.113 测试分支（含愚者/塔罗/恐惧）。</summary>
+        Era113 = 113,
+        /// <summary>0.115 主线（生命损失链多了 `DamagePreviewTiming` 参数）。</summary>
+        Era115 = 115,
+    }
+
     /// <summary>
-    /// 是不是 **0.113+ 测试分支**（有「愚者」与整套塔罗牌 / 恐惧模式）。
-    ///
-    /// ★ v0.2.732（用户 2026-11-17）：原来用 `OneForAllPower` 当判据 —— 那是「0.107 正式版没有、
-    ///   0.111 beta 有」时代的写法。官方把 v0.108–v0.111 合进主线之后 **0.111 正式版也有
-    ///   `OneForAllPower`**（本更新新增的联机牌「一心化万」）⇒ 旧判据会把新正式版误判成 beta，
-    ///   于是加载针对 0.113 编译的实现，进游戏就炸（类型加载期 TypeLoadException）。
-    ///   现在改认**只在 0.113 存在**的类型：塔罗牌 `TheFool`（0.111 = 无 / 0.113 = 有，实测过）。
+    /// 按运行时游戏版本给出「实现 dll 的尝试顺序」，第一项是首选 —— **越新越优先：0.115 → 0.113 → 0.111**。
+    /// 后面的两项只是「首选那份缺文件/装错」时的兜底（有总比没有强），`era` 回填给人看的描述（只进日志）。
     /// </summary>
-    private static bool DetectBeta()
+    private static string[] PickImplOrder(out string era)
+    {
+        switch (DetectEra())
+        {
+            case GameEra.Era115:
+                era = "0.115 主线";
+                return new[] { Impl115, ImplBeta, ImplRelease };
+            case GameEra.Era113:
+                era = "0.113 测试分支";
+                return new[] { ImplBeta, ImplRelease, Impl115 };
+            default:
+                era = "0.111 正式版（没探测到 0.113/0.115 特征 ⇒ 兜底）";
+                return new[] { ImplRelease, ImplBeta, Impl115 };
+        }
+    }
+
+    /// <summary>
+    /// 判断当前游戏是 **0.115 主线 / 0.113 测试分支 / 0.111 正式版**。
+    ///
+    /// ★ 判据为什么不用版本号字符串：sts2 的 `InformationalVersion` 一直是 `0.1.0+<git sha>`
+    ///   （日志里那些 `游戏=0.1.0+a7b9a9c…` 就是它），**看不出小版本** ⇒ 只能靠「哪个类型/哪条签名在不在」。
+    ///
+    /// ★ 为什么顺序是 115 → 113 → 111（2026-12-11，游戏 0.115）：
+    ///   0.115 是在 0.113 基础上继续加的，0.113 的判据（塔罗牌 `TheFool` / `Judgement`）在 0.115 里**依然存在**
+    ///   ⇒ 先判 113 的话 0.115 会被误判成 113、去加载**五参 override** 的 Impl113：
+    ///   不崩、不报错，但奥斯提「至少留 1 血」静默失效。所以 0.115 必须排最前。
+    ///
+    /// 判据（都是「稳定且可区分」的特征）：
+    ///   · **0.115**：① 存在枚举 `MegaCrit.Sts2.Core.Entities.Creatures.DamagePreviewTiming`
+    ///               —— 0.115 新增，`ModifyHpLost{Before,After}Osty{,Late}` 多出来的第 6 个参数就是它，
+    ///               0.113 里完全没有；
+    ///               ② 或者 `AbstractModel.ModifyHpLostAfterOsty` 的**参数个数 ≥ 6** —— 这是「Impl115 的两个
+    ///               override 到底绑不绑得上」的真正判据，作为①同一件事的第二证据；
+    ///               ③ 或者 `ValueProp` 里多了 `IsAoe` 位（0.115 追加的 bit 64，旧数值不变）。
+    ///   · **0.113**：存在塔罗牌 `TheFool` 或 `Judgement`（0.111 = 无 / 0.113 = 有，实测过）。
+    ///     ★ v0.2.732 的教训：更早用 `OneForAllPower` 当 beta 判据，官方把 v0.108–0.111 合进主线后
+    ///     0.111 正式版也有它 ⇒ 新正式版被误判成 beta、加载 0.113 实现，进游戏 TypeLoadException。
+    ///   · **其它**：一律当 0.111 正式版（兜底，与旧行为一致 —— **探测失败绝不等于什么都不加载**）。
+    /// </summary>
+    private static GameEra DetectEra()
     {
         try
         {
@@ -430,13 +497,54 @@ public static class LoaderEntry
                 try
                 {
                     if (asm.GetName().Name != "sts2") continue;
-                    if (asm.GetType("MegaCrit.Sts2.Core.Models.Cards.TheFool", false) != null) return true;
-                    if (asm.GetType("MegaCrit.Sts2.Core.Models.Cards.Judgement", false) != null) return true;
+                    if (IsEra115(asm)) return GameEra.Era115;
+                    if (IsEra113(asm)) return GameEra.Era113;
                 }
                 catch { /* 忽略 */ }
             }
         }
         catch { /* 忽略 */ }
+        return GameEra.Era111;
+    }
+
+    /// <summary>0.115 独有特征（三条任一条命中即算，见 `DetectEra` 注释）。</summary>
+    private static bool IsEra115(Assembly sts2)
+    {
+        // ① 新枚举 `DamagePreviewTiming`（0.113 完全没有）
+        if (sts2.GetType("MegaCrit.Sts2.Core.Entities.Creatures.DamagePreviewTiming", false) != null) return true;
+
+        // ② `AbstractModel.ModifyHpLostAfterOsty` 的参数个数（0.113 = 5 / 0.115 = 6）
+        //    用遍历 + 名字过滤而不是 GetMethod(name)：后者在有重载时会抛 AmbiguousMatchException。
+        try
+        {
+            var modelType = sts2.GetType("MegaCrit.Sts2.Core.Models.AbstractModel", false);
+            if (modelType != null)
+            {
+                foreach (var m in modelType.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+                {
+                    if (m.Name != "ModifyHpLostAfterOsty") continue;
+                    if (m.GetParameters().Length >= 6) return true;
+                }
+            }
+        }
+        catch { /* 忽略 */ }
+
+        // ③ `ValueProp` 新增的 `IsAoe` 位（0.115 追加 64，旧位与数值都没变）
+        try
+        {
+            var propType = sts2.GetType("MegaCrit.Sts2.Core.ValueProps.ValueProp", false);
+            if (propType != null && propType.IsEnum && Array.IndexOf(Enum.GetNames(propType), "IsAoe") >= 0) return true;
+        }
+        catch { /* 忽略 */ }
+
+        return false;
+    }
+
+    /// <summary>0.113 独有特征：塔罗牌 `TheFool` / `Judgement`（0.111 = 无 / 0.113 = 有 / 0.115 也有）。</summary>
+    private static bool IsEra113(Assembly sts2)
+    {
+        if (sts2.GetType("MegaCrit.Sts2.Core.Models.Cards.TheFool", false) != null) return true;
+        if (sts2.GetType("MegaCrit.Sts2.Core.Models.Cards.Judgement", false) != null) return true;
         return false;
     }
 

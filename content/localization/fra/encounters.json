@@ -100,7 +100,7 @@
     "IRONCLAD_STRIKE_BOSS_ENCOUNTER.title":  "Le Soldat de Fer · Strike War (Act 1)",
     "SILENT_SNAKEBITE_BOSS_ENCOUNTER.title":  "La Silencieuse · Snakebite Huntress (Act 1)",
     "BASELIB_MISSING_HEADER":  "Mod requis manquant : BaseLib",
-    "BASELIB_MISSING_BODY":  "Cette machine n\u0027a pas le mod BaseLib installé (id Steam Workshop 3737335127).\n\nIndisponible :\n· l\u0027écran de configuration des mods en jeu\n· la synchronisation des réglages de l\u0027hôte en multijoueur\n\nTout le reste fonctionne (remplacement des boss, decks/reliques/scripts, compositions multijoueur). Abonnez-vous à BaseLib puis relancez le jeu.",
+    "BASELIB_MISSING_BODY":  "Cette machine n\u0027a pas le mod BaseLib installé (id Steam Workshop 3737335127).\n\nSeule fonction indisponible actuellement :\n· la synchronisation des réglages de l\u0027hôte en multijoueur\n\nTout le reste fonctionne \u2014 remplacement des boss, decks/reliques/scripts, compositions multijoueur, et l\u0027écran de configuration n\u0027a plus besoin de BaseLib (bouton Boss Settings du menu principal, ou F7). Abonnez-vous à BaseLib puis relancez le jeu pour rétablir la synchronisation.",
     "BASELIB_MISSING_OK":  "Compris",
     "BASELIB_MISSING_CLOSE":  "Fermer",
     "FOOL_BOSS_ENCOUNTER.title":  "L\u0027Insensé",

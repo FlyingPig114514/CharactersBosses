@@ -100,7 +100,7 @@
     "IRONCLAD_STRIKE_BOSS_ENCOUNTER.title":  "Ironclad · Strike War (Act 1)",
     "SILENT_SNAKEBITE_BOSS_ENCOUNTER.title":  "Silent · Snakebite Huntress (Act 1)",
     "BASELIB_MISSING_HEADER":  "Mod richiesta mancante: BaseLib",
-    "BASELIB_MISSING_BODY":  "Su questa macchina non è installata la mod BaseLib (id Steam Workshop 3737335127).\n\nNon disponibile:\n· la schermata di configurazione delle mod nel gioco\n· la sincronizzazione delle impostazioni dell\u0027host in multigiocatore\n\nTutto il resto funziona (sostituzione dei boss, mazzi/reliquie/copioni, schieramenti multigiocatore). Iscriviti a BaseLib e riavvia il gioco.",
+    "BASELIB_MISSING_BODY":  "Su questa macchina non è installata la mod BaseLib (id Steam Workshop 3737335127).\n\nL\u0027unica funzione ora non disponibile:\n· la sincronizzazione delle impostazioni dell\u0027host in multigiocatore\n\nTutto il resto funziona \u2014 sostituzione dei boss, mazzi/reliquie/copioni, schieramenti multigiocatore, e la schermata di configurazione non richiede più BaseLib (pulsante Boss Settings nel menu principale, oppure F7). Iscriviti a BaseLib e riavvia il gioco per ripristinare la sincronizzazione.",
     "BASELIB_MISSING_OK":  "Ho capito",
     "BASELIB_MISSING_CLOSE":  "Chiudi",
     "FOOL_BOSS_ENCOUNTER.title":  "Fool",

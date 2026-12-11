@@ -100,7 +100,7 @@
     "IRONCLAD_STRIKE_BOSS_ENCOUNTER.title":  "El Blindado · Strike War (Act 1)",
     "SILENT_SNAKEBITE_BOSS_ENCOUNTER.title":  "La Silenciosa · Snakebite Huntress (Act 1)",
     "BASELIB_MISSING_HEADER":  "Falta el mod obligatorio: BaseLib",
-    "BASELIB_MISSING_BODY":  "Este equipo no tiene el mod BaseLib instalado (id de Steam Workshop 3737335127).\n\nNo disponible:\n· la pantalla de configuración de mods del juego\n· la sincronización de ajustes del anfitrión en multijugador\n\nTodo lo demás funciona (sustitución de jefes, mazos/reliquias/guiones, alineaciones multijugador). Suscríbete a BaseLib y reinicia el juego.",
+    "BASELIB_MISSING_BODY":  "Este equipo no tiene el mod BaseLib instalado (id de Steam Workshop 3737335127).\n\nLa única función no disponible ahora:\n· la sincronización de ajustes del anfitrión en multijugador\n\nTodo lo demás funciona: sustitución de jefes, mazos/reliquias/guiones, alineaciones multijugador, y la pantalla de configuración ya no necesita BaseLib (botón Boss Settings del menú principal, o pulsa F7). Suscríbete a BaseLib y reinicia el juego para recuperar la sincronización.",
     "BASELIB_MISSING_OK":  "Entendido",
     "BASELIB_MISSING_CLOSE":  "Cerrar",
     "FOOL_BOSS_ENCOUNTER.title":  "El Juglar",

@@ -43,9 +43,12 @@ $lines.Add('{')
 $lines.Add('  "title": "' + (Esc $title) + '",')
 $lines.Add('  "description": "' + (Esc $desc) + '",')
 $lines.Add('  "changeNote": "' + (Esc $note) + '",')
-$lines.Add('  "dependencies": [3737335127]')
+# dependencies is emitted as an EMPTY array on purpose (2026-12-11): BaseLib is now an
+# optional integration, so the published item must stop requiring it. The uploader only
+# reconciles Required Items when the key is present (an omitted key = "leave as is"),
+# so an empty array is what actually removes the old BaseLib entry from the page.
+$lines.Add('  "dependencies": []')
 $lines.Add('}')
-
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($jsonPath, (($lines -join "`n") + "`n"), $utf8)
 

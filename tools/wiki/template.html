@@ -982,7 +982,19 @@ window.BOSS_LOSS = /*__BOSS_LOSS__*/;
         ? ' · <span class="hint" title="数据源里该角色第一幕的 baseHp 是 ' + design.firstBaseHp + '，血量公式用的基础表是 ' + design.tableBaseHp + '（差 ' + (design.firstBaseHp - design.tableBaseHp) + '，未计入）">ⓘ</span>'
         : '')
       + '）</div>');
-    h.push('<div class="cfg"><span>能量 <b>' + esc(design.energy) + '</b></span><span>起手手牌 <b>' + esc(design.handSize) + '</b></span></div>');
+    var _egy = (function (d) {
+      try {
+        var turns = (d.script && d.script.turns) ? d.script.turns : [];
+        var vals = [];
+        for (var i = 0; i < turns.length; i++) { if (typeof turns[i].energy === 'number') vals.push(turns[i].energy); }
+        if (!vals.length) return String(d.energy);
+        var cnt = {}; var best = vals[0]; var bestN = 0;
+        for (var j = 0; j < vals.length; j++) { cnt[vals[j]] = (cnt[vals[j]] || 0) + 1; if (cnt[vals[j]] > bestN) { bestN = cnt[vals[j]]; best = vals[j]; } }
+        if (vals[0] !== best) return best + '（第 1 回合 ' + vals[0] + '）';
+        return String(best);
+      } catch (e) { return String(d.energy); }
+    })(design);
+    h.push('<div class="cfg"><span>能量 <b>' + esc(_egy) + '</b></span><span>起手手牌 <b>' + esc(design.handSize) + '</b></span></div>');
     h.push('</div>');
 
     h.push(renderInfo(design));

@@ -100,7 +100,7 @@
     "IRONCLAD_STRIKE_BOSS_ENCOUNTER.title":  "Demirkaplı · Strike War (Act 1)",
     "SILENT_SNAKEBITE_BOSS_ENCOUNTER.title":  "Sessiz · Snakebite Huntress (Act 1)",
     "BASELIB_MISSING_HEADER":  "Gerekli mod eksik: BaseLib",
-    "BASELIB_MISSING_BODY":  "Bu makinede BaseLib modu kurulu değil (Steam Atölye id 3737335127).\n\nKullanılamayanlar:\n· oyun içi mod ayarları ekranı\n· çok oyunculuda ev sahibi ayarlarının eşitlenmesi\n\nDiğer her şey çalışır (boss değişimi, desteler/eserler/senaryolar, çok oyunculu dizilişler). BaseLib\u0027e abone olup oyunu yeniden başlatın.",
+    "BASELIB_MISSING_BODY":  "Bu makinede BaseLib modu kurulu değil (Steam Atölye id 3737335127).\n\nŞu anda kullanılamayan tek özellik:\n· çok oyunculuda ev sahibi ayarlarının eşitlenmesi\n\nDiğer her şey çalışır \u2014 boss değişimi, desteler/eserler/senaryolar, çok oyunculu dizilişler ve ayar ekranı artık BaseLib gerektirmiyor (ana menüdeki Boss Settings düğmesi veya F7). Eşitlemeyi geri getirmek için BaseLib\u0027e abone olup oyunu yeniden başlatın.",
     "BASELIB_MISSING_OK":  "Anladım",
     "BASELIB_MISSING_CLOSE":  "Kapat",
     "FOOL_BOSS_ENCOUNTER.title":  "Soytarı",

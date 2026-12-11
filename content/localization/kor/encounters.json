@@ -100,7 +100,7 @@
     "IRONCLAD_STRIKE_BOSS_ENCOUNTER.title":  "아이언클래드 · Strike War (Act 1)",
     "SILENT_SNAKEBITE_BOSS_ENCOUNTER.title":  "사일런트 · Snakebite Huntress (Act 1)",
     "BASELIB_MISSING_HEADER":  "필수 모드 BaseLib이(가) 없습니다",
-    "BASELIB_MISSING_BODY":  "이 환경에는 선행 모드 BaseLib이(가) 설치되어 있지 않습니다 (Steam 창작마당 id 3737335127).\n\n사용할 수 없는 기능:\n· 게임 내 \u0027모드 설정\u0027 화면\n· 멀티플레이에서 호스트 설정(보스 후보·공용 풀) 동기화\n\n나머지는 모두 정상 동작합니다(보스 교체, 덱/유물/스크립트, 멀티 편성). BaseLib을 구독한 뒤 게임을 다시 시작하세요.",
+    "BASELIB_MISSING_BODY":  "이 환경에는 선행 모드 BaseLib이(가) 설치되어 있지 않습니다 (Steam 창작마당 id 3737335127).\n\n현재 사용할 수 없는 기능은 하나뿐입니다:\n· 멀티플레이에서 호스트 설정(보스 후보·공용 풀) 동기화\n\n나머지는 모두 정상 동작합니다 \u2014 보스 교체, 덱/유물/스크립트, 멀티 편성, 그리고 설정 화면도 이제 BaseLib이 필요 없습니다(메인 메뉴의 Boss Settings 버튼 또는 F7). BaseLib을 구독한 뒤 게임을 다시 시작하면 동기화가 복구됩니다.",
     "BASELIB_MISSING_OK":  "확인",
     "BASELIB_MISSING_CLOSE":  "닫기",
     "FOOL_BOSS_ENCOUNTER.title":  "풀",

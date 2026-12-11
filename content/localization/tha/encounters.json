@@ -100,7 +100,7 @@
     "IRONCLAD_STRIKE_BOSS_ENCOUNTER.title":  "นักรบเกราะเหล็ก · Strike War (Act 1)",
     "SILENT_SNAKEBITE_BOSS_ENCOUNTER.title":  "นักฆ่าแห่งความเงียบ · Snakebite Huntress (Act 1)",
     "BASELIB_MISSING_HEADER":  "ไม่พบมอดที่จำเป็น: BaseLib",
-    "BASELIB_MISSING_BODY":  "เครื่องนี้ยังไม่ได้ติดตั้งมอด BaseLib (Steam Workshop id 3737335127)\n\nใช้งานไม่ได้:\n· หน้าตั้งค่ามอดในเกม\n· การซิงก์การตั้งค่าของเจ้าของห้องในการเล่นหลายคน\n\nฟังก์ชันอื่นทำงานปกติทั้งหมด (เปลี่ยนบอส, เด็ค/เครื่องราง/สคริปต์, จัดทีมหลายคน) สมัคร BaseLib แล้วรีสตาร์ตเกม",
+    "BASELIB_MISSING_BODY":  "เครื่องนี้ยังไม่ได้ติดตั้งมอด BaseLib (Steam Workshop id 3737335127)\n\nตอนนี้มีเพียงอย่างเดียวที่ใช้งานไม่ได้:\n· การซิงก์การตั้งค่าของเจ้าของห้องในการเล่นหลายคน\n\nฟังก์ชันอื่นทำงานปกติทั้งหมด (เปลี่ยนบอส, เด็ค/เครื่องราง/สคริปต์, จัดทีมหลายคน และหน้าตั้งค่าไม่ต้องใช้ BaseLib แล้ว \u2014 ปุ่ม Boss Settings ในเมนูหลัก หรือกด F7) สมัคร BaseLib แล้วรีสตาร์ตเกมเพื่อให้การซิงก์กลับมา",
     "BASELIB_MISSING_OK":  "เข้าใจแล้ว",
     "BASELIB_MISSING_CLOSE":  "ปิด",
     "FOOL_BOSS_ENCOUNTER.title":  "The Fool",

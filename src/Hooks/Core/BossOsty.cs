@@ -1001,7 +1001,18 @@ internal static class BossOsty
     {
         try
         {
-            return MultiplayerCardSwap.IsSwapped(typeof(MegaCrit.Sts2.Core.Models.Cards.PullAggro), boss);
+            if (!MultiplayerCardSwap.IsSwapped(typeof(MegaCrit.Sts2.Core.Models.Cards.PullAggro), boss)) return false;
+
+            // ★ 0.115（2026-12-11）：换牌表里「第一幕亡灵契约师」这一行**同时**覆盖灾厄骨和血肉骨
+            //   （两个都是第一幕的 `NecrobinderBoss`），可只有**血肉骨**的卡组里真有「吸引仇恨」。
+            //   这条规则的含义是「她的奥斯提改由骸骨军团给 ⇒ 死了不再自动补」，
+            //   以前只看幕号，灾厄骨在多人局也被判成这一档。现在她剧本里有**碎骨**
+            //   （`BoneShards` 打完会杀死自己的奥斯提）⇒ 一旦按这条分支走，奥斯提死了就再也不回来，
+            //   第 9 回合的碎骨整张空过、出击的伤害也按 0 生命算。
+            //   所以再补一条判据：**她这一幕的卡组里真的带着「吸引仇恨」**才认这套规则。
+            var deck = boss.Def?.DeckForAct(boss.ActIndex);
+            if (deck == null) return false;
+            return deck.Contains(typeof(MegaCrit.Sts2.Core.Models.Cards.PullAggro));
         }
         catch { return false; }
     }

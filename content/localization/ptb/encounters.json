@@ -100,7 +100,7 @@
     "IRONCLAD_STRIKE_BOSS_ENCOUNTER.title":  "O Rígido · Strike War (Act 1)",
     "SILENT_SNAKEBITE_BOSS_ENCOUNTER.title":  "A Sorrateira · Snakebite Huntress (Act 1)",
     "BASELIB_MISSING_HEADER":  "Mod obrigatório ausente: BaseLib",
-    "BASELIB_MISSING_BODY":  "Esta máquina não tem o mod BaseLib instalado (id da Steam Workshop 3737335127).\n\nIndisponível:\n· a tela de configuração de mods no jogo\n· a sincronização das configurações do anfitrião no multijogador\n\nTodo o resto funciona (substituição de chefes, baralhos/relíquias/roteiros, formações multijogador). Inscreva-se no BaseLib e reinicie o jogo.",
+    "BASELIB_MISSING_BODY":  "Esta máquina não tem o mod BaseLib instalado (id da Steam Workshop 3737335127).\n\nA única função indisponível agora:\n· a sincronização das configurações do anfitrião no multijogador\n\nTodo o resto funciona \u2014 substituição de chefes, baralhos/relíquias/roteiros, formações multijogador, e a tela de configuração não precisa mais de BaseLib (botão Boss Settings do menu principal, ou pressione F7). Inscreva-se no BaseLib e reinicie o jogo para restaurar a sincronização.",
     "BASELIB_MISSING_OK":  "Entendi",
     "BASELIB_MISSING_CLOSE":  "Fechar",
     "FOOL_BOSS_ENCOUNTER.title":  "O Bufão",

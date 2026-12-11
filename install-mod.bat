@@ -83,9 +83,13 @@ if not exist "!DOTNET_EXE!" (
 echo [1/4] Building mod [!MOD_NAME!]...
 set "PATH=!DOTNET_ROOT!;!PATH!"
 
-rem ★ 双版本（2026-11-05）：两版 sts2 的 API 不兼容（Hook.ModifyDamage 等签名不同），
-rem   同一份源码要按目标版本各编一个 dll。这里读游戏的 release_info.json 自动挑：
-rem   0.107.x（正式版）→ Sts2Target=107；其它（含 0.111 beta）→ 111。
+rem ★ 多版本（2026-11-05，2026-12-11 扩到三份）：不同版本的 sts2 API 不兼容（Hook.ModifyDamage、
+rem   ModifyHpLost*Osty 的签名等各不相同），同一份源码要按目标版本各编一个 dll。
+rem   这里读游戏的 release_info.json 自动挑「先编哪一份」：
+rem   0.111 及更早（正式版）→ Sts2Target=111；0.113 / 0.115 → 113。
+rem ⚠ 这个 STS2_TARGET **只决定「先编哪一份 + 外壳缺省拷哪一份」**，不决定装哪几份：
+rem   下面第 [1/4] 步末尾会把 111 / 113 / 115 **三份全编一遍**，[3/4] 把三份全装成 .dll.bin。
+rem   ⇒ 别把 v0.115 的分支改成 115（那只会让「先编的那份」变掉，对装机结果没好处）。
 set "STS2_TARGET=111"
 set "RELEASE_INFO=!GAME_DIR!\release_info.json"
 if exist "!RELEASE_INFO!" (
@@ -112,9 +116,9 @@ if errorlevel 1 (
     exit /b 1
 )
 
-rem ★ 双版本外壳方案（2026-11-05）：游戏只加载 CharacterBosses.dll（外壳），
-rem   它按运行时游戏版本把 CharacterBosses.Impl107.dll / .Impl111.dll 之一载进来
-rem   ⇒ **两个实现都要编译、都要安装**，这样同一个模组在正式版和 beta 上都能用。
+rem ★ 多版本外壳方案（2026-11-05，2026-12-11 扩到三份）：游戏只加载 CharacterBosses.dll（外壳），
+rem   它按运行时游戏版本把 CharacterBosses.Impl111 / .Impl113 / .Impl115 之一载进来
+rem   ⇒ **每一份实现都要编译、都要安装**，这样同一个模组在 0.111 / 0.113 / 0.115 上都能用。
 set "LOADER_PROJ=!TOOLS_DIR!loader\Loader.csproj"
 if not exist "!LOADER_PROJ!" set "LOADER_PROJ=!TOOLS_DIR!loader\Loader.csproj"
 if exist "!TOOLS_DIR!loader\Loader.csproj" (
@@ -128,11 +132,15 @@ if exist "!TOOLS_DIR!loader\Loader.csproj" (
     echo   - WARNING: loader\Loader.csproj not found, 只装单版本实现
 )
 rem v0.2.732: 正式版(0.111) 与 测试分支(0.113) 各编一份；107 停止构建
+rem 2026-12-11: 再加 0.115 主线（生命损失链多了 DamagePreviewTiming 参数，五参 override 在 0.115 上绑不上）
 if not "!STS2_TARGET!"=="111" (
     "!DOTNET_EXE!" build "!MOD_SRC_DIR!\!CSProjFile!" -c Release -p:Sts2Target=111 --verbosity quiet 2>nul
 )
 if not "!STS2_TARGET!"=="113" (
     "!DOTNET_EXE!" build "!MOD_SRC_DIR!\!CSProjFile!" -c Release -p:Sts2Target=113 --verbosity quiet 2>nul
+)
+if not "!STS2_TARGET!"=="115" (
+    "!DOTNET_EXE!" build "!MOD_SRC_DIR!\!CSProjFile!" -c Release -p:Sts2Target=115 --verbosity quiet 2>nul
 )
 echo   - Build succeeded
 
@@ -141,7 +149,7 @@ if not exist "!MOD_SUBFOLDER!" mkdir "!MOD_SUBFOLDER!"
 echo   - !MOD_SUBFOLDER!
 
 echo [3/4] Copying files and generating manifests...
-rem 外壳（文件名必须是模组 id）+ 两份实现
+rem 外壳（文件名必须是模组 id）+ 三份实现（111 / 113 / 115）
 if exist "!TOOLS_DIR!loader\bin\CharacterBosses.dll" (
     copy /Y "!TOOLS_DIR!loader\bin\CharacterBosses.dll" "!MOD_SUBFOLDER!\CharacterBosses.dll" >nul
     echo   - Loader copied: CharacterBosses.dll
@@ -158,9 +166,11 @@ rem   Also delete leftover ".dll" copies from older versions so both cannot coex
 if exist "!MOD_SUBFOLDER!\!MOD_NAME!.Impl107.dll.bin" del /q "!MOD_SUBFOLDER!\!MOD_NAME!.Impl107.dll.bin" >nul 2>nul
 if exist "!MOD_SUBFOLDER!\!MOD_NAME!.Impl111.dll.bin" del /q "!MOD_SUBFOLDER!\!MOD_NAME!.Impl111.dll.bin" >nul 2>nul
 if exist "!MOD_SUBFOLDER!\!MOD_NAME!.Impl113.dll.bin" del /q "!MOD_SUBFOLDER!\!MOD_NAME!.Impl113.dll.bin" >nul 2>nul
+if exist "!MOD_SUBFOLDER!\!MOD_NAME!.Impl115.dll.bin" del /q "!MOD_SUBFOLDER!\!MOD_NAME!.Impl115.dll.bin" >nul 2>nul
 if exist "!MOD_SUBFOLDER!\!MOD_NAME!.Impl107.dll" del /q "!MOD_SUBFOLDER!\!MOD_NAME!.Impl107.dll" >nul 2>nul
 if exist "!MOD_SUBFOLDER!\!MOD_NAME!.Impl111.dll" del /q "!MOD_SUBFOLDER!\!MOD_NAME!.Impl111.dll" >nul 2>nul
 if exist "!MOD_SUBFOLDER!\!MOD_NAME!.Impl113.dll" del /q "!MOD_SUBFOLDER!\!MOD_NAME!.Impl113.dll" >nul 2>nul
+if exist "!MOD_SUBFOLDER!\!MOD_NAME!.Impl115.dll" del /q "!MOD_SUBFOLDER!\!MOD_NAME!.Impl115.dll" >nul 2>nul
 if exist "!MOD_SRC_DIR!\bin\Release-111\!MOD_NAME!.Impl111.dll" (
     copy /Y "!MOD_SRC_DIR!\bin\Release-111\!MOD_NAME!.Impl111.dll" "!MOD_SUBFOLDER!\!MOD_NAME!.Impl111.dll.bin" >nul
     echo   - Impl copied: 111 stable as .dll.bin
@@ -168,6 +178,10 @@ if exist "!MOD_SRC_DIR!\bin\Release-111\!MOD_NAME!.Impl111.dll" (
 if exist "!MOD_SRC_DIR!\bin\Release-113\!MOD_NAME!.Impl113.dll" (
     copy /Y "!MOD_SRC_DIR!\bin\Release-113\!MOD_NAME!.Impl113.dll" "!MOD_SUBFOLDER!\!MOD_NAME!.Impl113.dll.bin" >nul
     echo   - Impl copied: 113 beta as .dll.bin
+)
+if exist "!MOD_SRC_DIR!\bin\Release-115\!MOD_NAME!.Impl115.dll" (
+    copy /Y "!MOD_SRC_DIR!\bin\Release-115\!MOD_NAME!.Impl115.dll" "!MOD_SUBFOLDER!\!MOD_NAME!.Impl115.dll.bin" >nul
+    echo   - Impl copied: 115 mainline as .dll.bin
 )
 
 rem 虚影精灵表以**独立文件**随 mod 一起安装，不再 base64 内嵌进 DLL。
@@ -198,9 +212,10 @@ if defined MANIFEST_SRC (
     echo   - WARNING: No manifest found in !MOD_SRC_DIR!
 )
 
-rem ★ 装机自检（2026-11-13）：游戏开着的时候上面两条 copy 会因为文件被占用而**静默失败**
-rem   （`>nul` 把错误吞掉了），于是出现「Impl107 新版 + Impl111 旧版」的混版状态。
-rem   v0.2.502 的联机不同步、v0.2.591 这次都是这么来的 ⇒ 拷完立刻校验两份的版本串。
+rem ★ 装机自检（2026-11-13）：游戏开着的时候上面几条 copy 会因为文件被占用而**静默失败**
+rem   （`>nul` 把错误吞掉了），于是出现「Impl111 新版 + Impl113 旧版」的混版状态。
+rem   v0.2.502 的联机不同步、v0.2.591 那次都是这么来的 ⇒ 拷完立刻校验**三份**实现的版本串
+rem   （校验清单在 tools\verify-deploy.ps1 里；缺哪份它就会单独点名哪份）。
 powershell -ExecutionPolicy Bypass -NoProfile -File "%~dp0tools\verify-deploy.ps1" -ModDir "!MOD_SUBFOLDER!"
 if errorlevel 1 (
     echo   - WARNING: deployed impl versions do NOT match the manifest

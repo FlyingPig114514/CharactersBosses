@@ -243,6 +243,23 @@ function Merge-Counts($list) {
     return (MdText ($parts -join '、'))
 }
 
+# 能量：剧本逐回合写死的值优先（根除骨第 1 回合 2 费、之后每回合 3 费）。
+# 全部回合一致就显示那个数；只有首回合不同则写成「3（第 1 回合 2）」；否则列出所有取值。
+function Energy-Summary($d) {
+    # data.json 里每回合的 energy 已经算进了「冰淇淋带上来的剩余能量」，
+    # 所以偶尔会比剧本写的多 1（例如根除骨第 3、4 回合会显示 4）⇒ 取**众数**当基准，
+    # 首回合不同就写成「3（第 1 回合 2）」。
+    $def = [string]$d.Energy
+    $turns = @($d.Script.turns)
+    if ($turns.Count -eq 0) { return $def }
+    $vals = @()
+    foreach ($tn in $turns) { if ($null -ne $tn.energy) { $vals += [int]$tn.energy } }
+    if ($vals.Count -eq 0) { return $def }
+    $mode = ($vals | Group-Object | Sort-Object Count -Descending | Select-Object -First 1).Name
+    $first = [int]$vals[0]
+    if ($first -ne [int]$mode) { return ('{0}（第 1 回合 {1}）' -f $mode, $first) }
+    return [string]$mode
+}
 function Loop-Text($script) {
     if ($null -eq $script) { return '—' }
     if ($script.loopFrom -gt 0 -and $script.loopLength -gt 0) {
@@ -530,7 +547,7 @@ foreach ($a in @(1, 2, 3)) {
             if ($lm.Label) { [void]$sb.AppendLine('- **死亡提示**（' + $lm.Label + '）：' + (MdText $lm.Text)) }
             else { [void]$sb.AppendLine('- **死亡提示**：' + (MdText $lm.Text)) }
         }
-        [void]$sb.AppendLine('- **血量**：**' + $d.Hp + '** ｜ **能量**：' + $d.Energy + ' ｜ **手牌**：' + $d.Hand + ' ｜ **循环**：' + (Loop-Text $d.Script))
+        [void]$sb.AppendLine('- **血量**：**' + $d.Hp + '** ｜ **能量**：' + (Energy-Summary $d) + ' ｜ **手牌**：' + $d.Hand + ' ｜ **循环**：' + (Loop-Text $d.Script))
         if ($d.Info) {
         # ★ v0.2.883：能力面板按「标签：值」渲染成两列表（与设置界面同一份数据）
         if ($d.Info) {

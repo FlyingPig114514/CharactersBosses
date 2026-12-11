@@ -101,17 +101,35 @@ internal static class VanillaSlipperyFix
     }
 
     /// <summary>① 记账：这一笔 HP 损失**真的被滑溜压小**了。</summary>
+    // ★★ 0.115（`docs\plans\game-115-diff.md` §3 P0-②）：官方在这条「生命损失」链末尾追加了
+    //   `DamagePreviewTiming`（6 参）⇒ 显式类型数组必须跟着变成 6 个。
+    //   否则 Harmony 按类型数组解析目标得到 null ⇒ **本补丁类静默挂载失败**（不崩、不报错，但滑溜修复整套失效）。
+#if STS2_115
+    [HarmonyPatch(typeof(SlipperyPower), nameof(SlipperyPower.ModifyHpLostAfterOsty),
+        new[] { typeof(Creature), typeof(decimal), typeof(ValueProp), typeof(Creature), typeof(CardModel),
+                typeof(DamagePreviewTiming) })]
+#else
     [HarmonyPatch(typeof(SlipperyPower), nameof(SlipperyPower.ModifyHpLostAfterOsty),
         new[] { typeof(Creature), typeof(decimal), typeof(ValueProp), typeof(Creature), typeof(CardModel) })]
+#endif
     internal static class MarkPatch
     {
         [HarmonyPostfix]
-        private static void Postfix(SlipperyPower __instance, Creature target, decimal amount, ref decimal __result)
+        private static void Postfix(SlipperyPower __instance, Creature target, decimal amount, ref decimal __result
+#if STS2_115
+            , DamagePreviewTiming timing
+#endif
+            )
         {
             try
             {
                 if (__instance?.Owner == null) return;
                 if (target == null || !ReferenceEquals(target, __instance.Owner)) return;
+#if STS2_115
+                // ★ 预览（`Immediate` / `Poison`）**不记账**：预览里记的账会被「下一笔真实伤害的 AfterDamageReceived」
+                //   误当成自己的、从而多扣一层。这比下面靠 `amount < 1m` 猜准得多（真扣血一律是 `None`）。
+                if (timing != DamagePreviewTiming.None) return;
+#endif
                 if (amount < 1m) return;          // 本来就没有 HP 损失（格挡吃光了 / 本来就是 0）⇒ 滑溜没出力，不记账
                 if (__result >= amount) return;   // 没被压小（例如别的减伤已经压得更低）⇒ 也不算它
                 Mark(__instance);

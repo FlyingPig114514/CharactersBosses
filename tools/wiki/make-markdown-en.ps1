@@ -308,6 +308,23 @@ function Merge-Counts($list) {
     return (MdText ($parts -join ', '))
 }
 
+# Energy: prefer the per-turn values written into the script (Eradicate Bone: 2 on turn 1, 3 afterwards).
+# All turns equal -> that number; only turn 1 differs -> "3 (turn 1: 2)"; otherwise list the distinct values.
+function Energy-Summary($d) {
+    # per-turn "energy" in data.json already includes leftover carried by Ice Cream,
+    # so a turn can read one higher than the script declares (Eradicate Bone turns 3-4 read 4).
+    # Use the MODE as the baseline, and mention turn 1 separately when it differs.
+    $def = [string]$d.Energy
+    $turns = @($d.Script.turns)
+    if ($turns.Count -eq 0) { return $def }
+    $vals = @()
+    foreach ($tn in $turns) { if ($null -ne $tn.energy) { $vals += [int]$tn.energy } }
+    if ($vals.Count -eq 0) { return $def }
+    $mode = ($vals | Group-Object | Sort-Object Count -Descending | Select-Object -First 1).Name
+    $first = [int]$vals[0]
+    if ($first -ne [int]$mode) { return ('{0} (turn 1: {1})' -f $mode, $first) }
+    return [string]$mode
+}
 function Loop-Text($script) {
     if ($null -eq $script) { return '—' }
     if ($script.loopFrom -gt 0 -and $script.loopLength -gt 0) {
@@ -690,7 +707,7 @@ foreach ($a in @(1, 2, 3)) {
             if ($lm.Label) { [void]$sb.AppendLine('- **Death message** (' + $lm.Label + '): ' + (MdText $lm.Text)) }
             else { [void]$sb.AppendLine('- **Death message**: ' + (MdText $lm.Text)) }
         }
-        [void]$sb.AppendLine('- **HP**: **' + $d.Hp + '** ｜ **Energy**: ' + $d.Energy + ' ｜ **Hand**: ' + $d.Hand + ' ｜ **Loop**: ' + (Loop-Text $d.Script))
+        [void]$sb.AppendLine('- **HP**: **' + $d.Hp + '** ｜ **Energy**: ' + (Energy-Summary $d) + ' ｜ **Hand**: ' + $d.Hand + ' ｜ **Loop**: ' + (Loop-Text $d.Script))
         if ($d.Info) {
             [void]$sb.AppendLine('**Ability panel**')
             [void]$sb.AppendLine('')

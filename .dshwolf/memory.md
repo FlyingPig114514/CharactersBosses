@@ -8954,3 +8954,126 @@ Chronological action log.
 | 2026-12-10 23:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/arena-beast-intent-and-wallclock.md` | ok | 0 |
 | 2026-12-10 23:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/arena-beast-intent-and-wallclock.md` | ok | 0 |
 | 2026-12-10 23:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/arena-beast-intent-and-wallclock.md` | ok | 0 |
+| 2026-12-11 09:44 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/ApiDump.csproj` | ok | 0 |
+| 2026-12-11 09:44 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/MetadataDump.cs` | ok | 0 |
+| 2026-12-11 09:45 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Diff.cs` | ok | 0 |
+| 2026-12-11 09:45 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:45 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Program.cs` | ok | 0 |
+| 2026-12-11 09:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Diff.cs` | ok | 0 |
+| 2026-12-11 09:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Diff.cs` | ok | 0 |
+| 2026-12-11 09:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Program.cs` | ok | 0 |
+| 2026-12-11 09:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/HookTools.cs` | ok | 0 |
+| 2026-12-11 09:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Diff.cs` | ok | 0 |
+| 2026-12-11 09:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Diff.cs` | ok | 0 |
+| 2026-12-11 09:50 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Refs.cs` | ok | 0 |
+| 2026-12-11 09:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Program.cs` | ok | 0 |
+| 2026-12-11 09:50 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Overrides.cs` | ok | 0 |
+| 2026-12-11 09:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Program.cs` | ok | 0 |
+| 2026-12-11 09:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Overrides.cs` | ok | 0 |
+| 2026-12-11 09:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/Overrides.cs` | ok | 0 |
+| 2026-12-11 09:53 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/apidiff/run-diff.ps1` | ok | 0 |
+| 2026-12-11 09:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderScript.cs` | ok | 0 |
+| 2026-12-11 09:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderScript.cs` | ok | 0 |
+| 2026-12-11 09:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderScript.cs` | ok | 0 |
+| 2026-12-11 09:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderScript.cs` | ok | 0 |
+| 2026-12-11 09:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderScript.cs` | ok | 0 |
+| 2026-12-11 09:54 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-115-diff.md` | ok | 0 |
+| 2026-12-11 09:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderScript.cs` | ok | 0 |
+| 2026-12-11 09:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderScript.cs` | ok | 0 |
+| 2026-12-11 09:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-115-diff.md` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-115-diff.md` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-115-diff.md` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-115-diff.md` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-115-diff.md` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SoulBoneScript.cs` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SoulBoneScript.cs` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SoulBoneScript.cs` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossDefinition.cs` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BladesGrowth.cs` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BladesGrowth.cs` | ok | 0 |
+| 2026-12-11 09:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossOsty.cs` | ok | 0 |
+| 2026-12-11 09:57 | edit | `src/CharacterBosses.csproj` | ok | 0 |
+| 2026-12-11 09:57 | edit | `src/CharacterBosses.csproj` | ok | 0 |
+| 2026-12-11 09:57 | edit | `src/Hooks/Powers/BossOstyUndyingPower.cs` | ok | 0 |
+| 2026-12-11 09:57 | edit | `src/Hooks/Powers/BossOstyUndyingPower.cs` | ok | 0 |
+| 2026-12-11 09:57 | edit | `src/Hooks/Patches/VanillaSlipperyFixPatch.cs` | ok | 0 |
+| 2026-12-11 10:00 | edit | `src/Hooks/Powers/BossOstyUndyingPower.cs` | ok | 0 |
+| 2026-12-11 10:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/baselib-dependency.md` | ok | 0 |
+| 2026-12-11 10:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/loader/Loader.cs` | ok | 0 |
+| 2026-12-11 10:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/loader/Loader.cs` | ok | 0 |
+| 2026-12-11 10:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/loader/Loader.cs` | ok | 0 |
+| 2026-12-11 10:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/loader/Loader.cs` | ok | 0 |
+| 2026-12-11 10:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/loader/Loader.cs` | ok | 0 |
+| 2026-12-11 10:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/loader/Loader.cs` | ok | 0 |
+| 2026-12-11 10:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/install-mod.bat` | ok | 0 |
+| 2026-12-11 10:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/install-mod.bat` | ok | 0 |
+| 2026-12-11 10:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/install-mod.bat` | ok | 0 |
+| 2026-12-11 10:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/install-mod.bat` | ok | 0 |
+| 2026-12-11 10:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/verify-deploy.ps1` | ok | 0 |
+| 2026-12-11 10:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/verify-deploy.ps1` | ok | 0 |
+| 2026-12-11 10:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/install-mod.bat` | ok | 0 |
+| 2026-12-11 10:07 | write | `tools/typeref/typeref.csproj` | ok | 0 |
+| 2026-12-11 10:07 | write | `tools/typeref/Program.cs` | ok | 0 |
+| 2026-12-11 10:07 | edit | `tools/typeref/Program.cs` | ok | 0 |
+| 2026-12-11 10:12 | write | `docs/plans/config-page-baselib-decouple.md` | ok | 0 |
+| 2026-12-11 10:12 | write | `src/Hooks/Config/ConfigWidgets.cs` | ok | 0 |
+| 2026-12-11 10:13 | edit | `src/Hooks/Config/BossConfigPanel.cs` | error | 0 |
+| 2026-12-11 10:13 | edit | `src/Hooks/Config/BossConfigPanel.cs` | ok | 0 |
+| 2026-12-11 10:13 | edit | `src/Hooks/Config/BossConfigPanel.cs` | ok | 0 |
+| 2026-12-11 10:13 | edit | `src/Hooks/Config/BossConfigPanel.cs` | ok | 0 |
+| 2026-12-11 10:13 | edit | `src/Hooks/Config/BossConfigPanel.cs` | ok | 0 |
+| 2026-12-11 10:13 | edit | `src/Hooks/Config/BossConfigPanel.cs` | ok | 0 |
+| 2026-12-11 10:13 | edit | `src/Hooks/Config/BossConfigPanel.cs` | ok | 0 |
+| 2026-12-11 10:13 | write | `src/Hooks/Config/BossConfigUi.cs` | ok | 0 |
+| 2026-12-11 10:13 | write | `src/Hooks/Patches/BossConfigRegisterPatch.cs` | ok | 0 |
+| 2026-12-11 10:13 | edit | `src/Hooks/Core/HotkeyRouter.cs` | ok | 0 |
+| 2026-12-11 10:13 | edit | `src/Hooks/Core/BaseLibPresence.cs` | ok | 0 |
+| 2026-12-11 10:13 | edit | `src/Hooks/Core/BaseLibPresence.cs` | ok | 0 |
+| 2026-12-11 10:14 | edit | `src/Hooks/Config/BossConfigUi.cs` | error | 0 |
+| 2026-12-11 10:14 | edit | `src/Hooks/Config/BossConfigUi.cs` | ok | 0 |
+| 2026-12-11 10:14 | edit | `src/Hooks/Core/HotkeyRouter.cs` | ok | 0 |
+| 2026-12-11 10:15 | edit | `src/Hooks/Config/ConfigWidgets.cs` | ok | 0 |
+| 2026-12-11 10:15 | edit | `src/Hooks/Config/BossConfigUi.cs` | ok | 0 |
+| 2026-12-11 10:16 | edit | `docs/plans/config-page-baselib-decouple.md` | ok | 0 |
+| 2026-12-11 10:19 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/changelog-append-1180-1199.md` | ok | 0 |
+| 2026-12-11 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigUi.cs` | ok | 0 |
+| 2026-12-11 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigUi.cs` | ok | 0 |
+| 2026-12-11 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigUi.cs` | ok | 0 |
+| 2026-12-11 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigUi.cs` | ok | 0 |
+| 2026-12-11 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigUi.cs` | ok | 0 |
+| 2026-12-11 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigUi.cs` | ok | 0 |
+| 2026-12-11 11:28 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/fix-baselib-notice.ps1` | ok | 0 |
+| 2026-12-11 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BaseLibPresence.cs` | ok | 0 |
+| 2026-12-11 12:06 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/update-workshop-baselib-note.ps1` | ok | 0 |
+| 2026-12-11 12:28 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/reword-baselib-note.ps1` | ok | 0 |
+| 2026-12-11 12:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/EtherealBoneScript.cs` | ok | 0 |
+| 2026-12-11 12:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/EtherealBoneScript.cs` | ok | 0 |
+| 2026-12-11 12:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 12:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 12:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-11 12:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-11 12:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 13:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 13:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 13:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 13:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 13:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 13:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 13:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NecrobinderAct3Script.cs` | ok | 0 |
+| 2026-12-11 13:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-11 13:30 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | error | 0 |
+| 2026-12-11 13:30 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |

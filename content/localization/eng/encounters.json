@@ -100,7 +100,7 @@
     "REGENT_BOMBARD_BOSS_ENCOUNTER.title":  "The Regent · Bombard Regent (Act 1)",
     "REGENT_MINION_BOSS_ENCOUNTER.title":  "The Regent · Minion Regent (Act 2)",
     "BASELIB_MISSING_HEADER":  "Missing required mod: BaseLib",
-    "BASELIB_MISSING_BODY":  "This machine does not have the BaseLib mod installed (Steam Workshop id 3737335127).\n\nUnavailable:\n· the in-game mod config screen\n· host-driven boss picks \u0026 gameplay setting sync in multiplayer\n\nEverything else works (boss replacement, decks/relics/scripts, multiplayer lineups). Subscribe to BaseLib and restart the game to restore these.",
+    "BASELIB_MISSING_BODY":  "This machine does not have the BaseLib mod installed (Steam Workshop id 3737335127).\n\nThe only feature unavailable now:\n· host-driven boss picks \u0026 gameplay setting sync in multiplayer\n\nEverything else works \u2014 boss replacement, decks/relics/scripts, multiplayer lineups, and the config screen no longer needs BaseLib (use the Boss Settings button on the main menu, or press F7). Install BaseLib and restart the game to restore the sync.",
     "BASELIB_MISSING_OK":  "Got it",
     "BASELIB_MISSING_CLOSE":  "Close",
     "FOOL_BOSS_ENCOUNTER.title":  "The Fool",

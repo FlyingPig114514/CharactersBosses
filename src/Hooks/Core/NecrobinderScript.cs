@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Relics;
@@ -13,14 +13,23 @@ namespace CharacterBosses.Core;
 ///   · 特殊效果「时候未到」：
 ///       ① 玩家的格挡将要因回合开始消失时，抵消等量**灾厄**；
 ///       ② 玩家回合将要结束时，若会因灾厄死亡，立刻用格挡抵消灾厄直到不会死；
-///   · 亡灵契约师每打出「能量汲取」，玩家获得 3 层精神过载（NeurosurgePower）；
+///   · 能量汲取只做卡面写的事（旧设计「每打出能量汲取 ⇒ 玩家 +3 精神过载」已按用户 2026-12-11 要求删除）；
 ///   · 意图：施加灾厄显示为**向下红箭头**（不是攻势）；碎骨/友谊额外带**牺牲**（蓝色向下箭头）；
 ///     能量汲取 = 攻势 + 强化 + 向下红箭头；
 ///   · 11 回合一套，之后 7～11 循环。
+///   · ★ **0.115（2026-12-11 游戏更新）· 播种 → 碎骨**（用户要求）：
+///     反编译核对（`.refs\sts2_113.dll` vs 游戏目录 0.115 的 `sts2.dll`）——
+///       `Sow`    : 1 费 → **2 费**；`DamageVar` 8 → **12**；升级 +3 → +4（附魔「保留」不变）；
+///       `BoneShards`: **1 费不变**；`OstyDamageVar` 9 + `BlockVar` 9（升级各 +3），对所有敌人，
+///                    打完**杀死自己的奥斯提**（`Osty.CheckMissingWithAnim` ⇒ 没有奥斯提时整张牌空过）。
+///     所以本剧本把两处「播种」换成「碎骨」：**费用相同（都是 1 费）⇒ 每回合的能量账一分不动**
+///     （第 1 回合 碎骨1+防御1=2、第 9 回合 碎骨1+荒疫打击1+防御1=3）；
+///     变的只是效果：群攻 8 → **群攻 9 + 她获得 9 格挡**，代价是**奥斯提阵亡**
+///     （与 2026-10-24 之前的原始设计一致；奥斯提会在她下个回合开始时被 `BossOsty.Update` 复活）。
 ///   · **用户 2026-11-01（削弱）**：第 8 回合的「无处可逃」与第 11 回合的**第一张**「打击」**调换位置**
 ///     ⇒ 第 8 回合只剩 死亡使者 + 打击（防御仍没费），无处可逃挪到第 11 回合（替掉一张打击）。
 ///   · **升级只看「能量汲取」顺序**（<c>CharBossMonster.DrainUpgradeOrder</c>）：
-///     1 次 鞭打+死亡之门 → 2 次 死亡使者+播种 → 3 次 荒疫打击+无处可逃（进阶 9 跳过）→ 4~7 次打击+防御。
+///     1 次 鞭打+死亡之门 → 2 次 死亡使者+碎骨 → 3 次 荒疫打击+无处可逃（进阶 9 跳过）→ 4~7 次打击+防御。
 ///     ⇒ 第 5 回合打完第一次能量汲取后，鞭打/死亡之门就一直是升级版；
 ///       而**死亡使者要到第 11 回合之后**才升级 ⇒ 第 8 回合那张是**未升级**的 21 灾厄
 ///       （用户 2026-10-25 订正：剧本里原先写死 `Upgraded = true`，与升级顺序矛盾）。
@@ -35,8 +44,10 @@ public static class NecrobinderScript
     {
         var turns = new List<BossTurn>
         {
-            TurnE(2, "播种（群攻 8）；防御、防御（第二张防御没费）",
-                C<Sow>(), C<DefendNecrobinder>(), C<DefendNecrobinder>()),
+            // ★ 0.115：播种涨到 2 费 ⇒ 换成碎骨（1 费）。能量账不变：碎骨1 + 防御1 = 2。
+            //   效果从「群攻 8」变成「群攻 9 + 9 格挡，然后奥斯提死去」。
+            TurnE(2, "碎骨（群攻 9 + 9 格挡，然后奥斯提死去）；防御、防御（第二张防御没费）",
+                C<BoneShards>(), C<DefendNecrobinder>(), C<DefendNecrobinder>()),
 
             TurnE(2, "死亡使者（21 灾厄 + 1 虚弱）；打击、防御都没费",
                 C<Deathbringer>(), C<StrikeNecrobinder>(), C<DefendNecrobinder>()),
@@ -50,9 +61,9 @@ public static class NecrobinderScript
             // ★ 2026-11-26（用户：「第五回合和第十一回合能量汲取相关的备注描述有误」）：
             //   代码里真正的升级顺序是 `CharBossMonster.DrainUpgradeOrder`：
             //     第 1 次 = 鞭打 + **死亡之门**、第 2 次 = 无处可逃 + 荒疫打击（进阶 9 跳过）、
-            //     第 3 次 = 出击 + 护卫、第 4 次 = 播种 + 死亡使者，之后每对打击/防御。
+            //     第 3 次 = 出击 + 护卫、第 4 次 = 碎骨 + 死亡使者，之后每对打击/防御。
             //   ⇒ 第 5 回合这次（第 1 次）升的是**死亡之门**，不是死亡使者（以前写错了）。
-            TurnE(2, "能量汲取（升级鞭打与死亡之门；玩家 +3 精神过载）、无处可逃；打击没费",
+            TurnE(2, "能量汲取（升级鞭打与死亡之门）、无处可逃；打击没费",
                 C<DrainPower>(), C<NoEscape>(), C<StrikeNecrobinder>()),
 
             TurnE(2, "友谊（−2 力量，口红已给 +1 → 实际 −1；之后每回合 +1 力量）、出击；护卫没费",
@@ -64,7 +75,7 @@ public static class NecrobinderScript
                 C<StrikeNecrobinder>(false, "draw"), C<StrikeNecrobinder>(false, "draw")),
 
             // 用户 2026-10-25 订正：这里**不能**写死升级。死亡使者是「能量汲取」第 2 次才升的一对
-            //（`CharBossMonster.DrainUpgradeOrder`：1 次 鞭打+死亡之门 → 2 次 死亡使者+播种），
+            //（`CharBossMonster.DrainUpgradeOrder`：1 次 鞭打+死亡之门 → 2 次 死亡使者+碎骨），
             // 而这回合是第 8 回合、第 2 次能量汲取在第 11 回合 ⇒ 此时它还是**未升级**的 21 灾厄。
             // 用户 2026-11-01（削弱）：**第 8 回合的「无处可逃」与第 11 回合第一张「打击」调换**——
             // 这一回合从此只打 死亡使者 + 打击（2+1=3 费打完），防御照旧没费。
@@ -72,8 +83,9 @@ public static class NecrobinderScript
             TurnE(3, "",
                 C<Deathbringer>(), C<StrikeNecrobinder>(), C<DefendNecrobinder>()),
 
-            TurnE(3, "播种（群攻 8）、荒疫打击（−2 力量后打 5，附带灾厄）、防御",
-                C<Sow>(), C<BlightStrike>(), C<DefendNecrobinder>()),
+            // ★ 0.115：播种 → 碎骨（同上）。能量账不变：碎骨1 + 荒疫打击1 + 防御1 = 3。
+            TurnE(3, "碎骨（群攻 9 + 9 格挡，然后奥斯提死去）、荒疫打击、防御",
+                C<BoneShards>(), C<BlightStrike>(), C<DefendNecrobinder>()),
 
             // ★ 2026-11-26（用户：**移除第 10 回合的备注**）
             TurnE(3, "",
@@ -85,7 +97,7 @@ public static class NecrobinderScript
             //   升的是「无处可逃 + 荒疫打击」；但**进阶 9 起这一对战斗开始就已是升级版**
             //   （`EffectiveDrainOrder` 会把这一对整条剔掉）⇒ 那次改成升「出击 + 护卫」。
             //   死亡使者要到**第 4 次**能量汲取（出击/护卫之后）才升级，所以第 8 回合那张仍是未升级的 21 灾厄。
-            TurnE(3, "无处可逃、打击、能量汲取（升级无处可逃与荒疫打击；进阶 9 起这一对已预升级 ⇒ 改为升级出击与护卫；玩家再 +3 精神过载）",
+            TurnE(3, "无处可逃、打击、能量汲取（升级无处可逃与荒疫打击；进阶 9 起这一对已预升级 ⇒ 改为升级出击与护卫）",
                 C<NoEscape>(), C<StrikeNecrobinder>(), C<DrainPower>()),
         };
 
@@ -94,11 +106,13 @@ public static class NecrobinderScript
             Turns = turns,
             LoopFrom = 7,     // 7～11 回合循环
             LoopLength = 5,
-            // 用户设计：每循环一轮按顺序升级——出击+护卫 → 播种+死亡之门 → 之后每次 1 对打击与防御
+            // 用户设计：每循环一轮按顺序升级——出击+护卫 → 碎骨+死亡之门 → 之后每次 1 对打击与防御
+            //（★ 0.115：第 2 轮原来是「播种+死亡之门」，播种换成碎骨后这里跟着换，否则循环第 2 轮
+            //  什么也升不了 —— 卡组里已经没有播种了。）
             UpgradeByCycle = new List<Type[]>
             {
                 new[] { typeof(Unleash), typeof(Bodyguard) },
-                new[] { typeof(Sow), typeof(DeathsDoor) },
+                new[] { typeof(BoneShards), typeof(DeathsDoor) },
                 new[] { typeof(StrikeNecrobinder), typeof(DefendNecrobinder) },
             },
         };
@@ -106,11 +120,13 @@ public static class NecrobinderScript
 
     /// <summary>
     /// 第一幕的卡组（剧本实际造牌，这里用于自检与展示）。
-    /// 用户 2026-10-24：**碎骨 → 播种**（削弱灾厄骨），仍是 4 张打击 + 4 张防御（共 20 张）。
+    /// 用户 2026-10-24：**碎骨 → 播种**（削弱灾厄骨）；★ **0.115 又换回碎骨**
+    /// （播种涨到 2 费，用户 2026-12-11：「调整灾厄骨，将她的播种换成碎骨」）。
+    /// 仍是 4 张打击 + 4 张防御（共 20 张）。
     /// </summary>
     public static List<Type> Deck() => new()
     {
-        typeof(Sow), typeof(Sow),
+        typeof(BoneShards), typeof(BoneShards),
         typeof(DefendNecrobinder), typeof(DefendNecrobinder),
         typeof(DefendNecrobinder), typeof(DefendNecrobinder),
         typeof(StrikeNecrobinder), typeof(StrikeNecrobinder),

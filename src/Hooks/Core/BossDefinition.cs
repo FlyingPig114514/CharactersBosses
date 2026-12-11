@@ -305,9 +305,10 @@ public sealed class BossDefinition
     /// （储君的「汇流」就是这么处理的）。
     ///
     /// 二层「灵魂骨」不行：她的「拖延+」给 2 点，第 1 回合打出来、第 2 回合才到账，
-    /// 而第 2 回合要打「守墓人(1)+死者苏生(3)+死亡行军(1)=5 费」—— 3 基础 + 2 = 刚好 5，
-    /// 逐回合写死反而会与「拖延+ 给下回合 2 费」打架。所以这一幕改成真的读那层 Power
-    /// （见 <c>CharBossMonster.PrepareTurn</c>）。
+    /// 而第 2 回合要打「守墓人(1)+死者苏生(3)+死亡行军(0)=4 费」（0.115 起死亡行军 0 费）——
+    /// 3 基础 + 2 = 5 ⇒ 够用且**剩 1 费不打牌**，逐回合写死反而会与「拖延+ 给下回合 2 费」打架。
+    /// 所以这一幕改成真的读那层 Power（见 <c>CharBossMonster.PrepareTurn</c>），
+    /// 至于每张牌花多少，一律读卡面费用（`BossPlanner.CostOf`），不在这里写死。
     /// </summary>
     public int[] HonorsNextTurnEnergyActs = Array.Empty<int>();
 

@@ -1377,7 +1377,9 @@ public abstract partial class CharBossMonster
     /// 原版到期是靠 <c>EnergyNextTurnPower.AfterEnergyReset(player)</c>，而那个钩子只对
     /// <c>CombatState.Players</c> 里的人派发，影子 Player 不在里面 ⇒ 既不兑现也永不过期
     /// （<c>BossHookBridge.RemoveNextTurnPowers</c> 在它回合开始只负责删）。
-    /// 二层灵魂骨的「拖延+」= 下回合 2 费，第 2 回合「守墓人(1)+死者苏生(3)+死亡行军(1)」正好靠它凑够 5 点。
+    /// 二层灵魂骨的「拖延+」= 下回合 2 费，第 2 回合「守墓人(1)+死者苏生(3)+死亡行军(0)」正好靠它凑够 5 点。
+    /// ★ 0.115（2026-12-11）：死亡行军 1 费 → **0 费** ⇒ 那一套只要 4 点，多出来的 1 点剧本明确不打牌
+    ///   （见 `SoulBoneScript.TurnEnergy` 的对账注释）。这里只负责把能量发到位，**不按牌费推算数额**。
     ///
     /// ⚠ 必须在**这里**（算本回合能量的那一处）读，因为剧本第 3 回合的 <c>Energy</c> 覆盖要能叠加它。
     /// </summary>

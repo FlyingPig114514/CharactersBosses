@@ -825,7 +825,8 @@ public static class BossDefs
         Energy = new[] { 3, 3, 4, 4 },
         HandSize = new[] { 5, 5, 6, 6 },
         // 第二幕「灵魂骨」的「拖延+」：**下回合 +2 能量要真的到账**
-        // （3 基础 + 2 = 5，正好够第 2 回合的「守墓人+ 死者苏生+死亡行军」；
+        // （3 基础 + 2 = 5，够第 2 回合的「守墓人+ 死者苏生+死亡行军」——0.115 起死亡行军 0 费，
+        //  那一套只要 4 点，多的 1 点不用；见 `SoulBoneScript` 里逐回合的对账；
         //  其余两幕的剧本自己把能量写死，维持「只删不发」的老行为）
         HonorsNextTurnEnergyActs = new[] { 2 },
         // 第一幕：灾厄骨（NecrobinderScript）

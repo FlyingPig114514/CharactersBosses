@@ -74,11 +74,19 @@ public sealed class BossOstyUndyingPower : PowerModel
     ///   从「算数字」的钩子里发起真实伤害 ⇒ 玩家什么都不做、甚至只是悬停刷新一下，她就会掉血。
     ///   ⇒ 铁律：**「算数字」的钩子里绝不许发起真实伤害**。
     ///
-    /// 现在的做法：溢出只在**确实是一次真实伤害**（<see cref="RealDamageGate.Inside"/>）时才补，
-    /// 预览/试算期间只做截断（和 v0.2.1085 之前完全一致，绝不会凭空掉血）。
+    /// 现在的做法：溢出只在**确实是一次真实伤害**时才补，预览/试算期间只做截断
+    /// （和 v0.2.1085 之前完全一致，绝不会凭空掉血）。判「真伤害」的判据：
+    ///   · 0.113 及以前：只有 <see cref="RealDamageGate.Inside"/>（`Depth` 计数）这一层启发式；
+    ///   · **0.115 起**：官方把 `DamagePreviewTiming` 当参数传进来了 ⇒ 以 `timing == None` 为**权威判据**，
+    ///     `RealDamageGate.Inside` 降级成兜底（两道都要过才补，见方法体）。
     /// </summary>
     private static decimal CapToLeaveOne(Creature? target, decimal amount, ValueProp props,
-                                        Creature? dealer, CardModel? cardSource)
+                                        Creature? dealer, CardModel? cardSource
+#if STS2_115
+        // ★ 0.115 起官方把「这一次是预览还是真扣」变成了显式入参（见下方 115 分支注释）
+        , DamagePreviewTiming timing
+#endif
+        )
     {
         try
         {
@@ -89,6 +97,20 @@ public sealed class BossOstyUndyingPower : PowerModel
             if (amount <= allowed) return amount;
 
             // ⚠ 预览/试算：只截断，绝不补伤害
+#if STS2_115
+            // ★★ 0.115 起的**权威判据**（`docs\plans\game-115-diff.md` §3 P0-①）：
+            //   官方把 `DamagePreviewTiming` 一路塞进了 `Hook.ModifyHpLost` 与四个 `ModifyHpLost*Osty` 钩子。
+            //   实测语义（反编译 0.115 `CreatureCmd`）：
+            //     · `None`      = **真扣血** —— `CreatureCmd.Damage` 内部算结果时一律传 `None`（两处调用点都是）；
+            //     · `Immediate` = 意图/攻击伤害的**预览**；
+            //     · `Poison`    = 中毒伤害的**预览**（`PoisonPower` 里调 `GetDamageResultsPreview` 时传的就是它）。
+            //   ⇒ 不再靠 `Depth` 计数猜「我是不是在真伤害里」：预览**一律只截断、绝不补伤害**。
+            //   ⚠ 这比原来的启发式更严（原来是「只要不在 `CreatureCmd.Damage` 里就当预览」，而一次**真伤害内部**
+            //     也可能嵌套算预览 —— 那时 `Depth > 0` 会误判成真伤害并补伤害）；真伤害时的行为**没有变化**。
+            if (timing != DamagePreviewTiming.None) return allowed;
+#endif
+            // 兜底（两个目标都保留）：万一有预览路径传了 `None`，或 `Depth` 计数泄漏，
+            // 这里仍然要求「确实在一次 `CreatureCmd.Damage` 里」才允许补伤害。**宁可少补，绝不凭空掉血。**
             if (!RealDamageGate.Inside) return allowed;
 
             decimal overflow = amount - allowed;
@@ -198,6 +220,21 @@ public sealed class BossOstyUndyingPower : PowerModel
         }
     }
 
+#if STS2_115
+    /// <summary>
+    /// Osty 分段：奥斯提吸收之前的这段（她挨打时用，这里主要是兜住「直接打到奥斯提」）。
+    /// ⚠ 0.115 起多一个 `DamagePreviewTiming timing`（末尾追加；`None` = 真扣，`Immediate`/`Poison` = 预览），
+    /// 见 <see cref="CapToLeaveOne"/>。
+    /// </summary>
+    public override decimal ModifyHpLostBeforeOsty(Creature target, decimal amount, ValueProp props,
+                                                   Creature dealer, CardModel cardSource, DamagePreviewTiming timing)
+        => CapToLeaveOne(target, amount, props, dealer, cardSource, timing);
+
+    /// <summary>Osty 分段：吸收之后（奥斯提自己挨打走这一段）。0.115：同样末尾多 `timing`。</summary>
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props,
+                                                  Creature dealer, CardModel cardSource, DamagePreviewTiming timing)
+        => CapToLeaveOne(target, amount, props, dealer, cardSource, timing);
+#else
     /// <summary>Osty 分段：奥斯提吸收之前的这段（她挨打时用，这里主要是兜住「直接打到奥斯提」）。</summary>
     public override decimal ModifyHpLostBeforeOsty(Creature target, decimal amount, ValueProp props,
                                                    Creature dealer, CardModel cardSource)
@@ -207,6 +244,7 @@ public sealed class BossOstyUndyingPower : PowerModel
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props,
                                                   Creature dealer, CardModel cardSource)
         => CapToLeaveOne(target, amount, props, dealer, cardSource);
+#endif
 
     // ── Harmony：① 不会死；③ 只剩 1 点时改由她承担 ─────────────────
 

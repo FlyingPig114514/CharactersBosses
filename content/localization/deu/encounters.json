@@ -100,7 +100,7 @@
     "IRONCLAD_STRIKE_BOSS_ENCOUNTER.title":  "Der Eiserne · Strike War (Act 1)",
     "SILENT_SNAKEBITE_BOSS_ENCOUNTER.title":  "Die Stille · Snakebite Huntress (Act 1)",
     "BASELIB_MISSING_HEADER":  "Erforderliche Mod fehlt: BaseLib",
-    "BASELIB_MISSING_BODY":  "Auf diesem Rechner fehlt die Mod BaseLib (Steam Workshop id 3737335127).\n\nNicht verfügbar:\n· der Mod-Konfigurationsbildschirm im Spiel\n· die Synchronisierung der Host-Einstellungen im Mehrspieler\n\nAlles andere funktioniert (Boss-Ersetzung, Decks/Relikte/Skripte, Mehrspieler-Aufstellungen). BaseLib abonnieren und das Spiel neu starten.",
+    "BASELIB_MISSING_BODY":  "Auf diesem Rechner fehlt die Mod BaseLib (Steam Workshop id 3737335127).\n\nDerzeit nicht verfügbar ist nur:\n· die Synchronisierung der Host-Einstellungen im Mehrspieler\n\nAlles andere funktioniert \u2014 Boss-Ersetzung, Decks/Relikte/Skripte, Mehrspieler-Aufstellungen, und der Konfigurationsbildschirm braucht BaseLib nicht mehr (Schaltfläche Boss Settings im Hauptmenü oder F7). BaseLib abonnieren und das Spiel neu starten, um die Synchronisierung wiederherzustellen.",
     "BASELIB_MISSING_OK":  "Verstanden",
     "BASELIB_MISSING_CLOSE":  "Schließen",
     "FOOL_BOSS_ENCOUNTER.title":  "Der Narr",

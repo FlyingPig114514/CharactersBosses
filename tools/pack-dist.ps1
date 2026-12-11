@@ -121,7 +121,7 @@ function Resolve-ImplFile([string]$dir, [string]$base) {
     return $null
 }
 
-$implBases = @('CharacterBosses.Impl111.dll', 'CharacterBosses.Impl113.dll')
+$implBases = @('CharacterBosses.Impl111.dll', 'CharacterBosses.Impl113.dll', 'CharacterBosses.Impl115.dll')
 $implNames = @()
 $badVersion = @()
 foreach ($n in $implBases) {
@@ -139,9 +139,9 @@ if ($badVersion.Count -gt 0) {
     exit 1
 }
 
-if ($implNames.Count -lt 2) {
+if ($implNames.Count -lt 3) {
     Write-Host ('[dist] ✗ 拒绝打包：两份实现缺了一份（找到: ' + $(if ($implNames.Count) { $implNames -join ', ' } else { '一个都没有' }) + '）') -ForegroundColor Red
-    Write-Host '[dist]   双版本外壳要求 Impl111(正式) 与 Impl113(测试) 同时在场，否则另一个游戏分支的玩家会载入失败。' -ForegroundColor Yellow
+    Write-Host '[dist]   三实现外壳要求 Impl111(0.111 正式) / Impl113(0.113 测试) / Impl115(0.115 主线) 同时在场，否则那个游戏分支的玩家会载入失败或功能退化。' -ForegroundColor Yellow
     exit 1
 }
 

@@ -302,7 +302,15 @@
                   "宇宙冷漠是被「抉择，抉择」重复打出的，属于打出":  "Cosmic Indifference is replayed by \"Decisions, Decisions\" and therefore counts as played",
                   "战术大师给的加费让第 8 回合的谋杀打得出":  "the extra energy from Tactician makes Murder playable on turn 8",
                   "洗牌。防御、防御、袖里乾坤（腐化+ 之后技能牌 0 费）":  "Shuffle. Defend, Defend, Sleeve Trick (after Corruption+ her skills cost 0)",
-                  "打击、双重打击、袖里乾坤（3 小刀）、灰烬打击（吃她消耗堆 + 你消耗堆的加成）":  "Strike, Twin Strike, Sleeve Trick (3 Shivs), Ashen Strike (bonus counts her exhaust pile plus yours)"
+                  "打击、双重打击、袖里乾坤（3 小刀）、灰烬打击（吃她消耗堆 + 你消耗堆的加成）":  "Strike, Twin Strike, Sleeve Trick (3 Shivs), Ashen Strike (bonus counts her exhaust pile plus yours)",
+              
+              "无处可逃、打击、能量汲取（升级无处可逃与荒疫打击；进阶 9 起这一对已预升级 ⇒ 改为升级出击与护卫）": "No Escape, Strike, Drain Power (upgrades No Escape & Blight Strike; from Ascension 9 that pair is already upgraded, so it upgrades Unleash & Bodyguard instead)",
+              "2. 喝 2 瓶「马萨雷斯的赠礼」+ 轰击 + 笨拙×2（笨拙不可打出，只是她手里的填充）": "2. Drinks 2 Mazaleth's Gift potions + Bombard + 2 Clumsy (Clumsy is unplayable — just filler in her hand)",
+              "6. 洗牌。（死亡行军 0 费 ⇒ 剩 1 费，防御也打得出）": "6. Shuffle. (Death March costs 0 now, so with 1 energy left Defend can be played too)",
+              "5. 洗牌；吸引仇恨、违逆+、根除（保留在手，不出）": "5. Shuffle. Pull Aggro, Defy+, Eradicate (kept in hand, not played)",
+              "洗牌；吸引仇恨、违逆+、根除（保留在手，不出）":  "Shuffle. Pull Aggro, Defy+, Eradicate (kept in hand, not played)",
+              "喝 2 瓶「马萨雷斯的赠礼」+ 轰击 + 笨拙×2（笨拙不可打出，只是她手里的填充）":  "Drinks 2 Mazaleth's Gift potions + Bombard + 2 Clumsy (Clumsy is unplayable — just filler in her hand)",
+              "洗牌。（死亡行军 0 费 ⇒ 剩 1 费，防御也打得出）":  "Shuffle. (Death March costs 0 now, so with 1 energy left Defend can be played too)"
               },
     "phrases":  {
                     "次":  "times",

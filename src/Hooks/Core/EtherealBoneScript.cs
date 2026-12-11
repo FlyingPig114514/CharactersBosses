@@ -36,6 +36,16 @@ namespace CharacterBosses.Core;
 /// 战斗历史里的「虚无牌」计数和玩家打牌时并不一样 ⇒ 卡面自然算出来的费用不可靠。
 /// 用户给的剧本明确写了「第 4 回合**此时为 3 费**、第 7 回合 **0 费**」⇒ 这两张用
 /// `ScriptCard.CostThisTurn` **写死**。
+///
+/// ## ★ 2026-12-11：第 1、2 回合对调（游戏把「恐惧」重做了）
+/// 用户：「由于恐惧被重做，有三个boss受到影响 … 虚无骨：调换1、2回合顺序」。
+/// 新版「恐惧」（`Fear`）从**攻击牌**变成了**技能牌**：0.113 是「1 费：造成 7 伤（升级 8）+ 1 层易伤
+/// （升级 2）」，0.115 是「1 费：**不再造成伤害**，改为 **2 层易伤**（升级 3）」
+/// （反编译实证：`CanonicalVars` 里的 `DamageVar(7m)` 消失、`PowerVar&lt;VulnerablePower&gt;(2m)`，
+/// `OnPlay` 里的 `DamageCmd.Attack` 一并删除，`base(1, CardType.Skill, …)`）。
+/// ⇒ 她第 2 回合原本是「打击 + 恐惧 + 领域」，恐惧不再附带那 7 点伤害，
+/// 这一回合的压迫感明显下降；对调后**第 1 回合就上易伤**，第 2 回合变成纯防守回合。
+/// 能量配额不动（两回合都是 2 费、第三张都打不出来）。
 /// </summary>
 public static class EtherealBoneScript
 {
@@ -43,25 +53,25 @@ public static class EtherealBoneScript
     {
         var turns = new List<BossTurn>
         {
-            // 1：违逆、防御、防御（第三张没费）
+            // 1：打击、恐惧、领域（第三张没费）—— ★ 2026-12-11 与第 2 回合对调，见类注释
             new BossTurn
             {
-                Note = "1. 违逆、防御；防御（没费）",
-                Energy = 2,
-                Cards = new List<ScriptCard>
-                {
-                    C<Defy>(), C<DefendNecrobinder>(), C<DefendNecrobinder>(),
-                },
-            },
-
-            // 2：打击、恐惧、领域（没费）
-            new BossTurn
-            {
-                Note = "",
+                Note = "1. 打击、恐惧；领域（没费）",
                 Energy = 2,
                 Cards = new List<ScriptCard>
                 {
                     C<StrikeNecrobinder>(), C<Fear>(), C<Demesne>(),
+                },
+            },
+
+            // 2：违逆、防御、防御（第三张没费）
+            new BossTurn
+            {
+                Note = "2. 违逆、防御；防御（没费）",
+                Energy = 2,
+                Cards = new List<ScriptCard>
+                {
+                    C<Defy>(), C<DefendNecrobinder>(), C<DefendNecrobinder>(),
                 },
             },
 

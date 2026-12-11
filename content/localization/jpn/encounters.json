@@ -100,7 +100,7 @@
     "IRONCLAD_STRIKE_BOSS_ENCOUNTER.title":  "アイアンクラッド · Strike War (Act 1)",
     "SILENT_SNAKEBITE_BOSS_ENCOUNTER.title":  "サイレント · Snakebite Huntress (Act 1)",
     "BASELIB_MISSING_HEADER":  "前提 MOD BaseLib が見つかりません",
-    "BASELIB_MISSING_BODY":  "この環境には前提 MOD の BaseLib が入っていません（Steam ワークショップ id 3737335127）。\n\n使えない機能：\n· ゲーム内の「MOD 設定」画面\n· マルチプレイ時のホスト設定（ボス候補・共用プール）同期\n\nそれ以外はすべて動作します（ボス置換・デッキ/レリック/スクリプト・マルチ編成）。BaseLib を購読してゲームを再起動してください。",
+    "BASELIB_MISSING_BODY":  "この環境には前提 MOD の BaseLib が入っていません（Steam ワークショップ id 3737335127）。\n\n現在使えないのは次の 1 点だけです：\n· マルチプレイ時のホスト設定（ボス候補・共用プール）同期\n\nそれ以外はすべて動作します（ボス置換・デッキ/レリック/スクリプト・マルチ編成。設定画面も BaseLib 不要になりました \u2014 メインメニューの Boss Settings ボタン、または F7）。BaseLib を購読してゲームを再起動すると同期が戻ります。",
     "BASELIB_MISSING_OK":  "了解",
     "BASELIB_MISSING_CLOSE":  "閉じる",
     "FOOL_BOSS_ENCOUNTER.title":  "フール",

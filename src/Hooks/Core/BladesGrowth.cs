@@ -129,7 +129,9 @@ public static class BladesGrowth
             bool shuriken = HasShuriken(boss);
             int attacks = planTime ? 0 : Math.Max(0, boss.AttacksPlayed);
 
-            // 灵魂绑定（二层灵魂骨）：死亡行军的伤害 = 基础 + 4 × 本回合抽到的牌数。
+            // 灵魂绑定（二层灵魂骨）：死亡行军的伤害 = CalculationBase + ExtraDamage × 本回合抽到的牌数
+            // （0.113 是 8 + 4×；★ 0.115 变成 **4 + 4×**，费用同时 1 → 0）。
+            // 这两个数**一律从卡面 DynamicVars 读**（见下面 PlanCompensation 的 `PerUnit`），不写死。
             // 她「本回合还会额外抽的牌」要提前算进意图（用户 2026-10-23），
             // 已经真的抽掉的（HerOwnDrawsThisTurn）从预补里扣掉，不和历史条目重复。
             bool soulBound = HasSoulBound(boss);
@@ -915,7 +917,9 @@ public static class BladesGrowth
     /// ⇒ 显示值 = 真实值 + 池子里剩的，两边同步移动，数字只会单向变化，不会来回闪。
     ///
     /// 三个来源（都反编译确认过）：
-    ///   · **死亡行军**：`8 + 4 × 本回合抽到的牌数`。她这回合会打出的「灵魂」（`Cards` 张）还没真的抽到；
+    ///   · **死亡行军**：`CalculationBase + ExtraDamage × 本回合抽到的牌数`
+    ///     （0.113 = `8 + 4×`；★ 0.115 = **`4 + 4×`**，且费用 1 → 0。两个数都从卡面读，不在这里写死）。
+    ///     她这回合会打出的「灵魂」（`Cards` 张）还没真的抽到；
     ///   · **灵魂风暴**：`ExtraDamage × 消耗牌堆里的 Soul 张数`。她这回合会打出的灵魂还没进消耗牌堆；
     ///   · **出击**：`CalculationBase + ExtraDamage × 奥斯提生命`。召唤牌 / 灵魂×吞噬生命加的
     ///     奥斯提生命还没到账（见 <see cref="BossDamagePredictor.OstyHpGainOf"/>）。

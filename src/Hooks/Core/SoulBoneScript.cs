@@ -29,10 +29,23 @@ public static class SoulBoneScript
     /// 用户 2026-10-23：「拖延+ 会给下回合 2 费」—— 这就是第 2 回合的费用来源，所以**不要**写死：
     ///   · 基础 3 点（3 − 涅奥的祝福 1 + 灵体外质 1）；
     ///   · 第 1 回合：拖延+(2) + 自动化+(1) + 挽歌(0) = 3 ⇒「切断(2)/防御(1) 没费打不了」天然成立 ✔
-    ///   · 第 2 回合：3 + 拖延+ 的 2 = **5** ⇒ 守墓人+(1) + 死者苏生(3) + 死亡行军(1) 刚好 ✔
+    ///   · 第 2 回合：3 + 拖延+ 的 2 = **5** ⇒ 守墓人+(1) + 死者苏生(3) + 死亡行军(**0**) = 4 ✔
+    ///     ★ **0.115（2026-12-11 游戏更新）**：反编译核对（`.refs\sts2_113.dll` vs 游戏目录 0.115 的 `sts2.dll`）——
+    ///       `DeathMarch` 1 费 → **0 费**，同时 `CalculationBase` 8 → **4**、升级 +1 → **+2**
+    ///       （`ExtraDamage` 每抽 1 张 +4 不变 ⇒ 公式变成 `4 + 4 × 本回合抽到的牌数`）。
+    ///       ⇒ 这一回合从「刚好花光 5 点」变成「只花 4 点、**剩 1 点不打牌**」。
+    ///       这一回合的手牌就是上面那 3 张，没有第 4 张可打；按用户「不要凭空加牌」的要求，
+    ///       这 1 点**明确不使用**（备注里也写了），留给下回合的 拖延+ 一起用。
     ///   · 第 3 回合：3 ⇒ 巨镰(2) + 违逆(1) ✔（羞耻是诅咒，打不出）
     ///   · 第 4～6 回合：3 ⇒ 只够打「必打的」，标了「有费就打」的那些自然打不出 ✔
+    ///     ★ 0.115 的连带变化：第 6 回合 切断(2) + 灵魂(0) + 死亡行军(**0**) = 2 ⇒ 还剩 1 点，
+    ///       于是排在这一回合最后的「防御」(1) 以前打不出、**现在会真的打出来**
+    ///       （剧本本来就给它打了 `WouldPlayIfEnergy`，语义就是「有费就打」，不需要改代码）。
     ///   · 第 8 回合：第 7 回合又打了拖延+ ⇒ 3 + 2 = 5，多出来的 2 点正好给「出击/防御」这类 ✔
+    ///
+    /// 费用**一律从卡面读**：规划期走 `BossScriptPlanner` 的 `BossPlanner.CostOf(card)`
+    /// （= `CardModel.EnergyCost.GetAmountToSpend()`），伤害倍率走卡上的 `ExtraDamage`/`CalculationBase`
+    /// ⇒ 这里**没有写死任何一张牌的费用或基础值**，以后游戏再改费也不必动代码，只更新上面对账的文字。
     /// 依据：`HonorsNextTurnEnergyActs = { 2 }`（`BossDefs.Necrobinder`）+ `CharBossMonster.PendingNextTurnEnergyCredit`。
     /// </summary>
     private static readonly int[] TurnEnergy = { 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -45,7 +58,9 @@ public static class SoulBoneScript
                 C<Delay>(true), C<Automation>(true), C<Dirge>(),
                 C<Severance>(wouldPlay: false), C<DefendNecrobinder>(wouldPlay: false)),   // 第 1 回合：用户要保留「没费」
 
-            Turn("守墓人+、死者苏生、死亡行军", 2,
+            // ★ 0.115：死亡行军 0 费 ⇒ 这一回合 5 费只用 4 费。手牌就这 3 张，剩的 1 点**不打牌**
+            //   （用户要求「不要凭空加牌」；不补第 4 张，保持「burst 回合 = 守墓人 + 死者苏生 + 死亡行军」的原意）。
+            Turn("守墓人+、死者苏生、死亡行军（0 费；本回合剩 1 费、不打牌）", 2,
                 C<GraveWarden>(true), C<Reanimate>(), C<DeathMarch>()),
 
             Turn("巨镰（打 23）、违逆、羞耻（诅咒，打不出）", 3,
@@ -59,7 +74,9 @@ public static class SoulBoneScript
                 C<DevourLife>(true), C<Soul>(), C<Soul>(), C<Spur>(),
                 C<DanseMacabre>(), C<Unleash>(), C<DefendNecrobinder>()),
 
-            Turn("洗牌。", 6,
+            // ★ 0.115：死亡行军 0 费 ⇒ 切断(2)+灵魂(0)+死亡行军(0)=2，省下的 1 费让最后的「防御」也打得出了
+            //   （剧本本来就写的是「有费就打」，所以不需要改牌的排列，只是它从「打不出」变成「打得出」）。
+            Turn("洗牌。（死亡行军 0 费 ⇒ 剩 1 费，防御也打得出）", 6,
                 C<Severance>(), C<Soul>(), C<DeathMarch>(), C<Melancholy>(),
                 C<DefendNecrobinder>(), C<Shame>()),
 

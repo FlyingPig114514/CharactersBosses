@@ -63,9 +63,27 @@ internal static class HotkeyRouter
 
             bool isF8 = key.Keycode == Key.F8 || key.PhysicalKeycode == Key.F8;
             bool isF9 = key.Keycode == Key.F9 || key.PhysicalKeycode == Key.F9;
+            // ★ 2026-12-11：F7 = 开/关配置面板（配置页与 BaseLib 解耦后的「自己的入口」之一，
+            //   主菜单那颗按钮是主入口；这条的好处是**局内也能开**，改完下次运行生效）。
+            bool isF7 = key.Keycode == Key.F7 || key.PhysicalKeycode == Key.F7;
 
-            Probe(channel, key, isF8 || isF9);
-            if (!isF8 && !isF9) return;
+            Probe(channel, key, isF8 || isF9 || isF7);
+
+            // ★ ESC 只在我们自己的配置面板开着时才认：面板是自绘 Control，平时不吃键盘，
+            //   但玩家按 ESC 的直觉是「关掉眼前这块东西」。没开面板时这里一个字节都不碰（原版 ESC 照旧）。
+            bool isEsc = key.Keycode == Key.Escape || key.PhysicalKeycode == Key.Escape;
+            if (isEsc && !isF7 && !isF8 && !isF9)
+            {
+                if (!CharacterBosses.Config.BossConfigUi.IsOpen) return;
+                if (Environment.TickCount64 - _lastFireMs < FireGuardMs) return;
+                _lastFireMs = Environment.TickCount64;
+                _lastChannel = channel;
+                Logger.Log($"[CharBoss] 按到 ESC 了（配置面板开着 ⇒ 关掉；通道={channel}）");
+                CharacterBosses.Config.BossConfigUi.Close();
+                return;
+            }
+
+            if (!isF8 && !isF9 && !isF7) return;
 
             long now = Environment.TickCount64;
             if (now - _lastFireMs < FireGuardMs) return;      // 同一按键从别的通道又到了一次
@@ -74,9 +92,10 @@ internal static class HotkeyRouter
 
             // ★ 交接文档 §3.3：这行**必须**留着 —— 下次玩家说「按了没反应」，
             //   有这行 ⇒ 键到我们这儿了（问题在 Dump）；没这行 ⇒ 键压根没进来（问题在通道）。
-            Logger.Log($"[CharBoss] 按到 {(isF8 ? "F8" : "F9")} 了（通道={channel}）");
+            Logger.Log($"[CharBoss] 按到 {(isF7 ? "F7" : isF8 ? "F8" : "F9")} 了（通道={channel}）");
 
-            if (isF8) RecentLogDumper.Dump();
+            if (isF7) { try { CharacterBosses.Config.BossConfigUi.Toggle(); } catch { /* 绝不影响游戏 */ } }
+            else if (isF8) RecentLogDumper.Dump();
             else SceneTreeDumper.DumpAll();
         }
         catch (Exception e)
