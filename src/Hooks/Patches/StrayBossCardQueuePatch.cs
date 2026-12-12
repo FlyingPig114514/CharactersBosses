@@ -528,9 +528,25 @@ internal static class StrayBossCardQueuePatch
                 if (child is not NCard card) continue;   // ← 只认直接子节点（v0.2.854）
                 if (!GodotObject.IsInstanceValid(card)) continue;
 
+                // ★★ v0.2.1216（联机不同步：客人端把**真人玩家**正在打的牌偷走了）：
+                //   这里改成**只认「此刻」的判断**，不再用粘性的 `KnownOurs` 兜底。
+                //   原因：Godot 的 `NCard` 节点会被**回收复用** —— 一个曾经装过 Boss 牌的节点，
+                //   后来又装上了**真人玩家**的牌，`KnownOurs` 仍然说「是我们的」⇒ 我们就把玩家
+                //   正在打的那张牌从展示区 `RemoveChild` + `QueueFree` ⇒ 它的 `CardPlay` 永远收不了尾、
+                //   这一端的整张牌结算丢掉。
+                //   实证（玩家 2026-12-12 的两端报告，v0.2.1213）：客人端日志先写
+                //   `出牌展示区：HEADBUTT 打出后没人从 PlayContainer 收走⇒ 我们自己收掉（1Hz 兜底）`，
+                //   4 秒后看门狗报 `出牌未完成 6.0s：card=HEADBUTT owner=P#77c68a side=玩家`，
+                //   同一个事件里房主端 Boss 掉了 18 血、客人端没掉 ⇒ 分叉 `DEFECT_BOSS HP 21 vs 39`。
+                //   反方向的代价只是「Boss 的卡面在展示区多留一会儿」（纯视觉），远轻于联机不同步。
                 bool ours = false;
-                try { ours = IsOurBossCard(card) || KnownOurs.Contains(card); } catch { /* 忽略 */ }
-                if (!ours) continue;
+                try { ours = IsOurBossCard(card); } catch { /* 忽略 */ }
+                if (!ours)
+                {
+                    KnownOurs.Remove(card);
+                    _pcSeen.Remove(card);
+                    continue;
+                }
                 KnownOurs.Add(card);
 
                 if (!_pcSeen.TryGetValue(card, out long since)) { _pcSeen[card] = now; since = now; }

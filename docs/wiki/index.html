@@ -422,7 +422,7 @@ footer.page code{color:#a2968a}
 <script>
 window.BOSS_DATA = {
   "generatedFrom": "CharacterBosses.Impl115.dll",
-  "generatedAt": "2026-12-11 13:30",
+  "generatedAt": "2026-12-12 23:33",
   "cardNameMisses": [],
   "bosses": [
     {
@@ -10439,9 +10439,9 @@ window.BOSS_DATA = {
               "name": "血肉骨",
               "encounter": "NECROBINDER_FLESH",
               "specialKey": "NECROBINDER_BOSS.devour_life",
-              "special": "吞噬生命\n每当亡灵契约师给予负面效果时，她获得[gold]4[/gold]点格挡。\n[red]警告：[/red][gold]血肉戏法[/gold]属于无来源伤害，带有[gold]为你而死[/gold]和[gold]瓦皮的忠诚[/gold]的召唤物不会替你承受该伤害。",
+              "special": "吞噬生命\n每当亡灵契约师给予负面效果时，她获得[gold]4[/gold]点格挡。\n她的[gold]招架盾[/gold]改为在她回合开始时按她当时的格挡结算：格挡不少于[gold]10[/gold]时，对她锁定的玩家造成[gold]6[/gold]点无来源伤害（在自己回合里把她格挡打到10以下即可规避）。\n[red]警告：[/red][gold]血肉戏法[/gold]与[gold]招架盾[/gold]属于无来源伤害，带有[gold]为你而死[/gold]和[gold]瓦皮的忠诚[/gold]的召唤物不会替你承受该伤害。",
               "specialDreadKey": "NECROBINDER_BOSS.devour_life_dread",
-              "specialDread": "吞噬生命\n每当亡灵契约师给予负面效果时，她获得[gold]6[/gold]点格挡。\n她的[gold]血肉戏法[/gold]已升级：每层伤害由[gold]9[/gold]提高到[gold]13[/gold]。\n[red]警告：[/red][gold]血肉戏法[/gold]属于无来源伤害，带有[gold]为你而死[/gold]和[gold]瓦皮的忠诚[/gold]的召唤物不会替你承受该伤害。",
+              "specialDread": "吞噬生命\n每当亡灵契约师给予负面效果时，她获得[gold]6[/gold]点格挡。\n她的[gold]血肉戏法[/gold]已升级：每层伤害由[gold]9[/gold]提高到[gold]13[/gold]。\n她的[gold]招架盾[/gold]改为在她回合开始时按她当时的格挡结算：格挡不少于[gold]10[/gold]时，对她锁定的玩家造成[gold]6[/gold]点无来源伤害（在自己回合里把她格挡打到10以下即可规避）。\n[red]警告：[/red][gold]血肉戏法[/gold]与[gold]招架盾[/gold]属于无来源伤害，带有[gold]为你而死[/gold]和[gold]瓦皮的忠诚[/gold]的召唤物不会替你承受该伤害。",
               "hpBonus": 0,
               "multiplayerSwaps": [
                 "吸引仇恨 → 骸骨军团"
@@ -10476,7 +10476,8 @@ window.BOSS_DATA = {
                 "缚魂命匣",
                 "涅奥的祝福",
                 "骇人头盔",
-                "锚"
+                "锚",
+                "招架盾"
               ],
               "ascensionUpgrades": [
                 "8: 护卫",
@@ -12246,21 +12247,15 @@ window.BOSS_DATA = {
           "specialDread": "预借时间\n你每花费 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]6，你本回合所有牌的耗能就增加 1[img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]，并使亡灵契约师获得 1[img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]。",
           "deck": [
             "戳击",
-            "恐惧",
+            "飞溅",
             "友谊",
-            "出击",
-            "重压",
-            "违逆",
-            "吸引仇恨",
-            "能量汲取",
-            "根除",
             "死亡之舞",
-            "根除",
-            "钙化"
+            "吸引仇恨",
+            "根除"
           ],
           "deckRegistered": [
             "戳击",
-            "恐惧",
+            "飞溅",
             "友谊",
             "死亡之舞",
             "吸引仇恨",
@@ -12272,7 +12267,7 @@ window.BOSS_DATA = {
             "重压",
             "能量汲取"
           ],
-          "deckNote": "按首次洗牌之前的回合统计（剧本标注：首次洗牌在第 5 回合）",
+          "deckNote": "按首次洗牌之前的回合统计（剧本没标洗牌，按「卡组÷每回合抽牌」推算首次洗牌在第 3 回合）",
           "relics": [
             "缚魂命匣",
             "涅奥的祝福",
@@ -12302,25 +12297,19 @@ window.BOSS_DATA = {
             "loopFrom": 5,
             "loopLength": 3,
             "loopLabelOffset": 0,
-            "shuffleTurn": 5,
-            "shuffleGuessed": false,
+            "shuffleTurn": 3,
+            "shuffleGuessed": true,
             "deckFromScript": [
               "戳击",
-              "恐惧",
+              "飞溅",
               "友谊",
-              "出击",
-              "重压",
-              "违逆",
-              "吸引仇恨",
-              "能量汲取",
-              "根除",
               "死亡之舞",
-              "根除",
-              "钙化"
+              "吸引仇恨",
+              "根除"
             ],
             "turns": [
               {
-                "note": "",
+                "note": "1. 戳击、飞溅、刺杀、友谊",
                 "energy": 2,
                 "shuffle": false,
                 "cards": [
@@ -12336,14 +12325,26 @@ window.BOSS_DATA = {
                     "played": true
                   },
                   {
-                    "name": "恐惧",
-                    "type": "Fear",
+                    "name": "飞溅",
+                    "type": "Splash",
                     "cost": 1,
                     "cardType": "Skill",
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "刺杀",
+                    "type": "Assassinate",
+                    "cost": 0,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "from": "generated",
                     "played": true
                   },
                   {
@@ -12360,67 +12361,26 @@ window.BOSS_DATA = {
                 ]
               },
               {
-                "note": "2. 出击、重压、违逆",
+                "note": "2. 死亡之舞、吸引仇恨、根除（保留在手，不出）",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
                   {
-                    "name": "出击",
-                    "type": "Unleash",
+                    "name": "死亡之舞",
+                    "type": "DanseMacabre",
                     "cost": 1,
-                    "cardType": "Attack",
+                    "cardType": "Power",
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
                     "played": true
                   },
-                  {
-                    "name": "重压",
-                    "type": "Flatten",
-                    "cost": 2,
-                    "cardType": "Attack",
-                    "CostThisTurn": 0,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  },
-                  {
-                    "name": "违逆",
-                    "type": "Defy",
-                    "cost": 1,
-                    "cardType": "Skill",
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  }
-                ]
-              },
-              {
-                "note": "3. 吸引仇恨、能量汲取、根除（保留在手，不出）",
-                "energy": 4,
-                "shuffle": false,
-                "cards": [
                   {
                     "name": "吸引仇恨",
                     "type": "PullAggro",
                     "cost": 2,
                     "cardType": "Skill",
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  },
-                  {
-                    "name": "能量汲取",
-                    "type": "DrainPower",
-                    "cost": 1,
-                    "cardType": "Attack",
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
@@ -12444,13 +12404,13 @@ window.BOSS_DATA = {
                 ]
               },
               {
-                "note": "4. 死亡之舞、根除、钙化、洁净（不出）",
-                "energy": 4,
+                "note": "3. 钙化（附魔播种）、根除、违逆、洁净（不出）",
+                "energy": 3,
                 "shuffle": false,
                 "cards": [
                   {
-                    "name": "死亡之舞",
-                    "type": "DanseMacabre",
+                    "name": "钙化",
+                    "type": "Calcify",
                     "cost": 1,
                     "cardType": "Power",
                     "DamageOverride": 0,
@@ -12472,10 +12432,10 @@ window.BOSS_DATA = {
                     "played": true
                   },
                   {
-                    "name": "钙化",
-                    "type": "Calcify",
+                    "name": "违逆",
+                    "type": "Defy",
                     "cost": 1,
-                    "cardType": "Power",
+                    "cardType": "Skill",
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
@@ -12498,15 +12458,56 @@ window.BOSS_DATA = {
                 ]
               },
               {
-                "note": "5. 洗牌；吸引仇恨、违逆+、根除（保留在手，不出）",
+                "note": "4. 出击、重压（0 费）、能量汲取",
                 "energy": 3,
-                "shuffle": true,
+                "shuffle": false,
                 "cards": [
                   {
-                    "name": "吸引仇恨",
-                    "type": "PullAggro",
+                    "name": "出击",
+                    "type": "Unleash",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "重压",
+                    "type": "Flatten",
                     "cost": 2,
-                    "cardType": "Skill",
+                    "cardType": "Attack",
+                    "CostThisTurn": 0,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "能量汲取",
+                    "type": "DrainPower",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  }
+                ]
+              },
+              {
+                "note": "5. 出击、违逆、飞溅、刺杀",
+                "energy": 4,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "出击",
+                    "type": "Unleash",
+                    "cost": 1,
+                    "cardType": "Attack",
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
@@ -12517,6 +12518,58 @@ window.BOSS_DATA = {
                     "name": "违逆",
                     "type": "Defy",
                     "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "飞溅",
+                    "type": "Splash",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "刺杀",
+                    "type": "Assassinate",
+                    "cost": 0,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "from": "generated",
+                    "played": true
+                  }
+                ]
+              },
+              {
+                "note": "6. 洁净、吸引仇恨+、根除（保留在手，不出）",
+                "energy": 4,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "洁净",
+                    "type": "Cleanse",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "吸引仇恨",
+                    "type": "PullAggro",
+                    "cost": 2,
                     "cardType": "Skill",
                     "Upgraded": true,
                     "DamageOverride": 0,
@@ -12542,8 +12595,8 @@ window.BOSS_DATA = {
                 ]
               },
               {
-                "note": "6. 戳击、重压（0 费）、根除、恐惧+",
-                "energy": 3,
+                "note": "7. 戳击、根除、重压（0 费）、能量汲取",
+                "energy": 4,
                 "shuffle": false,
                 "cards": [
                   {
@@ -12551,18 +12604,6 @@ window.BOSS_DATA = {
                     "type": "Poke",
                     "cost": 0,
                     "cardType": "Attack",
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  },
-                  {
-                    "name": "重压",
-                    "type": "Flatten",
-                    "cost": 2,
-                    "cardType": "Attack",
-                    "CostThisTurn": 0,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
@@ -12582,40 +12623,11 @@ window.BOSS_DATA = {
                     "played": true
                   },
                   {
-                    "name": "恐惧",
-                    "type": "Fear",
-                    "cost": 1,
-                    "cardType": "Skill",
-                    "Upgraded": true,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  }
-                ]
-              },
-              {
-                "note": "7. 洁净、出击、能量汲取",
-                "energy": 3,
-                "shuffle": false,
-                "cards": [
-                  {
-                    "name": "洁净",
-                    "type": "Cleanse",
-                    "cost": 1,
-                    "cardType": "Skill",
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  },
-                  {
-                    "name": "出击",
-                    "type": "Unleash",
-                    "cost": 1,
+                    "name": "重压",
+                    "type": "Flatten",
+                    "cost": 2,
                     "cardType": "Attack",
+                    "CostThisTurn": 0,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,

@@ -56,6 +56,10 @@ public static class ModEntry
 
 public static class Logger
 {
+    /// <summary>
+    /// 日志路径（<c>%APPDATA%\SlayTheSpire2\logs\mod_log.txt</c>）。真正的写盘在
+    /// <see cref="CharacterBosses.Core.LogSink"/> 里（异步批量 + 5 MB 轮转）。
+    /// </summary>
     private static readonly string LogPath;
 
     static Logger()
@@ -67,9 +71,21 @@ public static class Logger
         Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
     }
 
+    /// <summary>
+    /// 记一行日志。★ v0.2.1215：**不再每行开→写→关文件**（那在实测里是 0.264 ms/行、
+    /// 峰值 493 行/秒 ⇒ 主线程一秒被吞 130 ms，玩家感知成「卡」）。现在只入队，
+    /// 由后台线程每 250 ms 用同一个句柄批量落盘。行格式与时间戳一字未改。
+    /// </summary>
     public static void Log(string message)
     {
-        File.AppendAllText(LogPath, $"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+        try
+        {
+            CharacterBosses.Core.LogSink.Write($"[{DateTime.Now:HH:mm:ss}] {message}");
+        }
+        catch
+        {
+            /* 日志绝不影响游戏 */
+        }
     }
 }
 
