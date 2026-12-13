@@ -1024,8 +1024,11 @@ internal sealed class BossConfigPanel
         AddBgmRow(container, ConfigLoc.T("CFG_ROW_BGM_VANILLA"), BossConfig.BgmVanillaOtherBoss, current);
         AddBgmRow(container, ConfigLoc.T("CFG_ROW_BGM_GEN1"), BossConfig.BgmGen1Boss, current);
 
-        // ③ 锁定关闭：只显示，不给按钮
-        container.AddChild(InfoLabel(ConfigLoc.T("CFG_ROW_BGM_MOD")));
+        // ③ 改成**可用的附加开关**（用户 2026-12-13）：不是第三单选，和上面 ①② 同时成立。
+        //   开 ⇒ 有自制曲的 Boss（目前只有神格观）用本模组自制的四段 BGM，优先于 ①②；
+        //   关 ⇒ 完全按 ①② 走。默认开。
+        AddToggleRow(container, "BgmRow_ModCustom", BossConfig.CustomBgm,
+                     ConfigLoc.T("CFG_ROW_BGM_MOD"), on => BossConfig.CustomBgm = on);
     }
 
     private void AddBgmRow(Control container, string text, int value, int current)

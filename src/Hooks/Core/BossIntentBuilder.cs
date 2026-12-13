@@ -111,6 +111,14 @@ public static class BossIntentBuilder
     {
         int savedBake = StanceBake;
         StanceBake = stanceMul > 1 ? stanceMul : 0;
+        // ★ 2026-12-13（用户截图）：**灭除之刃**的伤害是它自己的计算型数值，卡面已经含神格
+        //   ×3（卡面 45、我们显示 135 = 45×3）⇒ 不能再按姿态缩放。用 -1 当哨兵告诉
+        //   `ScaleToPlannedStance` 原样返回（只影响这一种牌，其它牌仍按 stanceMul 走）。
+        try
+        {
+            if (Monsters.CharBossMonster.WatcherIdIs(card?.Id?.Entry, "EXPUNGER")) StanceBake = -1;
+        }
+        catch { /* 纯显示 */ }
         if (StanceBake > 1 && StanceBakeLogs++ < 30)
         {
             Logger.Log($"[CharBoss] 剧本姿态：{SafeEntry(card)} 造意图时 ×{StanceBake}" +
@@ -118,11 +126,21 @@ public static class BossIntentBuilder
         }
         try
         {
-            return IntentsForCore(card, target, pendingDrop, pendingRise, extraDamage, extraHits, xHits,
+            var built = IntentsForCore(card, target, pendingDrop, pendingRise, extraDamage, extraHits, xHits,
                 shivBonus, shivBonusBakedIn, handAtPlay, serpentDamage, playCount, discardsThisTurn,
                 bodySlamBlock, strengthBonus, playsBeforeThisTurn, smokePerHit, smokeHits, letterOpenerHit,
                 pendingStatusCards, aoeFromCaller, minionSummon, shivOverride, etherealBefore, starHits,
                 stanceMul, pendingMarks, pendingAccuracy);
+            // ★ 用户 2026-12-13（截图）：光辉是**纯攻击牌**，意图里却多出一个「强化」——
+            //   分类器把她那个「本场战斗中获得的真言总层数」动态变量当成了自我增益。
+            //   只对 BRILLIANCE 剔除 BuffIntent，通用分类逻辑一个字没动。
+            try
+            {
+                if (Monsters.CharBossMonster.WatcherIdIs(card?.Id?.Entry, "BRILLIANCE"))
+                    built.RemoveAll(i => i is MegaCrit.Sts2.Core.MonsterMoves.Intents.BuffIntent);
+            }
+            catch { /* 纯显示 */ }
+            return built;
         }
         finally { StanceBake = savedBake; }
     }
@@ -433,6 +451,8 @@ public static class BossIntentBuilder
         }
 #endif
 #if STS2_111
+        // ★ v0.2.1221：光辉「回合开始真言净变化」的预览补正（可为负，被扣真言就该少打）。
+        int watcherMantraDelta = 0;
         // ★ v0.2.681（用户 2026-11-16）：「光辉的伤害预览似乎没有计算虔信、手摇鼓和她特殊效果
         //   （回合开始时扣真言）导致的她在回合开始时的真言变化（光辉的伤害受本场战斗观者获得的真言层数影响）」。
         //
@@ -449,31 +469,26 @@ public static class BossIntentBuilder
             try
             {
                 var watcherShadow = card.Owner;
-                int mantraTotal = Core.WatcherCards.Current == Core.WatcherCards.Provider.Boninall
-                    ? Core.WatcherCards.TotalMantraGained(watcherShadow)
-                    : 0;
-                int pendingDamaru = 0;
-                try
-                {
-                    // 还在**玩家回合**里 ⇒ 她回合开始时手摇鼓那 +1 还没到账
-                    bool playerSide = card.Owner?.Creature?.CombatState?.CurrentSide
-                                      == MegaCrit.Sts2.Core.Combat.CombatSide.Player;
-                    if (playerSide && Core.WatcherCards.HasDamaru(watcherShadow)) pendingDamaru = 1;
-                }
-                catch { pendingDamaru = 0; }
+                var watcherBoss = watcherShadow?.Creature?.Monster as Monsters.CharBossMonster;
 
-                if (mantraTotal + pendingDamaru > 0)
+                // ★★ v0.2.1221（用户 2026-12-13）：「光辉有时的伤害与其显示的不同，似乎是因为虔信
+                //   在她回合开始时使她获得了真言，从而增加了伤害；让回合开始时她失去的真言会减少
+                //   光辉的伤害。在计算光辉伤害预览时考虑回合开始时她的真言变化，保证『所见即所得』」。
+                //   ⇒ 卡面吃的是**当前**真言，而意图是**玩家回合**里算的（那时回合开始的增减还没发生），
+                //     所以必然差一截。这里把「她回合开始会发生什么」预演一遍，只补**净变化量**：
+                //       ① 虔信 buff（`WatcherFaithPower`）给 +N；
+                //       ② 每满 10 层立刻消耗 10 并进神格；
+                //       ③ 她回合开始再失去 `LossPerTurn()`（普通 5 / 恐惧 4，钳到 0）。
+                //   ⚠ 不再加「本场累计真言」—— 那正是 v0.2.1217 修掉的重复计算（卡面已含）。
+                int cur = Core.WatcherCards.MantraOf(watcherShadow);
+                watcherMantraDelta = Powers.BossDevotionPower.ProjectTurnStartChange(watcherBoss, watcherShadow);
+                if (WatcherBrillianceLogs++ < 24)
                 {
-                    extraDamage += mantraTotal + pendingDamaru;
-                    if (WatcherBrillianceLogs++ < 12)
-                    {
-                        Logger.Log($"[CharBoss] 光辉：本场累计真言 {mantraTotal}" +
-                                   $"{(pendingDamaru > 0 ? " + 回合开始手摇鼓 1（还没到账）" : string.Empty)}" +
-                                   $" ⇒ 伤害预览加 {(mantraTotal + pendingDamaru)}");
-                    }
+                    Logger.Log($"[CharBoss] 光辉：现在真言 {cur}，回合开始后预计 {cur + watcherMantraDelta}" +
+                               $"（净变化 {watcherMantraDelta}）⇒ 预览补 {watcherMantraDelta}×姿态 点（所见即所得）");
                 }
             }
-            catch { /* 算不出就按牌面 */ }
+            catch { watcherMantraDelta = 0; }
         }
 #endif
 #if STS2_111
@@ -540,6 +555,12 @@ public static class BossIntentBuilder
         if (damage > 0)
         {
             damage += Math.Max(0, extraDamage);
+#if STS2_111
+        // ★ v0.2.1221：光辉「回合开始真言净变化」的补正（可为负 —— 被扣真言就该少打）。
+        //   放在 `extraDamage` 之后、姿态缩放之前：它和卡面里那份真言是同一量纲，
+        //   神格里后面那一下 ×3 会一起乘上（实测 336→582 的 246 = 3×82 就是这个口径）。
+        if (watcherMantraDelta != 0) damage = Math.Max(0, damage + watcherMantraDelta);
+#endif
             // ★ v0.2.362（用户 2026-11-04：「出击的伤害预览多了 2」）：
             //   「**她自己的**力量」这部分必须单独传（`strengthBonus`），**奥斯提的牌一律不吃**
             //   （反编译：奥斯提的攻击用的是 OstyDamage / 奥斯提生命那套公式，她的 StrengthPower 不参与）。
@@ -573,6 +594,27 @@ public static class BossIntentBuilder
         //   的顺序现推一遍（和剧本规划期同一套规则），谁重新规划都不会丢。
         //   这里保留 `stanceMul` 参数只为 `PlannedPlay.StanceMul` 记账，不再影响意图数字。
 #endif
+        // ★ 诊断（用户 2026-12-13：神格期间「光辉 / 化拳为空」伤害虚高、「聚能成刃」印出
+        //   8 段）。这里的 damage 是**未乘姿态**的值（渲染期由 BossDamagePredictor.ApplyPlannedStance
+        //   再乘），所以把「牌面 / 预补 / 力量 / 段数 / 姿态倍率 / 真言两套计数」一次性打出来，
+        //   就能判定到底是①真言被算两遍（本场累计 ≈ 层数×2）还是②姿态倍率被乘两次。
+        //   只在姿态倍率 > 1 时打 ⇒ 其它 Boss 与平常战斗零日志噪音。
+        try
+        {
+            int diagStanceMul = StanceMultiplierOf(card.Owner?.Creature);
+            if (diagStanceMul > 1 && WatcherStanceDiagLogs++ < 40)
+            {
+                int mNow = 0, mTotal = 0;
+                try { mNow = Core.WatcherCards.MantraOf(card.Owner); } catch { }
+                try { mTotal = Core.WatcherCards.TotalMantraGained(card.Owner); } catch { }
+                Logger.Log($"[CharBoss] 姿态诊断 {entry}: 未乘姿态={damage}"
+                           + $"（牌面={damage - extraDamage - strengthBonus} 预补={extraDamage}"
+                           + $" 力量={strengthBonus} 段数={hits}）"
+                           + $" | 姿态×{stanceMul} ⇒ 应显示≈{damage * stanceMul}"
+                           + $" | 真言层={mNow} 本场累计={mTotal}");
+            }
+        }
+        catch { /* 纯诊断 */ }
         LogSpecialDamageOnce(card, damage, extraDamage, hits);
         if (entry == "SUPERMASSIVE") LogSupermassive(card, damage, extraDamage);
 
@@ -2451,6 +2493,8 @@ public static class BossIntentBuilder
 
     /// <summary>灾厄意图的日志计数器。</summary>
     private static int DoomIntentLogs;
+    /// <summary>「姿态诊断」已打条数（上限 40；只在姿态倍率 &gt; 1 时递增）。</summary>
+    private static int WatcherStanceDiagLogs;
     /// <summary>Ω观「点穴 / 欧米伽」意图日志（最多 14 条）。</summary>
     private static int StsOmegaIntentLogs;
 

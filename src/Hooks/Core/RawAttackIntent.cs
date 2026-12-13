@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -170,6 +170,9 @@ internal sealed class LiveSingleAttackIntent : SingleAttackIntent
                 _card, _card?.Owner?.Creature,
                 Math.Max(0, BossDamagePredictor.FinalDamage(_card, _base, victim)),
                 _plannedStance);
+            // ★ 2026-12-13：光辉的真言加成**卡面自己已经算进去了**（实证：非神格卡面 18、
+            //   我们加到 24，差正好是累计真言 6），所以这里不再做任何补正 —— 以前那版
+            //   「减掉多乘的一份」是在补偿一个本来就不该加的加法，一起撤掉。
             // 拦截：本地玩家被保护着 ⇒ 这一条攻势预览归 0（玩家 2026-11-19）
             if (Core.InterceptPreview.LocalIsCovered(owner?.CombatState ?? victim?.CombatState)) _cache = 0;
         }

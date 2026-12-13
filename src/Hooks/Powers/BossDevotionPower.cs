@@ -206,5 +206,57 @@ public sealed class BossDevotionPower : PowerModel
         try { return Owner?.Monster as Monsters.CharBossMonster; }
         catch { return null; }
     }
+
+    // ── ★ v0.2.1221：给「光辉」伤害预览用的「回合开始真言净变化」预演 ────────────────
+
+    /// <summary>
+    /// 预演「她回合开始那一刻真言会怎么变」，返回**净变化量**（可为负）。
+    ///
+    /// 用户 2026-12-13：「光辉有时的伤害与其显示的不同，似乎是因为虔信在她回合开始时使她获得了真言，
+    /// 从而增加了伤害；让回合开始时她失去的真言会减少光辉的伤害。在计算光辉伤害预览时考虑回合开始时
+    /// 她的真言变化对她光辉伤害的影响，保证『所见即所得』」。
+    ///
+    /// 顺序按真实链路走：
+    ///   ① `WatcherFaithPower`（虔信 buff）在她回合开始给 +N 真言；
+    ///   ② 给完**立刻**结算「每满 10 层消耗 10 并进神格」（`GainMantraAndResolveAsync`）；
+    ///   ③ 她回合开始再失去 `LossPerTurn()`（普通 5 / 恐惧 4，钳到 0）。
+    /// </summary>
+    internal static int ProjectTurnStartChange(Monsters.CharBossMonster? boss,
+                                              MegaCrit.Sts2.Core.Entities.Players.Player? shadow)
+    {
+        try
+        {
+            if (shadow == null) return 0;
+            var power = boss?.Creature?.GetPower<BossDevotionPower>();
+            if (power == null) return 0;
+
+            int cur = WatcherCards.MantraOf(shadow);
+            int after = Math.Max(0, cur + FaithMantraOnEnemies(boss));
+            int guard = 0;
+            while (after >= Threshold && guard++ < 8) after -= Threshold;   // 满 10 立刻被消耗
+            int loss = Math.Min(after, LossPerTurn());
+            return after - loss - cur;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>她自己那一侧（Enemy）身上挂着的「虔信」buff 会给她多少真言。</summary>
+    private static int FaithMantraOnEnemies(Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            var combat = boss?.CombatState;
+            if (combat == null) return 0;
+            int sum = 0;
+            foreach (var c in combat.Enemies)
+            {
+                if (c == null || !c.IsAlive) continue;
+                var faith = c.GetPower<WatcherFaithPower>();
+                if (faith != null) sum += Math.Max(0, (int)Math.Round((double)faith.Amount));
+            }
+            return sum;
+        }
+        catch { return 0; }
+    }
 }
 #endif

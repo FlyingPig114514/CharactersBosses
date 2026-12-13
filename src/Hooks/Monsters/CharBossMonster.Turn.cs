@@ -90,12 +90,15 @@ public abstract partial class CharBossMonster
         }
 
         // ★★ v0.2.1170（多人不同步；玩家 2026-12-09：「这次出问题的变量就是华丽猎」）：
-        //   把「本能反应」攒下来的笔数**在这里**统一补结算。
+        //   把「本能反应」攒下来的笔数统一补结算。
         //   为什么必须放到这个时点：它是两端必经的确定时点（玩家回合开始 → RollMove），
         //   此时玩家那边打过的攻击牌早已**全部**结算完毕，我们改她的真实牌堆
         //   不会再插进「别人的牌 + 瓦皮替伤链」的结算中间 ⇒ 两端她那一回合的出招段数一致。
-        try { CharacterBosses.Powers.InstinctReactionPower.ApplyPending(this); }
-        catch { /* 绝不影响战斗 */ }
+        // ★★ v0.2.1218（玩家实测「打出攻击牌华丽猎不抽牌」）：
+        //   ⚠ **不能在这里结算 `InstinctReactionPower`** —— 这个位置之后还有
+        //   `BossPiles.DiscardHand(pcs)`（弃掉上一手）和 `BossScriptRunner.BuildHand`（整手重建）。
+        //   在这里丢/抽，抽进来的那张两步之内就被丢掉、丢出去的那张也白丢 ⇒ 净效果「什么都没发生」，
+        //   正是玩家报的现象。现在挪到「手牌造好之后、算计划之前」（见下面 `ApplyPending(this, false)` 那一段）。
         try { CharacterBosses.Powers.SharedFatePower.ApplyPending(this); } catch { /* 绝不影响战斗 */ }
 
         // ★★ v0.2.1171：竞技场 #12（无色储 vs 女王）—— 原版不会把缚魂锁链发给我们的 Boss，
@@ -495,6 +498,16 @@ public abstract partial class CharBossMonster
                     BossPiles.Draw(pcs, drawCount, this);   // 传 this：抽空了要洗牌 ⇒ 华丽猎 +1 力量
                 }
             }
+
+            // ★★ v0.2.1218（玩家实测：「打出攻击牌华丽猎不抽牌」）：
+            //   本回合手牌**已经造好了**（上面 `BuildHand` / 回合起手抽牌），计划还没算 ⇒
+            //   就在这一步把「本能反应」攒下的笔数结算掉：每笔丢 1 张（丢的是这一手本来要打的牌）+ 抽 1 张，
+            //   抽到的那张会真的留在手里并参与后面的 `BossScriptPlanner.Plan`。
+            //   时点仍是两端必经的确定位置（`PrepareTurn` 只由玩家回合开始的 RollMove 进来），
+            //   所以 v0.2.1170「不许插进别人的卡结算中间」这个目的照样达到了。
+            //   `replan: false` —— 紧接着第 562 行的 `Plan` 本来就会按这份新牌算一遍。
+            try { CharacterBosses.Powers.InstinctReactionPower.ApplyPending(this, false); }
+            catch { /* 绝不影响战斗 */ }
 
 #if STS2_111
             // ★ v0.2.724（用户 2026-11-16：「这A版的至纯之水能生效，B版的至纯之水不能」→ 上一版补了但没看见）：

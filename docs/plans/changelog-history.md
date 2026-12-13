@@ -9829,3 +9829,110 @@ StrayBossCardQueuePatch.ClearOurCardsFromPlayContainer 判断「这张卡面是�
 
 同一局（含 Downfall 角色的四人局）复现验证：客人端不应再出现「玩家牌被我们收走」，
 出牌未完成 也不应再出现在真人玩家的牌上；两端 characterbosses_desync.txt 不再产生新段落。
+---
+
+## v0.2.1230（2026-12-13）BGM 曲目重排：一层三位角色 → 乐加维林的祖母；三层观者/储君 → 永世沙漏
+
+用户口径（逐字）：
+
+> 第一幕所有亡灵契约师（包括灾厄骨）、静默猎手和观者 boss 音乐都换成乐加维林的祖母的
+> 第三幕所有观者 boss 和储君 boss 的默认音乐改成永世沙漏的（前提是没有开本模组音乐替换，如果开了神格观会用她的专属音乐）
+
+### 事件名来源（不是猜的）
+
+原版音乐事件名在 sts2.dll 的 **UTF-16 字符串池**里（按 UTF-8 扫是 0 命中，这条路走过一次就知道）：
+扫出来与本需求相关的是
+
+`
+event:/music/act1_b_boss_lagavulin_matriarch   ← 乐加维林的祖母（第一幕）
+event:/music/act3_boss_aeonglass               ← 永世沙漏（第三幕）
+`
+
+### 改动（BossBgm.FmodByEncounter）
+
+**第一幕 → ct1_b_boss_lagavulin_matriarch**
+
+| 遭遇 | Boss | 原曲 |
+|---|---|---|
+| NECROBINDER_DOOM_BOSS_ENCOUNTER | 灾厄骨 | 灵魂异鱼 → **乐加维林的祖母** |
+| NECROBINDER_FLESH_BOSS_ENCOUNTER | 血肉骨 | 瀑布巨兽（兜底） → **乐加维林的祖母** |
+| SILENT_SLY_BOSS_ENCOUNTER | 奇巧猎 | 瀑布巨兽（兜底） → **乐加维林的祖母** |
+| SILENT_SNAKEBITE_BOSS_ENCOUNTER | 蛇咬猎 | 瀑布巨兽（兜底） → **乐加维林的祖母** |
+| WATCHER_FORESIGHT_BOSS_ENCOUNTER | 预见观 | 瀑布巨兽（兜底） → **乐加维林的祖母** |
+| WATCHER_FLURRY_BOSS_ENCOUNTER | 疾风观 | 瀑布巨兽（兜底） → **乐加维林的祖母** |
+
+**第三幕 → ct3_boss_aeonglass（永世沙漏）**
+
+| 遭遇 | Boss |
+|---|---|
+| REGENT_COLORLESS_BOSS_ENCOUNTER | 无色储 |
+| REGENT_STAR_BOSS_ENCOUNTER | 星储 |
+| REGENT_CHOICE_BOSS_ENCOUNTER | 抉择储 |
+| WATCHER_DIVINITY_BOSS_ENCOUNTER | 神格观（**仅当自制音乐关闭时**） |
+| WATCHER_OMEGA_BOSS_ENCOUNTER | Ω观 |
+| WATCHER_RUSHDOWN_BOSS_ENCOUNTER | 红蓝观 |
+
+其余保持不变：一层愤怒战=同族小队、碎屑储/墨影幻灵=瀑布巨兽、轰击储=仪式兽；二层全部帝皇蟹；三层其余全部女王。
+
+### 神格观的优先级（用户明确要求）
+
+Begin() 里那段「神格观四段自制曲」的判断**在查表之前**，且只受 BossConfig.CustomBgm 控制：
+开关**开**（默认）⇒ 播她的四段自制曲，本表的 eonglass 一行不生效；
+开关**关** ⇒ 落到本表，播永世沙漏。与用户口径一致。
+
+---
+
+## v0.2.1231–1235（2026-12-13）神格观自制 BGM 定稿（四段 19/19/19/25 小节 + 衔接 + 主界面曲）+ 响度对齐
+
+这一批全部是**音频与设置项文案**，没有动任何 Boss 数值 / 卡表 / 剧本 —— 所以百科页（`docs/wiki/`）不需要重新生成，理由见本节末尾。
+
+### v0.2.1231 主旋律换用户改的 4/4 拍版
+
+用户原话：「由于我刚刚写3层boss动机时是直接把原版的搬过来了，所以是9/8拍的，和伴奏合不上……把3层boss动机改成了4/4拍版的，并且把尖塔动机的衔接去掉了……1~3和第四段都要重写（不过改动不大）……三阶段新加的那个低音声部稍微有点喧宾夺主，音量调小一点。进退神格的衔接有点尖，换个更平滑一些的音色（不换音高）」。
+
+- 重解 `D:/神格观/Auto Saves/mv_S1_leadonly.cpr`：part 长 36480 ticks = 19 小节，60 条记录去掉 3 对同起点同音高重复 ⇒ **57 个音**（上一版 55）；差别全在第 7~10 小节，9/8 味的 .5 拍弱起全部落到整数拍，第 10 小节的 B4-C5-D5（半个尖塔动机）换成完整一格 boss 动机 C5-G#4-E4-G4。
+- 循环长度：前三段 **19 小节 = 76 拍 = 49.5652 s = 2185826 帧**（`WatcherBandLoopFrames`，三段之间是「切段不切位置」的硬切所以共用），第四段 **25 小节 = 100 拍 = 65.2174 s = 2876087 帧**（`WatcherDivinityLoopFrames`）。PCM：seg1~3 各 8743304 B、seg4 11504348 B。
+- 和弦按新旋律逐小节重配（Am Am F F Em Am Am E | F G Am Am F F Am F Am F Am）；低音层电平下调；进/退神格的衔接换成更平滑的音色（音高不变）。
+
+### v0.2.1232 第四段那个刺耳的铜管摩擦层 `aggr` 换成契合 boss 动机的写法
+
+用户：「第四段新加的一个乐器有些刺耳并且它提供的伴奏不契合3层boss动机部分」。
+
+- 定位不靠猜：把 S4 十个声部逐个单独渲染报频谱重心 / 2–6 kHz 占比 / >6 kHz 占比 / 谱平坦度，再按 `TARGET_DB` 增益公式做**留一法消融**，只看第 5~10 小节窗口。
+- 结论：`aggr`（GM61 Brass）单层谱平坦度 **0.06927**，是第二名 high 弦乐（0.00479）的 **14 倍**，>6 kHz 占比 **3.0%** 全场最高（其余有音高声部 ≤0.5%）；混音里它只占 −5 dB，却贡献了窗口内 **29.5% 的 2–6 kHz 能量**。
+
+### v0.2.1233 第四段第 5~10 小节的 boss 动机主旋律重写（不再与伴奏打架）
+
+用户：「感觉第四段中主旋律中3层boss动机部分与其它乐器格格不入……可以通过减少这部分的比例，一定程度改变节奏等方式来达到比较协调的效果」。
+
+- 改前量化：24 拍里 5 拍有真摩擦、共 **15 对**小二度/大七度（另有 13 对是跨八度同音级，不算），冲突全部集中在第 6/7/8/10 小节且每一处都是 **G#4（升七级）** 对管钟 A4 / 高音弦乐 G5·A5 / 弦乐脉冲 A3；主旋律 chroma 重心在 Am 小节里就是 G#（0.40~0.52），支撑率仅 **0.5625**。
+- 改法：boss 动机密集陈述 6 小节压到 **3 小节**，第 8、10 小节改整小节根音长音、第 9 小节只留两个和弦音 ⇒ **21 音 → 10 音、最短时值 0.5 → 2 拍**；唯一动音高的是 G#4 → A4，其余 G#4 音位直接取消；boss 动机「上行四度 + 下行三度」以 G4→C5→A4 完整出现一次。`CHORDS` 一个字没改。
+- 改后实测（同一脚本同一判据）：真摩擦 **15 → 0 对**、有摩擦的拍 **5/24 → 0/24**。
+
+### v0.2.1234 主界面音乐：选「② 一代 boss 音乐」时也换成崩坠的 MenuMusic
+
+用户：「当玩家在设置中选『使用1代boss音乐』时，也把其主界面的音乐替换为 1 代崩坠的主界面音乐」。
+
+- 素材 `downfallResources/music/MenuMusic.mp3`（121.15 s / 74.9 BPM / 44.1 kHz 立体声）按乐句裁成 **1.393 s → 62.195 s**（60.802 s = 2681369 帧，两端都是 RMS 局部最小），接缝做 100 ms 等功率交叉淡化 ⇒ 循环点样本跳变 0.00236（比全曲平均相邻样本差 0.01172 还小）；解码成 44.1 kHz/16 bit/立体声交错裸 PCM = `tools/art/audio/custom/menu/downfall_menu.pcm`（10.23 MB）。
+- 代码：新增 `src/Hooks/Core/MenuBgm.cs`（`AudioStreamWav` + `LoopMode.Forward`，与 `BossBgm` 播自制曲同一套）+ `src/Hooks/Patches/MenuMusicPatch.cs` —— `NMainMenu._Ready` postfix 接管；`NAudioManager.PlayMusic` **前缀**直接把原版 `event:/music/menu_update` 拦掉（不先起后停）；`StopMusic` 前缀在「进 run」时跟着闭嘴；`SetBgmVol`/`SetMasterVol` postfix 自己换算音量（原版音量只走 FMOD，管不到 Godot 播放器）；另有 0.5 s `SceneTreeTimer` 兜底轮询。日志：`主界面音乐：已接管（1代崩坠 MenuMusic）`。
+- 同轮只读排查结论：**崩坠没有自己的 boss 战音乐** —— 整个 `Downfall.jar` 只有 23 个音频文件，音乐目录只有 `MenuMusic.mp3` / `MenuMusicFools.mp3` 两首主界面曲，Boss 战沿用原版 StS1 音乐（清单见 `docs/plans/downfall-music-inventory.md`）。
+
+### v0.2.1235 响度对齐：自制音乐调到与原版同响度
+
+用户：「声音似乎太小了」（主界面曲）/「神格观的音乐声音其实也不大，你把他们调整到和原版音乐一个音量」。
+
+- **先量再改**（`.tmp/acestep-loudness-match.py`，两侧同一套算法）：原版参考 = 12 个 Boss 各取最响的那条完整 cue，**RMS 中位 −18.28 dB**（−20.73…−16.15）、RMS95 中位 −15.49；我方四段改前 −24.77 / −23.58 / −22.38 / −20.80（中位 −22.98）⇒ **整体上移 +4.70 dB**（`RMS_ANCHOR_DB` −21.00 → −16.30），段间阶梯 S1<S2<S3<S4 的相对差一个都没动。
+- 峰值控制：上移后 S4 峰值 −5.17 → −0.47 dBFS 会越过本工程守的 −1 dBFS 天花板，因此新增**前瞻限幅器** `limit_stereo()`（5 ms 前瞻滑动最大值 + 150 ms 单极点释放，天花板 −1 dBFS）⇒ 改后四段峰值 **−7.9 / −5.3 / −2.4 / −1.0 dBFS**，没有硬削波。四段改后 RMS = **−20.07 / −18.88 / −17.68 / −16.10（中位 −18.28 dB）**。
+- 衔接 trans/exit **素材刻意不动**：−21.52 dB 正好比新中位低 3.24 dB，落在用户口径「衔接比战斗曲低 3~4 dB」；附带好处是音高/帧数/字节 100% 不变。
+- 主界面曲两种手段都用：素材归一化 **+1.93 dB**（对齐原版主界面曲 `Master__STS2_Menu_v3_Body.wav` 的 −19.72 dB，改后峰值 −3.95 dBFS）+ `MenuBgm.MenuBaseVolumeDb` **−3 dB → 0 dB**（当年「主界面该比 Boss 战安静」那层人为压低就是判错的）⇒ 合计 **+4.93 dB**；「再乘 VolumeBgm × VolumeMaster」那条原版行为保留。
+
+### 同一版的两处设置项文案（面向玩家，已按 18 种语言补齐）
+
+- A6 的 **③ 从「灰色锁定关闭」变成可用的附加开关**（`BossConfig.CustomBgm`，默认开）：开 = 有自制曲的 Boss（目前只有神格观）用本模组自制四段曲、优先于 ①②；关 = 完全按 ①② 走。`CFG_ROW_BGM_MOD` 18 语言改写。
+- **② 那行补了「主界面音乐也换成崩坠的 MenuMusic」**：选 ② 会连带把主界面曲换掉，这件事界面上原本没有任何提示；`CFG_ROW_BGM_GEN1` 18 语言加括号说明（占位符/富文本标记无变化）。
+
+### 百科页（wiki）为什么这次不用重新生成
+
+1. 本批 `git diff` 只碰到 `BossBgm.cs`（BGM 播放）、新增的 `MenuBgm.cs` / `MenuMusicPatch.cs`、`ConfigLoc.cs`（设置项文案）、`Config/BossConfig*.cs`，以及若干功率/意图的**联机确定性**修补；而 wiki 的数据源是 `tools/wiki-dump` 从 **Impl113 DLL 反射 `BossDefs.All` / `BossVariant` / `BossScript` / `BossInfoTable`** 得到的卡组 / 遗物 / 剧本 / 死亡提示 —— 这些表一个字都没改。
+2. wiki 三个产物（`docs/wiki/index.html`、`docs/wiki/boss-table.md`、`docs/wiki/boss-table.en.md`）里**不展示模组版本号**（`grep 0.2.12xx` 零命中），「版本号展示」这条也不成立。
+3. 玩家可见的变更（音频、A6 开关、② 的连带行为）都发生在**模组内**（BGM 与设置页文案），百科页没有对应栏目；硬塞进去只会变成两处各自维护的重复说明。

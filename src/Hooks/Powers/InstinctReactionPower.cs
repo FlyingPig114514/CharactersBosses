@@ -102,17 +102,41 @@ public sealed class InstinctReactionPower : PowerModel
             var pcs = boss.Shadow?.PlayerCombatState;
             if (pcs == null) return Task.CompletedTask;
 
-            // ★★ v0.2.1170（多人不同步：玩家「这次出问题的变量就是华丽猎」）：
-            //   这里**不再当场动她的牌堆**。以前是「丢弃 1 张 + 抽 1 张 + 当场重算计划」全在
-            //   别人那张攻击牌的结算中间做完 —— 两端落点差一帧，她那一回合的出招段数就不同
-            //   （实机同一次出招：一端 8 段、另一端 15 段 ⇒ 玩家/瓦皮的伤害与格挡当场分叉）。
-            //   现在只记一笔，等她自己回合开始（`PrepareTurn`，两端必经的确定时点）统一补结算。
-            _pending++;
-            try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
-            if (_logs++ < 60)
-                Logger.Log($"[CharBoss] 本能反应：{Core.BossLockOn.DescribeTarget(shooter)} 打出攻击牌" +
-                           $"「{SafeEntry(cardPlay.Card)}」⇒ 记 1 笔（本回合累计 {_pending} 笔待结算，" +
-                           "等她回合开始再丢牌/抽牌）");
+            // ★★ v0.2.1219（用户口径：「我希望她的抽牌仍然保持实时结算，并且不会导致联机不同步」）：
+            //   **牌堆操作当场做**（丢 1 + 抽 1，她手里那张立刻换成新抽的），只有「重算计划/意图」看情况推后。
+            //   为什么这样不会再分叉：`AfterCardPlayed` 是逐张牌派发、两端顺序完全相同，而丢哪张
+            //   （`GrandFinaleSilentScript.DiscardPriority` 是写死的表）、抽到什么（同步牌堆 + 同步洗牌）
+            //   都是**纯同步状态**推出来的 ⇒ 两端逐字节一致。
+            //   v0.2.1170 复盘时真正会分叉的那一步其实不是牌堆操作，而是 `ReplanFromRealHand`：
+            //   它在别人那张牌**还没收尾**时读她的手牌 —— 一端已把这张牌移出手、另一端还在手里
+            //   ⇒ 两端算出的计划不同 ⇒ 她那一回合出招段数 8 vs 15。
+            //   所以现在是：单人局两件都当场做（压根不涉及同步）；联机局当场改牌堆、把重算
+            //   留给她自己回合开始的 `PrepareTurn`（`BossScriptPlanner.Plan` 本来就会按真实手牌算一遍）。
+            bool multiplayer = true;
+            try { multiplayer = Core.MultiplayerCardSwap.IsMultiplayer(boss); }
+            catch { /* 判不出来就按联机处理，最保守 */ }
+
+            SettleOne(boss, SafeEntry(cardPlay.Card));
+
+            // ★★ v0.2.1220（用户：「联机局也都要即时刷新」）：
+            //   **两种局都当场重算**计划/意图 —— 盘面/意图在你打出攻击牌的那一刻就变。
+            //   仍然安全的原因：牌堆与手牌在两个客户端逐字节一致（丢弃优先级写死的表、
+            //   抽牌走同步牌堆/同步洗牌），`ReplanFromRealHand` 只吃这些同步量与同步的剧本数据
+            //   ⇒ 同一份输入推同一份计划；v0.2.1170 复盘时两端日志里「丢牌/抽牌逐字一致」，
+            //   说明触发次数与结果本来就同步。为防万一，这里打一行「计划段数 before→after」，
+            //   下次万一再分叉，两端一比就能立刻看出是哪一侧算出来的段数不同。
+            int beforeCount = -1;
+            try { beforeCount = boss.Plan.Count; } catch { /* 取不到就算了 */ }
+            try { boss.ReplanFromRealHand("本能反应：手牌变了"); }
+            catch (Exception e) { Logger.Log("[CharBoss] 本能反应：重规划失败（不影响战斗）: " + e.Message); }
+            try
+            {
+                int afterCount = boss.Plan.Count;
+                if (_logs++ < 60)
+                    Logger.Log($"[CharBoss] 本能反应：当场重算计划 {beforeCount} → {afterCount} 段" +
+                               $"（{(multiplayer ? "联机局" : "单人局")}；两端这一行应当完全一致）");
+            }
+            catch { /* 忽略 */ }
         }
         catch (Exception e)
         {
@@ -171,62 +195,63 @@ public sealed class InstinctReactionPower : PowerModel
         }
     }
 
-    // ── ★ v0.2.1170：补结算（在她自己回合开始时统一做）──────────────────────────
+    // ── ★ v0.2.1219：单笔实时结算（用户口径：抽牌必须实时看到）────────────────
 
     /// <summary>
-    /// 把「本能反应」攒下的笔数一次性结算掉：每笔 = 按丢弃优先级丢 1 张 + 真抽 1 张，
-    /// 全部结算完再重算一次计划/意图。调用点：`CharBossMonster.PrepareTurn`（她自己回合开始）。
+    /// 结算**一笔**「本能反应」：按丢弃优先级丢 1 张 + 真抽 1 张 + 记账（谋杀/成长用的抽牌数）。
+    /// 由 `AfterCardPlayed` **当场**调用 —— 玩家打出攻击牌的那一刻就能看到她手里少一张、多一张。
     /// </summary>
-    internal static void ApplyPending(Monsters.CharBossMonster? boss)
+    private void SettleOne(Monsters.CharBossMonster boss, string playedEntry)
+    {
+        var pcs = boss.Shadow?.PlayerCombatState;
+        if (pcs == null) return;
+
+        string discarded = Core.BossPiles.DiscardOneByPriorityWithHooks(
+            boss, pcs, Core.GrandFinaleSilentScript.DiscardPriority, "本能反应");
+        int before = pcs.DrawPile.Cards.Count;
+        Core.BossPiles.DrawWithHooks(boss, pcs, 1, false, "本能反应");
+        int after = pcs.DrawPile.Cards.Count;
+        bool reshuffled = after > before;
+        string drawn = pcs.Hand.Cards.Count > 0
+            ? SafeEntry(pcs.Hand.Cards[pcs.Hand.Cards.Count - 1])
+            : "?";
+        Core.GrandFinaleSilentBrain.NoteDrawn(boss, 1);
+
+        _triggers++;
+        try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
+        if (_logs++ < 60)
+            Logger.Log($"[CharBoss] 本能反应：她打出攻击牌「{playedEntry}」的对手出牌 ⇒ 当场丢弃 [{discarded}]、" +
+                       $"抽 1 张 [{drawn}]（手牌 {pcs.Hand.Cards.Count}、抽牌堆 {after}、" +
+                       $"弃牌堆 {pcs.DiscardPile.Cards.Count}" +
+                       (reshuffled ? "、**中途洗牌**" : string.Empty) + $"）第 {_triggers} 次");
+    }
+
+    /// <summary>
+    /// **兜底**：v0.2.1220 起，人级/联机局都在 `AfterCardPlayed` 里**当场**重算计划了，
+    /// 所以这里有笔数的机会几乎为零。留着是因为它只读一个计数、不改任何状态，
+    /// 万一某条路径又把结算推后，也不会变成「改了牌堆但意图不更新」。
+    /// 调用点：`CharBossMonster.PrepareTurn`（她自己回合开始，两端必经的确定时点）。
+    /// </summary>
+    internal static void ApplyPending(Monsters.CharBossMonster? boss, bool replan = true)
     {
         try
         {
             var power = boss?.Creature?.GetPower<InstinctReactionPower>();
             if (power == null || power._pending <= 0) return;
-            power.ApplyPendingInternal(boss!);
-        }
-        catch (Exception e)
-        {
-            Logger.Log("[CharBoss] 本能反应：补结算入口异常（不影响战斗）: " + e.Message);
-        }
-    }
 
-    private void ApplyPendingInternal(Monsters.CharBossMonster boss)
-    {
-        int n = _pending;
-        _pending = 0;
-        try
-        {
-            var pcs = boss.Shadow?.PlayerCombatState;
-            if (pcs == null) return;
+            int n = power._pending;
+            power._pending = 0;
+            if (_logs++ < 60)
+                Logger.Log($"[CharBoss] 本能反应：本回合玩家打出 {n} 张攻击牌 ⇒ 她的牌堆已实时改完，" +
+                           "现在按真实手牌重算计划/意图（联机口径：牌堆操作当场、重算留到这个确定时点）");
 
-            for (int i = 0; i < n; i++)
-            {
-                string discarded = Core.BossPiles.DiscardOneByPriorityWithHooks(
-                    boss, pcs, Core.GrandFinaleSilentScript.DiscardPriority, "本能反应");
-                int before = pcs.DrawPile.Cards.Count;
-                Core.BossPiles.DrawWithHooks(boss, pcs, 1, false, "本能反应");
-                int after = pcs.DrawPile.Cards.Count;
-                bool reshuffled = after > before;
-                string drawn = pcs.Hand.Cards.Count > 0
-                    ? SafeEntry(pcs.Hand.Cards[pcs.Hand.Cards.Count - 1])
-                    : "?";
-                Core.GrandFinaleSilentBrain.NoteDrawn(boss, 1);
-
-                _triggers++;
-                if (_logs++ < 60)
-                    Logger.Log($"[CharBoss] 本能反应：回合起补结算 {i + 1}/{n} ⇒ 她丢弃 [{discarded}]、抽 1 张 [{drawn}]" +
-                               $"（手牌 {pcs.Hand.Cards.Count}、抽牌堆 {after}、弃牌堆 {pcs.DiscardPile.Cards.Count}" +
-                               (reshuffled ? "、**中途洗牌**" : string.Empty) + $"）第 {_triggers} 次");
-            }
-
-            try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
-            try { boss.ReplanFromRealHand("本能反应：手牌变了"); }
+            if (!replan) return;
+            try { boss!.ReplanFromRealHand("本能反应：手牌变了"); }
             catch (Exception e) { Logger.Log("[CharBoss] 本能反应：重规划失败（不影响战斗）: " + e.Message); }
         }
         catch (Exception e)
         {
-            Logger.Log("[CharBoss] 本能反应：补结算异常（不影响战斗）: " + e.Message);
+            Logger.Log("[CharBoss] 本能反应：补结算入口异常（不影响战斗）: " + e.Message);
         }
     }
 

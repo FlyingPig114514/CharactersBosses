@@ -1414,6 +1414,10 @@ public static class BossDamagePredictor
     internal static int ScaleToPlannedStance(CardModel? card, Creature? dealer, int value, int bakedPlanned)
     {
         if (value <= 0) return value;
+        // ★ 2026-12-13 哨兵：-1 = 「这张牌的数值**已经含了最终倍率**，别再按姿态缩放」。
+        //   目前只给「灭除之刃」用 —— 用户截图实证：卡面 45、我们显示 135（=45×3），
+        //   因为它自己的计算型伤害已经把神格 ×3 算进去了，再乘一遍就是 9 倍。
+        if (bakedPlanned == -1) return value;
         try
         {
             int now = Math.Max(1, BossIntentBuilder.StanceMultiplierOf(dealer));

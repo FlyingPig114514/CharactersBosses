@@ -9086,3 +9086,600 @@ Chronological action log.
 | 2026-12-11 15:09 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ParryingShieldTurnStartPatch.cs` | ok | 0 |
 | 2026-12-11 15:12 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/tmp/fix-parry-text.ps1` | ok | 0 |
 | 2026-12-11 21:31 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/desync-2026-12-11-ironclad-strike.md` | ok | 0 |
+| 2026-12-12 15:48 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/uidump.ps1` | ok | 0 |
+| 2026-12-12 15:51 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/uidump.ps1` | ok | 0 |
+| 2026-12-12 15:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/uidump.ps1` | ok | 0 |
+| 2026-12-12 16:25 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/phone-android-0.115.md` | ok | 0 |
+| 2026-12-12 18:04 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/custom-bgm-segments.md` | ok | 0 |
+| 2026-12-12 18:30 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-get-weights.ps1` | ok | 0 |
+| 2026-12-12 19:07 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/acestep-local-setup.md` | ok | 0 |
+| 2026-12-12 19:11 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/acestep-local-setup.md` | ok | 0 |
+| 2026-12-12 19:13 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-get-wheels.ps1` | ok | 0 |
+| 2026-12-12 19:22 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-dl-one.ps1` | ok | 0 |
+| 2026-12-12 19:23 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-chunk-big.ps1` | ok | 0 |
+| 2026-12-12 19:24 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-smoke-test.py` | ok | 0 |
+| 2026-12-12 19:28 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-wait-weights.ps1` | ok | 0 |
+| 2026-12-12 19:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-smoke-test.py` | ok | 0 |
+| 2026-12-12 19:29 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-analyze.py` | ok | 0 |
+| 2026-12-12 19:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-smoke-test.py` | ok | 0 |
+| 2026-12-12 19:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-smoke-test.py` | ok | 0 |
+| 2026-12-12 19:47 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep_compat.py` | ok | 0 |
+| 2026-12-12 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-smoke-test.py` | ok | 0 |
+| 2026-12-12 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/acestep-local-setup.md` | ok | 0 |
+| 2026-12-12 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/acestep-local-setup.md` | ok | 0 |
+| 2026-12-12 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/acestep-local-setup.md` | ok | 0 |
+| 2026-12-12 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/acestep-local-setup.md` | ok | 0 |
+| 2026-12-12 19:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/acestep-local-setup.md` | ok | 0 |
+| 2026-12-12 20:05 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-install2.ps1` | ok | 0 |
+| 2026-12-12 20:27 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-test.py` | ok | 0 |
+| 2026-12-12 20:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/acestep-local-setup.md` | error | 0 |
+| 2026-12-12 20:47 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-fmod-dump.py` | ok | 0 |
+| 2026-12-12 20:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-fmod-dump.py` | ok | 0 |
+| 2026-12-12 20:47 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-fmod-extract.py` | ok | 0 |
+| 2026-12-12 20:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-fmod-extract.py` | ok | 0 |
+| 2026-12-12 20:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-fmod-extract.py` | ok | 0 |
+| 2026-12-12 20:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-fmod-extract.py` | ok | 0 |
+| 2026-12-12 20:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-fmod-extract.py` | ok | 0 |
+| 2026-12-12 20:51 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-fmod-extract.py` | ok | 0 |
+| 2026-12-12 20:52 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-analyze-vanilla.py` | ok | 0 |
+| 2026-12-12 20:54 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-motiv-and-refs.py` | ok | 0 |
+| 2026-12-12 20:55 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-gen.py` | ok | 0 |
+| 2026-12-12 20:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep_compat.py` | ok | 0 |
+| 2026-12-12 20:58 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-postprocess.py` | ok | 0 |
+| 2026-12-12 21:08 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-refs-long.py` | ok | 0 |
+| 2026-12-12 21:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-gen.py` | ok | 0 |
+| 2026-12-12 21:08 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-boss-inventory.py` | ok | 0 |
+| 2026-12-12 21:15 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/LogSink.cs` | ok | 0 |
+| 2026-12-12 21:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/ModEntry.cs` | ok | 0 |
+| 2026-12-12 21:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-12 21:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-12 21:17 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-keylock.py` | ok | 0 |
+| 2026-12-12 21:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-gen.py` | ok | 0 |
+| 2026-12-12 21:20 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/LogSink.cs` | ok | 0 |
+| 2026-12-12 21:37 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-curate-boss-music.py` | ok | 0 |
+| 2026-12-12 21:37 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/sts2-vanilla-music-extraction.md` | ok | 0 |
+| 2026-12-12 22:01 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-refs65.py` | ok | 0 |
+| 2026-12-12 22:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-gen2.py` | ok | 0 |
+| 2026-12-12 22:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-postprocess.py` | ok | 0 |
+| 2026-12-12 22:08 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-refs65n.py` | ok | 0 |
+| 2026-12-12 22:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-gen2.py` | ok | 0 |
+| 2026-12-12 22:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-gen2.py` | ok | 0 |
+| 2026-12-12 22:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-gen2.py` | ok | 0 |
+| 2026-12-12 22:14 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-pool.py` | ok | 0 |
+| 2026-12-12 22:14 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-select.py` | ok | 0 |
+| 2026-12-12 22:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-pool.py` | ok | 0 |
+| 2026-12-12 22:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-select.py` | ok | 0 |
+| 2026-12-12 22:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-select.py` | ok | 0 |
+| 2026-12-12 22:49 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-brighten.py` | ok | 0 |
+| 2026-12-12 23:16 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-melody-pool.py` | ok | 0 |
+| 2026-12-12 23:17 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-arrange.py` | ok | 0 |
+| 2026-12-12 23:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/StrayBossCardQueuePatch.cs` | ok | 0 |
+| 2026-12-12 23:25 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-arrange2.py` | ok | 0 |
+| 2026-12-12 23:27 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | error | 0 |
+| 2026-12-12 23:27 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | error | 0 |
+| 2026-12-12 23:27 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-12 23:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-arrange2.py` | ok | 0 |
+| 2026-12-12 23:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-arrange2.py` | ok | 0 |
+| 2026-12-13 09:47 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 10:39 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-midi-render.py` | ok | 0 |
+| 2026-12-13 10:40 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sf2-mix.py` | ok | 0 |
+| 2026-12-13 11:22 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mod-assets.py` | ok | 0 |
+| 2026-12-13 11:23 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mod-assets.py` | ok | 0 |
+| 2026-12-13 11:24 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:24 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:24 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-13 11:24 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/pck_extras.txt` | error | 0 |
+| 2026-12-13 11:24 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/pck_extras.txt` | ok | 0 |
+| 2026-12-13 11:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:36 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-exit-transition.py` | ok | 0 |
+| 2026-12-13 11:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/pck_extras.txt` | ok | 0 |
+| 2026-12-13 11:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 11:43 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-exit-variants.py` | ok | 0 |
+| 2026-12-13 11:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/pck_extras.txt` | ok | 0 |
+| 2026-12-13 12:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/ConfigLoc.cs` | error | 0 |
+| 2026-12-13 12:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/ConfigLoc.cs` | ok | 0 |
+| 2026-12-13 12:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-13 12:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-13 12:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/BossConfigPanel.cs` | ok | 0 |
+| 2026-12-13 12:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 12:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-13 12:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 12:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 12:23 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-motiv-truth.py` | ok | 0 |
+| 2026-12-13 12:24 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-spectrum-read.py` | ok | 0 |
+| 2026-12-13 14:07 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-video-probe.py` | ok | 0 |
+| 2026-12-13 14:17 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 14:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 14:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 15:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-13 15:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | error | 0 |
+| 2026-12-13 15:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-13 15:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-13 15:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-13 15:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | error | 0 |
+| 2026-12-13 16:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-13 16:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RawAttackIntent.cs` | ok | 0 |
+| 2026-12-13 16:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-13 16:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RawAttackIntent.cs` | ok | 0 |
+| 2026-12-13 16:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-13 16:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-13 16:18 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-13 16:18 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-13 16:18 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-13 16:18 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-13 16:19 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-13 16:19 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-13 16:19 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 16:19 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 16:24 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-13 16:25 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-13 16:26 | write | `.tmp/tv-pck-extract.py` | ok | 0 |
+| 2026-12-13 16:26 | write | `.tmp/tv-ogg-carve.py` | ok | 0 |
+| 2026-12-13 16:26 | write | `.tmp/tv-probe.py` | ok | 0 |
+| 2026-12-13 16:26 | edit | `.tmp/tv-ogg-carve.py` | ok | 0 |
+| 2026-12-13 16:26 | edit | `.tmp/tv-ogg-carve.py` | ok | 0 |
+| 2026-12-13 16:26 | write | `.tmp/tv-identify.py` | ok | 0 |
+| 2026-12-13 16:27 | write | `.tmp/acestep-watcher-trans-v2.py` | ok | 0 |
+| 2026-12-13 16:27 | edit | `.tmp/acestep-watcher-trans-v2.py` | ok | 0 |
+| 2026-12-13 16:27 | edit | `.tmp/acestep-watcher-trans-v2.py` | ok | 0 |
+| 2026-12-13 16:27 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 16:27 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 16:27 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 16:27 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 16:27 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 16:27 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 16:27 | write | `.tmp/tv-ctx.py` | ok | 0 |
+| 2026-12-13 16:28 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 16:28 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-13 16:28 | write | `.tmp/verify-watcher-pcm.py` | ok | 0 |
+| 2026-12-13 16:28 | edit | `.tmp/verify-watcher-pcm.py` | ok | 0 |
+| 2026-12-13 16:33 | write | `.tmp/acestep-watcher-soften.py` | ok | 0 |
+| 2026-12-13 16:33 | edit | `.tmp/acestep-watcher-soften.py` | ok | 0 |
+| 2026-12-13 16:33 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-13 16:33 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-13 16:33 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 17:00 | edit | `src/Hooks/Powers/BossDevotionPower.cs` | error | 0 |
+| 2026-12-13 17:00 | edit | `src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-13 17:00 | edit | `src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-13 17:00 | edit | `src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-13 17:00 | edit | `src/Hooks/Powers/BossDevotionPower.cs` | ok | 0 |
+| 2026-12-13 17:00 | edit | `src/Hooks/Powers/BossDevotionPower.cs` | ok | 0 |
+| 2026-12-13 17:01 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 17:05 | write | `.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:06 | write | `.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 17:06 | write | `.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 17:06 | edit | `.tmp/acestep-score-selfcheck.py` | error | 0 |
+| 2026-12-13 17:06 | edit | `.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 17:06 | edit | `.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 17:23 | edit | `.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 17:31 | write | `.tmp/acestep-aeonglass-motiv.py` | ok | 0 |
+| 2026-12-13 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 17:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 17:55 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_check-score9.py` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 17:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 17:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 18:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 18:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 18:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 18:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 18:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 18:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 18:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 18:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 18:14 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-motiv.py` | ok | 0 |
+| 2026-12-13 18:15 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-motiv.py` | ok | 0 |
+| 2026-12-13 18:15 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/probe.py` | ok | 0 |
+| 2026-12-13 18:16 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/probe2.py` | ok | 0 |
+| 2026-12-13 18:16 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-motiv.py` | ok | 0 |
+| 2026-12-13 18:18 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 18:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | error | 0 |
+| 2026-12-13 18:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 18:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 18:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 18:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 18:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 18:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-motiv.py` | ok | 0 |
+| 2026-12-13 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 19:48 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9-barcheck.py` | ok | 0 |
+| 2026-12-13 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9-barcheck.py` | ok | 0 |
+| 2026-12-13 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 19:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-13 19:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 19:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 19:49 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-act3-instruments.py` | ok | 0 |
+| 2026-12-13 19:53 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/act3-boss-instrumentation.md` | ok | 0 |
+| 2026-12-13 19:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/act3-boss-instrumentation.md` | ok | 0 |
+| 2026-12-13 19:57 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-watcher-bands.py` | ok | 0 |
+| 2026-12-13 19:57 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/probe-bell-pedal.py` | ok | 0 |
+| 2026-12-13 19:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 19:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 19:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 19:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 19:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 19:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 19:58 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-watcher-abb.py` | ok | 0 |
+| 2026-12-13 19:58 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/probe-bell-octaves.py` | ok | 0 |
+| 2026-12-13 19:58 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/probe-bell-inmix.py` | ok | 0 |
+| 2026-12-13 19:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 19:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score9.py` | ok | 0 |
+| 2026-12-13 20:00 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:00 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:01 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:01 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:01 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:01 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:01 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 20:01 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 20:01 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-dump.py` | ok | 0 |
+| 2026-12-13 20:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | error | 0 |
+| 2026-12-13 20:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 20:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 20:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 20:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/check-buildinfo-tag.py` | ok | 0 |
+| 2026-12-13 20:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/find-backslash.py` | ok | 0 |
+| 2026-12-13 20:10 | edit | `.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:10 | edit | `.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:11 | edit | `.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:11 | edit | `.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:11 | edit | `.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:11 | edit | `.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:11 | edit | `.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:11 | edit | `docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:11 | edit | `docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:11 | edit | `docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:11 | edit | `docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:11 | edit | `docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:11 | edit | `docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:11 | edit | `docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:11 | edit | `docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:25 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_probe_midi.py` | ok | 0 |
+| 2026-12-13 20:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-export.py` | ok | 0 |
+| 2026-12-13 20:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-selfcheck.py` | error | 0 |
+| 2026-12-13 20:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-score-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:25 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_cmp_leadonly.py` | ok | 0 |
+| 2026-12-13 20:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 20:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 20:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 20:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 20:55 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-measure-segs.py` | ok | 0 |
+| 2026-12-13 20:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 20:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 20:56 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 20:56 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv-selfcheck.py` | ok | 0 |
+| 2026-12-13 20:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 20:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 20:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 20:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 21:05 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-meter.py` | ok | 0 |
+| 2026-12-13 21:06 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_dbg-tempo.py` | ok | 0 |
+| 2026-12-13 21:07 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-meter.py` | ok | 0 |
+| 2026-12-13 21:07 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_dump-mv-tracks.py` | ok | 0 |
+| 2026-12-13 21:07 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 21:08 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-meter.py` | ok | 0 |
+| 2026-12-13 21:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/watcher-bgm-score.md` | ok | 0 |
+| 2026-12-13 21:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 21:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 21:09 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-meter.py` | ok | 0 |
+| 2026-12-13 21:09 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_verify-leadonly.py` | ok | 0 |
+| 2026-12-13 21:10 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-meter-multiwin.py` | ok | 0 |
+| 2026-12-13 21:11 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/act3-meter-analysis.md` | ok | 0 |
+| 2026-12-13 21:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/act3-meter-analysis.md` | ok | 0 |
+| 2026-12-13 21:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/act3-meter-analysis.md` | ok | 0 |
+| 2026-12-13 22:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 22:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-midi-render.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-midi-render.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sf2-mix.py` | ok | 0 |
+| 2026-12-13 22:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sf2-mix.py` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mod-assets.py` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-13 22:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 22:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 22:18 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv18-selfcheck.py` | ok | 0 |
+| 2026-12-13 22:18 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 22:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 22:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cubase-edit-workflow.md` | ok | 0 |
+| 2026-12-13 22:35 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_cpr-scan.py` | ok | 0 |
+| 2026-12-13 22:35 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_cpr-scan.py` | ok | 0 |
+| 2026-12-13 22:36 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/cpr-decode.py` | ok | 0 |
+| 2026-12-13 22:36 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/cpr-table.py` | ok | 0 |
+| 2026-12-13 22:36 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-trans-pcm.py` | ok | 0 |
+| 2026-12-13 22:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-trans-pcm.py` | ok | 0 |
+| 2026-12-13 22:36 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-trans-grid.py` | ok | 0 |
+| 2026-12-13 22:37 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/analyze-trans-onset.py` | ok | 0 |
+| 2026-12-13 22:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:38 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/check-harmony-fit.py` | ok | 0 |
+| 2026-12-13 22:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/check-harmony-fit.py` | ok | 0 |
+| 2026-12-13 22:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/check-harmony-fit.py` | ok | 0 |
+| 2026-12-13 22:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/check-harmony-fit.py` | ok | 0 |
+| 2026-12-13 22:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/check-harmony-fit.py` | ok | 0 |
+| 2026-12-13 22:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:40 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-s4-lowcheck.py` | ok | 0 |
+| 2026-12-13 22:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:41 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv19-datacheck.py` | ok | 0 |
+| 2026-12-13 22:41 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-trans-v3.py` | ok | 0 |
+| 2026-12-13 22:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mod-assets.py` | ok | 0 |
+| 2026-12-13 22:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-trans-v3.py` | ok | 0 |
+| 2026-12-13 22:42 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/compare-trans-pcm.py` | ok | 0 |
+| 2026-12-13 22:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-trans-v3.py` | ok | 0 |
+| 2026-12-13 22:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-trans-v3.py` | ok | 0 |
+| 2026-12-13 22:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-trans-v3.py` | ok | 0 |
+| 2026-12-13 22:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-trans-v3.py` | ok | 0 |
+| 2026-12-13 22:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/compare-trans-pcm.py` | ok | 0 |
+| 2026-12-13 22:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/compare-trans-pcm.py` | ok | 0 |
+| 2026-12-13 22:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:43 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv19-selfcheck.py` | ok | 0 |
+| 2026-12-13 22:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 22:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 22:44 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 22:44 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/check-watcher-pcm-final.py` | ok | 0 |
+| 2026-12-13 22:45 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/verify-watcher-pcm-inpck.py` | ok | 0 |
+| 2026-12-13 22:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-trans-v3.py` | ok | 0 |
+| 2026-12-13 22:50 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/find-harsh-s4.py` | ok | 0 |
+| 2026-12-13 22:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/find-harsh-s4.py` | ok | 0 |
+| 2026-12-13 22:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/find-harsh-s4.py` | ok | 0 |
+| 2026-12-13 22:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/find-harsh-s4.py` | ok | 0 |
+| 2026-12-13 22:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/find-harsh-s4.py` | ok | 0 |
+| 2026-12-13 22:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/find-harsh-s4.py` | ok | 0 |
+| 2026-12-13 22:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/find-harsh-s4.py` | ok | 0 |
+| 2026-12-13 22:53 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/find-harsh-s4.py` | ok | 0 |
+| 2026-12-13 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-midi-render.py` | ok | 0 |
+| 2026-12-13 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-midi-render.py` | ok | 0 |
+| 2026-12-13 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | error | 0 |
+| 2026-12-13 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:54 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/check-aggr-fix.py` | ok | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-midi-render.py` | ok | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 22:56 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/aggr-before-after.py` | ok | 0 |
+| 2026-12-13 22:57 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/pcm-from-pck.py` | ok | 0 |
+| 2026-12-13 22:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/pcm-from-pck.py` | ok | 0 |
+| 2026-12-13 22:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/pcm-from-pck.py` | ok | 0 |
+| 2026-12-13 22:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/pcm-from-pck.py` | ok | 0 |
+| 2026-12-13 22:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/pcm-from-pck.py` | ok | 0 |
+| 2026-12-13 22:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sf2-mix.py` | ok | 0 |
+| 2026-12-13 22:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sf2-mix.py` | ok | 0 |
+| 2026-12-13 22:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sf2-mix.py` | ok | 0 |
+| 2026-12-13 22:59 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/pcm-lsb-diff.py` | ok | 0 |
+| 2026-12-13 22:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/aggr-before-after.py` | ok | 0 |
+| 2026-12-13 22:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv20-selfcheck.py` | error | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv20-selfcheck.py` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv20-selfcheck.py` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-mv20-selfcheck.py` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:01 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/check-buildinfo.py` | ok | 0 |
+| 2026-12-13 23:01 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/check-buildinfo2.py` | ok | 0 |
+| 2026-12-13 23:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/verify-installed-pck.py` | ok | 0 |
+| 2026-12-13 23:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/seg-before-after.py` | ok | 0 |
+| 2026-12-13 23:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/pcm-from-pck.py` | ok | 0 |
+| 2026-12-13 23:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/seg-before-after.py` | error | 0 |
+| 2026-12-13 23:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/seg-before-after.py` | ok | 0 |
+| 2026-12-13 23:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/verify-installed-pck.py` | ok | 0 |
+| 2026-12-13 23:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/verify-installed-pck.py` | ok | 0 |
+| 2026-12-13 23:10 | write | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:10 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:10 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:10 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:10 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:10 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:10 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:11 | edit | `.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 23:11 | edit | `.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 23:11 | edit | `.tmp/acestep-multivoice.py` | ok | 0 |
+| 2026-12-13 23:11 | write | `.tmp/s4-head-check.py` | ok | 0 |
+| 2026-12-13 23:12 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:12 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:12 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:12 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:13 | edit | `.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 23:13 | edit | `.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 23:13 | edit | `.tmp/acestep-multivoice-export.py` | ok | 0 |
+| 2026-12-13 23:13 | write | `.tmp/acestep-mv21-selfcheck.py` | ok | 0 |
+| 2026-12-13 23:13 | write | `.tmp/pcm-stats.py` | ok | 0 |
+| 2026-12-13 23:14 | edit | `.tmp/acestep-mv21-selfcheck.py` | ok | 0 |
+| 2026-12-13 23:14 | edit | `.tmp/acestep-mv21-selfcheck.py` | ok | 0 |
+| 2026-12-13 23:14 | edit | `.tmp/acestep-mv21-selfcheck.py` | ok | 0 |
+| 2026-12-13 23:14 | edit | `.tmp/acestep-mv21-selfcheck.py` | ok | 0 |
+| 2026-12-13 23:14 | edit | `.tmp/acestep-mv21-selfcheck.py` | ok | 0 |
+| 2026-12-13 23:14 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:14 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:14 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:14 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:14 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:14 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:14 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-13 23:15 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 23:15 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 23:16 | edit | `.tmp/acestep-sf2-mix-legacy.py` | error | 0 |
+| 2026-12-13 23:16 | edit | `.tmp/acestep-sf2-mix-legacy.py` | ok | 0 |
+| 2026-12-13 23:17 | write | `.tmp/seg-before-after.py` | error | 0 |
+| 2026-12-13 23:17 | write | `.tmp/seg-mix-before-after-1233.py` | ok | 0 |
+| 2026-12-13 23:18 | edit | `.tmp/s4-bossmotif-clash.py` | ok | 0 |
+| 2026-12-13 23:41 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/audio/probe_assets.py` | ok | 0 |
+| 2026-12-13 23:41 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/audio/probe_downfall_jar.py` | ok | 0 |
+| 2026-12-13 23:42 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/audio/analyze_candidates.py` | ok | 0 |
+| 2026-12-13 23:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/audio/analyze_candidates.py` | ok | 0 |
+| 2026-12-13 23:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/audio/analyze_candidates.py` | ok | 0 |
+| 2026-12-13 23:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/audio/analyze_candidates.py` | ok | 0 |
+| 2026-12-13 23:43 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/audio/find_menu_loop.py` | ok | 0 |
+| 2026-12-13 23:44 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/audio/build_menu_pcm.py` | ok | 0 |
+| 2026-12-13 23:45 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MenuBgm.cs` | ok | 0 |
+| 2026-12-13 23:45 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/MenuMusicPatch.cs` | ok | 0 |
+| 2026-12-13 23:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-13 23:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/pck_extras.txt` | ok | 0 |
+| 2026-12-13 23:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 23:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 23:46 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/downfall-music-inventory.md` | ok | 0 |
+| 2026-12-13 23:46 | edit | `C:/Users/fzy18/AppData/Roaming/SlayTheSpire2/mod_configs/CharacterBosses/charbosses_config.cfg` | ok | 0 |
+| 2026-12-13 23:49 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/read_volume.py` | ok | 0 |
+| 2026-12-13 23:50 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_probe-vanilla-rms.py` | ok | 0 |
+| 2026-12-13 23:50 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_probe-ours.py` | ok | 0 |
+| 2026-12-13 23:52 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/_probe-layers.py` | ok | 0 |
+| 2026-12-13 23:53 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-loudness-match.py` | ok | 0 |
+| 2026-12-13 23:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-loudness-match.py` | ok | 0 |
+| 2026-12-13 23:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-loudness-match.py` | ok | 0 |
+| 2026-12-13 23:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-loudness-match.py` | ok | 0 |
+| 2026-12-13 23:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-loudness-match.py` | ok | 0 |
+| 2026-12-13 23:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sf2-mix.py` | ok | 0 |
+| 2026-12-13 23:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sf2-mix.py` | ok | 0 |
+| 2026-12-13 23:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sf2-mix.py` | ok | 0 |
+| 2026-12-13 23:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sf2-mix.py` | ok | 0 |
+| 2026-12-13 23:55 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-menu-loudness.py` | ok | 0 |
+| 2026-12-13 23:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-watcher-trans-v3.py` | ok | 0 |
+| 2026-12-13 23:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MenuBgm.cs` | ok | 0 |
+| 2026-12-13 23:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | error | 0 |
+| 2026-12-13 23:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-13 23:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-13 23:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-menu-loudness.py` | ok | 0 |
+| 2026-12-13 23:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-menu-loudness.py` | ok | 0 |
+| 2026-12-13 23:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-loudness-match.py` | ok | 0 |
+| 2026-12-13 23:58 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/verify-installed-pck-1235.py` | ok | 0 |
+| 2026-12-13 23:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/custom-bgm-segments.md` | ok | 0 |
+| 2026-12-13 23:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/custom-bgm-segments.md` | ok | 0 |
+| 2026-12-13 23:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-13 00:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/ConfigLoc.cs` | error | 0 |
+| 2026-12-13 00:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Config/ConfigLoc.cs` | ok | 0 |
+| 2026-12-13 00:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/patch-langfinal-gen1.py` | ok | 0 |
+| 2026-12-13 00:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/dump-tag.py` | ok | 0 |
+| 2026-12-13 00:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/dump-tag2.py` | ok | 0 |
+| 2026-12-13 00:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | error | 0 |
+| 2026-12-13 00:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changelog-history.md` | ok | 0 |
+| 2026-12-13 00:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/dump-tag3.py` | ok | 0 |
+| 2026-12-13 00:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/dump-tag3.py` | ok | 0 |
+| 2026-12-13 00:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |

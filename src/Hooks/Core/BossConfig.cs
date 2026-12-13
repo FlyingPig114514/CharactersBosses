@@ -82,6 +82,14 @@ public static class BossConfig
         [JsonPropertyName("bgmSource")] public int BgmSource { get; set; } = BgmVanillaOtherBoss;
 
         /// <summary>
+        /// A6 的 **附加** 开关（用户 2026-12-13，**不是第三个单选**）：
+        /// 开 = 有自制曲的 Boss（目前只有神格观）改用本模组自制的分段 BGM，**优先于** ①② 选的来源；
+        /// 关 = 完全按 ①② 走（一代曲 / 原版其他 Boss 曲）。默认开。
+        /// 「不与前两个互斥，可以理解为一个附加选项」—— 所以它单独存一个 bool，不进 BgmSource。
+        /// </summary>
+        [JsonPropertyName("customBgm")] public bool CustomBgm { get; set; } = true;
+
+        /// <summary>
         /// A4（用户 2026-10-29 新增）：**与原本 Boss 共用匹配池**。
         /// 开启后，开了替换的地图不再「单纯替换」，而是从「这张地图原本的 Boss」和
         /// 「这一幕本模组的角色 Boss」里按种子随机抽一个。
@@ -576,6 +584,24 @@ public static class BossConfig
             _dirty = true;
             Save();
             Logger.Log($"[CharBoss] 配置：BGM 来源改为 {DescribeBgmSource(v)}");
+        }
+    }
+
+    /// <summary>
+    /// A6 的附加开关（用户 2026-12-13）：有自制曲的 Boss（目前只有神格观）是否改用
+    /// 本模组自制的分段 BGM。它不是第三个单选，和 ①② 同时成立；默认开。
+    /// </summary>
+    public static bool CustomBgm
+    {
+        get => Current.CustomBgm;
+        set
+        {
+            if (value == Current.CustomBgm) return;
+            Current.CustomBgm = value;
+            _dirty = true;
+            Save();
+            Logger.Log($"[CharBoss] 配置：自制 Boss 音乐替换 = {(value ? "开" : "关")}"
+                       + "（开 = 神格观用本模组自制四段曲，关 = 按 ①② 走）");
         }
     }
 

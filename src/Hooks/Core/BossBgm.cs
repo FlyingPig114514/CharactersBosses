@@ -67,7 +67,16 @@ public static class BossBgm
         //   （和轰击储同属第一幕 ⇒ 同一套 bank，守卫不会拒）。二阶段用它的
         //   `ceremonial_beast_progress` 参数切段（女王那首的 `queen_progress` 是同一套机制，1→2）。
         ["REGENT_BOMBARD_BOSS_ENCOUNTER"]     = new("event:/music/act1_boss_ceremonial_beast",    0, "仪式兽"),
-        ["NECROBINDER_DOOM_BOSS_ENCOUNTER"]   = new("event:/music/act1_b_boss_soul_fysh",         0, "灵魂异鱼"),
+        // ★ 2026-12-12（用户：「第一幕所有亡灵契约师（包括灾厄骨）、静默猎手和观者 Boss 的音乐
+        //   都换成乐加维林的祖母」）：第一幕这三位角色统一改用原版一层 Boss「乐加维林的祖母」那首
+        //   `event:/music/act1_b_boss_lagavulin_matriarch`（同属第一幕 ⇒ bank 一定在，
+        //   `Act = 0` 的守卫不会拒）。灾厄骨因此不再用「灵魂异鱼」。
+        ["NECROBINDER_DOOM_BOSS_ENCOUNTER"]   = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
+        ["NECROBINDER_FLESH_BOSS_ENCOUNTER"]  = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
+        ["SILENT_SLY_BOSS_ENCOUNTER"]         = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
+        ["SILENT_SNAKEBITE_BOSS_ENCOUNTER"]   = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
+        ["WATCHER_FORESIGHT_BOSS_ENCOUNTER"]  = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
+        ["WATCHER_FLURRY_BOSS_ENCOUNTER"]     = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
 
         // 一层「奇巧猎」：**v0.2.514 起不再保持原版**。
         // 原版的乐加维林族母没有专属曲目（进 Boss 房放的是本幕默认音乐），而用户 2026-11-08 要求
@@ -98,6 +107,17 @@ public static class BossBgm
         ["IRONCLAD_VULN_BOSS_ENCOUNTER"]      = new("event:/music/act3_boss_queen",              2, "女王"),
         // 三层亡灵契约师的第二套设计「养手骨」（用户 2026-11-03）：沿用三层女王
         ["NECROBINDER_OSTY_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_queen",              2, "女王"),
+
+        // ★ 2026-12-12（用户：「第三幕所有观者 Boss 和储君 Boss 的默认音乐改成永世沙漏的」）：
+        //   原版三层 Boss「永世沙漏」=`event:/music/act3_boss_aeonglass`（同属第三幕 ⇒ bank 一定在）。
+        //   ⚠ 神格观这一行只有在**没开本模组的自制音乐**（`BossConfig.CustomBgm` 关闭）时才会用到 ——
+        //     开着的时候她会在 `Begin()` 里被四段自制曲抢先接管（见上面那道闸门之前的判断）。
+        ["REGENT_COLORLESS_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
+        ["REGENT_STAR_BOSS_ENCOUNTER"]        = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
+        ["REGENT_CHOICE_BOSS_ENCOUNTER"]      = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
+        ["WATCHER_DIVINITY_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
+        ["WATCHER_OMEGA_BOSS_ENCOUNTER"]      = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
+        ["WATCHER_RUSHDOWN_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
     };
 
     /// <summary>
@@ -232,6 +252,19 @@ public static class BossBgm
             _deathPlaybackScheduled = false;
             _restoreGen++;
             if (string.IsNullOrEmpty(encounterEntry)) { _playingEncounter = encounterEntry; _queenPhase2 = false; _ceremonialPhase2 = false; return; }
+
+            // ★ 神格观：自制四段分层音乐（2026-12-12）。必须放在下面那道
+            //   「遭遇自带专属 BGM ⇒ 不接管」闸门**之前** —— 神格观自己是有 CustomBgm 的，
+            //   不抢在前面就会被那道闸门放过去，四段曲一次都不会响。
+            _playingEncounter = encounterEntry;
+            // A6 的附加开关（用户 2026-12-13，默认开）：关掉就完全按 ①② 走 ——
+            // 不接管，落到下面正常的「① 原版其他 Boss / ② 一代曲」分支。
+            if (BossConfig.CustomBgm
+                && string.Equals(encounterEntry, WatcherEncounter, StringComparison.Ordinal))
+            {
+                WatcherLayersBegin(encounterEntry);
+                return;
+            }
 
             // ⚠ 原版这只 Boss **自己有专属曲目**（`EncounterModel.CustomBgm` 非空 ⇒ `HasBgm`）⇒ 音乐本来
             //   就是它自己在管，我们不要抢。「与原本 Boss 共用匹配池」打开时对手可能是原版女王 / 无厌沙虫 /
@@ -1113,6 +1146,539 @@ public static class BossBgm
         }
         catch { /* 忽略 */ }
         return null;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // 神格观（WATCHER_DIVINITY_BOSS_ENCOUNTER）四段分层音乐（2026-12-12 用户规格）
+    //
+    // 四段与切换规则（用户原话口径）：
+    //   · 真言 0~3 ⇒ 第 1 段；4~6 ⇒ 第 2 段；7~9 ⇒ 第 3 段；进神格 ⇒ 第 4 段。
+    //   · 前三段之间**直接切**，且**切到切换前相同的播放位置** —— 四段是同一个 64 拍
+    //     时间轴、同一主旋律，所以同位播放时旋律连续，只有其他声部在变。
+    //   · 进神格：先播 1.5 s 衔接，再让第四段**从头**开始（不需要位置连续）。
+    //   · 神格期间一直播第四段，**不因真言变化而切**。
+    //   · 「她本来在神格、真言又满 10 层 ⇒ 先退姿态再重新进神格」那种情况
+    //     **不换音乐**：靠 _wInDivinity 只认稳态 + 0.3 s 退出防抖实现。
+    //   · 画圈为空 / 警惕 等真正退出神格后，再按当前真言层数切回前三段。
+    //
+    // 素材是 44.1 kHz 16 bit 立体声**裸 PCM**（不是 ogg）：本机 libsndfile 的 Vorbis
+    // 编码器会栈溢出（0xC00000FD），PyAV 这版又没有 libvorbis。裸 PCM 无损、无编码风险，
+    // 代价是体积（四段约 40 MB）。
+    //
+    // ★ v0.2.1230：四段不再等长 —— 主旋律换成用户在 Cubase 里改的那一版（19 小节）后：
+    //   · 第 1~3 段（真言 0~3 / 4~6 / 7~9）：4/4、92 BPM、**19 小节 = 76 个四分音符
+    //     = 49.5652 s = 2185826 帧**
+    //   · 第 4 段（神格）：**25 小节 = 100 个四分音符 = 65.2174 s = 2876087 帧**
+    //     （前 19 小节是同一主旋律，后 6 小节是繁复展开，含尖塔完整动机 B–C–D–C–B）
+    //   前三段必须等长（它们之间是「切段不切位置」的硬切）；第四段是进神格后从头播放，
+    //   所以可以更长 ⇒ `LoopEnd` 必须**按每段自己的帧数**设（`LoadWatcherPcm` 的 loopFrames 形参）。
+    // ══════════════════════════════════════════════════════════════════════
+
+    /// <summary>四段自制曲目只给这一场用（神格观）。</summary>
+    private const string WatcherEncounter = "WATCHER_DIVINITY_BOSS_ENCOUNTER";
+
+    private const int WatcherRate = 44100;
+
+    /// <summary>
+    /// 第 1~3 段的循环长度：4/4、92 BPM、19 小节 = 76 个四分音符 = 49.5652 s =
+    /// 2185826 帧（与 seg1~3.pcm 的裁剪长度一致）。前三段**必须**共用这一个值。
+    /// </summary>
+    private const int WatcherBandLoopFrames = 2185826;
+
+    /// <summary>
+    /// 第 4 段（神格）自己的循环长度：19 小节主旋律 + 6 小节繁复展开 = 25 小节 =
+    /// 100 个四分音符 = 65.2174 s = 2876087 帧（与 seg4.pcm 一致）。
+    /// 它比前三段长 6 小节 —— 这正是「LoopEnd 按段设」要解决的事。
+    /// </summary>
+    private const int WatcherDivinityLoopFrames = 2876087;
+
+    /// <summary>每段自己的循环帧数（前三段相同，第四段更长）。</summary>
+    private static readonly int[] WatcherSegLoopFrames =
+    {
+        WatcherBandLoopFrames,     // seg1（真言 0~3）
+        WatcherBandLoopFrames,     // seg2（真言 4~6）
+        WatcherBandLoopFrames,     // seg3（真言 7~9）
+        WatcherDivinityLoopFrames, // seg4（神格）
+    };
+
+    private static readonly string[] WatcherSegRes =
+    {
+        "res://CharacterBosses/audio/custom/watcher/seg1.pcm",   // 真言 0~3
+        "res://CharacterBosses/audio/custom/watcher/seg2.pcm",   // 真言 4~6
+        "res://CharacterBosses/audio/custom/watcher/seg3.pcm",   // 真言 7~9
+        "res://CharacterBosses/audio/custom/watcher/seg4.pcm",   // 神格
+    };
+
+    private const string WatcherTransRes = "res://CharacterBosses/audio/custom/watcher/trans.pcm";
+
+    /// <summary>
+    /// 退出神格的衔接：下行 A5→G5→F5→**落 E5**。
+    /// 落 E5 不是随便挑的 —— 前三段都是从第 1 小节的主旋律 E5 起唱（`MOTIV[0]`），
+    /// 所以同一段衔接能自然接进第 1 / 2 / 3 段的任意一段（用户 2026-12-13）。
+    /// </summary>
+    private const string WatcherExitRes = "res://CharacterBosses/audio/custom/watcher/exit.pcm";
+
+    /// <summary>神格里「先退再进」不应重放衔接，用这个冷却把那种抖动吃掉。</summary>
+    private const double WatcherDivReentryCooldownSec = 2.5;
+    /// <summary>退出神格的防抖窗口（比进神格宽，因为退→进可能隔着一次 await）。</summary>
+    private const long WatcherDivExitDebounceUsec = 600_000;
+
+    private static AudioStreamWav?[]? _wSegs;
+    private static AudioStreamWav? _wTrans;
+    private static AudioStreamWav? _wExit;
+    private static long _wExitEndsUsec;
+    private static int _wPendingBand = -1;
+    private static long _wLastDivEnterUsec;
+    /// <summary>诊断日志剩余条数（只在前几帧打，避免刷屏）。</summary>
+    private static int _wDiagLeft;
+    private static AudioStreamPlayer? _wPlayer;
+    private static AudioStreamPlayer? _wTransPlayer;
+    private static NRunMusicController? _wController;
+    private static int _wIdx = -1;
+    private static bool _wActive;
+    private static bool _wInDivinity;
+    private static long _wDivLeftUsec;
+    private static long _wTransEndsUsec;
+    private static int _wLastBand = -99;
+
+    /// <summary>正在淡出的上一段播放器（换段时用，避免硬切爆音/断层）。</summary>
+    private static AudioStreamPlayer? _wFading;
+    private static long _wFadeStartUsec;
+    /// <summary>这次淡出用多长（换段 0.80 s；进/退神格的衔接用 0.25 s 快淡出）。</summary>
+    private static double _wFadeLenSec = WatcherFadeSec;
+    private const double WatcherFadeSec = 0.80;
+    /// <summary>衔接开始前把当前段压掉用的快淡出时长（用户：衔接时原来的音乐不该继续响）。</summary>
+    private const double WatcherQuickFadeSec = 0.25;
+    /// <summary>
+    /// 衔接**只留这么一点点**和下一段重叠（用户 2026-12-13：「进和退神格的衔接音色有些尖锐，
+    /// 并且衔接播放时原本音乐还在播放，感觉非常怪异，应该是 3-衔接-4 这 3 段无缝衔接的」）。
+    /// 以前是 0.40 s：衔接的尾巴和第四段的头叠在一起两边同时响 ⇒ 听感就是「原来的音乐还在放」。
+    /// 现在只为吃掉逐帧检测可能造成的 1~2 帧缝隙，留 50 ms。
+    /// </summary>
+    private const double WatcherTransOverlapSec = 0.05;
+
+    /// <summary>
+    /// 把裸 PCM 包成可循环的 AudioStreamWav（无头文件，格式固定）。
+    /// <paramref name="loopFrames"/> = 这一段的循环长度（帧）—— 每段各自不同，见
+    /// <see cref="WatcherSegLoopFrames"/>：前三段 2185826、第四段 2876087。
+    /// 0 表示不循环（衔接素材）。
+    /// </summary>
+    private static AudioStreamWav? LoadWatcherPcm(string resPath, bool loop, int loopFrames)
+    {
+        try
+        {
+            byte[]? bytes = Godot.FileAccess.GetFileAsBytes(resPath);
+            if (bytes == null || bytes.Length < 4)
+            {
+                Logger.Log($"[CharBoss] BGM(观者)：{System.IO.Path.GetFileName(resPath)} 读不到 ⇒ 放弃自制曲");
+                return null;
+            }
+            var wav = new AudioStreamWav
+            {
+                Data = bytes,
+                Format = AudioStreamWav.FormatEnum.Format16Bits,
+                MixRate = WatcherRate,
+                Stereo = true,
+            };
+            if (loop)
+            {
+                wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+                wav.LoopBegin = 0;
+                // 16 bit 立体声 ⇒ 一帧 4 字节；素材比循环点长的话（渲染尾巴）不能按帧数越界
+                int framesInData = bytes.Length / 4;
+                wav.LoopEnd = loopFrames > 0 && loopFrames < framesInData ? loopFrames : framesInData;
+            }
+            return wav;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM(观者)：PCM 载入失败 " + e.Message);
+            return null;
+        }
+    }
+
+    /// <summary>这一场是不是神格观。是就接管音乐并播第一段。</summary>
+    internal static void WatcherLayersBegin(string? encounterEntry)
+    {
+        try
+        {
+            if (!string.Equals(encounterEntry, WatcherEncounter, StringComparison.Ordinal)) return;
+
+            var controller = FindController();
+            if (controller == null)
+            {
+                Logger.Log("[CharBoss] BGM(观者)：没找到 NRunMusicController ⇒ 保持原版音乐");
+                return;
+            }
+
+            var segs = new AudioStreamWav?[WatcherSegRes.Length];
+            for (int i = 0; i < segs.Length; i++)
+                segs[i] = LoadWatcherPcm(WatcherSegRes[i], loop: true, loopFrames: WatcherSegLoopFrames[i]);
+            if (segs[0] == null)
+            {
+                Logger.Log("[CharBoss] BGM(观者)：第一段载不出来 ⇒ 回退原版音乐");
+                return;
+            }
+
+            StopOgg();                                  // 别和一代曲播放器抢
+            try { controller.Call("StopMusic"); } catch { /* 版本差异不致命 */ }
+
+            _wController = controller;
+            _wSegs = segs;
+            _wTrans = LoadWatcherPcm(WatcherTransRes, loop: false, loopFrames: 0);
+            _wExit = LoadWatcherPcm(WatcherExitRes, loop: false, loopFrames: 0);
+            _wActive = true;
+            _wInDivinity = false;
+            _wDivLeftUsec = 0;
+            _wTransEndsUsec = 0;
+            _wLastBand = -99;
+            _wIdx = -1;
+            _claimed = true;
+            _claimedCombat = CurrentCombatState();
+            // 不能留空：留空会让旧的「曲目分段」逻辑每回合喊一次「没接管音乐⇒不推进分段」，
+            // 那段逻辑用 _playing 非空来判「这一场我们占着音乐」。
+            _playing = WatcherSegRes[0];
+
+            _wDiagLeft = 3;
+            PlayWatcherSegment(0, 0.0);
+            Logger.Log("[CharBoss] BGM(观者)：接管成功，播第 1 段（真言 0~3）"
+                       + (_wTrans == null ? "；⚠ 衔接素材缺失，进神格将直接跳第四段" : ""));
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM(观者) 接管失败: " + e.Message);
+        }
+    }
+
+    /// <summary>换段；<paramref name="pos"/> = 从该播放位置开始（前三段之间保持位置一致）。</summary>
+    private static void PlayWatcherSegment(int idx, double pos)
+    {
+        try
+        {
+            if (_wSegs == null || idx < 0 || idx >= _wSegs.Length) return;
+            var stream = _wSegs[idx];
+            if (stream == null) return;
+
+            if (_wPlayer == null || !GodotObject.IsInstanceValid(_wPlayer))
+            {
+                _wPlayer = new AudioStreamPlayer { VolumeDb = -6f };
+                _wController?.AddChild(_wPlayer);
+            }
+            _wPlayer.Stream = stream;
+            if (pos < 0) pos = 0;
+            // 回绕按**目标段自己的**长度算：前三段之间切段时 pos 来自同一长度的时间轴
+            // （所以「切段不切位置」仍然精确）；第四段更长，但它只从 0 起播，
+            // 不会把前三段的位置带进来。
+            double segSec = (double)WatcherSegLoopFrames[idx] / WatcherRate;
+            if (pos > segSec) pos = 0;
+            _wPlayer.Play((float)pos);
+            _wIdx = idx;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM(观者) 换段失败: " + e.Message);
+        }
+    }
+
+    /// <summary>真言层数 → 段索引（0~2）。</summary>
+    private static int WatcherBandOf(int mantra) => mantra >= 7 ? 2 : (mantra >= 4 ? 1 : 0);
+
+    private static double WatcherPosition()
+    {
+        try
+        {
+            if (_wPlayer != null && GodotObject.IsInstanceValid(_wPlayer) && _wPlayer.Playing)
+                return _wPlayer.GetPlaybackPosition();
+        }
+        catch { /* 忽略 */ }
+        return 0.0;
+    }
+
+    /// <summary>进神格：停当前段 → 播衔接 → 衔接放完再由 Tick 起第四段（从头）。</summary>
+    private static void WatcherPlayTransition()
+    {
+        try
+        {
+            long nowUs = (long)Godot.Time.GetTicksUsec();
+            // ★ 已经播着第四段、或刚进过神格 ⇒ **不重放衔接**，继续第四段。
+            //   用户 2026-12-13：「她处于神格时再次满 10 层真言进神格（代码是先退神格再进
+            //   神格），还是会导致衔接再放一遍」。退→进之间可能隔着一次 await（>0.3 s），
+            //   所以光靠退出防抖不够，这里用「已经在第四段 / 进入冷却」两道判据兜住。
+            if (_wIdx == 3
+                || (_wLastDivEnterUsec > 0
+                    && nowUs - _wLastDivEnterUsec < (long)(WatcherDivReentryCooldownSec * 1_000_000.0)))
+            {
+                if (_wIdx != 3) PlayWatcherSegment(3, 0.0);
+                Logger.Log("[CharBoss] BGM(观者)：已在神格（或刚进过）⇒ 不重放衔接，继续第四段");
+                return;
+            }
+            _wLastDivEnterUsec = nowUs;
+
+            if (_wTrans == null) { StartSegmentWithFade(3, 0.0, nowUs); return; }
+            // ★★ v0.2.1219（用户：「衔接播放时原本音乐还在播放，感觉非常怪异，应该是 3-衔接-4 无缝衔接」）：
+            //   衔接一开始就**把当前段快速淡出**（0.25 s，不硬停，避免爆音）⇒ 听感是
+            //   「第三段 → 只剩衔接 → 第四段」，两段音乐不再同时响。
+            //   第四段在衔接结束前 50 ms 起来（`WatcherTransOverlapSec`），只为吃掉帧缝隙。
+            DetachCurrentForTransition(nowUs, WatcherQuickFadeSec);
+
+            if (_wTransPlayer == null || !GodotObject.IsInstanceValid(_wTransPlayer))
+            {
+                _wTransPlayer = new AudioStreamPlayer { VolumeDb = -6f };
+                _wController?.AddChild(_wTransPlayer);
+            }
+            _wTransPlayer.Stream = _wTrans;
+            _wTransPlayer.Play();
+            double dur = 1.5;
+            try { dur = _wTrans.GetLength(); } catch { /* 用默认 */ }
+            if (dur <= 0.05) dur = 1.5;
+            // 提前 WatcherTransOverlapSec 起第四段：余音还没散就把新段的头垫进去
+            double lead = Math.Max(0.0, dur - WatcherTransOverlapSec);
+            _wTransEndsUsec = (long)Godot.Time.GetTicksUsec() + (long)(lead * 1_000_000.0);
+            _wIdx = -1;
+            Logger.Log($"[CharBoss] BGM(观者)：进神格 ⇒ 播衔接 {dur:F2}s，之后第四段从头开始");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM(观者) 衔接失败: " + e.Message);
+        }
+    }
+
+    /// <summary>每帧调用一次（挂着 BossFrameTick 里，不靠自己的 Godot 回调）。</summary>
+    internal static void WatcherLayersTick(System.Collections.Generic.IReadOnlyList<Monsters.CharBossMonster>? bosses)
+    {
+        // v0.2.1218：原来那三行一次性「BGM(观者)诊断」已经完成使命（确认过每帧入口会被调到），
+        // 按交付口径删掉，不再往玩家日志里写这些中间态。
+        if (!_wActive) return;
+        try
+        {
+            // 战斗结束 / 换了房间 / 换了遭遇 ⇒ 本系统退场，交还原版
+            if (!CombatInProgress()
+                || !string.Equals(_playingEncounter, WatcherEncounter, StringComparison.Ordinal))
+            {
+                WatcherLayersStop("战斗结束或遭遇变化");
+                return;
+            }
+
+            // 找到她：本场只有一只神格观，取第一个有影子玩家的
+            MegaCrit.Sts2.Core.Entities.Players.Player? shadow = null;
+            if (bosses != null)
+            {
+                foreach (var b in bosses)
+                {
+                    if (b == null) continue;
+                    var s = b.Shadow;
+                    if (s != null) { shadow = s; break; }
+                }
+            }
+            if (shadow == null) return;
+
+            bool inDiv = WatcherCards.InDivinity(shadow);
+            int mantra = WatcherCards.MantraOf(shadow);
+            long now = (long)Godot.Time.GetTicksUsec();
+            TickFade(now);
+
+            // 衔接还在放 ⇒ 等它放完（提前 0.25 s），再让第四段从头起、第三段淡出
+            if (_wTransEndsUsec > 0)
+            {
+                if (now < _wTransEndsUsec) return;
+                _wTransEndsUsec = 0;
+                StartSegmentWithFade(3, 0.0, now);
+                LOG_BAND(3);
+                return;
+            }
+
+            // 退出衔接还在放 ⇒ 等它放完，再让目标段从头起（衔接的落点是它的第一个音）
+            if (_wExitEndsUsec > 0)
+            {
+                if (now < _wExitEndsUsec) return;
+                _wExitEndsUsec = 0;
+                int bandOut = _wPendingBand >= 0 ? _wPendingBand : WatcherBandOf(mantra);
+                _wPendingBand = -1;
+                StartSegmentWithFade(bandOut, 0.0, now);
+                LOG_BAND(bandOut);
+                return;
+            }
+
+            if (inDiv)
+            {
+                _wDivLeftUsec = 0;                 // 在神格里：退出计时清零
+                if (!_wInDivinity)
+                {
+                    _wInDivinity = true;
+                    WatcherPlayTransition();
+                }
+                return;                            // 神格期间不因真言变化而切
+            }
+
+            // 不在神格
+            if (_wInDivinity)
+            {
+                // 退出防抖：她「先退姿态再重新进神格」会在同一瞬间先 false 再 true，
+                // 那种情况用户要求**不换音乐**；只有真正持续退出 0.3 s 才认。
+                if (_wDivLeftUsec == 0) { _wDivLeftUsec = now; return; }
+                if (now - _wDivLeftUsec < WatcherDivExitDebounceUsec) return;
+                _wInDivinity = false;
+                _wDivLeftUsec = 0;
+                _wLastDivEnterUsec = 0;      // 真退出了，冷却作废
+                // ★ 真退出神格：放一段下行衔接（落 E5）再接回第 1/2/3 段，
+                //   目标段按**当前真言**选，且从头起 —— 见 WatcherExitRes 的注释。
+                _wPendingBand = WatcherBandOf(mantra);
+                WatcherPlayExitTransition(now);
+                return;
+            }
+
+            int band = WatcherBandOf(mantra);
+            if (band == _wIdx) { _wLastBand = band; return; }
+
+            // 前三段之间：直接切，但**切到同一播放位置**，保证主旋律接得上
+            double pos = (_wIdx >= 0 && _wIdx <= 2) ? WatcherPosition() : 0.0;
+            PlayWatcherSegment(band, pos);
+            LOG_BAND(band);
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM(观者) 每帧检查失败: " + e.Message);
+        }
+    }
+
+    private static void LOG_BAND(int band)
+    {
+        if (band == _wLastBand) return;
+        _wLastBand = band;
+        string name = band == 0 ? "第 1 段（真言 0~3）"
+                    : band == 1 ? "第 2 段（真言 4~6）"
+                    : band == 2 ? "第 3 段（真言 7~9）"
+                                : "第 4 段（神格）";
+        Logger.Log($"[CharBoss] BGM(观者)：切到{name}");
+    }
+
+    /// <summary>退出神格：第四段继续垫在下面，下行衔接盖上去，落 E5 后接目标段（从头起）。</summary>
+    private static void WatcherPlayExitTransition(long now)
+    {
+        try
+        {
+            if (_wExit == null) { StartSegmentWithFade(_wPendingBand, 0.0, now); return; }
+            // ★ v0.2.1219：和进神格一样 —— 退神格时第四段**先快速淡出**，衔接单独响，
+            //   衔接落点到了再接第 1/2/3 段（从头起），三段一条直线，不叠在一起响。
+            DetachCurrentForTransition(now, WatcherQuickFadeSec);
+            if (_wTransPlayer == null || !GodotObject.IsInstanceValid(_wTransPlayer))
+            {
+                _wTransPlayer = new AudioStreamPlayer { VolumeDb = -6f };
+                _wController?.AddChild(_wTransPlayer);
+            }
+            try { _wTransPlayer.Stop(); } catch { }
+            _wTransPlayer.Stream = _wExit;
+            _wTransPlayer.Play();
+            double dur = 1.2;
+            try { dur = _wExit.GetLength(); } catch { /* 用默认 */ }
+            if (dur <= 0.05) dur = 1.2;
+            double lead = Math.Max(0.0, dur - WatcherTransOverlapSec);
+            _wExitEndsUsec = now + (long)(lead * 1_000_000.0);
+            Logger.Log($"[CharBoss] BGM(观者)：退出神格 ⇒ 播下行衔接 {dur:F2}s，"
+                       + $"之后接着第 {_wPendingBand + 1} 段（从头起）");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM(观者) 退出衔接失败: " + e.Message);
+        }
+    }
+
+    /// <summary>
+    /// 衔接专用：把当前正在播的那一段摘到 `_wFading` 上做**快淡出**，`_wPlayer` 让位
+    /// （衔接之后的新段会重新建一个）。用户口径：衔接期间原来的音乐不该还在响。
+    /// </summary>
+    private static void DetachCurrentForTransition(long now, double fadeSec)
+    {
+        try
+        {
+            if (_wPlayer == null || !GodotObject.IsInstanceValid(_wPlayer) || !_wPlayer.Playing)
+            {
+                _wPlayer = null;
+                return;
+            }
+            if (_wFading != null && GodotObject.IsInstanceValid(_wFading))
+            {
+                try { _wFading.Stop(); _wFading.QueueFree(); } catch { }
+            }
+            _wFading = _wPlayer;
+            _wFadeStartUsec = now;
+            _wFadeLenSec = fadeSec;
+            _wPlayer = null;
+        }
+        catch { _wPlayer = null; }
+    }
+
+    /// <summary>
+    /// 换段并让上一段淡出（只用在 S3→S4 这一处）。前三段之间仍是同位硬切 —— 那是对齐的
+    /// 时间轴，硬切反而让「只多了声部」这件事更明显；只有进神格换了时间位置，才需要淡。
+    /// </summary>
+    private static void StartSegmentWithFade(int idx, double pos, long now)
+    {
+        try
+        {
+            if (_wPlayer != null && GodotObject.IsInstanceValid(_wPlayer) && _wPlayer.Playing)
+            {
+                // 旧的先摘到 _wFading 上继续响，由 TickFade 逐帧压下去
+                if (_wFading != null && GodotObject.IsInstanceValid(_wFading))
+                {
+                    try { _wFading.Stop(); _wFading.QueueFree(); } catch { }
+                }
+                _wFading = _wPlayer;
+                _wFadeStartUsec = now;
+                _wFadeLenSec = WatcherFadeSec;
+                _wPlayer = null;              // 让 PlayWatcherSegment 新建一个给新段
+            }
+            PlayWatcherSegment(idx, pos);
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM(观者) 淡入淡出失败: " + e.Message);
+        }
+    }
+
+    /// <summary>逐帧把 _wFading 压到 -80 dB 然后回收（每帧都会调）。</summary>
+    private static void TickFade(long now)
+    {
+        if (_wFading == null) return;
+        try
+        {
+            if (!GodotObject.IsInstanceValid(_wFading)) { _wFading = null; return; }
+            double t = (now - _wFadeStartUsec) / 1_000_000.0 / Math.Max(0.01, _wFadeLenSec);
+            if (t >= 1.0)
+            {
+                try { _wFading.Stop(); _wFading.QueueFree(); } catch { }
+                _wFading = null;
+                return;
+            }
+            _wFading.VolumeDb = -6f - (float)(74.0 * t);
+        }
+        catch { _wFading = null; }
+    }
+
+    /// <summary>本系统退场：停播放器、清状态（不影响原版音乐控制器）。</summary>
+    internal static void WatcherLayersStop(string reason)
+    {
+        if (!_wActive) return;
+        _wActive = false;
+        try { if (_wPlayer != null && GodotObject.IsInstanceValid(_wPlayer)) { _wPlayer.Stop(); _wPlayer.QueueFree(); } } catch { }
+        try { if (_wTransPlayer != null && GodotObject.IsInstanceValid(_wTransPlayer)) { _wTransPlayer.Stop(); _wTransPlayer.QueueFree(); } } catch { }
+        try { if (_wFading != null && GodotObject.IsInstanceValid(_wFading)) { _wFading.Stop(); _wFading.QueueFree(); } } catch { }
+        _wFading = null;
+        _wPlayer = null;
+        _wTransPlayer = null;
+        _wSegs = null;
+        _wTrans = null;
+        _wExit = null;
+        _wExitEndsUsec = 0;
+        _wPendingBand = -1;
+        _wLastDivEnterUsec = 0;
+        _wController = null;
+        _wIdx = -1;
+        _wInDivinity = false;
+        _wDivLeftUsec = 0;
+        _wTransEndsUsec = 0;
+        _wLastBand = -99;
+        Logger.Log($"[CharBoss] BGM(观者)：四段音乐退场（{reason}）");
     }
 }
 

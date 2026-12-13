@@ -225,6 +225,11 @@ public static class BossFrameTick
         //   免得「最后几行」一直躺在内存里（战斗结束时尤其明显）。
         try { Core.TickSteps.Enter("日志缓冲刷盘"); } catch { /* 忽略 */ }
         try { Patches.SafeLogPatch.FlushIfDue(); } catch { /* 忽略 */ }
+        // ★ v0.2.1234：主界面音乐（「使用 1 代 boss 音乐」时换成崩坠 MenuMusic）。
+        //   主切点其实是 `NMainMenu._Ready` + 0.5s 的 SceneTreeTimer 轮询（见 Core/MenuBgm.cs）；
+        //   这里这一行只是「战斗内也顺手看一眼」——不在主界面时它只做几次属性读，
+        //   顺手保证「万一主界面曲被拖进了战斗/地图」能当场停掉。
+        try { Core.MenuBgm.Tick("帧驱动"); } catch { /* 音乐出问题绝不影响游戏 */ }
         // 进新战斗房（斗蛐蛐连打第二场）时，把上一场留下的面板/层/翻侧计数全拆掉。
         try { Core.TickSteps.Enter("UI 会话自检"); } catch { /* 忽略 */ }
         CharacterBosses.UI.BossUiSession.EnsureFresh();
@@ -1107,6 +1112,11 @@ public static class BossFrameTick
             //     每帧跑（要跟手），节点带缓存；没有炸弹的 Boss 直接返回。
             try { BombBlink.Tick(everyBoss); } catch { /* 忽略 */ }
             Seg(9);   // 炸弹闪烁
+
+            // 神格观四段分层音乐：靠这里每帧读一次真言 / 神格状态再决定换不换段。
+            // 不用自建 Godot 回调（本项目实测 _Process 从不触发），也不 hook 每张
+            // 会退神格的牌 —— 只看稳态，天然覆盖「画圈为空 / 警惕」等所有退出路径。
+            try { CharacterBosses.Core.BossBgm.WatcherLayersTick(everyBoss); } catch { /* 忽略 */ }
 
             // ①a2 ★ v0.2.1065（用户 2026-12-03：「牌堆按钮的数字要实时刷新」「抽牌堆再往左一些」）：
             //   华丽猎那两个「抽牌堆 / 弃牌堆」按钮是**我们自己 `new` 的 Godot 节点** ⇒
