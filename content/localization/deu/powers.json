@@ -186,7 +186,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} wird von negativen Effekten nicht beeinflusst.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Diese Beschwörung",
     "INSTINCT_REACTION_POWER.title":  "Instinkt",
-    "INSTINCT_REACTION_POWER.description":  "Immer wenn du einen Angriff spielst, wirft die Stille 1 Karte ab und zieht 1 Karte.\nImmer wenn sie ihren Nachziehstapel mischt, erhält sie [blue]1[/blue] [gold]Stärke[/gold].",
+    "INSTINCT_REACTION_POWER.description":  "Zu Kampfbeginn erhältst du [blue]1[/blue] Unendliche Klingen.\nImmer wenn du einen [gold]Angriff[/gold] spielst, wirft die Stille 1 Karte ab und zieht 1 Karte. So gezogene oder abgeworfene Karten gelten als in ihrem Zug gezogen oder abgeworfen.\nImmer wenn die Stille [gold]Grosses Finale[/gold] spielt, lege 3 Dolche auf den [gold]Ablagestapel[/gold] aller Spieler.",
+    "INSTINCT_REACTION_POWER.description_dread":  "Zu Kampfbeginn erhältst du [blue]2[/blue] Unendliche Klingen.\nImmer wenn du einen [gold]Angriff[/gold] spielst, wirft die Stille 1 Karte ab und zieht 1 Karte. So gezogene oder abgeworfene Karten gelten als in ihrem Zug gezogen oder abgeworfen.\nImmer wenn die Stille [gold]Grosses Finale[/gold] spielt, lege 3 Dolche auf den [gold]Ziehstapel[/gold] aller Spieler.",
     "WRATH_STANCE_POWER.title":  "Wrath",
     "WRATH_STANCE_POWER.description":  "While in this stance, damage you deal and take is doubled."
 }

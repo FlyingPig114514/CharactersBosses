@@ -1832,6 +1832,76 @@
       "fix": "根因是 v0.2.1192 自己加的兜底 ArenaWakeFallbackIfStalled：判据只有「她打完轰击后空过 3 个回合」，完全不看仪式兽在哪个阶段 ⇒ 仪式兽还在 PLOW 时就把她强制唤醒。改法：兜底改成纯同步状态 —— 先找场上的 CeremonialBeast，必须 IsInSecondPhase==true（反编译：全类只在 SetStunned() 里置 true）才继续，且进二阶段后还要再空 N=3 个她的回合没等到 BEAST_CRY 才兜底；还没进二阶段只记一行「仪式兽还没进二阶段 ⇒ 不兜底唤醒（等它的野兽咆哮）」。主路径 ArenaBombardPhase2Patch 同步收紧：__instance 必须是 CeremonialBeast（以前是「任意非我们 Boss 的原版怪」），字符串 Contains→StartsWith。另：她阵亡后 ResetForNewFight 把 WakeTurn 清 0，Resolve 又跑一遍会在同一假判据上二次唤醒，新判据（需要见到二阶段）顺带堵掉了。",
       "file": "src/Hooks/Powers/BossOrbitalBombardPower.cs",
       "at": "2026-12-10T15:45:01.806Z"
+    },
+    {
+      "id": "bug-279-mxmmov4h",
+      "error_message": "华丽猎 BGM：她打出「华丽收场」触发重击并回第 1 段之后，下一帧又把 3→4 衔接播了一遍、第四段从头重来（用户口径明确否掉这种「4→1 之后再 3→4」）",
+      "fix": "根因：华丽收场的出牌条件是抽牌堆为空，而洗牌（BossPiles.Reshuffle）要等她下一次抽牌才发生 ⇒ 重击之后抽牌堆还停在 0~6 张（= 第 4 段），SlyBgm.Tick 的 BandOf(draw) 仍返回 3，而 _idx 已回到 0 ⇒ 命中「target==3 && _idx in 0..2」分支，再播一次 3→4 衔接。修法：新增 _holdSeg1 闩，重击那一刻置位，直到 BandOf(draw) <= 2（真的洗过牌了）才解除；期间按住第 1 段不看抽牌堆。另加 HoldSeg1MaxSec=30s 兜底防止永远卡在第 1 段。教训：凡是「某张牌的出牌条件 = 某个资源为空」的场景，那张牌打完之后的资源状态会在「条件成立的极值」上停留，不能按「打完就恢复」假设写后续状态机。",
+      "file": "src/Hooks/Core/SlyBgm.cs",
+      "at": "2026-12-14T02:03:14.706Z"
+    },
+    {
+      "id": "bug-280-mxmog3fj",
+      "error_message": "华丽猎「凑华丽」把逃脱计划当成抽 1：计划显示华丽收场（意图 60→90）、实际她打不出来。抽牌堆 4~6 时第一回合永远凑不出来",
+      "fix": "两处：①PlayOne 在打 ESCAPE_PLAN 之前会先往抽牌堆顶塞一张「防御」(让逃脱计划必定抽到技能牌)，所以它的**净减少 = 0**，规划期算术必须用 GrandFinaleSilentBrain.PileReduction(ESCAPE_PLAN)=0 而不是 DrawsOf=1；②第 1 回合起手 5 张里 3 张是永不丢弃的固定牌位（速行者+/背刺/华丽收场）⇒ 只有 2 个空位，2 空位撑死 杂技3+后空翻2=5 ⇒ 抽牌堆 6 与能量无关（灯笼无效）；把第 7 件遗物「锚」换成准备背包 BagOfPreparation 并把写死的起手张数 5→7（原版遗物钩子对影子玩家不派发），4 个空位才能 3+2+1=6；③新增 DropIllegalGrandFinale：计划里含 GRAND_FINALE 而「抽牌堆 − 计划净抽数 ≠ 0」时把它从计划/意图里摘掉并记日志。",
+      "file": "src/Hooks/Core/GrandFinaleSilentBrain.cs",
+      "at": "2026-12-14T02:52:24.799Z"
+    },
+    {
+      "id": "bug-281-mxmpzbt8",
+      "error_message": "华丽猎「凑华丽」抽牌堆 4/5/6 永远凑不出来（v0.2.1240 静态上界表说可行，实机两次打脸）",
+      "fix": "真因不是算术而是**手牌构成**：她的抽牌堆是固定顺序，而「本能反应」（玩家每打一张攻击牌就丢1抽1）是一张一张往下翻 ⇒ 抽牌堆张数与「手里有哪些牌」一一对应。旧 DrawOrder 把 ACROBATICS/PREPARED/BACKFLIP 压在堆内第 19/20/21 位，于是堆=5/6/7/8 时手里**一张抽牌牌都没有**、堆=4 时只有杂技一张（3≠4）。修法（v0.2.1241）：①DrawOrder 把三张核心抽牌牌（优先级 1）挪到**起手第 4/5/6 位**、其余 16 张全排成垃圾（优先级≥2）⇒ 每笔触发丢的都是「上一笔刚抽上来的垃圾」⇒ 三张到手即冻结，堆从 15 到 0 全程在手（1~7 全覆盖，堆 8 数学无解，净减少量多重集只有{3,2,1,1,0}）；DAGGER_THROW 摆第 16 位补上堆 7。②GrandFinaleSilentBrain.TryFindExactChain 加「连锁搜索」（抽牌堆是同步固定顺序，「打杂技抽上来的3张里有早有准备」是可预知的，不是赌博）。③PruneUnplayableGrandFinale 在出牌循环每张牌前复核（抽牌堆张数变了就摘掉非法华丽收场，纯同步不阻塞）。④BossCardSelector.Order 把「本回合计划里要打的牌」排到最后（否则杂技「抽3弃1」会按兜底排序弃掉 0 费的早有准备，链就断了）。离线逐工况验算：.tmp/sly-grandfinale-feasibility.py",
+      "file": "src/Hooks/Core/GrandFinaleSilentScript.cs (DrawOrder) + GrandFinaleSilentBrain.cs",
+      "at": "2026-12-14T03:35:21.740Z"
+    },
+    {
+      "id": "bug-282-mxn8skz6",
+      "error_message": "华丽猎手牌金框/红框看不见（铭记死亡没有金框）：`%Highlight` 是卡面 CardContainer(Body) 的子节点，而\"本回合不会打\"的牌整张被 cardNode.Modulate=(0.42,0.42,0.48,0.85) 压暗 ⇒ 金框×0.42=暗褐、红框×0.42=暗紫红；另外 SetCardFrame 先 ShouldTouch 记状态再取 NCard.CardHighlight（_Ready 才赋值，池里刚取出的那帧是 null）⇒ 状态记成\"已亮框\"后永不重试",
+      "fix": "先取 highlight（null 就不记状态）；框色按卡面 modulate 反向补偿（分量相除钳到 1）；AnimShow 失败时直接写 shader 参数 width 兜底（v0.2.1255, src/Hooks/UI/BossHandCard.cs SetCardFrame）",
+      "file": "src/Hooks/UI/BossHandCard.cs",
+      "at": "2026-12-14T12:21:59.731Z"
+    },
+    {
+      "id": "bug-283-mxn8sng9",
+      "error_message": "华丽猎「凑华丽」验收模拟长期虚高（历史表 99.7%/落地 4.54）：.tmp/sly-grandfinale-feasibility.py 的 Battle._draw_one 在洗牌时把洗回来的牌按设计表排序（self.pile.sort(key=rank)），而实机 BossPiles.Reshuffle 只搬牌不排序（PrepareTurn 的 OrderDrawPile 在抽牌堆为 0 时 `cards.Count<=1` 直接 return）⇒ 实机模型下 v0.2.1254 只有 80.1%/81.1%，用户图 5「剩 6 张有杂技却不凑」也源于此（华丽收场沉在抽牌堆倒数第 2 位）",
+      "fix": "模拟改成实机口径（.tmp/sly-v1255-sim.py 的 reshuffle_legacy_sort 开关）；C# 在 BossPiles.Reshuffle 末尾对华丽猎补一次 OrderDrawPile(设计表+尾段锚定) 并把 GRAND_FINALE 挪到下标 0（v0.2.1255）⇒ 97.4%/99.2%",
+      "file": ".tmp/sly-grandfinale-feasibility.py",
+      "at": "2026-12-14T12:22:02.937Z"
+    },
+    {
+      "id": "bug-284-mxn9b2ko",
+      "error_message": "华丽猎：她自己要弃掉的牌在手牌栏里还是亮的（图3 的偏折）—— 用户澄清「框标的没问题，只是偏折本来就不会出（会被生存者弃）所以应该是暗的，但框还是该标的，这两个不矛盾」；v0.2.1255 的「保守分支」（计划里有 SURVIVOR/ACROBATICS/PREPARED/DAGGER_THROW 就整手不标框）是错的",
+      "fix": "①回退：BossSlyPreview 删掉 SelfDiscardInPlan 闸门与 SelfDiscardEntries/_selfDiscardLogs，恢复成照常标框（判据仍是 BossPiles.WorstOf + PriorityFuncFor，奇巧→gold、其余→red）。②根因：手牌栏亮/暗判据就是「在不在 boss.Plan 里」（BossHandPanel.IsBright / BossHandCard.TryBuildCardNode 的 modulate / ApplyCardFade 同口径），而 Plan 从不模拟她自己那笔弃牌 —— 计划 [SURVIVOR, DEFLECT] 里偏折会在出牌时被 BossCardSelector 的弃 1 张丢掉（出牌循环 CharBossMonster.cs:1448 发现它不在手牌就 Plan.Remove 跳过）⇒ 计划里还挂着它所以亮着。③修在计划层：新增 GrandFinaleSilentBrain.PruneSelfDiscarded（Plan 收尾、DropIllegalGrandFinale 之前调），用新加的只读预测 BossCardSelector.PredictDiscardPick（复用 Order 排序 + GuardDiscardPick 硬规则，临时设 _orderBoss/_orderTurn/_predictPlanned 后还原，不点名不消费游标）算出会弃掉谁，把那一张从 Plan 摘掉 ⇒ 手牌栏自然压暗、意图行消失，出牌行为零变化。④压暗与标框互不影响：BossHandCard.SetCardFrame 的框色反向补偿改成每帧按当前 cardNode.Modulate 重算（原来只在框的种类变了那一帧算），因为 ApplyCardFade / 重建会晚于框重写 modulate。",
+      "file": "src/Hooks/UI/BossSlyPreview.cs, src/Hooks/Core/GrandFinaleSilentBrain.cs, src/Hooks/Core/BossCardSelector.cs, src/Hooks/UI/BossHandCard.cs",
+      "at": "2026-12-14T12:36:22.344Z"
+    },
+    {
+      "id": "bug-285-mxnag0az",
+      "error_message": "华丽猎「本能反应预告」标框漏标：手牌栏某张「会被丢的牌」完全没有红/金框，且 mod_log 里明明写着「会被丢的牌=LEG_SWEEP（红框）」",
+      "fix": "BossSlyPreview.FrameStates 按 NCard 节点实例 id 缓存「上一次设的框种类」，而 BossHandCard.SetCardFrame 判 if(!changed) return 在 AnimShow() 之前就 return；框到底画没画出来其实在原版 NCardHighlight 的 shader width 上（NCard.OnReturnedFromPool 会 AnimHideInstantly 归零）。v0.2.1257：SetCardFrame 每帧读 shader width（FrameWidthOf）判 drawnNow，ShouldShow = 种类变了 或（没画出来且不在 40 帧补间宽限期内）⇒ 重放 AnimShow 自愈；ReleaseCell 里 Forget(nodeId) 清缓存；Refresh 每帧统计「应有/实际画出」并进签名（日志：本次实际画框的节点数=N（手牌 M 张，应有 N 张）+ 漏标校验行）",
+      "file": "src/Hooks/UI/BossHandCard.cs / src/Hooks/UI/BossSlyPreview.cs",
+      "at": "2026-12-14T13:08:12.299Z"
+    },
+    {
+      "id": "bug-286-mxnag0ba",
+      "error_message": "联机不同步隐患：华丽猎被奇巧触发的「连续反弹」是多段伤害，玩家手速快就能在她每段之间打出一张防御，用刚获得的格挡吃掉后面几段（两端帧时序不同 ⇒ 段间位置不同 ⇒ 格挡/血量分叉）",
+      "fix": "Ricochet.OnPlay 本来就是一次 DamageCmd.Attack(3).WithHitCount(Repeat=4).Execute()，但 AttackCommand.Execute 每段之间 await（CustomScaledWait + CreatureCmd.Damage），而她的奇巧自动打出是 BossPiles.FireDiscarded 里 fire-and-forget 起的（不在 ActionQueue）⇒ 段间能被玩家插队。v0.2.1257 新增 Core/SlyMultiHitGate：闸门用原版 CombatManager.PlayerActionsDisabled（在其 getter 挂 postfix），开关点 = 同一条 await 链的起（AutoPlay 返回的 Task）与止（Task.IsCompleted，每帧 Tick 检查），不用墙钟；判据 = 卡面 Repeat 动态变量 > 1（目前只有连续反弹），其它奇巧牌与她回合出的牌不受影响。日志：连续反弹：{n} 段一次性结算完（段间不让玩家行动）",
+      "file": "src/Hooks/Core/SlyMultiHitGate.cs / src/Hooks/Core/BossPiles.cs",
+      "at": "2026-12-14T13:08:12.310Z"
+    },
+    {
+      "id": "bug-287-mxnb5pdk",
+      "error_message": "华丽猎手牌金框/红框在**压暗的牌上看不见**（图 2「铭记死亡是奇巧却没金框」）：v0.2.1255/1256 把框色反向补偿「分量相除再 clamp 到 1」，仍然无效 —— 真因不在 RGB 而在 **alpha**：原版 NCardHighlight 用 shaders/card_ripple.gdshader，`brightness = COLOR.a - sdf_alpha + easeAmount; COLOR.a = smoothstep(1.0 - width, 1.0, brightness);`，亮不亮由 COLOR.a（贴图 alpha × 卡面 modulate 的 alpha × 框 modulate 的 alpha）决定，gold/red 的 alpha 都是 0.98；而压暗牌 modulate = (0.42,0.42,0.48,**0.85**) ⇒ 框最终 alpha 只能到 0.85（clamp(0.98/0.85)=1.0 乘回去还是 0.85）⇒ brightness≈0.84 ⇒ smoothstep(0.925,1.0,0.84)=0 ⇒",
+      "fix": "v0.2.1258（src/Hooks/UI/BossHandCard.cs）：①新增 DimColor，压暗色 **alpha 0.85 → 1.0**（只压暗 RGB 0.42/0.42/0.48，观感仍是压暗）；②反向补偿**不再钳到 1**（TintCeil = 4，Godot 的 modulate 是浮点通道）⇒ 乘回后正好等于原版常量 gold(1,0.784,0)/red(0.83,0,0.33)；③加诊断行「手牌标框（金框/红框）：承载 modulate=… ⇒ 框色反向补偿为 …」（前 24 条）；④顺带把补偿改成 FrameTintCache「modulate 变了才算」。判定 API 未改（BossSlyPreview.IsSly = card.IsSlyThisTurn，不依赖运行期条件）。",
+      "file": "src/Hooks/UI/BossHandCard.cs",
+      "at": "2026-12-14T13:28:11.192Z"
+    },
+    {
+      "id": "bug-288-mxnb5pe0",
+      "error_message": "华丽猎「堆 2 张 + 手里有早有准备（其实是抽上来的那张）却凑不出华丽收场」（图 3）。实机 mod_log 21:16:30：`凑华丽（连锁）⇒ 选这 2 张 [DAGGER_THROW→PREPARED]（共 2 抽/1 费，正好抽空）` → `她自己的「DAGGER_THROW」会弃掉【PREPARED】⇒ 从计划里摘掉` → `⚠ 这一手里的【华丽收场】打不出来（抽牌堆 2 张，这一手只能净抽掉 1 张）⇒ 摘掉` → `计划 2 张：[DAGGER_THROW, DEFEND_SILENT]`。根因：`PublishFinalePieces` 只在 Plan 收尾跑、且 finalePlayed 时把保护集合清空 ⇒ `PruneSelfDiscarded` 预测「投掷匕首的弃 1 张」时读到的 FinalePieces 是上一手那份（空）⇒ PriorityFor(PREPARED)=1 ⇒ BossCardSelector.SelectorTier 两张都是 0 档 ⇒ 比到 CostOf 时 PREPARED(0 费) 排在 DEFEND_SILENT(1 费) 之前",
+      "fix": "v0.2.1258（src/Hooks/Core/GrandFinaleSilentBrain.cs）：`PublishFinalePieces` 在 `PruneSelfDiscarded` **之前**先公布一次，并且**不再因为华丽收场已排进计划就清空**（只公布「排在华丽收场之前的那几张抽牌牌」＝这一手凑华丽的链），末尾再公布一次（华丽收场真被摘掉时集合自然回到空）。验收：.tmp/sly-v1257-sim.py 覆盖率最差仍 96.6%；新增 .tmp/sly-v1258-special.py（堆 1/2/3 + 手里只有净 1 的牌 7/7，并把 21:16:30 那一手按 Order+PruneSelfDiscarded+DropIllegalGrandFinale 逐条复刻，旧版复现失败、新版保住链与华丽收场）。",
+      "file": "src/Hooks/Core/GrandFinaleSilentBrain.cs",
+      "at": "2026-12-14T13:28:11.208Z"
     }
   ]
 }

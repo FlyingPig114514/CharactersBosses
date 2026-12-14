@@ -187,7 +187,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}不会受到负面效果影响。",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "该召唤物",
     "INSTINCT_REACTION_POWER.title":  "本能反应",
-    "INSTINCT_REACTION_POWER.description":  "你每打出一张攻击牌，静默猎手就丢弃 1 张牌并抽 1 张牌。\n每当她[gold]洗牌[/gold]时，她获得 [blue]1[/blue] 点[gold]力量[/gold]。",
+    "INSTINCT_REACTION_POWER.description":  "战斗开始时，你获得 [blue]1[/blue] 层无尽刀刃。\n你每打出一张[gold]攻击牌[/gold]，静默猎手就丢弃 1 张牌并抽 1 张牌。以此法抽或丢弃卡牌被视为在她回合内抽或丢弃卡牌。\n每当静默猎手打出[gold]华丽收场[/gold]时，将三张小刀加入所有玩家的[gold]弃牌堆[/gold]。",
+    "INSTINCT_REACTION_POWER.description_dread":  "战斗开始时，你获得 [blue]2[/blue] 层无尽刀刃。\n你每打出一张[gold]攻击牌[/gold]，静默猎手就丢弃 1 张牌并抽 1 张牌。以此法抽或丢弃卡牌被视为在她回合内抽或丢弃卡牌。\n每当静默猎手打出[gold]华丽收场[/gold]时，将三张小刀加入所有玩家的[gold]抽牌堆[/gold]。",
     "WRATH_STANCE_POWER.title":  "愤怒",
     "WRATH_STANCE_POWER.description":  "处于这一姿态时，你造成和受到的伤害均翻倍。"
 }

@@ -36,6 +36,18 @@ public partial class BossHandPanel
     /// <summary>上一轮排版算出来的卡宽（每帧跟随位置时要用，不必重测）。</summary>
     private float _cardWidth = FallbackCardWidth;
 
+    // ── ★★★ v0.2.1255（图 1）：把最近一次排版算出来的三个**摆位输入**暴露出去 ─────────────
+    //   为什么要暴露：`BossSlyPreview.Refresh` 现在**每帧**都要重算那两张小卡面的位置
+    //   （v0.2.1254 只在 `LayoutCells` 里摆 ⇒ 建节点那一帧位置是 (0,0)，用户看到「位置不对、
+    //     打一张攻击牌才归位」）。这三个值只有排版时才算得出来，所以缓存在面板上：
+    //     · `LastIntentTop`      = 意图行顶（`LayoutCells` 里那个 `intentTop`）
+    //     · `LastCardWidth`      = 本轮卡宽
+    //     · `LastEnergyCenterX`  = 能量栏中心（`BossStatusRow.EnergyCenterX`）
+    //   拿不到（还没排版过）时它们保持 0 / 兜底值，`BossSlyPreview.Place` 自带三级兜底。
+    internal float LastIntentTop { get; private set; }
+    internal float LastCardWidth { get; private set; } = FallbackCardWidth;
+    internal float LastEnergyCenterX { get; private set; }
+
     /// <summary>
     /// **整块缩放**：一手牌太多（塔罗愚第 9/12 回合一次 16 张）时按可用宽度等比压小，
     /// 保证「所有牌 + 意图 + 能量球」都在屏幕内。1 = 不缩放（其它 Boss 一律是 1）。
@@ -50,6 +62,17 @@ public partial class BossHandPanel
 
     /// <summary>当前生效的整块缩放（给 <see cref="FollowBoss(float,float,bool)"/> 用）。</summary>
     private float PanelScale => _panelScale <= 0.01f ? 1f : _panelScale;
+
+    /// <summary>
+    /// 手牌栏「理想中心」相对**她立绘中心**的固定横向偏移（= <see cref="PanelOffsetX"/> × 卡宽 × 整块缩放）。
+    ///
+    /// ★ v0.2.1254（用户：意图/手牌张数变多时牌堆按钮往左偏）：牌堆按钮要锚在一个**与牌数无关**的基准上。
+    ///   手牌栏自己的 x / 宽度都随牌数变（牌多到会被 `maxX` 夹到屏幕左边），所以**不能**拿它的矩形当基准；
+    ///   而「立绘中心 + 这个固定偏移」正是手牌栏在**不被夹**时的中心 —— 与 <see cref="FollowBoss(float,float,bool)"/>
+    ///   里 `x = anchorX - panelW*0.5 + PanelOffsetX*_cardWidth*PanelScale` 是同一个式子，
+    ///   只用到了 `_cardWidth`（卡面宽度，与张数无关）⇒ 牌 3 张和 12 张算出来一个像素都不差。
+    /// </summary>
+    internal float AnchorCenterOffsetX => PanelOffsetX * _cardWidth * PanelScale;
 
     private int _followLogs;
 
@@ -163,6 +186,10 @@ public partial class BossHandPanel
         }
 
         // 独立意图（冰雹风暴）：能量栏正下方 + 与其他意图同一高度
+        // ★ v0.2.1255：顺手把这一轮的三个摆位输入存下来（小卡面每帧重算位置要用，见上面那三个属性）
+        LastIntentTop = intentTop;
+        LastCardWidth = cardW;
+        try { LastEnergyCenterX = BossStatusRow.EnergyCenterX(_statusRow); } catch { /* 取不到就沿用上一次 */ }
         PlaceExtraIntents(intentTop, cardW);
 
         // ── 诊断：这两条以前**每次排版**都打（hand ui 1 行 + 每个子节点 1 行 ≈ 30 行），

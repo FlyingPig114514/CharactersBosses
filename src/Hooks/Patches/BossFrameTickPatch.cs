@@ -188,6 +188,9 @@ public static class BossFrameTick
             _fpsMin = int.MaxValue;
             // 状态栏图标对账的登记表（生物节点每场都是新的）
             try { PowerIconNodeReconcile.Reset(); } catch { /* 忽略 */ }
+            // ★ v0.2.1257：华丽猎「连续反弹」的玩家输入闸门必须在新战斗里是**开着**的
+            //   （否则上一场那条链的残留会把玩家永久闸在「点不出牌」）。
+            try { Core.SlyMultiHitGate.Reset(); } catch { /* 忽略 */ }
         }
         catch { /* 忽略 */ }
     }
@@ -208,6 +211,9 @@ public static class BossFrameTick
         //   所以需要一个后台线程在「主线程不说话」时把现场落盘。这里只是每帧写一个 long（零分配），
         //   后台线程自己判断停摆（Core/StallWatchdog.cs）。
         try { Core.StallWatchdog.Beat(); } catch { /* 忽略 */ }
+        // ★★★ v0.2.1257：华丽猎「连续反弹」的多段自动出牌 —— 那条 await 链跑完就开闸门
+        //   （判据是 `Task.IsCompleted`，不是计时器；见 `Core/SlyMultiHitGate`）。
+        try { Core.SlyMultiHitGate.Tick(); } catch { /* 纯闸门 */ }
         // ★ v0.2.1148：塔罗牌文案自检（只在战斗里跑一次，见 Core/LocOverrides.SelfTestOnce）。
         //   用原版自己的格式化链把 24 张牌的描述各算一遍并写进日志 ⇒ 「文案到底对不对」不用再靠截图猜。
         try { Core.LocOverrides.SelfTestOnce(() => MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.IsInProgress == true); }
@@ -1118,6 +1124,12 @@ public static class BossFrameTick
             // 会退神格的牌 —— 只看稳态，天然覆盖「画圈为空 / 警惕」等所有退出路径。
             try { CharacterBosses.Core.BossBgm.WatcherLayersTick(everyBoss); } catch { /* 忽略 */ }
 
+            // 华丽猎四段分层音乐（v0.2.1236）：每帧读一次她**抽牌堆剩余张数**再决定换不换段。
+            // 三条切换路径（前三段同位硬切 / 3→4 走衔接 / 4→1 走洗牌过渡）都在
+            // `Core/SlyBgm.Tick` 里；「她打出华丽收场」那一条不走这里，走
+            // `CharBossMonster.PlayOne` 的同步钩子。
+            try { CharacterBosses.Core.SlyBgm.Tick(everyBoss); } catch { /* 忽略 */ }
+
             // ①a2 ★ v0.2.1065（用户 2026-12-03：「牌堆按钮的数字要实时刷新」「抽牌堆再往左一些」）：
             //   华丽猎那两个「抽牌堆 / 弃牌堆」按钮是**我们自己 `new` 的 Godot 节点** ⇒
             //   **收不到 `_Process`**（本项目老坑，见 Core/TimeWarpFx 顶部注释：实机量过
@@ -1202,6 +1214,9 @@ public static class BossFrameTick
             //   之后永远没有「已给她补上」那一行）。这里放到 4Hz 慢车道里持续重试
             //   （`TryInstall` 内部只在「程序集数量变了」时才真的扫类型，装好之后立刻早退，开销可忽略）。
             try { Core.MintySpireDamagePreviewCompat.TryInstall(); } catch { /* 忽略 */ }
+            // ★ v0.2.1246（用户 2026-12-14）：「随机数预测」（RandomForeseer）的伤害预览兼容 ——
+            //   同一个理由（它可能比我们晚加载），同一个 4Hz 慢车道重试；装好后立刻早退，开销可忽略。
+            try { RandomForeseerDamagePreviewCompat.TryInstall(); } catch { /* 忽略 */ }
 #if STS2_111
             // 「许愿」固定选「永生不死」：观者模组可能比我们晚加载 ⇒ 放慢车道里重试（幂等）
             try { Core.WatcherRuntimePatches.TryInstall(); } catch { /* 忽略 */ }

@@ -186,7 +186,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}ไม่ได้รับผลกระทบจากผลเชิงลบ",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "สิ่งอัญเชิญนี้",
     "INSTINCT_REACTION_POWER.title":  "สัญชาตญาณ",
-    "INSTINCT_REACTION_POWER.description":  "ทุกครั้งที่คุณเล่นการ์ดโจมตี Silent จะทิ้ง 1 ใบและจั่ว 1 ใบ\nทุกครั้งที่เธอสับกองจั่ว เธอจะได้รับ [gold]พลังโจมตี[/gold] [blue]1[/blue]",
+    "INSTINCT_REACTION_POWER.description":  "เมื่อเริ่มการต่อสู้ คุณได้รับ[gold]ใบมีดไร้ที่สิ้นสุด[/gold] [blue]1[/blue] ระดับ\nทุกครั้งที่คุณเล่น[gold]การ์ดโจมตี[/gold] Silent จะทิ้ง 1 ใบและจั่ว 1 ใบ การ์ดที่จั่วหรือทิ้งด้วยวิธีนี้นับเป็นการจั่วหรือทิ้งในเทิร์นของเธอ\nทุกครั้งที่ Silent เล่น[gold]Grand Finale[/gold] เพิ่มมีดสั้น 3 ใบลงใน[gold]กองทิ้ง[/gold]ของผู้เล่นทุกคน",
+    "INSTINCT_REACTION_POWER.description_dread":  "เมื่อเริ่มการต่อสู้ คุณได้รับ[gold]ใบมีดไร้ที่สิ้นสุด[/gold] [blue]2[/blue] ระดับ\nทุกครั้งที่คุณเล่น[gold]การ์ดโจมตี[/gold] Silent จะทิ้ง 1 ใบและจั่ว 1 ใบ การ์ดที่จั่วหรือทิ้งด้วยวิธีนี้นับเป็นการจั่วหรือทิ้งในเทิร์นของเธอ\nทุกครั้งที่ Silent เล่น[gold]Grand Finale[/gold] เพิ่มมีดสั้น 3 ใบลงใน[gold]กองจั่ว[/gold]ของผู้เล่นทุกคน",
     "WRATH_STANCE_POWER.title":  "Wrath",
     "WRATH_STANCE_POWER.description":  "While in this stance, damage you deal and take is doubled."
 }

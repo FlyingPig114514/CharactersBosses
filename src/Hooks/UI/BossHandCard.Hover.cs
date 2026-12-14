@@ -70,6 +70,15 @@ public static partial class BossHandCard
             {
                 card.MouseFilter = Control.MouseFilterEnum.Ignore;
                 card.EmitSignal(Control.SignalName.MouseExited);
+                // ★★★ v0.2.1257（用户截图：**扫腿该红框、却完全没有框**）：
+                //   这一格要拆了 ⇒ **把它的框缓存一起清掉**。
+                //   为什么必须：`NCard` 是 `IPoolable`，回到 `NodePool` 再被取用时原版
+                //   `NCard.OnReturnedFromPool()`（反编译 `NCard.cs:1507-1508`）会
+                //   `CardHighlight.AnimHideInstantly()`（shader `width` → 0）+
+                //   `Modulate = playableColor`，可 `BossSlyPreview.FrameStates` 里那条
+                //   「上一次设的框种类」还在 ⇒ 新那张牌 `ShouldTouch` 说「没变」⇒
+                //   **一个框都不画、也没有任何日志**。
+                BossSlyPreview.Forget(card.GetInstanceId());
             }
 
             foreach (var child in node.GetChildren())

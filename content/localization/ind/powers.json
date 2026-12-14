@@ -186,7 +186,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} tidak terpengaruh oleh efek negatif.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Makhluk panggilan ini",
     "INSTINCT_REACTION_POWER.title":  "Naluri",
-    "INSTINCT_REACTION_POWER.description":  "Setiap kali kamu memainkan Serangan, Silent membuang 1 kartu dan menarik 1 kartu.\nSetiap kali dia mengocok tumpukan tariknya, dia mendapat [blue]1[/blue] [gold]Kekuatan[/gold].",
+    "INSTINCT_REACTION_POWER.description":  "Saat awal pertarungan, kamu mendapat [blue]1[/blue] Bilah Tak Terbatas.\nSetiap kali kamu memainkan [gold]Serangan[/gold], Silent membuang 1 kartu dan menarik 1 kartu. Kartu yang ditarik atau dibuang dengan cara ini dianggap ditarik atau dibuang pada gilirannya.\nSetiap kali Silent memainkan [gold]Grand Finale[/gold], tambahkan 3 Belati ke [gold]tumpukan buang[/gold] semua pemain.",
+    "INSTINCT_REACTION_POWER.description_dread":  "aat awal pertarungan, kamu mendapat [blue]2[/blue] Bilah Tak Terbatas.\nSetiap kali kamu memainkan [gold]Serangan[/gold], Silent membuang 1 kartu dan menarik 1 kartu. Kartu yang ditarik atau dibuang dengan cara ini dianggap ditarik atau dibuang pada gilirannya.\netiap kali Silent memainkan [gold]Grand Finale[/gold], tambahkan 3 Belati ke [gold]tumpukan tarik[/gold] semua pemain.",
     "WRATH_STANCE_POWER.title":  "Wrath",
     "WRATH_STANCE_POWER.description":  "While in this stance, damage you deal and take is doubled."
 }

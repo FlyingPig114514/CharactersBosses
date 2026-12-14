@@ -54,15 +54,36 @@ internal sealed class RawAttackIntent : SingleAttackIntent
 {
     private readonly int _damage;
 
-    public RawAttackIntent(int damage) : base(damage)
+    /// <summary>
+    /// ★★ v0.2.1254（用户「华丽收场这种**非奇巧**攻击牌，在**打不出来**的时候不要显示伤害预览」）：
+    /// `hideNumber = true` ⇒ **保留攻击意图的图标与牌面说明，但一个数字都不显示**
+    /// （`GetTotalDamage = 0` ⇒ 图标取最弱那一档；`GetIntentLabel` 换成原版的 `FORMAT_EMPTY`）。
+    /// 为什么不是干脆不画这一条意图：那样玩家看到的就是「这张牌下面什么都没有 / 变成未知」，
+    /// 而用户要的是「它在，只是没有那串虚假的伤害」。
+    /// </summary>
+    private readonly bool _hideNumber;
+
+    public RawAttackIntent(int damage, bool hideNumber = false)
+        : base(hideNumber ? 0 : Math.Max(0, damage))
     {
         _damage = Math.Max(0, damage);
+        _hideNumber = hideNumber;
     }
 
-    public override int GetTotalDamage(IEnumerable<Creature> targets, Creature owner) => _damage;
+    public override int GetTotalDamage(IEnumerable<Creature> targets, Creature owner)
+        => _hideNumber ? 0 : _damage;
+
+    public override LocString GetIntentLabel(IEnumerable<Creature> targets, Creature owner)
+    {
+        if (_hideNumber) return new LocString("intents", "FORMAT_EMPTY");
+        var format = IntentLabelFormat;
+        format.Add("Damage", (decimal)_damage);
+        return format;
+    }
 
     /// <summary>打乱顺序（为了日志好认）。</summary>
-    public override string ToString() => $"RawAttackIntent({_damage})";
+    public override string ToString()
+        => _hideNumber ? "RawAttackIntent(打不出来/不显示数字)" : $"RawAttackIntent({_damage})";
 }
 
 /// <summary>
@@ -260,6 +281,18 @@ internal sealed class LiveDelegateSingleAttackIntent : SingleAttackIntent
 /// <see cref="Repeats"/> 每次被问到时都重新算一遍（同一帧内缓存，避免每帧算几十次
 /// `Hook.ModifyDamage`）。计算本身走 <see cref="BossDamagePredictor.FinalDamage"/>，
 /// 也就是原版那条伤害管道 ⇒ 原版力量、虚弱、易伤、以及**任何模组**的临时/永久减力量都算进来。
+///
+/// ★★ v0.2.1254（`basePerHit` 参数）：原版 `AttackIntent.DamageCalc` 是「**每段牌面基础值**」的
+/// 唯一公开入口 —— 第三方模拟器就是这么读我们的意图的（反编译随机数预测 0.19.0 的
+/// `CombatPredictionSimulator.SimulateMonsterMove`）：
+/// <code>
+/// DamageCmd.Attack(intent.DamageCalc.Invoke()).WithHitCount(intent.Repeats).FromMonster(monster).Simulate(this);
+/// </code>
+/// 本类原来写的是 `base(0, 1)` ⇒ `DamageCalc()` **恒为 0** ⇒ 第三方看到的是「0 点伤害 × N 段」
+/// （我们自己的显示不受影响，因为 `GetTotalDamage` / `GetIntentLabel` 都被覆盖了）。
+/// 现在调用方把**牌面基础值**传进来，`DamageCalc()` 就与原版 `MultiAttackIntent` 完全一致，
+/// 第三方再跑一遍它那边的伤害管道，结果与我们的手牌栏对得上。
+/// ⚠ 传进来的必须是**未加成**的牌面值（对方会自己再算一次易伤/力量，传成品会双算）。
 /// </summary>
 internal sealed class LiveMultiAttackIntent : MultiAttackIntent
 {
@@ -275,8 +308,8 @@ internal sealed class LiveMultiAttackIntent : MultiAttackIntent
     private int _cachePerHit;
     private int _cacheTimes = 1;
 
-    public LiveMultiAttackIntent(Func<IEnumerable<Creature>?, Creature?, (int, int)> calc)
-        : base(0, 1)
+    public LiveMultiAttackIntent(Func<IEnumerable<Creature>?, Creature?, (int, int)> calc, int basePerHit = -1)
+        : base(Math.Max(0, basePerHit), 1)
     {
         _calc = calc;
         _plannedStance = BossIntentBuilder.StanceBake;

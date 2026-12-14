@@ -476,6 +476,18 @@ public sealed partial class PileWidget : Control
     /// 摆位：**高度和原来相同**（贴在她手牌栏的正下方），水平方向**以猎人为中线左右对称**。
     ///   右 = 弃牌堆（`cx + gap`），左 = 抽牌堆（`cx - gap - 自己宽度`）。
     /// 用户口径：脚下太低了（跑到屏幕外/压住玩家手牌），高度要跟原来一样；两个不要挨太近。
+    ///
+    /// ★★ v0.2.1254（用户：她意图/手牌**张数变多**时，下面这两个牌堆按钮会**往左偏**）：
+    ///   根因就是这个方法的 ② —— 以前的中线 `cx` 有三级回退，而**前两级在这只 Boss 身上都不成立**：
+    ///     · 第一级 `NCombatRoom.GetCreatureNode(她的生物)` 拿到的 `NCreature` **Size 是 (0,0)**
+    ///       （实机日志：`anchor=creature=(1440, 680)/(0, 0)`）⇒ `Size.X > 6f` 永远不成立，直接跳过；
+    ///     · 第二级退回「手牌栏矩形的中心」`panel.GlobalPosition.X + panel.Size.X*0.5` —— 而这两项
+    ///       **都随牌数变**：3 张时面板没被夹、中心 = 立绘中心 + 固定偏移（≈1497.7）；
+    ///       12 张时面板宽 1228、右边界夹到 `maxX`（1920−1228−8−62=622）⇒ 中心变成 622+614=**1236**
+    ///       —— 按钮整体左移 260 px，正好是用户看到的「越变越多越往左」。
+    ///   现在中线只认**与牌数无关**的基准：她立绘包围盒中心（`BossHandAnchor.Resolve`，实时量可视化包围盒）
+    ///   + 手牌栏的固定右移量（`BossHandPanel.AnchorCenterOffsetX` = PanelOffsetX × 卡宽，卡宽与张数无关）。
+    ///   ⇒ 牌 3 张和 12 张算出来的 `cx` / 最终 `Position` **完全相同**（核对方式见 <see cref="LogPlacement"/>）。
     /// </summary>
     private void UpdatePosition()
     {
@@ -483,12 +495,14 @@ public sealed partial class PileWidget : Control
         {
             var viewport = GetViewportRect().Size;
 
-            // ① 高度：手牌栏正下方（原来的位置）
+            // ① 高度：手牌栏正下方（原来的位置）。⚠ 面板可能整体缩小（`Scale`），要用**缩放后**的高度，
+            //    否则牌多的时候两个按钮会掉到面板视觉底边下面去。
             float y = float.NaN;
             var panel = BossHandUi.PanelFor(_boss);
             if (panel != null && GodotObject.IsInstanceValid(panel))
             {
-                float h = Math.Max(0f, panel.Size.Y);
+                float scale = panel.Scale.Y > 0.01f ? panel.Scale.Y : 1f;
+                float h = Math.Max(0f, panel.Size.Y * scale);
                 if (h < 40f) h = 327f;
                 y = panel.GlobalPosition.Y + h + 6f;
             }
@@ -498,25 +512,63 @@ public sealed partial class PileWidget : Control
                 if (width > 40) y = top + height + 6f;
             }
 
-            // ② 水平中线：优先「猎人」自己的节点
+            // ② 水平中线：**只认她角色节点那条固定基准**（立绘包围盒中心 + 手牌栏固定右移量）。
+            //    立绘中心来自 `Visuals.Bounds`（与牌数无关），拿不到时 Resolve 会退回屏幕中线 —— 仍是常数。
             float cx = float.NaN;
-            var node = NCombatRoom.Instance?.GetCreatureNode(_boss?.Creature) as NCreature;
-            if (node != null && GodotObject.IsInstanceValid(node) && node.Size.X > 6f)
-                cx = node.GlobalPosition.X + node.Size.X * 0.5f;
-            if (float.IsNaN(cx) && panel != null && GodotObject.IsInstanceValid(panel))
-                cx = panel.GlobalPosition.X + Math.Max(60f, panel.Size.X) * 0.5f;
-            if (float.IsNaN(cx))
+            var (anchorX, _, anchorDebug, _) = BossHandAnchor.Resolve(_boss, viewport);
+            if (!float.IsNaN(anchorX))
             {
-                var (left, top, width, height) = BossHandAnchor.ResolveRect(_boss, viewport);
-                if (width > 40) cx = left + width * 0.5f;
+                cx = anchorX + (panel != null && GodotObject.IsInstanceValid(panel) ? panel.AnchorCenterOffsetX : 0f);
             }
 
             if (float.IsNaN(cx)) { Position = new Vector2(16, 96); return; }
             if (float.IsNaN(y)) y = 96f;
             LayoutAround(cx, y, viewport);
+            LogPlacement(cx, y, anchorX, anchorDebug, viewport);
         }
         catch { Position = new Vector2(16, 96); }
     }
+
+    /// <summary>
+    /// 摆位核对日志（v0.2.1254）——**用来证明「牌 3 张和 12 张时按钮位置一致」**。
+    ///
+    /// 只要「张数」或「算出来的 cx」变了就打一行，最多 24 行：
+    /// <code>
+    /// [CharBoss] 牌堆按钮定位：手牌 12 张 ⇒ 基准 cx=1497.7（立绘中心 1464.4 + 固定偏移 33.3），
+    ///           最终 pos=(1391.7, 462.8)（抽=… 尺寸 96）｜旧口径(手牌栏矩形中心)=1236.0
+    /// </code>
+    /// 核对方式：打出几张牌/换几手牌后看这几行，**`基准 cx` 与 `pos` 必须逐字相同**；
+    /// 只有 `手牌 N 张` 和 `旧口径` 那两项会变（旧口径就是修掉之前导致左偏的数）。
+    /// </summary>
+    private void LogPlacement(float cx, float y, float anchorX, string anchorDebug, Vector2 viewport)
+    {
+        try
+        {
+            int cards = -1;
+            try { cards = _boss?.Shadow?.PlayerCombatState?.Hand?.Cards?.Count ?? -1; } catch { /* 忽略 */ }
+            bool changed = cards != _lastLoggedCards || Math.Abs(cx - _lastLoggedCx) > 0.5f;
+            if (!changed) return;
+            _lastLoggedCards = cards;
+            _lastLoggedCx = cx;
+            if (_placementLogs++ >= 24) return;
+
+            // 「旧口径」= 修掉之前那条会随牌数漂移的算法（手牌栏矩形的中心），只用于对照。
+            float old = float.NaN;
+            var panel = BossHandUi.PanelFor(_boss);
+            if (panel != null && GodotObject.IsInstanceValid(panel))
+                old = panel.GlobalPosition.X + Math.Max(60f, panel.Size.X) * 0.5f;
+
+            Logger.Log($"[CharBoss] 牌堆按钮定位：手牌 {cards} 张 ⇒ 基准 cx={cx:0.0}" +
+                       $"（立绘中心 {anchorX:0.0} + 固定偏移 {cx - anchorX:0.0}，{anchorDebug}），" +
+                       $"最终 pos=({Position.X:0.0}, {Position.Y:0.0})（视口 {viewport.X:0}x{viewport.Y:0}）" +
+                       $"｜旧口径(手牌栏矩形中心)={(float.IsNaN(old) ? "n/a" : old.ToString("0.0"))}");
+        }
+        catch { /* 纯诊断 */ }
+    }
+
+    private int _lastLoggedCards = -2;
+    private float _lastLoggedCx = float.NaN;
+    private int _placementLogs;
 
     /// <summary>
     /// 以 <paramref name="cx"/> 为中线摆这两个按钮：**弃牌堆**在中线右侧 <c>HalfGap</c>，

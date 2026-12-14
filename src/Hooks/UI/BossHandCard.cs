@@ -129,9 +129,7 @@ public static partial class BossHandCard
             cardNode.Visible = true;
 
             // 要打的牌（含「回合结束会自动打出」的展示牌）保持原色；真打不出的压暗
-            cardNode.Modulate = bright
-                ? Colors.White
-                : new Color(0.42f, 0.42f, 0.48f, 0.85f);
+            cardNode.Modulate = bright ? Colors.White : DimColor;
 
             // 卡面上的伤害/格挡数字是「对着目标算出来的」：
             // 不告诉节点预览目标，「欺凌」这类按目标易伤层数加伤的牌只会显示基础值。
@@ -342,6 +340,64 @@ public static partial class BossHandCard
     private const float CardFadeAlpha = 0.45f;
 
     /// <summary>
+    /// 「本回合不会打」的牌压暗成什么颜色（`BuildCardFace` 与 <see cref="ApplyCardFade"/> 共用同一个基数）。
+    ///
+    /// ★★★ v0.2.1258（图 2：**奇巧牌仍无金框**）：**alpha 由 0.85 改成 1.0**。
+    ///
+    /// 为什么（这是 v0.2.1255 / 1256 那两次「反向补偿 modulate」都没治好金框的**真正**原因）：
+    /// 原版框是 `%Highlight`（`NCardHighlight`），它用的是 `shaders/card_ripple.gdshader`，里面：
+    /// <code>
+    /// float brightness = COLOR.a - sdf_alpha + easeAmount;      // COLOR = 贴图 × modulate 链
+    /// COLOR.a = smoothstep(1.0 - width, 1.0, brightness);
+    /// </code>
+    /// ⇒ **框亮不亮由 `COLOR.a` 决定**，而 `COLOR.a` = 贴图 alpha × **卡面 modulate 的 alpha** ×
+    ///   框自己的 modulate alpha。`NCardHighlight.gold/red` 的 alpha 都是 0.98（要 `brightness ≈ 0.98`
+    ///   才过 `smoothstep(0.925, 1.0)` 那道坎）。
+    /// 卡面被压暗时 alpha = 0.85 ⇒ 框的最终 alpha 只能到 0.85（**钳在 1 也补不回来**：
+    /// `clamp(0.98/0.85)=1.0`，乘回去还是 0.85）⇒ `brightness ≈ 0.83~0.85` ⇒
+    /// `smoothstep(0.925, 1.0, 0.84) = 0` ⇒ **整条框完全透明**。
+    /// 这正好解释了两件事：①**亮着的牌**（modulate 白、alpha=1）上红/金框都看得见；
+    /// ②**压暗的牌**上红框、金框**一个都看不见**（用户看到的「奇巧牌没有金框」就是这一类）。
+    ///
+    /// ⇒ 压暗只压 RGB（0.42/0.42/0.48，还是明显更暗），**alpha 保持 1.0**，
+    ///   框的 `COLOR.a` 才能回到 0.98；配合 <see cref="SetCardFrame"/> 里**不钳位**的反向补偿，
+    ///   最终画出来的就是**原版那个金 (1, 0.784, 0) / 红 (0.83, 0, 0.33)**。
+    /// </summary>
+    internal static readonly Color DimColor = new Color(0.42f, 0.42f, 0.48f, 1.0f);
+
+    // ── ★ v0.2.1258：框色反向补偿的缓存（「modulate 变了才算」） ────────────────────
+
+    /// <summary>反向补偿的上限：允许 >1（Godot 的 modulate 是浮点通道，不钳到 1）。</summary>
+    private const float TintCeil = 4f;
+
+    /// <summary>一格卡面的框色补偿记录。</summary>
+    private struct FrameTint
+    {
+        public int Kind;
+        public Color Carrier;
+        public Color Applied;
+    }
+
+    private static readonly Dictionary<ulong, FrameTint> FrameTintCache = new();
+
+    private static int _tintLogs;
+
+    private static bool SameColor(Color a, Color b)
+        => Math.Abs(a.R - b.R) < 0.002f && Math.Abs(a.G - b.G) < 0.002f
+        && Math.Abs(a.B - b.B) < 0.002f && Math.Abs(a.A - b.A) < 0.002f;
+
+    /// <summary>★ v0.2.1258：这一格拆掉/换节点时把框色缓存一起清掉（由 `BossSlyPreview.Forget` 调）。</summary>
+    internal static void ForgetFrameTint(ulong instanceId)
+    {
+        try { FrameTintCache.Remove(instanceId); } catch { /* 纯显示 */ }
+    }
+
+    private static void Log(string message)
+    {
+        try { Logger.Log(message); } catch { /* 忽略 */ }
+    }
+
+    /// <summary>
     /// 把这一格的**卡面节点**设成半透明 / 还原。
     ///
     /// ⚠ 基数必须和 <see cref="BuildCardFace"/> 里那一套一致（亮牌 = 纯白；不打的牌 = 那层灰蓝），
@@ -357,12 +413,180 @@ public static partial class BossHandCard
             if (cardNode == null) return;
 
             bool bright = planned != null && !planned.DimWhenShown;
-            var baseColor = bright ? Colors.White : new Color(0.42f, 0.42f, 0.48f, 0.85f);
+            var baseColor = bright ? Colors.White : DimColor;
             cardNode.Modulate = wantFade
                 ? new Color(baseColor.R, baseColor.G, baseColor.B, baseColor.A * CardFadeAlpha)
                 : baseColor;
         }
         catch { /* 纯表现 */ }
+    }
+
+    /// <summary>
+    /// ★★ v0.2.1254（用户）：给这一格的卡面**亮原版的框** —— 红框（这张牌当前无效）或金框
+    /// （会触发额外效果）。由 <see cref="BossSlyPreview"/> 每帧调（它算「接下来会被本能反应丢掉的那张牌」）。
+    ///
+    /// 用的全是**原版零件**（没有自绘贴图）：
+    ///   · 节点 = 卡面场景里的 `%Highlight`（`NCard.CardHighlight`，原版 <c>NCardHighlight : TextureRect</c>）；
+    ///   · 颜色 = 原版常量 `NCardHighlight.red` / `NCardHighlight.gold`
+    ///     （`NCard.ActivateRewardScreenGlow` 给稀有/罕见卡上色用的就是这两个）；
+    ///   · 动画 = `AnimShow()` / `AnimHideInstantly()`（补间 shader 的 `width` 参数）。
+    /// `kind`：0 = 无框、1 = 红框、2 = 金框（见 <see cref="BossSlyPreview"/>）。
+    /// </summary>
+    internal static bool SetCardFrame(Control cell, int kind)
+    {
+        try
+        {
+            if (cell == null || !GodotObject.IsInstanceValid(cell)) return false;
+            MegaCrit.Sts2.Core.Nodes.Cards.NCard? cardNode = null;
+            foreach (var child in cell.GetChildren())
+            {
+                if (child is MegaCrit.Sts2.Core.Nodes.Cards.NCard nc && GodotObject.IsInstanceValid(nc))
+                {
+                    cardNode = nc;
+                    break;
+                }
+            }
+            if (cardNode == null) return false;
+
+            // ⚠★★ v0.2.1255（图 4「铭记死亡没有金框」的根因之一）：**必须先拿到 `%Highlight` 再记录状态**。
+            //   `NCard.CardHighlight` 是 `NCard._Ready` 里 `GetNode("%Highlight")` 赋的 —— 池子里刚取出来、
+            //   还没进树的那一帧它是 **null**。v0.2.1254 的写法是「先 `ShouldTouch` 记下状态、再取 highlight」，
+            //   于是那一帧 `highlight == null` 直接 return，而状态**已经记成「亮金框」** ⇒
+            //   此后每一帧 `ShouldTouch` 都说「没变」⇒ **框永远不亮**（除非那一格后来被重建）。
+            var highlight = cardNode.CardHighlight;
+            if (highlight == null || !GodotObject.IsInstanceValid(highlight)) return false;   // 不记状态，下一帧再试
+
+            // ★★★ v0.2.1257（用户截图：**扫腿该红框、却完全没有框**）：
+            //   **不再相信缓存说「已经亮了」** —— 每帧直接读原版 `NCardHighlight` 那个 shader 的
+            //   `width` 参数（`AnimShow` 补间到 0.075、`AnimHideInstantly` 归零）。
+            //   读不到（拿不到 ShaderMaterial）就按「已画好」算 ⇒ 退回 v0.2.1256 的行为（只比种类）。
+            float width = FrameWidthOf(highlight);
+            bool readable = width >= 0f;
+            bool drawnNow = !readable || width >= 0.02f;
+            ulong nodeId = cardNode.GetInstanceId();
+            long frame = 0;
+            try { frame = (long)Engine.GetFramesDrawn(); } catch { frame = 0; }
+
+            if (kind == BossSlyPreview.FrameNone)
+            {
+                if (BossSlyPreview.ShouldHide(nodeId, drawnNow && readable))
+                {
+                    highlight.Visible = true;
+                    highlight.AnimHideInstantly();
+                }
+                return false;
+            }
+
+            // ⚠★★ v0.2.1255（图 4 的根因之二，也是**主要**那一个）：
+            //   框节点 `%Highlight` 是 `CardContainer`（= `NCard.Body`）的**子节点**，而「本回合不会打」
+            //   的牌整张被 `cardNode.Modulate = (0.42, 0.42, 0.48, 0.85)` 压成暗灰 ⇒ 框的最终颜色是
+            //   `父 modulate × 自己` —— 金框 (1, 0.784, 0) × 0.42 = (0.42, 0.33, 0)（暗褐），
+            //   红框 (0.83, 0, 0.33) × 0.42 = (0.35, 0, 0.14)（暗紫红）⇒ **玩家根本看不出有框**。
+            //   而「会被本能反应丢掉的那张」几乎总是「不打的牌」（铭记死亡/触不可及这类奇巧牌就是在
+            //   虚意图里、`DimWhenShown = true` 被压暗的）⇒ 图 4 那张金框永远看不见。
+            //   ⇒ 这里把框的颜色**按卡面的 modulate 反向补偿**（分量相除、钳到 1）
+            //     ：0.42 的框被压回来就是满饱和的金/红，卡面本身仍然是暗的（不破坏「这张牌不打」的观感）。
+            //
+            // ★★★ v0.2.1256（用户：「压暗与标框互不影响…顺序上先决定压暗、再按最终 modulate 补偿框色」）：
+            //   补偿**每帧都跟着当前 modulate 重算**，不再只在「框的种类变了」那一帧算一次。
+            //   为什么必须：压暗（`cardNode.Modulate`）可能**晚于**框被设上 ——
+            //   手牌栏重建/意图原地刷新（`ApplyCardFade`）/ 多 Boss 半透明（`CardFadeAlpha`）
+            //   都会重写卡面 modulate；旧写法此时 `ShouldTouch` 说「框的种类没变」⇒ 直接 return
+            //   ⇒ 框用的是**旧 modulate** 算出来的颜色，一被新 modulate 相乘又变回看不见（或反过来过曝）。
+            //   ⇒ 现在的顺序固定为：①先由 `BossHandPanel`/`BuildCardFace`/`ApplyCardFade` 定压暗，
+            //     ②再到本函数按**此刻**的 `cardNode.Modulate` 补偿框色（不会去改压暗）。
+            // ★★★ v0.2.1258（用户：「而且还有点卡」+ 图 2「铭记死亡还是没金框」）：
+            //
+            // ① **补偿不再钳到 1**（`TintCeil = 4`）：
+            //    v0.2.1255/1256 是 `clamp(want / carrier, 0, 1)` —— 金 (1, 0.784, 0) ÷ 0.42 = (2.38, 1.87, 0)
+            //    被钳成 (1, 1, 0)，乘回 0.42 ⇒ (0.42, 0.42, 0)：**既不金、也发白**；
+            //    更要命的是 **alpha**：0.98 ÷ 0.85 = 1.15 被钳成 1.0，乘回 0.85 ⇒
+            //    原版 `card_ripple` shader 的 `brightness ≈ 0.85` ⇒ `smoothstep(0.925, 1.0, 0.84) = 0`
+            //    ⇒ **框整条透明**（见 <see cref="DimColor"/> 的说明）。
+            //    Godot 4 的 `modulate` 走**浮点**通道（不钳位），所以直接给 >1 的值：
+            //    乘回父级 modulate 之后正好等于原版常量 gold / red（RGB 与 alpha 都对）。
+            // ② **modulate 没变就不再算/不再写**（用户口径：「modulate 变了才算」）：
+            //    `FrameTintCache` 按卡面节点实例 id 记住「上一次的 kind + 承载 modulate + 写下去的值」，
+            //    三者都没变 ⇒ **连 `highlight.Modulate` 都不读**（那是原生调用）。
+            var want = kind == BossSlyPreview.FrameGold
+                ? MegaCrit.Sts2.Core.Nodes.Cards.NCardHighlight.gold
+                : MegaCrit.Sts2.Core.Nodes.Cards.NCardHighlight.red;
+            var carrier = cardNode.Modulate;
+            bool tinted;
+            if (FrameTintCache.TryGetValue(nodeId, out var tint)
+                && tint.Kind == kind && SameColor(tint.Carrier, carrier))
+            {
+                tinted = true;          // 已经补过、而且承载颜色没变 ⇒ 一个字节不动
+            }
+            else
+            {
+                tinted = false;
+                var target = new Color(
+                    Math.Clamp(want.R / Math.Max(0.05f, carrier.R), 0f, TintCeil),
+                    Math.Clamp(want.G / Math.Max(0.05f, carrier.G), 0f, TintCeil),
+                    Math.Clamp(want.B / Math.Max(0.05f, carrier.B), 0f, TintCeil),
+                    Math.Clamp(want.A / Math.Max(0.05f, carrier.A), 0f, TintCeil));
+                try
+                {
+                    highlight.Modulate = target;
+                    FrameTintCache[nodeId] = new FrameTint { Kind = kind, Carrier = carrier, Applied = target };
+                    tinted = true;
+                }
+                catch { /* 补偿失败就按上一帧的颜色 */ }
+            }
+            if (tinted && _tintLogs++ < 24)
+            {
+                Log($"[CharBoss] 手牌标框（{(kind == BossSlyPreview.FrameGold ? "金框" : "红框")}）：" +
+                    $"承载 modulate=({carrier.R:0.00},{carrier.G:0.00},{carrier.B:0.00},{carrier.A:0.00})" +
+                    $" ⇒ 框色反向补偿为 {highlight.Modulate}（目标 {want}，**不钳到 1**，乘回后应等于原版常量）");
+            }
+
+            // ★★★ v0.2.1257：这里原来是 `if (!changed) return;` —— 缓存说「种类没变」就
+            //   **在 AnimShow 之前 return**，于是「框其实已被归零」（`NCard.OnReturnedFromPool`
+            //   的 `AnimHideInstantly` 等）这一格就永远没有框且没有任何日志。
+            //   现在改成 `ShouldShow`：种类变了 **或**（此刻没画出来 且 不在补间宽限期内）都重放。
+            bool show = BossSlyPreview.ShouldShow(nodeId, kind, drawnNow, frame);
+            if (!show) return drawnNow;
+
+            highlight.Visible = true;
+
+            // ★ v0.2.1255：`AnimShow()` 依赖 `NCardHighlight._Ready` 缓存的 `_shaderMaterial`；
+            //   万一那一帧还没跑（框不会亮），就**直接写 shader 参数**兜底 —— 两条路都保证框出现。
+            bool shown = false;
+            try { highlight.AnimShow(); shown = true; }
+            catch { shown = false; }
+            try
+            {
+                if (!shown && highlight.Material is ShaderMaterial mat)
+                    mat.SetShaderParameter("width", 0.075f);
+            }
+            catch { /* 兜底也失败就算了：至少 Modulate 已经设好 */ }
+            return true;      // 本帧已经请求显示 ⇒ 上游「本次实际画框的节点数」把它算上
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 手牌标框失败（纯显示）: " + e.Message);
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// ★ v0.2.1257：读这一格 `%Highlight` 那个 shader 的 `width` 参数
+    /// （原版 `NCardHighlight.AnimShow` 补间到 0.075、`AnimHideInstantly()` 写 0）。
+    /// 返回 **&lt; 0 = 读不到**（不是 `ShaderMaterial` / `GetShaderParameter` 抛异常）。
+    /// </summary>
+    private static float FrameWidthOf(MegaCrit.Sts2.Core.Nodes.Cards.NCardHighlight highlight)
+    {
+        try
+        {
+            if (highlight.Material is ShaderMaterial mat)
+            {
+                var v = mat.GetShaderParameter("width");
+                return v.AsSingle();
+            }
+        }
+        catch { /* 读不到就走「按已画好算」的旧口径 */ }
+        return -1f;
     }
 
     /// <summary>这一格里的卡面节点（优先 `NCard`；退到自绘占位那种第一块不是意图行的 Control）。</summary>

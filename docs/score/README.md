@@ -1,4 +1,18 @@
-# `docs\score` —— 神格观（Watcher）Boss 战 BGM 的可编辑谱面
+# `docs\score` —— Boss 战 BGM 的可编辑谱面
+
+> **两套曲子，各自的权威文档：**
+> * **神格观（Watcher，`mv21_*` 等）—— 曲名《登神》** → 本文下面的正文；
+> * **华丽猎（静默猎手 3 号，`sly_*`，v0.2.1236 新增）—— 曲名《谢幕》** → 见文末
+>   [§5 华丽猎](#5-华丽猎-boss-战-bgm谢幕sly_2026-12-14-新增)，设计与需求原文在
+>   [`docs\plans\sly-huntress-bgm.md`](../plans/sly-huntress-bgm.md)。
+
+> ★ **曲名（v0.2.1248，用户 2026-12-14 定名）**：神格观那套自制曲叫 **《登神》**，
+> 华丽猎那套叫 **《谢幕》**。两处都写进了 `BuildInfo.Tag`，并出现在 `BossBgm` / `SlyBgm`
+> 的接管与换段日志里（`BGM(观者)：《登神》…` / `BGM(华丽猎)：《谢幕》…`）。
+
+---
+
+# 一、神格观（Watcher）Boss 战 BGM《登神》的可编辑谱面
 
 > **本目录里的几代文件：**
 > * `mv21_*`（**当前装机版 v0.2.1233**，2026-12-13：用户「第四段中主旋律中3层boss动机部分与
@@ -220,3 +234,219 @@ docs\score\_old-28bars-9slash8\     9/8、28 小节、一段 3 681 392 帧 ≈ 8
 - S1~S3 的小节数**必须三者相同**（否则「切段不切位置」会错位）；
 - 段长一变，`src\Hooks\Core\BossBgm.cs` 的 **`WatcherBandLoopFrames` / `WatcherDivinityLoopFrames`** 必须同步改，
   而且 `seg*.pcm` 的裁剪帧数（`.tmp\acestep-mod-assets.py`）也要跟着变，否则同一个循环点会对不上。
+
+---
+
+# 五、华丽猎 Boss 战 BGM《谢幕》（`sly_*`，2026-12-14 新增）
+
+> 三层静默猎手 3 号「**华丽猎**」（`SILENT_GRAND_FINALE`）的 Boss 战 BGM，**曲名《谢幕》**
+> （v0.2.1248 用户定名，与神格观的《登神》成对）。
+> **需求原文 + 完整设计**见 [`docs\plans\sly-huntress-bgm.md`](../plans/sly-huntress-bgm.md)；
+> 引擎在 `src\Hooks\Core\SlyBgm.cs`。**与神格观那套完全独立**（观者的 `WatcherXxx` 一个字节都没动）。
+
+## 5.1 规格（唯一权威）
+
+| 项 | 值 |
+|---|---|
+| 拍号 / 速度 | **4/4** / **80.000 BPM**（四分音符 0.75 s；MIDI `tempo = 750000 µs/拍`；ppq 480，一小节 = 1920 ticks） |
+| 调性 | **A 小调**（自由使用升七级 G# 与半音下行） |
+| 段与分段口径 | 按**她抽牌堆剩余张数**：`17~14` → S1 / `13~10` → S2 / `9~7` → S3 / `6~0` → S4（处决段） |
+| 小节数 | **S1~S3 = 18 小节 / 段**（72 个四分音符，**54.0000 s = 2 381 400 帧**）<br>**S4 = 24 小节**（96 个四分音符，**72.0000 s = 3 175 200 帧**）★ v0.2.1248 由 22 小节 / 2 910 600 帧改 |
+| 为什么 S4 不一样长 | 前三段之间是「切段不切位置」的硬切 ⇒ 必须等长；S4 是进处决段后**从头播放** ⇒ 可以更长（`SlyBgm.LoadPcm` 的 `loopFrames` 按段设 `LoopEnd`） |
+| 声部阶梯 | **S1** 大提琴主旋律 + 低音提琴 + 定音鼓心跳（每 2 拍）+ 极轻弦乐垫<br>**S2** + 拨弦「脚步声」<br>**S3** + 木琴匕首点音（弱拍、稀疏）+ 管钟铃片，心跳加密到每拍<br>**S4** 主旋律换管风琴（**同一副骨架**）+ 管风琴压迫层 + 脉冲（后 6 小节加密成十六分）+ 铜管「登台」华彩 + 低八度 sub |
+| `sly_ALL.mid` | 四段首尾相接 = 18+18+18+24 = **78 小节**（S1 第 0 / S2 第 18 / S3 第 36 / S4 第 54 小节起） |
+
+**两条主旋律（v0.2.1248 = 用户在 Cubase 里改过的新版）**
+
+| | 声部 | 音数 | 骨架 |
+|---|---|---|---|
+| 前三段共用 | Cello GM42 | **33** | `E4↑A4↓F4`（**三层 boss 动机**严格形态）`\| F4 \|` `E4 F4 G#4 A4`（半音级进上冲）`↓F4 \|` `E4↑A4` `\| G4↓E4 \| F4 E4 \| D4 \| E4 G#4 \| A4 \| C5 B4 \| A4 G#4 \| F4 E4 D4 \| E4 \| G#4 A4 B4 A4 G4`（**尖塔拱的移调/加宽形态**）`\| E4 \| A4` |
+| 第四段专用 | Church Organ GM19 | **56** | **前 18 小节 = 上面这张表原样**（骨架不变，只把音色换成管风琴、垫层换成 organ 压迫层 + 脉冲 + sub）；**后 6 小节**：`A4↓E4↑G4 G#4 A4`（boss 动机**倒影**）→ `D5↓A4↑C5 A4`（倒影的**模进**，上移纯四度）→ **尖塔完整动机 `B4-C5-D5-C5-B4`**（恰好一次）→ `A4 E5 D5`（最高音）→ `D5 B4 G#4 B4`（E7 七音下行）→ `A4 E4`（收五音，无缝回第 1 小节） |
+
+> v0.2.1248 之前那条「处决动机」（63 音 / 22 小节、开头半音下行 `A4-G#4-G4-F#4`、4 处八分密集段）
+> **整条退役**：用户「稍微改了一下第一段主旋律，加了 3 层 boss 和尖塔的动机」⇒ 前三段已经有
+> 这两种动机，第四段再复述一遍就是「重复得太腻」，所以改成**同一个骨架 + 一段新繁复段**。
+> 繁复段的密度是前三段的 **2.09 倍**（3.83 音/小节 vs 1.83 音/小节）。
+
+## 5.2 文件清单
+
+| 文件 | 内容 | 轨数 / part 数 | 小节 |
+|---|---|---|---|
+| `sly_S1_full.mid` / `.musicxml` | **S1「全声部」谱**（4 个声部全在） | 5（1 速度 + 4 声部）/ 4 | 18 |
+| `sly_S1_leadonly.mid` / `.musicxml` | **只有 S1 主旋律**（33 个音） | 2 / 1 | 18 |
+| `sly_S2.mid` / `.musicxml` | S2 | 6（1 + 5）/ 5 | 18 |
+| `sly_S3.mid` / `.musicxml` | S3 | 8（1 + 7）/ 7 | 18 |
+| `sly_S4.mid` / `.musicxml` | S4（处决 + 谢幕） | 10（1 + 9）/ 9 | **24** |
+| `sly_ALL.mid` | 四段首尾相接，轨名带 `[S1]`…`[S4]` | 26 | **78** |
+
+> ★ **S1 的文件名口径**：S1 有两份「同一个谱子的两种视角」——
+> `sly_S1_full.*` = **全声部**（4 个声部都在，改伴奏/改旋律都用它），
+> `sly_S1_leadonly.*` = **只有主旋律**（33 个音，单独编辑旋律线时用）。
+> 所以 S1 的全声部那一份文件名带 `_full`，而 `sly_S2/S3/S4` **不带**（它们没有 leadonly 对照件）。
+> 这四个名字就是需求里点名的那四个：
+> `sly_s1_leadonly.mid` / `sly_s1_leadonly.musicxml` / `sly_s1_full.mid` / `sly_s1_full.musicxml`。
+>
+> ⚠ **Windows 不区分大小写**：`sly_s1_full.mid` 与 `sly_S1_full.mid` 是**同一个文件**。
+> 仓库里统一写成大写的段名（`sly_S1_full.*` / `sly_S1_leadonly.*`），
+> **绝不要另外再造一份只有大小写不同的副本**（那份副本会让导出的自检和 Cubase 工程各认一个文件）。
+> 文件名的唯一来源是 `.tmp\acestep-sly-export.py` 的 **`STEM = {"S1": "S1_full", ...}`**，
+> 自检脚本 `.tmp\acestep-sly-selfcheck.py` 用同一张表找文件。
+
+## 5.3 每条轨是什么（GM / 通道 / CC7）
+
+MIDI 通道全部在 **1–9 与 11–14**，**没有用通道 10**（GM 规范里通道 10 一定是打击乐组）。
+CC7 已含段响度阶梯的公共偏移（S4 = 0 dB、S1 = −4.0 dB）。
+
+| 声部（轨名） | GM | 通道 | S1 | S2 | S3 | S4 |
+|---|---|---|---|---|---|---|
+| Cello（前三段主旋律） | GM42 | 1 | −6.0 / 90 | −3.6 / 103 | −1.2 / 119 | — |
+| Church Organ（S4 主旋律） | GM19 | 12 | — | — | — | +2.0 / 127 |
+| String Ensemble（氛围垫） | GM48 | 3 | −22.0 / 36 | −18.6 / 44 | −15.2 / 53 | — |
+| Contrabass（低音持续） | GM43 | 4 | −17.0 / 48 | −14.6 / 55 | −11.7 / 65 | −8.0 / 80 |
+| Sub Bass（低八度） | GM43 | 8 | — | — | — | −16.0 / 51 |
+| Timpani（心跳） | GM47 | 6 | −18.0 / 45 | −14.6 / 55 | −10.7 / 69 | −6.0 / 90 |
+| Pizzicato（脚步声） | GM45 | 7 | — | −16.6 / 49 | −12.7 / 61 | — |
+| String Pulse（八分脉冲） | GM48 | 5 | — | — | — | −10.0 / 71 |
+| Xylophone（匕首点音） | GM13 | 11 | — | — | −21.2 / 37 | −11.0 / 67 |
+| Tubular Bells（铃片） | GM14 | 14 | — | — | −20.2 / 40 | −12.0 / 64 |
+| Organ Pressure（压迫层） | GM19 | 13 | — | — | — | −6.0 / 90 |
+| Brass Section（登台华彩） | GM61 | 9 | — | — | — | −4.0 / 101 |
+
+> ⚠ S3 的 `Xylophone` / `Tubular Bells` 目标调到 −21.2 / −20.2 dB 是**实测后调**的：
+> 它们 54 s 里只响 6 / 9 次，按 RMS 对齐会被放大十几 dB 把峰值顶穿（详见设计文档 §4.1 的注）。
+
+## 5.4 自检
+
+```powershell
+$env:PYTHONIOENCODING='utf-8'; & 'D:\AI\acestep\.venv\Scripts\python.exe' '.tmp\acestep-sly-selfcheck.py'
+$env:PYTHONIOENCODING='utf-8'; & 'D:\AI\acestep\.venv\Scripts\python.exe' '.tmp\acestep-sly-bandcheck.py'
+$env:PYTHONIOENCODING='utf-8'; & 'D:\AI\acestep\.venv\Scripts\python.exe' '.tmp\acestep-sly-verify-pck.py'
+```
+
+| 脚本 | 检查什么 | 当前状态 |
+|---|---|---|
+| `acestep-sly-selfcheck.py` | MIDI：ppq 480 / 轨数 / note-on 数 / **无通道 10**；MusicXML：part 数 / **小节数 18·18·18·24** / 每小节 32 divisions / `<type>`+`<dot>` ↔ `<duration>`；`sly_S1_leadonly` 音符数 = 33；**前三段 lead 逐音相同**、S4 前 18 小节 = 前三段 lead（骨架不变）+ 后 6 小节另写、**尖塔完整动机 `B4-C5-D5-C5-B4` 恰好出现 1 次**、前三段开头 `64/69/65`（boss 动机严格形态）、第 3 小节 `64/65/68` 半音上行、第 15~17 小节 `68/69/71/69/67`（尖塔拱）；声部集合 S1 ⊂ S2 ⊂ S3、S4 换 `lead2` 且含 organ/pulse/brass/sub；四段帧数 2 381 400×3 + **3 175 200** | **全绿** |
+| `acestep-sly-bandcheck.py` | `SlyBandOf` 边界：**照抄装机 DLL 里反编译出来的控制流**逐值比对（17/14/13/10/9/7/6/0 + 全区间 0..24 + 越界） | **全绿** |
+| `acestep-sly-verify-pck.py` | 装机 pck 里 7 份 sly PCM 与 `tools\art\audio\custom\sly\` **逐字节相同**、帧数 = C# 常量 | **全绿** |
+
+另外两个**只读、不产出交付物**的核对脚本（查「文件里到底是什么」，不听文档的）：
+
+```powershell
+# 硬事实独立复算：S1 的 ppq / tempo 750000µs(=80BPM) / 4-4 / 18 小节 / 每小节 divisions 合计 /
+# 全部 sly_*.mid 无通道 10 / leadonly 音符数 vs LEAD 表 / MusicXML 的 <volume><pan> 与 CC7 同一套换算
+$env:PYTHONIOENCODING='utf-8'; & 'D:\AI\acestep\.venv\Scripts\python.exe' '.tmp\acestep-sly-s1-facts.py'
+
+# S1 主旋律逐音表（小节 / 起点 beat / 音名(MIDI) / 时值 / 拍号 + 按小节分组 + 留白 + 时值分布 + 音域）
+$env:PYTHONIOENCODING='utf-8'; & 'D:\AI\acestep\.venv\Scripts\python.exe' '.tmp\acestep-sly-s1-notetable.py'
+```
+
+> `acestep-sly-s1-notetable.py` 的输出除终端外还落到 `.tmp\acestep-sly-s1-notetable.out.txt`；
+> 表是从 `.tmp\acestep-sly-score.py` 的 `LEAD` 直接算的，**不手抄**，所以改了谱子它自动跟着变。
+
+## 5.5 在 Cubase 里怎么导入（S1）
+
+**先记住一件事：S1 是「一个谱子、两份文件、各两种格式」——不是四首不同的曲子。**
+
+| 文件 | 类型 | 里面装了什么 | 什么时候用 |
+|---|---|---|---|
+| `sly_S1_full.mid` | **MIDI，多轨** | S1 的**全部 4 个声部**（`lead` 大提琴 / `pad` 弦乐垫 / `bass` 低音提琴 / `heart` 定音鼓）各一条轨，加 1 条 `Tempo / 4-4` 速度轨 = **5 轨**；18 小节 | **主用**：改任何声部（含主旋律）都用这份，编辑手感最好 |
+| `sly_S1_full.musicxml` | **MusicXML，多 part** | 同上的 4 个声部，每个声部一个 `<part>`；每小节用休止补齐到 **32 divisions**（= 4 拍 × 8）；`Am/E/G/Dm/F` 和弦标记挂在 `lead` 那个 part 上 | 想看五线谱 / 打印 / 用 **Score Editor 按音符改** |
+| `sly_S1_leadonly.mid` | **MIDI，2 轨** | **只有主旋律**（大提琴 GM42，**33 个音**）+ 1 条速度轨 | 只想单独编辑旋律线时用（要对齐其它声部就拿 full 那份） |
+| `sly_S1_leadonly.musicxml` | **MusicXML，1 part** | 同上的 33 个音，18 小节 | 只想看 / 改旋律的五线谱 |
+
+**MIDI 导入（推荐，编辑手感最好）**
+
+1. `文件 → 导入 → MIDI 文件…`，选 `docs\score\sly_S1_full.mid`（只要旋律就选 `sly_S1_leadonly.mid`）；
+2. 弹窗里勾 **「导入到新轨道」**，`目标` 选「新 MIDI 轨道」；
+3. 导入后**一条轨 = 一个声部**，轨名形如 `Cello (GM42) (-6.0dB)` —— 末尾那个 dB 就是该声部的电平目标。
+   `leadonly` 那份只有一条音符轨，轨名 `Cello (GM42) - S1 lead only`；
+4. 每条轨在 0 拍处**已经发过 `Program Change`（GM 号）**。**HALion 不认就手动挂**：
+   `工程 → 添加轨道 → 乐器` 选 **HALion Sonic 7**（多通道），把 slot 依次设成 §5.3 表里的 GM 号，
+   再把每条 MIDI 轨的 `MIDI 输出` 指到 HALion、`通道` 对到 §5.3 表里的通道号；
+5. 速度和拍号在 `Tempo / 4-4` 那条轨上，**已经是 80 BPM / 4-4**（MIDI `tempo` 元事件 = 750000 µs/四分音符），
+   不用手调，**也不要改**。
+
+**MusicXML 导入（要看五线谱 / 打印 / 用 Score Editor 改音符）**
+
+1. `文件 → 导入 → MusicXML…`，选 `docs\score\sly_S1_full.musicxml`（只要旋律就选 `sly_S1_leadonly.musicxml`）；
+2. Cubase 按 `<part>` 建轨道，`part-name` 就是轨名（`Cello (GM42)` 等）；
+3. 双击 MIDI 事件 → `打开乐谱编辑器（Score Editor）`：**18 小节**、每小节 4 拍 = 32 divisions，
+   休止全部补齐（不会出现「小节课时不够」的告警）；和弦标记（`Am/E/G/Dm/F`）挂在 `lead` 那一 part 上。
+
+**导入后应该看到什么（都是提前烘进文件里的，不用手调）**
+
+- **一个声部一条轨 / 一个 part**，S1 共 4 个声部（S2 加 `step`、S3 再加 `dagger`+`bell`、S4 换 9 个声部）；
+- **MIDI 通道 = 1 / 3 / 4 / 6**（S1），**没有一条轨落在通道 10**（GM 规范里通道 10 一定是打击乐组，
+  落在那里大提琴会被当成鼓）——四段与 ALL 全部核对过，一份都没有；
+- **CC7（音量）+ CC10（声像）在 0 拍各发一次**，所以导入即有平衡，不是「所有轨一样响」的 GM 默认 100。
+  S1 的现值：`lead` CC7=90 / pan 0、`pad` 36 / 0、`bass` 48 / 0、`heart` 45 / 0；
+- MusicXML 的 `<volume>` / `<pan>` 与上面**同一套换算**（`volume` = `CC7/127×100` 取整到 0..100，
+  `<pan>` = `(pan0..127 − 64)/64×90` 取整到 −90..90）⇒ S1 是 `71 / 0`、`28 / 0`、`38 / 0`、`35 / 0`；
+- `midi-program` 写的是 **GM 号 + 1**（GM42 大提琴 → `43`），`midi-channel` 写的是**通道号 + 1**，
+  两者不要和自己手算的「GM 号」搞混。
+
+## 5.6 改完怎么回灌到游戏（命令逐条）
+
+**谱面的唯一来源是 `.tmp\acestep-sly-score.py`** —— Cubase 里改出来的音要**手工翻译回这张表**
+（`LEAD` / `LEAD_S4` / `CHORDS*` / `TARGET_DB` / `LEVEL_DB`）。神格观那套用 `.tmp\cpr-decode.py`
+反解 `mv_S1_leadonly.cpr`；**华丽猎那份 `.cpr` 也有自己的解码器 `.tmp\sly-s1-decode.py`**
+（同一个记录结构：`[0x90][大端 double 起点 tick][0x00][pitch][vel]`，时值取「到下一个音起点」，
+480 tpq；v0.2.1248 就是这么把用户 16:08 存盘的 33 个音原样解出来的），
+对完表之后再用下面五步回灌。
+
+固定五步（**下面这些脚本都不读 `sys.argv`，命令就是字面这一行，没有任何参数或开关**）：
+
+1. **改谱** —— `.tmp\acestep-sly-score.py` 里的 `LEAD`（前三段共用 33 音）/ `LEAD_S4`（第四段 56 音
+   = 前 18 小节原样 + 后 6 小节繁复段）/ `CHORDS` / `CHORDS_S4` / `TARGET_DB` / `LEVEL_DB`；
+2. **重渲染**（逐声部 solo 渲染 → 按 `TARGET_DB` 合成 → 绝对响度锚点 → 前瞻限幅器）
+   ```powershell
+   $env:PYTHONIOENCODING='utf-8'; & 'D:\AI\acestep\.venv\Scripts\python.exe' '.tmp\acestep-sly-render.py'
+   ```
+   → `D:\AI\acestep\out\sly_sf2\SEG_S1.wav … SEG_S4.wav`（44.1 kHz / 16 bit 立体声）；
+3. **裁 PCM**（按 `sc.frames_of()` 裁到段长 + 末尾 5 ms 淡出 + 压 0.05 dB 量化余量）
+   ```powershell
+   $env:PYTHONIOENCODING='utf-8'; & 'D:\AI\acestep\.venv\Scripts\python.exe' '.tmp\acestep-sly-assets.py'
+   ```
+   → `tools\art\audio\custom\sly\seg1.pcm … seg4.pcm`（前三段各 2 381 400 帧、第四段 **3 175 200 帧**）；
+4. **装机**
+   ```
+   install-mod.bat
+   ```
+   （重新打包 `.pck` 并装进游戏：**只改音频也必须过这一遍**，因为 PCM 是打进 pck 里的；
+   改 C# 时它同时还负责编译 DLL）；
+5. **对账**（装机 pck 里的 7 份 sly PCM 是否与本地源文件**逐字节相同**、帧数是否等于 C# 常量）
+   ```powershell
+   $env:PYTHONIOENCODING='utf-8'; & 'D:\AI\acestep\.venv\Scripts\python.exe' '.tmp\acestep-sly-verify-pck.py'
+   ```
+
+谱面一变，`docs\score\sly_*` 也要重导一遍（随时可做，不影响装机）：
+```powershell
+$env:PYTHONIOENCODING='utf-8'; & 'D:\AI\acestep\.venv\Scripts\python.exe' '.tmp\acestep-sly-export.py'
+$env:PYTHONIOENCODING='utf-8'; & 'D:\AI\acestep\.venv\Scripts\python.exe' '.tmp\acestep-sly-selfcheck.py'
+```
+
+> 只重导 `docs\score` 是**安全**的：`.tmp\acestep-sly-export.py` 是纯函数式的（同一份谱子跑两遍
+> 输出**逐字节相同**），它不碰 `src\`、不碰 `tools\art\audio\`、也不碰 pck。
+
+## 5.7 数据流一览（改谱 / 重渲染）
+
+```
+谱面（唯一来源）  .tmp\acestep-sly-score.py
+   ├─ 渲染   .tmp\acestep-sly-render.py    → D:\AI\acestep\out\sly_sf2\SEG_S*.wav
+   ├─ 裁 PCM .tmp\acestep-sly-assets.py    → tools\art\audio\custom\sly\seg1..4.pcm
+   ├─ 衔接   .tmp\acestep-sly-trans.py     → trans.pcm / shuffle_trans.pcm / heavy.pcm
+   └─ 导出   .tmp\acestep-sly-export.py    → docs\score\sly_S1_full.* / sly_S1_leadonly.*
+                                             / sly_S2.* / sly_S3.* / sly_S4.* / sly_ALL.mid
+```
+
+> 导出这一支的 7 个文件名由 `STEM = {"S1": "S1_full", "S2": "S2", "S3": "S3", "S4": "S4"}`
+> 一个字典决定（`PREFIX + STEM[seg] + 扩展名`），自检脚本用同一张表 ⇒ 改名只需改那一处。
+
+⚠ 改小节数的后果（**不是禁止，但要连坐**）：
+- S1~S3 的小节数**必须三者相同**（「切段不切位置」的硬前提）；
+- 段长一变，`src\Hooks\Core\SlyBgm.cs` 的 **`SlyBandLoopFrames` / `SlyFinaleLoopFrames`** 必须同步改，
+  而且 `seg*.pcm` 的裁剪帧数（`.tmp\acestep-sly-assets.py` 的 `sc.frames_of()`）也要跟着变，
+  否则同一个循环点会对不上（`acestep-sly-verify-pck.py` 会把这条查出来）。
+- 四段响度：`RMS_ANCHOR_DB = −16.30`（S4 单声道 RMS 目标）⇒ 四段中位落在 **−18.29 dB**，
+  与神格观 / 原版 12 首 Boss 曲的 **−18.28 dB** 同一口径；峰值由前瞻限幅器守在 **−1 dBFS**
+  （写盘时再压 0.05 dB 作 int16 量化余量）。

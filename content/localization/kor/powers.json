@@ -186,7 +186,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}은(는) 부정적인 효과의 영향을 받지 않습니다.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "이 소환물",
     "INSTINCT_REACTION_POWER.title":  "본능 반응",
-    "INSTINCT_REACTION_POWER.description":  "당신이 공격 카드를 낼 때마다 사일런트가 카드 1장을 버리고 1장을 뽑습니다.\n그녀가 뽑을 카드 더미를 섞을 때마다 [gold]힘[/gold]을 [blue]1[/blue] 얻습니다.",
+    "INSTINCT_REACTION_POWER.description":  "전투 시작 시 [gold]무한한 칼날[/gold]을 [blue]1[/blue] 얻습니다.\n당신이 [gold]공격[/gold] 카드를 낼 때마다 사일런트가 카드 1장을 버리고 1장을 뽑습니다. 이렇게 뽑거나 버린 카드는 그녀의 턴에 뽑거나 버린 것으로 간주합니다.\n사일런트가 [gold]그랜드 피날레[/gold]를 낼 때마다 모든 플레이어의 [gold]버린 카드 더미[/gold]에 단검 3장을 추가합니다.",
+    "INSTINCT_REACTION_POWER.description_dread":  "전투 시작 시 [gold]무한한 칼날[/gold]을 [blue]2[/blue] 얻습니다.\n당신이 [gold]공격[/gold] 카드를 낼 때마다 사일런트가 카드 1장을 버리고 1장을 뽑습니다. 이렇게 뽑거나 버린 카드는 그녀의 턴에 뽑거나 버린 것으로 간주합니다.\n사일런트가 [gold]그랜드 피날레[/gold]를 낼 때마다 모든 플레이어의 [gold]뽑을 카드 더미[/gold]에 단검 3장을 추가합니다.",
     "WRATH_STANCE_POWER.title":  "Wrath",
     "WRATH_STANCE_POWER.description":  "While in this stance, damage you deal and take is doubled."
 }

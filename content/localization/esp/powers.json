@@ -186,7 +186,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} no se ve afectado por efectos negativos.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Esta invocación",
     "INSTINCT_REACTION_POWER.title":  "Instinto",
-    "INSTINCT_REACTION_POWER.description":  "Cada vez que juegas un Ataque, la Silenciosa descarta 1 carta y roba 1 carta.\nCada vez que baraja su pila de robo, obtiene [blue]1[/blue] de [gold]Fuerza[/gold].",
+    "INSTINCT_REACTION_POWER.description":  "Al comenzar el combate, obtienes [blue]1[/blue] Hojas Infinitas.\nCada vez que juegas un [gold]Ataque[/gold], la Silenciosa descarta 1 carta y roba 1 carta. Las cartas robadas o descartadas de esta forma cuentan como robadas o descartadas durante su turno.\nCada vez que la Silenciosa juega [gold]Gran Final[/gold], anade 3 Dagas al [gold]mazo de descartes[/gold] de todos los jugadores.",
+    "INSTINCT_REACTION_POWER.description_dread":  "Al comenzar el combate, obtienes [blue]2[/blue] Hojas Infinitas.\nCada vez que juegas un [gold]Ataque[/gold], la Silenciosa descarta 1 carta y roba 1 carta. Las cartas robadas o descartadas de esta forma cuentan como robadas o descartadas durante su turno.\nCada vez que la Silenciosa juega [gold]Gran Final[/gold], anade 3 Dagas al [gold]mazo de robo[/gold] de todos los jugadores.",
     "WRATH_STANCE_POWER.title":  "Wrath",
     "WRATH_STANCE_POWER.description":  "While in this stance, damage you deal and take is doubled."
 }

@@ -270,13 +270,77 @@ public abstract partial class CharBossMonster
             //   「前两回合每回合回 2 费，第三回合开始因为佩尔的肉变成每回合 3 费。
             //     除了第一回合以外（因为有蛇之戒指第一回合会抽五），每回合抽 3」
             //   ⇒ 这一幕**写死**成 2 / 2 / 3 / 3…（此时 `TurnNumber` 还没 ++，所以 +1 就是即将到来的回合）。
+            //
+            // ★★ v0.2.1240（用户 2026-12-14：「佩尔之肉 → **烫嘴可可**（第一回合获得 4 费）、
+            //   布质果实 → **带刺手甲**（每回合加一费，但**能力牌的耗能增加 1**）」）：
+            //   能量表**整块搬进 `GrandFinaleSilentScript.EnergyForTurn`**（唯一权威），
+            //   这里只负责把它写进 `pcs.Energy` 并打日志 —— 因为 `GrandFinaleSilentBrain`
+            //   预测「保留到下回合」时也要用同一张表，两处各写一份必然会走偏（v0.2.1239 就差点）。
+            //
+            //   新表（反编译依据见 `GrandFinaleSilentScript.Relics()` 的注释）：
+            //     基础 2（角色 3 − 涅奥祝福 1）+ 带刺手甲 1（每回合）+ 烫嘴可可 4（只在第 1 回合）
+            //     ⇒ **第 1 回合 7、第 2 回合 3、第 3 回合起 3**（旧表是 2 / 2 / 3）。
+            //   为什么这两件都得手动补：可可那条 `AfterSideTurnStart` 即便真的跑到，也是在她回合
+            //   **开始之后**才到账（计划早排完了，而且下面 `pcs.Energy = …` 会盖掉）；手甲的
+            //   `ModifyMaxEnergy` 虽然真会生效，但下面这张写死的表把 `relicEnergy` 整个覆盖了。
+            //   原版可可那条已由 `BossRelicSuppressVeryHotCocoaPatch` 压掉 ⇒ **恰好一次**。
             if (GrandFinaleSilentBrain.Matches(this))
             {
                 int upcoming = TurnNumber + 1;
-                energy = upcoming <= 2 ? 2 : 3;
+                bool gauntlets = GrandFinaleSilentScript.OwnsRelic(this, "SPIKED_GAUNTLETS");
+                bool cocoa = upcoming <= 1 && GrandFinaleSilentScript.OwnsRelic(this, "VERY_HOT_COCOA");
+                energy = GrandFinaleSilentScript.EnergyForTurn(this, upcoming);
                 handSize = upcoming == 1 ? 5 : 3;
+
+                // ★★ v0.2.1239（用户 2026-12-14 授权：「需要加灯笼或准备背包吗？如果要加的话**把锚换掉**」）：
+                //   **准备背包 `BagOfPreparation`**（原版：战斗开始多抽 2 张）⇒ 第 1 回合起手 5 → **7 张**。
+                //   为什么必须有这 2 张：起手 5 张里 3 张是「永不丢弃」的固定牌位
+                //   （速行者+ / 背刺 / 华丽收场）⇒ 只剩 2 个空位，2 个空位撑死「杂技3 + 后空翻2 = 5」
+                //   ⇒ 抽牌堆 6 张在第 1 回合**最坏手气下**凑不到 0（能量已经不再是瓶颈：v0.2.1240 起
+                //   第 1 回合有 7 费；6 卡的是**空位**）。
+                //   起手 7 张 ⇒ **4 个空位** ⇒ 杂技3 + 后空翻2 + 早有准备1 = 正好 6（费用 1+1+0 = 2）。
+                //   ⇒ v0.2.1240 复核结论：**仍然需要**，默认保留（逐格验算见
+                //     `.tmp\sly-grandfinale-feasibility.py` 的 A/B 两套模型）。
+                //
+                //   ⚠ 为什么在这里硬加、而不是指望原版遗物钩子：她这个 Boss 的手牌是**写死张数**抽的
+                //     （`handSize` 上面那行），而原版 `BagOfPreparation` 的「战斗开始多抽 2 张」对
+                //     **影子玩家**根本不派发 —— 和 v0.2.1210 里「锚的 10 格挡从来没到账」是同一个坑。
+                //     所以这里按遗物表补上，并且只在第 1 回合补（原版也只管开场那一次）。
+                int bagBonus = 0;
+                if (upcoming == 1)
+                {
+                    try
+                    {
+                        var relicsOfBoss = Shadow?.Relics;
+                        for (int i = 0; i < (relicsOfBoss?.Count ?? 0); i++)
+                        {
+                            if (relicsOfBoss![i]?.Id.Entry == "BAG_OF_PREPARATION") { bagBonus = 2; break; }
+                        }
+                    }
+                    catch { bagBonus = 0; }
+                    if (bagBonus > 0) handSize += bagBonus;
+                }
+
                 Logger.Log($"[CharBoss] 华丽猎：第 {upcoming} 回合预算 = {energy} 能量 / 抽 {handSize} 张" +
-                           $"（前两回合 2 费、第三回合起 3 费；第一回合蛇之戒指抽 5，之后每回合 3）");
+                           $"（基础 2 = 角色 3 − 涅奥祝福 1" +
+                           (gauntlets ? "；带刺手甲 +1（每回合）" : string.Empty) +
+                           (cocoa ? "；烫嘴可可 +4（仅第 1 回合）" : string.Empty) +
+                           "；第一回合蛇之戒指抽 5，之后每回合 3）" +
+                           (bagBonus > 0
+                               ? $"；准备背包 +{bagBonus} 张（起手 5 → {handSize}，即 3 张固定牌位 + {handSize - 3} 个空位）"
+                               : string.Empty));
+                if (cocoa)
+                {
+                    Logger.Log("[CharBoss] 烫嘴可可：第 1 回合额外 +4 能量" +
+                               "（原版 AfterSideTurnStart 对影子玩家到账太晚/会被覆盖 ⇒ 已压掉原版那条，" +
+                               "改由本预算给一次）⇒ 本回合能量 2 → " + energy);
+                }
+                if (gauntlets)
+                {
+                    Logger.Log($"[CharBoss] 带刺手甲：每回合 +1 能量（能力牌耗能 +1）⇒ " +
+                               $"去掉可可那 4 点后，本回合能量 = 2 + 1 = {(cocoa ? energy - 4 : energy)}" +
+                               "（速行者 = 能力牌 ⇒ 2 → 3 费）");
+                }
             }
 
             // 灯笼：**第 1 回合 +1 能量**。它是战斗内一次性加成、不走 MaxEnergy，
@@ -480,9 +544,15 @@ public abstract partial class CharBossMonster
                 // ★ 2026-12-03（华丽猎）：她的卡组顺序是**设计的一部分**（用户口径：「这里的卡牌顺序
                 //   也是每次洗牌后洗入抽牌堆的顺序」）⇒ 每回合抽牌前先把抽牌堆按设计表排一遍，
                 //   等价于「每次洗牌都按设计顺序」。其它 Boss 不排（`Matches` 为假时什么都不做）。
+                // ★★★ v0.2.1243：再加一道**尾段锚定** —— 把设计表最后的
+                //   `GrandFinaleSilentScript.TailTemplateCount` 格钉在当前抽牌堆**最底部**。
+                //   ★ v0.2.1245：格数 **9 → 7**（尾段就是用户点名的最后 7 张，见那边的注释；
+                //     整场模拟里 7 格与 9 格结果完全相同）。
+                //   为什么非加不可、以及 75.3% → 99.9% 的模拟数据，见 `BossPiles.OrderDrawPile` 的注释。
                 if (GrandFinaleSilentBrain.Matches(this))
                 {
-                    BossPiles.OrderDrawPile(pcs, GrandFinaleSilentScript.DrawOrder());
+                    BossPiles.OrderDrawPile(pcs, GrandFinaleSilentScript.DrawOrder(),
+                                             GrandFinaleSilentScript.TailTemplateCount);
                 }
 
                 int drawCount = Math.Max(1, handSize);
@@ -495,7 +565,9 @@ public abstract partial class CharBossMonster
                 }
                 else
                 {
-                    BossPiles.Draw(pcs, drawCount, this);   // 传 this：抽空了要洗牌 ⇒ 华丽猎 +1 力量
+                    // v0.2.1250：`boss` 参数只是老签名的残留（「洗牌 +1 力量」那条效果已整条删除），
+                    //   传 `this` 无害，改成 `null` 也可以 —— 故意不动调用形态，少牵连。
+                    BossPiles.Draw(pcs, drawCount, this);
                 }
             }
 

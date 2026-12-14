@@ -246,6 +246,6 @@
   "FOOL_TAROT_BOSS.name":  "Błazen",
   "FOOL_TAROT_BOSS.title":  "Błazen",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Zagranie",
-    "SILENT_BOSS.instinct":  "Instynkt\nZa kazdym razem, gdy zagrasz [gold]Atak[/gold], Milczaca odrzuca 1 karte i dobiera 1 karte.\nZa każdym razem, gdy tasuje swoją talię do dobierania, zyskuje [blue]1[/blue] [gold]Siły[/gold].\nMa prawdziwy [gold]stos doboru[/gold] i [gold]stos odrzuconych[/gold]: kliknij przyciski pod jej reka podczas walki.",
-    "SILENT_BOSS.instinct_dread":  "Instynkt\nZa kazdym razem, gdy zagrasz [gold]Atak[/gold], Milczaca odrzuca 1 karte i dobiera 1 karte.\nZa każdym razem, gdy tasuje swoją talię do dobierania, zyskuje [blue]1[/blue] [gold]Siły[/gold].\nMa prawdziwy [gold]stos doboru[/gold] i [gold]stos odrzuconych[/gold]: kliknij przyciski pod jej reka podczas walki.\nGrozа: jej [gold]Wielki Final[/gold] jest ulepszony."
+    "SILENT_BOSS.instinct":  "Instynkt\nNa poczatku walki zyskujesz [blue]1[/blue] Nieskonczone Ostrza.\nZa kazdym razem, gdy zagrasz [gold]Atak[/gold], Milczaca odrzuca 1 karte i dobiera 1 karte. Karty dobrane lub odrzucone w ten sposob licza sie jako dobrane lub odrzucone w jej turze.\nZa każdym razem, gdy Milczaca zagra [gold]Wielki Final[/gold], dodaj 3 Sztylety do [gold]stosu odrzuconych[/gold] wszystkich graczy.",
+    "SILENT_BOSS.instinct_dread":  "Instynkt\nNa poczatku walki zyskujesz [blue]2[/blue] Nieskonczone Ostrza.\nZa kazdym razem, gdy zagrasz [gold]Atak[/gold], Milczaca odrzuca 1 karte i dobiera 1 karte. Karty dobrane lub odrzucone w ten sposob licza sie jako dobrane lub odrzucone w jej turze.\nZa każdym razem, gdy Milczaca zagra [gold]Wielki Final[/gold], dodaj 3 Sztylety do [gold]stosu doboru[/gold] wszystkich graczy."
 }

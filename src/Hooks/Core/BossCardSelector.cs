@@ -708,9 +708,13 @@ public sealed class BossCardSelector : ICardSelector
         }
 
         // ① 实例精确命中
+        //   ★ v0.2.1247：**华丽收场不许在点名阶段被选走**（它的「保护层级」是 2 ⇒ 永远最后）。
+        //   点名阶段不看 `Order`，所以这里显式跳一下；真正兜底的是最后的 `GuardDiscardPick`
+        //   （它连将来新增的入口也一起盖住），这里只是让日志里的「按实例 N 张」别把它算进去。
         for (int i = rest.Count - 1; i >= 0 && picked.Count < count; i--)
         {
             if (marks == null || !marks.Instances.Contains(rest[i])) continue;
+            if (SelectorTier(bossNow, rest[i]) >= 2) continue;
             picked.Add(rest[i]);
             rest.RemoveAt(i);
         }
@@ -763,6 +767,30 @@ public sealed class BossCardSelector : ICardSelector
             }
         }
 
+        // ★★★ v0.2.1247：**结果层硬规则** —— 华丽收场永远不在可弃候选里（只换不删，见 GuardDiscardPick）。
+        //   这一句必须在**所有**阶段之后：①实例点名 / ②同名配额 / ⓠ必备工具 / ⓪③剧本点名 / ③兜底
+        //   都不经过 `Order`，只有在这里拦一道才等于「永远不选它」。
+        picked = GuardDiscardPick(bossNow, list, picked, out bool gfExcluded, out bool gfForced, out int protSwapped);
+
+        // ★ v0.2.1247（用户要求的可核对日志）：
+        //   `华丽猎弃牌：候选 [A,B,C]（已排除【华丽收场】）⇒ 弃 [X]`
+        if (count > 0 && bossNow != null && GrandFinaleSilentScript.IsGrandFinale(bossNow))
+        {
+            try
+            {
+                string candText = string.Join(",", list.Select(EntryOf));
+                string pickText = string.Join(",", picked.Select(EntryOf));
+                bool hadGrandFinale = list.Any(c => string.Equals(EntryOf(c), GrandFinaleEntry, StringComparison.Ordinal));
+                Logger.Log("[CharBoss] 华丽猎弃牌：候选 [" + candText + "]"
+                           + (hadGrandFinale ? "（已排除【华丽收场】）" : string.Empty)
+                           + " ⇒ 弃 [" + pickText + "]"
+                           + (gfForced ? " ⚠ 其中【华丽收场】**是被迫弃的**（候选里只剩它）"
+                                       : (gfExcluded ? "（华丽收场已换成别的牌）" : string.Empty))
+                           + (protSwapped > 0 ? $"（另把 {protSwapped} 张保护牌换成更该丢的）" : string.Empty));
+            }
+            catch { /* 日志失败不影响选牌 */ }
+        }
+
         string actingName;
         try { actingName = actingCard != null ? actingCard.Id.Entry : "（回合开始）"; }
         catch { actingName = "?"; }
@@ -789,15 +817,270 @@ public sealed class BossCardSelector : ICardSelector
     private static Monsters.CharBossMonster? _orderBoss;
     private static int _orderTurn;
 
+    // ═══════════════════════════════════════════════════════════════════════════
+    // ★★★ v0.2.1247（用户 2026-12-14：「？？？**第一回合生存者把华丽收场弃掉了**？！
+    //   这是**绝对不应该发生**的！」）—— 「弃 1 张」的**硬规则**。
+    //
+    // ## 根因（实机 mod_log 15:30:21 原样一行就是证据）
+    //
+    //   `自动选择: 候选 3 个（min=1 max=1）→ 选 [GRAND_FINALE]（第 1 回合，发起者=SURVIVOR 的点名：
+    //    0 张按实例 + 0 张按牌名 + 其余 1 张兜底；名单 0 条）`
+    //
+    //   那一刻手牌 = `[SURVIVOR, DEFLECT, STRIKE_SILENT, GRAND_FINALE]`（日志 3148 行），
+    //   本回合计划 = `[SURVIVOR, DEFLECT, STRIKE_SILENT]`（日志 3171 行「计划 3 张」），
+    //   于是候选 = `[DEFLECT, STRIKE_SILENT, GRAND_FINALE]`，全部走 ③ 兜底排序。旧排序逐项算：
+    //     · 第一键 `playTypes`：华丽猎是**真牌堆 Boss**，没有剧本 ⇒ `PlayTypesFor` 返回空集
+    //       ⇒ 三张**全是 0**（这一键对她完全没有区分力）；
+    //     · 第二键 `planned`（v0.2.1241 加的「计划里要打的牌排到最后」）：
+    //       DEFLECT=1、STRIKE_SILENT=1、**GRAND_FINALE=0** —— 它这回合本来就不打（抽牌堆没空），
+    //       于是它成了**唯一一个「不在计划里」的候选** ⇒ 排到**第一个** ⇒ 被生存者丢掉。
+    //
+    //   ⇒ 也就是说：v0.2.1241 那条为了「别丢链上下一张」加的规则，在「弃 1 张」这条路上
+    //     天然把「不在本回合计划里的牌」变成了首选弃牌对象，而**华丽收场永远是那种牌**
+    //     （它只在抽牌堆为空的当回合才会进计划）。`GrandFinaleSilentScript.DiscardPriority = 0`
+    //     完全救不到这里 —— 那张表只喂 `BossPiles.WorstOf`（「本能反应」那条路径），
+    //     生存者 / 杂技 / 早有准备 / 投掷匕首走的是**原版 `CardSelectCmd.FromHandForDiscard`**
+    //     → `CardSelectorStack.GetSelector`（被 `BossSelectorStackPatch` 接管）→ 本类的
+    //     `GetSelectedCards`，跟那张优先级表**没有任何交集**。
+    //
+    // ## 修法（两层，覆盖**所有**入口）
+    //
+    //   ① **排序层**（`Order` 的最外层键 = `SelectorTier`）：层级 2 = 华丽收场，永远排最后；
+    //      层级 1 = 上一版在别处视为「保护」的那几张（速行者 / 背刺 / 窗口内的杂技·后空翻 /
+    //      这一手凑华丽要用的零件）⇒ 只要还有层级 0 的牌就轮不到它们。
+    //   ② **结果层**（`GuardDiscardPick`）：排序之后**再核对一次结果** —— 已经被选中的
+    //      华丽收场会被换成「最该丢的那张别的牌」。这一层是**兜底中的兜底**：
+    //      ①实例点名 / ②同名配额 / ⓠ必备工具 / ⓪③剧本点名 都不经过 `Order`，
+    //      将来新增入口也一样，所以在**最终结果**上再拦一道才真正等于「永远不选它」。
+    //
+    // ## 兜底（不许让原版卡面报错）
+    //
+    //   原版 `Survivor.OnPlay` 是 `GainBlock(8)` 之后 `CardSelectCmd.FromHandForDiscard(prefs, 1)`，
+    //   `prefs` 要求**恰好弃 1 张**。所以本类**只换不删**：
+    //     · 候选里还有别的牌 ⇒ 换一张（张数不变，卡面照常结算）；
+    //     · **只剩华丽收场一张** ⇒ 原样返回它（= 按原版行为「被迫弃 1 张」），并打一条醒目日志。
+    //   任何异常都 `catch` 成「原样返回」，绝不因为这条规则让卡面取不到牌而卡住。
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    /// <summary>她的「华丽收场」entry。</summary>
+    internal const string GrandFinaleEntry = "GRAND_FINALE";
+
+    /// <summary>安全取 entry（取不到给空串）。</summary>
+    internal static string EntryOf(CardModel? card)
+    {
+        try { return card?.Id.Entry ?? string.Empty; } catch { return string.Empty; }
+    }
+
+    /// <summary>
+    /// 选牌器里的**保护层级**（越小越先被选走 = 越该丢）：
+    ///   0 = 普通牌（照旧按 剧本 → 计划 → 奇巧 → 价值 → 费用 → 牌名 排）；
+    ///   1 = 上一版视为「保护」的那几张，**只要还有 0 档就不选**；
+    ///   2 = 华丽收场，**只要还有别的牌就不选**（0/1 档都算「别的牌」）。
+    /// 非华丽猎一律 0（零回归）。
+    /// </summary>
+    private static int SelectorTier(Monsters.CharBossMonster? boss, CardModel? card)
+    {
+        try
+        {
+            if (boss == null || card == null) return 0;
+            if (!GrandFinaleSilentScript.IsGrandFinale(boss)) return 0;
+            string entry = EntryOf(card);
+            if (entry.Length == 0) return 0;
+            if (string.Equals(entry, GrandFinaleEntry, StringComparison.Ordinal)) return 2;
+            // 1 档 = `PriorityFor` 认为「被本能反应丢弃时永不丢」的那些：
+            //   速行者 / 背刺（永久保护）+ 窗口内的杂技·后空翻 + 这一手要用的零件。
+            return GrandFinaleSilentScript.PriorityFor(boss, entry) == 0 ? 1 : 0;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>结果里第一张「层级恰好是 <paramref name="tier"/>」的下标（没有给 -1）。</summary>
+    private static int IndexOfTier(List<CardModel> cards, Monsters.CharBossMonster? boss, int tier)
+    {
+        for (int i = 0; i < cards.Count; i++)
+            if (SelectorTier(boss, cards[i]) == tier) return i;
+        return -1;
+    }
+
+    /// <summary>
+    /// 从**没被选中**的候选里挑一张「层级 &lt; <paramref name="belowTier"/>」的最该丢的牌（没有给 null）。
+    /// 用 <see cref="Order"/> 排序 ⇒ 挑的是「按现有规则最该被丢掉的那张」。
+    /// </summary>
+    private static CardModel? SpareFor(List<CardModel> picked, List<CardModel> all,
+                                      Monsters.CharBossMonster? boss, int belowTier)
+    {
+        try
+        {
+            foreach (var c in Order(all))
+            {
+                if (c == null) continue;
+                if (picked.Contains(c)) continue;
+                if (SelectorTier(boss, c) >= belowTier) continue;
+                return c;
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1247：**结果层硬规则** —— 华丽收场永远不在可弃候选里（除非它是唯一候选项）。
+    /// 只对华丽猎生效，只**换**不**删**（张数不变 ⇒ 原版「必须弃 1 张」的卡面照常结算）。
+    /// </summary>
+    private static List<CardModel> GuardDiscardPick(
+        Monsters.CharBossMonster? boss, List<CardModel> all, List<CardModel> picked,
+        out bool excludedGrandFinale, out bool forcedGrandFinale, out int swappedProtected)
+    {
+        excludedGrandFinale = false;
+        forcedGrandFinale = false;
+        swappedProtected = 0;
+        try
+        {
+            if (picked == null) return new List<CardModel>();
+            if (picked.Count == 0) return picked;
+            if (boss == null || all == null) return picked;
+            if (!GrandFinaleSilentScript.IsGrandFinale(boss)) return picked;
+
+            var result = new List<CardModel>(picked);
+
+            // ① 华丽收场：只要还有**任何**别的候选就换掉它。
+            for (int guard = 0; guard < result.Count; guard++)
+            {
+                int at = IndexOfTier(result, boss, 2);
+                if (at < 0) break;
+                var spare = SpareFor(result, all, boss, 2);
+                if (spare == null)
+                {
+                    forcedGrandFinale = true;
+                    Logger.Log("[CharBoss] 华丽猎弃牌：⚠⚠⚠ **被迫弃掉【华丽收场】**——候选里除了它一张牌都没有"
+                               + $"（候选 {all.Count} 张，全部都是它）⇒ 按原版「必须弃 1 张」的规则照弃。"
+                               + "这一笔之后整条四段 BGM / 重击逻辑会失效，属于设计上的绝境，不是规则失效");
+                    break;
+                }
+                result[at] = spare;
+                excludedGrandFinale = true;
+            }
+
+            // ② 上一版「保护」的那几张：只要还有 0 档的牌就不选它们。
+            for (int guard = 0; guard < result.Count; guard++)
+            {
+                int at = IndexOfTier(result, boss, 1);
+                if (at < 0) break;
+                var spare = SpareFor(result, all, boss, 1);
+                if (spare == null) break;
+                result[at] = spare;
+                swappedProtected++;
+            }
+
+            return result;
+        }
+        catch { return picked ?? new List<CardModel>(); }
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1256：**只读预测** —— 「她这一笔『弃 N 张』会弃掉谁」。
+    ///
+    /// 为什么需要（用户澄清，图 3）：「图 3 的框标的没有问题，只是**偏折本来就不会出
+    /// （因为会被生存者弃）所以应该是暗的**，但框还是应该标的，这两个不矛盾」。
+    /// ⇒ 手牌栏的「亮 / 暗」判据是「在不在 `Plan` 里」（`BossHandPanel.IsBright`），
+    ///   而 `Plan` 说她会打「生存者 → 偏折」，可真正出牌时**生存者那一笔弃 1 张**会先把偏折丢掉
+    ///   ⇒ 计划里那张牌本回合根本打不出来，却还亮着。修法就是在**计划层**把它摘掉
+    ///   （<c>GrandFinaleSilentBrain.PruneSelfDiscarded</c>），于是这里需要一个「会弃掉谁」的预测。
+    ///
+    /// 判据**完全复用本类自己那套**（`Order` 的排序 + `GuardDiscardPick` 的结果层硬规则），
+    /// 一条新规则都没有 ⇒ 预测出来的那张和真正弃掉的那张是同一套口径算的。
+    ///
+    /// ⚠ 与真正的选择路径**不共用任何状态**：不点名、不消费任何游标/名单、不改 `picked` 记账；
+    ///   只临时设置 `_orderBoss / _orderTurn / _predictPlanned`，`finally` 里原样还原。
+    /// 纯读同步状态（手牌 + 抽牌堆）⇒ 联机确定性不变、不消耗任何随机数。
+    /// </summary>
+    internal static CardModel? PredictDiscardPick(Monsters.CharBossMonster? boss, int turn,
+        List<CardModel>? candidates, HashSet<CardModel>? planned, int count = 1)
+    {
+        if (boss == null || candidates == null || candidates.Count == 0) return null;
+        var savedBoss = _orderBoss;
+        var savedTurn = _orderTurn;
+        var savedPlanned = _predictPlanned;
+        try
+        {
+            _orderBoss = boss;
+            _orderTurn = turn;
+            _predictPlanned = planned;          // ← 让 `Order` 用「即将生效的那份计划」判断保护序
+
+            var all = new List<CardModel>(candidates);
+            int want = Math.Max(1, count);
+            var picked = new List<CardModel>();
+            foreach (var c in Order(all))
+            {
+                if (picked.Count >= want) break;
+                if (c == null) continue;
+                picked.Add(c);
+            }
+            if (picked.Count == 0) return null;
+
+            // 结果层硬规则：华丽收场只要还有别的候选就不选（和真正那条路径同一道闸）。
+            picked = GuardDiscardPick(boss, all, picked, out _, out _, out _);
+            return picked.Count > 0 ? picked[0] : null;
+        }
+        catch { return null; }
+        finally
+        {
+            _orderBoss = savedBoss;
+            _orderTurn = savedTurn;
+            _predictPlanned = savedPlanned;
+        }
+    }
+
+    /// <summary>
+    /// 预测期专用的「本回合计划里要打的牌」（`_predictPlanned` 非空时优先用它）。
+    /// 为什么必须能覆盖：规划期算 `Plan` 时 `boss.Plan` 还是**上一回合**那一份，
+    /// 拿它去排保护序会用到过期数据（见 <see cref="PredictDiscardPick"/>）。
+    /// </summary>
+    private static HashSet<CardModel>? _predictPlanned;
+
     private static IEnumerable<CardModel> Order(IEnumerable<CardModel> cards)
     {
         var playTypes = PlayTypesFor(_orderBoss, _orderTurn);
-        return cards.OrderBy(c => (playTypes != null && playTypes.Contains(c.GetType())) ? 1 : 0)
+        var planned = _predictPlanned ?? PlannedInstances(_orderBoss);
+        // ★★★ v0.2.1247：**最外层就是保护层级**（华丽猎专用）—— 见 `SelectorTier` 的注释。
+        //   层级 2（华丽收场）永远排最后 ⇒ 只要候选里还有**第二张**牌，兜底排序就不会选中它。
+        return cards.OrderBy(c => SelectorTier(_orderBoss, c))
+                    .ThenBy(c => (playTypes != null && playTypes.Contains(c.GetType())) ? 1 : 0)
+                    // ★★★ v0.2.1241（华丽猎「凑华丽」连锁）：**本回合计划里要打的牌排到最后**，
+                    //   也就是永远先丢别的。为什么必须加这一条 —— 实机算出来的两个例子：
+                    //     · `杂技` 是「抽 3 弃 1」，它抽完 3 张后要弃 1 张；兜底排序按
+                    //       「价值档位 → 费用 → 牌名」挑，技能牌里 **0 费的「早有准备」排在最前**
+                    //       ⇒ 杂技把自己**刚抽上来的**那张「早有准备」弃掉 ⇒ 后面那条链断掉、
+                    //       抽牌堆没被抽空 ⇒ 华丽收场打不出来（计划对、执行错）。
+                    //     · 同理 `投掷匕首`（9 伤 + 抽 1 弃 1）也会弃掉链上下一张。
+                    //   这些牌本来就在 `boss.Plan` 里 ⇒ 用实例集合精确命中，纯同步、只影响她自己的牌。
+                    .ThenBy(c => (planned != null && planned.Contains(c)) ? 1 : 0)
                     .ThenBy(c => IsSly(c) ? 0 : 1)
                     .ThenBy(ValueRank)
                     .ThenBy(CostOf)
                     .ThenBy(c => { try { return c.Id.Entry; } catch { return string.Empty; } },
                             StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// ★ v0.2.1241：这只 Boss **本回合计划里要打的那些牌**（实例集合）。
+    /// 只有「真牌堆 Boss」（华丽猎）有 `Plan`；剧本 Boss 的「这一回合要打什么」由
+    /// <see cref="PlayTypesFor"/> 按剧本给出（那条路已经在最外层排到最后），这里返回 null 不受影响。
+    /// </summary>
+    private static HashSet<CardModel>? PlannedInstances(Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            if (boss == null) return null;
+            if (!GrandFinaleSilentBrain.Matches(boss)) return null;
+            var set = new HashSet<CardModel>();
+            foreach (var play in boss.Plan)
+            {
+                if (play?.Card != null) set.Add(play.Card);
+            }
+            return set.Count > 0 ? set : null;
+        }
+        catch { return null; }
     }
 
     /// <summary>「剧本第 turn 回合**打算打出去**的牌」（按类型；烧/弃/仅显示/保留在手的不算）。</summary>

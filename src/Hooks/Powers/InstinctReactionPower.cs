@@ -12,33 +12,69 @@ namespace CharacterBosses.Powers;
 
 /// <summary>
 /// 三层 3 号静默猎手「华丽猎」（`SILENT_GRAND_FINALE`）的特殊效果「**本能反应**」
-/// （用户 2026-12-03 重做口径）：
+/// （用户 2026-12-03 重做口径；**2026-12-14 追加两条**，v0.2.1249；**2026-12-14 再改一条**，v0.2.1250）：
 ///
-/// > 本能反应（单体特殊效果）：你每打出一张攻击牌，静默猎手就丢弃 1 张牌并抽 1 张牌。
+/// > 本能反应（单体特殊效果）：战斗开始时，你获得 1 层无尽刀刃（恐惧模式 2 层）。
+/// > 你每打出一张攻击牌，静默猎手就丢弃 1 张牌并抽 1 张牌。
+/// > 以此法抽或丢弃卡牌被视为在她回合内抽或丢弃卡牌。
+/// > 每当静默猎手打出华丽收场时，将三张小刀加入所有玩家的弃牌堆。**恐惧模式改为抽牌堆。**
+///
+/// ★ v0.2.1250（用户 2026-12-14「另外把那个洗牌获得力量删了」）：
+///   这里**原本还有一条**「每当她洗牌时，她获得 1 点力量」（`OnSheShuffled`）—— **已整条删除**，
+///   见本文件 `// ── ★ v0.2.1250` 那段说明。现在她的洗牌**不产生任何效果**。
 ///
 /// ## 实现
-/// · 挂在**她**身上（变体的 `SpecialPower`）；Buff、计数显示（= 本场触发次数）。
+/// · 挂在**她**身上（变体的 `SpecialPower`）；Buff，**不显示数字**
+///   （v0.2.1237 起 `StackType = None`，触发次数只进日志 —— 用户口径「特殊效果似乎不需要计数」）。
+/// · ★ v0.2.1249 **战斗开始**：`GrantInfiniteBladesAtCombatStart`（由 `BossHookBridge.FireCombatStart` 调）
+///   ⇒ **被她锁定的那位真人玩家**获得 1 层（恐惧 2 层）原版 `InfiniteBladesPower`
+///   （= 每层每回合 1 张小刀）。
 /// · `AfterCardPlayed` 里判三件事：① 出牌者是**真人玩家**（`Creature.Monster == null`，
 ///   影子玩家 / 别的 Boss 的牌一律不算）；② 这张牌是**攻击牌**；③ 出牌者是**她锁定的那位**
 ///   （单体口径 —— 多人局里其余玩家打攻击牌不触发；单人局兜底就是那唯一一位）。
 /// · 触发 ⇒ ① 按丢弃优先级丢她手里最高的那张（优先级 0 的永不丢，见
 ///   `GrandFinaleSilentScript.DiscardPriority`）；② `BossPiles.Draw(pcs, 1)` 真抽一张；
 ///   ③ `CharBossMonster.ReplanFromRealHand` 按**新的手牌**重算本回合计划并重发意图。
+/// · ★ v0.2.1249 **华丽收场**：`GrandFinaleSilentScript.GiveShivsAfterGrandFinaleAsync`
+///   （由 `CharBossMonster.PlayOne` 在她那一手结算完之后调）⇒ **所有真人玩家**的弃牌堆各 +3 张「小刀」；
+///   ★ v0.2.1250：**恐惧模式**改成塞进**抽牌堆顶部**（`PileType.Draw` + `CardPilePosition.Top`）。
+/// · 「以此法抽或丢弃卡牌被视为在她回合内」这句是**给玩家的警告**（用户 2026-12-14：
+///   「**目前该效果已经实现，就不用改了**」）—— 它对应的就是下面这段：她的抽/弃都走
+///   `BossPiles.DrawWithHooks` / `BossPiles.FireDiscarded`，照原版派发 `Hook.AfterCardDrawn` /
+///   `Hook.AfterCardDiscarded` + 她的遗物钩子 ⇒ 速行者（每抽 1 张群伤）/ 奇巧（弃牌自动打出）/
+///   绷带（弃牌给格挡）在**玩家回合**里一样触发。**这一段逻辑这次一个字都没改。**
 ///
 /// ⚠ 丢弃/抽取用的是静默牌堆操作（不走原版 `CardPileCmd`），所以「弃牌触发」类遗物
 ///   （绷带等）第一版**不**补跑；这是有意的取舍，见 `docs/plans/silent-grand-finale-rework.md` §8。
+///   ★ v0.2.1249 现状：`BossPiles.GrantBandagesBlock` 会补（她进阶 8 起才带绷带），
+///   她的**基础**遗物已经换成斗篷扣（回合结束那一笔，走 `CloakClaspPlays`）。
 /// </summary>
 public sealed class InstinctReactionPower : PowerModel
 {
     public override PowerType Type => PowerType.Buff;
 
-    /// <summary>计数型显示（真正的数字走 `DisplayAmount`）。</summary>
-    public override PowerStackType StackType => PowerStackType.Counter;
+    /// <summary>
+    /// ★ v0.2.1237（用户口径：「她的**特殊效果似乎不需要计数**吧？」）：
+    /// 改成 <see cref="PowerStackType.None"/> ⇒ **图标上不再显示任何数字**。
+    ///
+    /// 反编译依据（`MegaCrit.Sts2.Core.Nodes.Combat.NPower._Ready`，0.111 / 0.113 / 0.115 一致）：
+    /// <code>
+    /// _amountLabel.SetTextAutoSize(
+    ///     (Model.StackType == PowerStackType.Counter) ? Model.DisplayAmount.ToString() : string.Empty);
+    /// </code>
+    /// ⇒ `PowerStackType` 一共只有 `None / Counter / Single` 三个值，**只有 `Counter` 会画数字**，
+    ///   `None` 与 `Single` 都是空白。这里取口径最直白的 `None`（`Counter` 还额外有一条
+    ///   「`Counter && AllowNegative && amount &lt; 0` ⇒ 按 Debuff 上色」的分支，`None` 不参与）。
+    ///   参考：原版「壁垒」（`BarricadePower`）/「混乱」（`ConfusedPower`）这类**不显示数字**的
+    ///   buff 用的是 `Single`；两者在这条渲染上等价（PowerCmd 完全不读 `StackType`，只影响显示）。
+    /// </summary>
+    public override PowerStackType StackType => PowerStackType.None;
 
     public override bool ShouldPlayVfx => false;
 
     /// <summary>
-    /// 本场触发次数。⚠ **不能用 `Amount` 存计数**：`PowerCmd.ModifyAmount` 把它改成 0 时，
+    /// 本场触发次数 —— ★ v0.2.1237 起**只作日志统计**，不进 UI（不再覆盖 `DisplayAmount`）。
+    /// ⚠ **不能用 `Amount` 存计数**：`PowerCmd.ModifyAmount` 把它改成 0 时，
     /// 原版 `ShouldRemoveDueToAmount()` 会把整条 power 移除（同一坑见 `BossTemperancePower`）。
     /// </summary>
     private int _triggers;
@@ -57,8 +93,6 @@ public sealed class InstinctReactionPower : PowerModel
     /// 再一次性补结算 —— 那时别人的牌早就结算完了，且她的计划本来就要重算。
     /// </summary>
     private int _pending;
-
-    public override int DisplayAmount => Math.Clamp(_triggers, 0, 999);
 
     private static int _logs;
     private static int _skipLogs;
@@ -105,7 +139,9 @@ public sealed class InstinctReactionPower : PowerModel
             // ★★ v0.2.1219（用户口径：「我希望她的抽牌仍然保持实时结算，并且不会导致联机不同步」）：
             //   **牌堆操作当场做**（丢 1 + 抽 1，她手里那张立刻换成新抽的），只有「重算计划/意图」看情况推后。
             //   为什么这样不会再分叉：`AfterCardPlayed` 是逐张牌派发、两端顺序完全相同，而丢哪张
-            //   （`GrandFinaleSilentScript.DiscardPriority` 是写死的表）、抽到什么（同步牌堆 + 同步洗牌）
+            //   （`GrandFinaleSilentScript.DiscardPriority` 是写死的表；v0.2.1237 起外面再包一层
+            //   `PriorityFuncFor(boss)`，只多两条**同步判据**：她本场是否打过这张 + `boss.TurnNumber`，
+            //   两者都是同步状态 ⇒ 两端算出来的仍是同一张）、抽到什么（同步牌堆 + 同步洗牌）
             //   都是**纯同步状态**推出来的 ⇒ 两端逐字节一致。
             //   v0.2.1170 复盘时真正会分叉的那一步其实不是牌堆操作，而是 `ReplanFromRealHand`：
             //   它在别人那张牌**还没收尾**时读她的手牌 —— 一端已把这张牌移出手、另一端还在手里
@@ -146,54 +182,107 @@ public sealed class InstinctReactionPower : PowerModel
         return Task.CompletedTask;
     }
 
-    // ── ★ 2026-12-04（用户）：增强华丽猎 —— 「每当她洗牌时，她获得 1 点力量。」 ────────────
+    // ── ★★★ v0.2.1249（用户 2026-12-14）：战斗开始 ⇒ 被锁定的玩家获得「无尽刀刃」 ────────
 
-    private static int _shuffleLogs;
+    /// <summary>普通模式开局给几层「无尽刀刃」。</summary>
+    private const int InfiniteBladesNormal = 1;
+
+    /// <summary>恐惧模式开局给几层「无尽刀刃」（用户 2026-12-14：「**恐惧模式增强**：战斗开始时，
+    /// **你获得 2 层无尽刀刃**」）。</summary>
+    private const int InfiniteBladesDread = 2;
+
+    private static int _bladeLogs;
 
     /// <summary>
-    /// **她洗一次牌 ⇒ 获得 1 点力量**（用户 2026-12-04 给「本能反应」追加的一条）。
+    /// ★★★ v0.2.1249（用户 2026-12-14，逐字）：
+    ///   「战斗开始时，**你获得 1 层无尽刀刃**。」「**恐惧模式增强**：战斗开始时，**你获得 2 层无尽刀刃**。」
+    ///   「**PS：无尽刀刃只给被她锁定的玩家**。」
     ///
-    /// 调用点两处，都是「她真的洗了一次牌」：
-    ///   · <see cref="Core.BossPiles"/> 的 `Reshuffle`：抽牌堆抽空 ⇒ 把弃牌堆洗回抽牌堆
-    ///     （真牌堆 Boss 的日常洗牌；「本能反应」抽牌、她回合起手抽牌都可能触发）；
-    ///   · `CharBossMonster.DoScriptedShuffleAsync`：剧本点名 `ShuffleDrawPile` 的那一次
-    ///     （走原版 `CardPileCmd.Shuffle`）。
+    /// ## 「无尽刀刃」到底是什么（反编译实证）
+    ///   · 它是**能力牌** `MegaCrit.Sts2.Core.Models.Cards.InfiniteBlades`（`INFINITE_BLADES`，1 费 Power，
+    ///     中文名「无尽刀刃」，卡面：「在你的回合开始时，在你的手牌中加入 1 张小刀」）；
+    ///   · 打出它只是 `PowerCmd.Apply&lt;InfiniteBladesPower&gt;(ctx, Owner.Creature, 1, Owner.Creature, this)`
+    ///     ⇒ 真正给的是 **Power** `MegaCrit.Sts2.Core.Models.Powers.InfiniteBladesPower`
+    ///     （`PowerType.Buff`、`PowerStackType.Counter` ⇒ 图标上会显示层数）；
+    ///   · `InfiniteBladesPower.BeforeHandDraw(player, …)` 里
+    ///     `if (player == Owner.Player) Shiv.CreateInHand(Owner.Player, Amount, combatState)`
+    ///     ⇒ **每层每回合给该玩家 1 张小刀**（Amount 就是层数）。
+    ///   ⚠ 所以「给 1 层无尽刀刃」= 给这名玩家挂 1 层 `InfiniteBladesPower`（**不是**塞一张能力牌，
+    ///     也不是给遗物）—— 效果等价于他开局白赚一次打出「无尽刀刃」。
     ///
-    /// ⚠ 用原版 `StrengthPower`（永久力量，跟「斋戒」那张牌同一个 API），**不碰**任何
-    ///   「算数字」的钩子（`ModifyHpLoss*` / `Calculate` / `GetDescriptionForPile` 里落真实效果是踩过的坑）。
-    /// ⚠ 这里**不**调 `ReplanFromRealHand`：触发它的两条路径（本能反应 / 回合起手抽牌）随后自己会重算，
-    ///   在这里再算一次只会重复；而且 `Reshuffle` 可能在算计划的过程里被调到，重入没必要。
+    /// ## 给谁（「只给被她锁定的玩家」）
+    ///   走 `Core.BossLockOn.SpecialEffectAppliesTo(boss, player)`：
+    ///     · 单人局（真人玩家 &lt; 2）⇒ 恒真（就是那唯一一位玩家，和「你」一致）；
+    ///     · 多人局 ⇒ 只有 `BossLockOn.TargetFor(boss)` 那位（**被她锁定的那一位**）拿到；
+    ///     · 影子玩家 / 其它 Boss 的 Player 一律不算。
+    ///   ⇒ 与「冷却剂」（`BossHookBridge.GrantCoolantLuminesceAtCombatStart`）**同一套取法与时机**。
+    ///
+    /// ## 调用点
+    ///   `BossHookBridge.FireCombatStart`（战斗开始时那一笔，玩家第 1 回合开始之前）——
+    ///   与「冷却剂发冷光」「弹珠袋上易伤」同一批。**两端都会经过** ⇒ 联机一致。
+    ///   纯同步量（DreadMode + 谁被锁定 + 层数写死）⇒ 不碰任何本机随机。
     /// </summary>
-    public static void OnSheShuffled(Monsters.CharBossMonster? boss)
+    internal static async Task GrantInfiniteBladesAtCombatStart(
+        Monsters.CharBossMonster? boss,
+        MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext ctx)
     {
         try
         {
-            if (boss == null) return;
-            if (!Core.GrandFinaleSilentScript.IsGrandFinale(boss)) return;   // 只有华丽猎有这一条
-            var creature = boss.Creature;
-            if (creature == null || creature.IsDead) return;
+            if (boss?.Creature == null) return;
+            // 只有带「本能反应」的 Boss（= 华丽猎）才有这一条；其它 Boss 零开销返回
+            if (boss.Def.SpecialPowerForAct(boss.ActIndex) != typeof(InstinctReactionPower)) return;
 
-            var ctx = new BlockingPlayerChoiceContext();
-            _ = MegaCrit.Sts2.Core.Commands.PowerCmd
-                    .Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(ctx, creature, 1m, creature, null)
-                    .ContinueWith(t => Logger.Log("[CharBoss] 本能反应：洗牌 +1 力量失败: "
-                                                  + t.Exception?.GetBaseException().Message),
-                                  TaskContinuationOptions.OnlyOnFaulted);
+            var combat = boss.CombatState;
+            if (combat == null) return;
 
-            _shuffleLogs++;
-            if (_shuffleLogs <= 40)
+            int layers = Core.DreadMode.IsActive ? InfiniteBladesDread : InfiniteBladesNormal;
+            if (layers <= 0) return;
+
+            int given = 0;
+            foreach (var player in Core.BossLockOn.RealPlayers(combat))
             {
-                int now = 0;
-                try { now = creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(); }
-                catch { /* 取不到就不写具体数字 */ }
-                Logger.Log($"[CharBoss] 本能反应：她洗了一次牌 ⇒ +1 力量（现在 {now}，本场第 {_shuffleLogs} 次洗牌）");
+                if (player?.Creature == null || !player.Creature.IsAlive) continue;
+                if (player.Creature.Monster != null) continue;                 // 影子玩家不算「玩家」
+                if (!Core.BossLockOn.SpecialEffectAppliesTo(boss, player)) continue;   // ★ 只给被她锁定的那一位
+                try
+                {
+                    await MegaCrit.Sts2.Core.Commands.PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.InfiniteBladesPower>(
+                        ctx, player.Creature, layers, boss.Creature, null);
+                    given++;
+                    if (_bladeLogs++ < 40)
+                    {
+                        Logger.Log($"[CharBoss] 本能反应：战斗开始 ⇒ 被锁定玩家 P#{player.NetId} 获得 " +
+                                   $"{layers} 层无尽刀刃（{(Core.DreadMode.IsActive ? "恐惧模式" : "普通模式")}；" +
+                                   "每层每回合给他 1 张小刀，反编译 InfiniteBladesPower.BeforeHandDraw）");
+                    }
+                }
+                catch (Exception e)
+                {
+                    Logger.Log($"[CharBoss] 本能反应：给玩家 {player.NetId} 挂【无尽刀刃】失败（不影响战斗）: " +
+                               e.GetType().Name + ": " + e.Message);
+                }
             }
+
+            if (given == 0 && _bladeLogs++ < 40)
+                Logger.Log("[CharBoss] 本能反应：战斗开始 ⇒ 还没算出「被她锁定的玩家」⇒ 这一次没给【无尽刀刃】" +
+                           $"（真人玩家 {Core.BossLockOn.RealPlayerCount(combat)} 位）");
         }
         catch (Exception e)
         {
-            Logger.Log("[CharBoss] 本能反应：洗牌加力量异常（不影响战斗）: " + e.Message);
+            Logger.Log("[CharBoss] 本能反应：战斗开始给【无尽刀刃】异常（不影响战斗）: " + e.Message);
         }
     }
+
+    // ── ★ v0.2.1250（用户 2026-12-14：「另外把那个洗牌获得力量删了」）────────────────────
+    //
+    // 这里原本有一条 **2026-12-04 加的 `OnSheShuffled(boss)`** ——「每当她洗牌时，她获得 1 点力量」
+    // （给原版 `StrengthPower` +1，调用点是 `Core.BossPiles.Reshuffle` 与
+    // `CharBossMonster.DoScriptedShuffleAsync`）。**整条效果已删除**：
+    //   · 方法 `OnSheShuffled` + 它的 `_shuffleLogs` 记账字段一起删掉；
+    //   · 两个调用点删掉（`BossPiles.Reshuffle` 的签名/参数**故意没动**，只是不再通知谁）；
+    //   · `content/localization/*/monsters.json` 的 `SILENT_BOSS.instinct` 与
+    //     `SILENT_BOSS.instinct_dread` 里最后那句「每当她洗牌时，她获得 1 点力量。」整句删掉（16 语言）。
+    // 别再写回来：用户口径是「删了」，不是「禁用」。
 
     // ── ★ v0.2.1219：单笔实时结算（用户口径：抽牌必须实时看到）────────────────
 
@@ -207,7 +296,43 @@ public sealed class InstinctReactionPower : PowerModel
         if (pcs == null) return;
 
         string discarded = Core.BossPiles.DiscardOneByPriorityWithHooks(
-            boss, pcs, Core.GrandFinaleSilentScript.DiscardPriority, "本能反应");
+            boss, pcs, Core.GrandFinaleSilentScript.PriorityFuncFor(boss), "本能反应");
+
+        // ★★★ v0.2.1244（用户 2026-12-14：「**抽牌堆剩 3 张之后打攻击牌她怎么不抽牌/弃牌了？**」）：
+        //   v0.2.1243 在这里**整笔跳过**（不丢也不抽）是错的。实机 mod_log 12:37:27 / 12:37:29 /
+        //   12:37:36 / 12:37:39 / 12:38:15 连续 5 笔全是这一行：
+        //     `牌堆：没有可丢的牌（手里 7 张全是优先级 0 / 不可丢）⇒ 这一笔「本能反应」整个跳过`
+        //   那一刻她手里恰好是 `[SPEEDSTER, BACKSTAB, GRAND_FINALE, ACROBATICS, BACKFLIP,
+        //   PREPARED, DAGGER_THROW]`（三个固定牌位 + 四张抽牌牌 = 全是当时的 0 档）
+        //   ⇒ 玩家打多少张攻击牌她都一动不动 —— 正是用户看到的「不抽牌/弃牌了」。
+        //
+        //   现在两头都改（机制 + 兜底）：
+        //     · 机制：`GrandFinaleSilentScript.PriorityFor` 换成**动态保护**（只冻结这一手凑华丽
+        //       要用的那 1~3 张，其余抽牌牌可丢；`ESCAPE_PLAN` 专门当弃牌喂料）⇒ 正常工况下
+        //       手里永远有东西可丢，根本走不到这里；
+        //     · 兜底：真的走到这里（手里只剩三个固定牌位）时，**仍然抽 1 张** ——
+        //       用户口径是「每打出一张攻击牌就丢 1 抽 1」，**抽是她的核心收益**；
+        //       v0.2.1243 担心的「只抽不丢 ⇒ 手牌每触发一次涨一张」已知且可接受：
+        //       手牌上限由原版手牌上限（10）与她自己的回合结算兜住，而「什么都不做」是玩家
+        //       看得见的失效（比手牌多一点糟得多）。
+        if (discarded == Core.BossPiles.NoDiscardableMarker)
+        {
+            int handNow = pcs.Hand.Cards.Count;
+            int pileNow = pcs.DrawPile.Cards.Count;
+            Core.BossPiles.DrawWithHooks(boss, pcs, 1, false, "本能反应（无可丢牌兜底）");
+            Core.GrandFinaleSilentBrain.NoteDrawn(boss, 1);
+            if (_logs++ < 60)
+            {
+                Logger.Log($"[CharBoss] 本能反应：这一手没有可丢的牌 ⇒ 只抽 1 张" +
+                           $"（手牌 {handNow} → {pcs.Hand.Cards.Count}、抽牌堆 {pileNow} → " +
+                           $"{pcs.DrawPile.Cards.Count}）本场第 {_triggers + 1} 次触发" +
+                           "（v0.2.1244 兜底：v0.2.1243 的「整笔跳过」已废除）");
+            }
+            _triggers++;
+            try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
+            return;
+        }
+
         int before = pcs.DrawPile.Cards.Count;
         Core.BossPiles.DrawWithHooks(boss, pcs, 1, false, "本能反应");
         int after = pcs.DrawPile.Cards.Count;
@@ -217,13 +342,17 @@ public sealed class InstinctReactionPower : PowerModel
             : "?";
         Core.GrandFinaleSilentBrain.NoteDrawn(boss, 1);
 
+        // ★ v0.2.1237：`_triggers` 现在**只是日志里的统计**（不再有 `DisplayAmount` 覆盖，
+        //   `StackType` 也不是 `Counter` ⇒ 图标上不显示任何数字）。`InvokeDisplayAmountChanged()`
+        //   留着它对图标无害（NPower 只是重刷一次空白标签）。
         _triggers++;
         try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
         if (_logs++ < 60)
             Logger.Log($"[CharBoss] 本能反应：她打出攻击牌「{playedEntry}」的对手出牌 ⇒ 当场丢弃 [{discarded}]、" +
                        $"抽 1 张 [{drawn}]（手牌 {pcs.Hand.Cards.Count}、抽牌堆 {after}、" +
                        $"弃牌堆 {pcs.DiscardPile.Cards.Count}" +
-                       (reshuffled ? "、**中途洗牌**" : string.Empty) + $"）第 {_triggers} 次");
+                       (reshuffled ? "、**中途洗牌**" : string.Empty) + $"）本场第 {_triggers} 次" +
+                       "（计数只进日志，图标不显示数字）");
     }
 
     /// <summary>

@@ -851,7 +851,7 @@ public static class BossIntentBuilder
                         {
                             var victim = FirstPlayerTarget(targets) ?? owner;
                             return (Math.Max(0, ViewDamage(card, damage, victim)), totalHits);
-                        })
+                        }, damage)   // ★ v0.2.1254：牌面基础值给第三方读（DamageCalc）
                         : new LiveDelegateSingleAttackIntent((targets, owner) =>
                         {
                             var victim = FirstPlayerTarget(targets) ?? owner;
@@ -864,7 +864,7 @@ public static class BossIntentBuilder
                         var victim = FirstPlayerTarget(targets) ?? owner;
                         int perHit = ViewDamage(card, damage, victim);
                         return (Math.Max(0, perHit), totalHits);
-                    })
+                    }, damage)   // ★ v0.2.1254：牌面基础值（第三方读 DamageCalc，见 LiveMultiAttackIntent）
                     : new LiveSingleAttackIntent(card, damage));
             }
         }

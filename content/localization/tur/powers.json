@@ -186,7 +186,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} olumsuz etkilerden etkilenmez.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Bu çağrı",
     "INSTINCT_REACTION_POWER.title":  "Ic gudusu",
-    "INSTINCT_REACTION_POWER.description":  "Her Saldiri oynadiginda Sessiz 1 kart atar ve 1 kart ceker.\nDestedestesini her karıştırdığında [blue]1[/blue] [gold]Güç[/gold] kazanır.",
+    "INSTINCT_REACTION_POWER.description":  "Savasin basinda [blue]1[/blue] Sonsuz Bicak kazanirsin.\nHer [gold]Saldiri[/gold] oynadiginda Sessiz 1 kart atar ve 1 kart ceker. Bu sekilde cekilen veya atilan kartlar onun sirasinda cekilmis veya atilmis sayilir.\nSessiz [gold]Grand Finale[/gold] oynadiginda tum oyuncularin [gold]atilan kartlar destesine[/gold] 3 Hanci ekle.",
+    "INSTINCT_REACTION_POWER.description_dread":  "avasin basinda [blue]2[/blue] Sonsuz Bicak kazanirsin.\nHer [gold]Saldiri[/gold] oynadiginda Sessiz 1 kart atar ve 1 kart ceker. Bu sekilde cekilen veya atilan kartlar onun sirasinda cekilmis veya atilmis sayilir.\nessiz [gold]Grand Finale[/gold] oynadiginda tum oyuncularin [gold]cekme destesine[/gold] 3 Hanci ekle.",
     "WRATH_STANCE_POWER.title":  "Wrath",
     "WRATH_STANCE_POWER.description":  "While in this stance, damage you deal and take is doubled."
 }

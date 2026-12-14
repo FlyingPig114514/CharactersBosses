@@ -510,9 +510,13 @@ public static class BossDefs
                     //   ⇒ `TurnAt` 返回 null ⇒ 走「无剧本」那条路（真抽牌 + 自己的 AI），
                     //   同时又把回落这条路堵死。
                     Script = new BossScript(),
-                    // 特殊效果「本能反应」：你每打出一张攻击牌，她丢 1 张并抽 1 张
+                    // 特殊效果「本能反应」：战斗开始时你获得 1 层无尽刀刃；你每打出一张攻击牌，
+                    // 她丢 1 张并抽 1 张；她每打出华丽收场 ⇒ 三张小刀进所有玩家的弃牌堆
+                    // （★ v0.2.1250：**恐惧模式**改成进**抽牌堆顶部**）。
                     SpecialLoc = "SILENT_BOSS.instinct",
-                    // 恐惧模式：特殊效果不变（恐惧只多一条「升级华丽收场」，见下面的 DreadUpgrades）
+                    // ★★★ v0.2.1249（用户 2026-12-14：「**恐惧模式增强**：战斗开始时，**你获得 2 层
+                    //   无尽刀刃**」「**恐惧模式不再升级华丽收场**」）⇒ 恐惧版**只**把开局那 1 层
+                    //   变成 2 层，其余与普通版一致；`DreadUpgrades` 整条删除（见下面）。
                     SpecialLocDread = "SILENT_BOSS.instinct_dread",
                     SpecialPower = typeof(Powers.InstinctReactionPower),
                     // ★ 2026-12-03：**要打开**这个开关，含义已经变了 —— 不是「不让她抽」，
@@ -522,18 +526,46 @@ public static class BossDefs
                     //   `ShadowBossNoDraw.BlockAndCount` 里对华丽猎走 `BossPiles.DrawWithHooks`
                     //   并把真抽到的牌**返回给原版调用方**（逃脱计划要检查「抽到的是不是技能牌」）。
                     BlocksVanillaDraw = true,
-                    // 恐怖模式：升级「华丽收场」（用户 2026-12-03：「恐惧暂定为升级华丽收场」）
-                    DreadUpgrades = new List<Type> { typeof(GrandFinale) },
-                    // 进阶（用户 2026-12-03）：8 = 升级中和 / 触不可及 / 偏折；9 = 升级背刺 / 铭记死亡。
-                    // ★ v0.2.1066：**谋杀不在这张表里** —— 用户口径「全难度升级谋杀」，
-                    //   改由 `GrandFinaleSilentScript.PrepareCard` 建卡组时无条件升级。
+                    // ★★★ v0.2.1249（用户 2026-12-14：「**恐惧模式不再升级华丽收场**」）：
+                    //   v0.2.1203 起这里挂过 `DreadUpgrades = { typeof(GrandFinale) }`（恐惧版升华丽收场）。
+                    //   现在**整条删掉** ⇒ 恐惧模式不再有这条升级；恐惧版的强化改成
+                    //   「战斗开始时**2 层**无尽刀刃」（见上面的 `SpecialLocDread` 与
+                    //   `InstinctReactionPower.GrantInfiniteBladesAtCombatStart` 里的 `DreadMode.IsActive` 分支）。
+                    // ★★★ v0.2.1249（用户 2026-12-14：「**削弱华丽猎**：把**绷带换成斗篷扣**，
+                    //   **进阶 8 改为获得绷带而不是升级那几张卡牌**」）：
+                    //   · **删掉 `(8, Neutralize) / (8, Untouchable) / (8, Deflect)`** ⇒ 进阶 8 不再升级这三张；
+                    //   · 进阶 8 的新奖励 = **遗物「绷带」`ToughBandages`**（见本变体末尾的 `AscensionRelics`）；
+                    //   · 进阶 9 **一行不动**（谋杀 / 连续反弹 / 投掷匕首）。
+                    //
+                    // 进阶（用户 2026-12-03）：8 = 升级中和 / 触不可及 / 偏折。
+                    // ★★★ v0.2.1246（用户：「**降级谋杀**，**进阶 9 改为升级谋杀、连续反弹和投掷匕首**
+                    //   （不再升级铭记死亡和背刺）」）：
+                    //   · 谋杀 **v0.2.1066 的「全难度升级」已撤销**（`GrandFinaleSilentScript.PrepareCard`
+                    //     里那段无条件 `UpgradeInternal()` 删了）⇒ 默认是**未升级的谋杀**（3 费；
+                    //     升级只降 1 费，反编译 `Murder.OnUpgrade → EnergyCost.UpgradeBy(-1)`）；
+                    //   · 进阶 9 = **谋杀 / 连续反弹 / 投掷匕首** 这三张升级；
+                    //     `MementoMori`（铭记死亡）与 `Backstab`（背刺）**从进阶升级里移除**（用户口径）。
+                    //   ⚠ 落地位置说明：她这一幕是 **ExtraVariants 里的变体**，
+                    //     `CharBossMonster.AscensionUpgradeTypes` / `ShadowPlayerFactory.ShouldUpgradeForAscension`
+                    //     对「本幕由变体接管」走的是**变体自己的 `AscensionUpgrades`**，
+                    //     主定义 `AscensionUpgradesByAct` 里第三幕那几行（中和 / 斗篷与匕首 / 隐秘匕首 /
+                    //     刀刃之舞）**对她一行都不生效**（那是刀猎的）。所以改这里才是改她。
                     AscensionUpgrades = new List<(int, Type)>
                     {
-                        (8, typeof(Neutralize)),
-                        (8, typeof(Untouchable)),
-                        (8, typeof(Deflect)),
-                        (9, typeof(Backstab)),
-                        (9, typeof(MementoMori)),
+                        (9, typeof(Murder)),
+                        (9, typeof(Ricochet)),
+                        (9, typeof(DaggerThrow)),
+                    },
+                    // ★★★ v0.2.1249：进阶 8 的奖励遗物 = **绷带 `ToughBandages`**
+                    //   （「你每在你的回合丢弃一张牌，获得 3 点格挡」）。A8 以下她带的是**斗篷扣**
+                    //   `CloakClasp`（`GrandFinaleSilentScript.Relics()`）。
+                    //   ⚠ 绷带那条「影子玩家补跑」（`BossPiles.GrantBandagesBlock`）**保留着**：
+                    //     原版 `ToughBandages` 只在「她自己那一侧行动时」给格挡，而她的弃牌几乎全在
+                    //     玩家回合里（「本能反应」）⇒ 不补的话 A8 发的就是一件空遗物。
+                    //     它按「身上真有 `ToughBandages`」判断 ⇒ A8 以下自动落空、A8 起自动生效。
+                    AscensionRelics = new List<(int, Type)>
+                    {
+                        (8, typeof(ToughBandages)),
                     },
                 },
             },

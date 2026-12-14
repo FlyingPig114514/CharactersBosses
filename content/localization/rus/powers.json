@@ -186,7 +186,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} не подвержен негативным эффектам.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Этот призыв",
     "INSTINCT_REACTION_POWER.title":  "Инстинкт",
-    "INSTINCT_REACTION_POWER.description":  "Каждый раз, когда вы разыгрываете Атаку, Тишина сбрасывает 1 карту и берёт 1 карту.\nКаждый раз, когда она перемешивает свою колоду, она получает [blue]1[/blue] [gold]Силы[/gold].",
+    "INSTINCT_REACTION_POWER.description":  "В начале боя вы получаете [blue]1[/blue] слой [gold]Бесконечных клинков[/gold].\nКаждый раз, когда вы разыгрываете [gold]Атаку[/gold], Тишина сбрасывает 1 карту и берёт 1 карту. Карты, взятые или сброшенные таким образом, считаются взятыми или сброшенными в её ход.\nКаждый раз, когда Тишина разыгрывает [gold]Гранд-финал[/gold], добавьте 3 кинжала в [gold]стопку сброса[/gold] всех игроков.",
+    "INSTINCT_REACTION_POWER.description_dread":  "В начале боя вы получаете [blue]2[/blue] слоя [gold]Бесконечных клинков[/gold].\nКаждый раз, когда вы разыгрываете [gold]Атаку[/gold], Тишина сбрасывает 1 карту и берёт 1 карту. Карты, взятые или сброшенные таким образом, считаются взятыми или сброшенными в её ход.\nКаждый раз, когда Тишина разыгрывает [gold]Гранд-финал[/gold], добавьте 3 кинжала в [gold]колоду добора[/gold] всех игроков.",
     "WRATH_STANCE_POWER.title":  "Wrath",
     "WRATH_STANCE_POWER.description":  "While in this stance, damage you deal and take is doubled."
 }

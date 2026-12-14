@@ -186,7 +186,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} nie jest podatny na negatywne efekty.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Ta przywołana istota",
     "INSTINCT_REACTION_POWER.title":  "Instynkt",
-    "INSTINCT_REACTION_POWER.description":  "Za kazdym razem, gdy zagrasz Atak, Milczaca odrzuca 1 karte i dobiera 1 karte.\nZa każdym razem, gdy tasuje swoją talię do dobierania, zyskuje [blue]1[/blue] [gold]Siły[/gold].",
+    "INSTINCT_REACTION_POWER.description":  "Na poczatku walki zyskujesz [blue]1[/blue] Nieskonczone Ostrza.\nZa kazdym razem, gdy zagrasz [gold]Atak[/gold], Milczaca odrzuca 1 karte i dobiera 1 karte. Karty dobrane lub odrzucone w ten sposob licza sie jako dobrane lub odrzucone w jej turze.\nZa każdym razem, gdy Milczaca zagra [gold]Wielki Final[/gold], dodaj 3 Sztylety do [gold]stosu odrzuconych[/gold] wszystkich graczy.",
+    "INSTINCT_REACTION_POWER.description_dread":  "Na poczatku walki zyskujesz [blue]2[/blue] Nieskonczone Ostrza.\nZa kazdym razem, gdy zagrasz [gold]Atak[/gold], Milczaca odrzuca 1 karte i dobiera 1 karte. Karty dobrane lub odrzucone w ten sposob licza sie jako dobrane lub odrzucone w jej turze.\nZa każdym razem, gdy Milczaca zagra [gold]Wielki Final[/gold], dodaj 3 Sztylety do [gold]stosu doboru[/gold] wszystkich graczy.",
     "WRATH_STANCE_POWER.title":  "Wrath",
     "WRATH_STANCE_POWER.description":  "While in this stance, damage you deal and take is doubled."
 }

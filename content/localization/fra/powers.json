@@ -186,7 +186,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} n'est pas affecté par les effets négatifs.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Cette invocation",
     "INSTINCT_REACTION_POWER.title":  "Instinct",
-    "INSTINCT_REACTION_POWER.description":  "Chaque fois que vous jouez une Attaque, la Silencieuse defausse 1 carte et pioche 1 carte.\nChaque fois qu'elle mélange sa pioche, elle gagne [blue]1[/blue] de [gold]Force[/gold].",
+    "INSTINCT_REACTION_POWER.description":  "Au debut du combat, vous gagnez [blue]1[/blue] Lames infinies.\nChaque fois que vous jouez une [gold]Attaque[/gold], la Silencieuse defausse 1 carte et pioche 1 carte. Les cartes piochees ou defaussees ainsi comptent comme piochees ou defaussees pendant son tour.\nChaque fois que la Silencieuse joue [gold]Grand Final[/gold], ajoutez 3 Coutelas a la [gold]defausse[/gold] de tous les joueurs.",
+    "INSTINCT_REACTION_POWER.description_dread":  "Au debut du combat, vous gagnez [blue]2[/blue] Lames infinies.\nChaque fois que vous jouez une [gold]Attaque[/gold], la Silencieuse defausse 1 carte et pioche 1 carte. Les cartes piochees ou defaussees ainsi comptent comme piochees ou defaussees pendant son tour.\nChaque fois que la Silencieuse joue [gold]Grand Final[/gold], ajoutez 3 Coutelas a la [gold]pioche[/gold] de tous les joueurs.",
     "WRATH_STANCE_POWER.title":  "Wrath",
     "WRATH_STANCE_POWER.description":  "While in this stance, damage you deal and take is doubled."
 }

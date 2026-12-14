@@ -186,7 +186,8 @@
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}は負の効果を受けない。",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "この召喚物",
     "INSTINCT_REACTION_POWER.title":  "本能的反応",
-    "INSTINCT_REACTION_POWER.description":  "あなたがアタックをプレイするたび、サイレントは1枚捨てて1枚ドローする。\n彼女が山札をシャッフルするたび、[gold]筋力[/gold]を [blue]1[/blue] 得る。",
+    "INSTINCT_REACTION_POWER.description":  "戦闘開始時、[gold]無限の刃[/gold]を [blue]1[/blue] 得る。\nあなたが[gold]アタック[/gold]をプレイするたび、サイレントは1枚捨てて1枚ドローする。この方法でドローまたは破棄したカードは、彼女のターン中にドローまたは破棄したものとして扱う。\nサイレントが[gold]グランドフィナーレ[/gold]をプレイするたび、すべてのプレイヤーの[gold]捨て札[/gold]に3枚のシヴを加える。",
+    "INSTINCT_REACTION_POWER.description_dread":  "戦闘開始時、[gold]無限の刃[/gold]を [blue]2[/blue] 得る。\nあなたが[gold]アタック[/gold]をプレイするたび、サイレントは1枚捨てて1枚ドローする。この方法でドローまたは破棄したカードは、彼女のターン中にドローまたは破棄したものとして扱う。\nサイレントが[gold]グランドフィナーレ[/gold]をプレイするたび、すべてのプレイヤーの[gold]山札[/gold]に3枚のシヴを加える。",
     "WRATH_STANCE_POWER.title":  "Wrath",
     "WRATH_STANCE_POWER.description":  "While in this stance, damage you deal and take is doubled."
 }

@@ -9683,3 +9683,815 @@ Chronological action log.
 | 2026-12-13 00:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/dump-tag3.py` | ok | 0 |
 | 2026-12-13 00:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/dump-tag3.py` | ok | 0 |
 | 2026-12-13 00:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-14 09:51 | write | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 09:51 | write | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 09:52 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 09:52 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 09:52 | write | `.tmp/acestep-sly-render.py` | ok | 0 |
+| 2026-12-14 09:52 | write | `.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 09:52 | edit | `.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 09:53 | write | `.tmp/acestep-sly-assets.py` | ok | 0 |
+| 2026-12-14 09:53 | edit | `.tmp/acestep-sly-render.py` | ok | 0 |
+| 2026-12-14 09:53 | edit | `.tmp/acestep-sly-render.py` | ok | 0 |
+| 2026-12-14 09:53 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 09:54 | write | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 09:54 | edit | `.tmp/acestep-sly-assets.py` | ok | 0 |
+| 2026-12-14 09:54 | edit | `.tmp/acestep-sly-assets.py` | ok | 0 |
+| 2026-12-14 09:54 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 09:54 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 09:54 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-14 09:54 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-14 09:54 | edit | `tools/art/pck_extras.txt` | ok | 0 |
+| 2026-12-14 09:54 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 09:54 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 09:58 | write | `.tmp/acestep-sly-verify-pck.py` | ok | 0 |
+| 2026-12-14 09:58 | write | `.tmp/acestep-sly-verify-pck.py` | ok | 0 |
+| 2026-12-14 09:59 | write | `.tmp/acestep-sly-export.py` | ok | 0 |
+| 2026-12-14 09:59 | write | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 09:59 | edit | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 09:59 | edit | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 09:59 | edit | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 09:59 | write | `.tmp/acestep-sly-bandcheck.py` | ok | 0 |
+| 2026-12-14 09:59 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 09:59 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:00 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:00 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:00 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:00 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:00 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:00 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-14 10:00 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:00 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:00 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:01 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:01 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:01 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:01 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:01 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:03 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:28 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-heavy2.py` | ok | 0 |
+| 2026-12-14 10:28 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-heavy2-measure.py` | ok | 0 |
+| 2026-12-14 10:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 10:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 10:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-verify-pck.py` | ok | 0 |
+| 2026-12-14 10:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 10:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 10:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 10:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 10:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | error | 0 |
+| 2026-12-14 10:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 10:30 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-bandcheck.py` | ok | 0 |
+| 2026-12-14 10:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 10:39 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 10:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 10:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 10:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 10:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 10:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 10:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 10:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-rework.md` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 10:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 10:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-14 10:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 10:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 11:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 11:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-14 11:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 11:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 11:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 11:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 11:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossRelicHookBridge.cs` | ok | 0 |
+| 2026-12-14 11:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossRelicHookBridge.cs` | ok | 0 |
+| 2026-12-14 11:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossRelicHookBridge.cs` | ok | 0 |
+| 2026-12-14 11:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 11:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | error | 0 |
+| 2026-12-14 11:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 11:05 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:25 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | error | 0 |
+| 2026-12-14 11:25 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | error | 0 |
+| 2026-12-14 11:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 11:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 11:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 11:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 11:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-14 11:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossCardSelector.cs` | ok | 0 |
+| 2026-12-14 11:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 11:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 11:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:04 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:09 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:09 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:09 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:09 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 12:09 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 12:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:16 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:16 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:16 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:16 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:17 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:17 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 12:17 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 12:17 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 12:17 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:17 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:17 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:17 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:17 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:17 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:17 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:17 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:17 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:17 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:17 | write | `.tmp/sly-diag-1243.py` | ok | 0 |
+| 2026-12-14 12:18 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:18 | write | `.tmp/sly-diag-1243.py` | ok | 0 |
+| 2026-12-14 12:19 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:21 | edit | `.tmp/sly-grandfinale-feasibility.py` | error | 0 |
+| 2026-12-14 12:21 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:28 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:28 | edit | `.tmp/sly-grandfinale-feasibility.py` | error | 0 |
+| 2026-12-14 12:28 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:28 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:28 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:28 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:28 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:28 | write | `.tmp/sly-diag-1243.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:29 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:30 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:30 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:30 | edit | `.tmp/sly-grandfinale-feasibility.py` | error | 0 |
+| 2026-12-14 12:30 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:30 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:30 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:30 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:30 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 12:30 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-14 12:30 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:30 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:30 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:31 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:31 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:31 | edit | `src/CharacterBosses.json` | error | 0 |
+| 2026-12-14 12:31 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 12:31 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-14 12:31 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 12:31 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:33 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:41 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:41 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:41 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:41 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:41 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:41 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 12:41 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 12:41 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:42 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:42 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:42 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:42 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:42 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:42 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 12:42 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:42 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:42 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | error | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | error | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:43 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:44 | edit | `.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 12:45 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:45 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 12:45 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 12:45 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-14 12:45 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 13:10 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:11 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-trace.py` | ok | 0 |
+| 2026-12-14 13:11 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-diag.py` | ok | 0 |
+| 2026-12-14 13:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:12 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-screen.py` | ok | 0 |
+| 2026-12-14 13:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1245-order.py` | ok | 0 |
+| 2026-12-14 13:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 13:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 13:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 13:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-14 13:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 13:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | error | 0 |
+| 2026-12-14 13:14 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 13:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-rework.md` | ok | 0 |
+| 2026-12-14 13:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 13:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-grandfinale-feasibility.py` | ok | 0 |
+| 2026-12-14 15:19 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 15:19 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 15:19 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-14 15:19 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 15:19 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 15:20 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 15:20 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 15:20 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 15:20 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 15:20 | write | `.tmp/sly-v1246-draworder.py` | ok | 0 |
+| 2026-12-14 15:21 | write | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:21 | edit | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:21 | edit | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:21 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 15:21 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-14 15:21 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 15:21 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 15:23 | edit | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:23 | edit | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:25 | edit | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:25 | edit | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:25 | edit | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:25 | edit | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:26 | write | `.tmp/sly-v1246-ascension.py` | ok | 0 |
+| 2026-12-14 15:26 | edit | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:26 | edit | `src/Hooks/Patches/RandomForeseerDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-14 15:33 | edit | `src/Hooks/Core/BossCardSelector.cs` | ok | 0 |
+| 2026-12-14 15:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-export.py` | ok | 0 |
+| 2026-12-14 15:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-export.py` | ok | 0 |
+| 2026-12-14 15:33 | edit | `src/Hooks/Core/BossCardSelector.cs` | ok | 0 |
+| 2026-12-14 15:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-export.py` | ok | 0 |
+| 2026-12-14 15:33 | edit | `src/Hooks/Core/BossCardSelector.cs` | ok | 0 |
+| 2026-12-14 15:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-export.py` | ok | 0 |
+| 2026-12-14 15:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-export.py` | ok | 0 |
+| 2026-12-14 15:33 | edit | `src/Hooks/Core/BossCardSelector.cs` | ok | 0 |
+| 2026-12-14 15:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 15:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 15:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 15:33 | edit | `src/Hooks/Core/BossCardSelector.cs` | ok | 0 |
+| 2026-12-14 15:33 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-s1-facts.py` | ok | 0 |
+| 2026-12-14 15:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-s1-facts.py` | ok | 0 |
+| 2026-12-14 15:34 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 15:34 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 15:34 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-s1-notetable.py` | ok | 0 |
+| 2026-12-14 15:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-14 15:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-14 15:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-14 15:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-14 15:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/score/README.md` | ok | 0 |
+| 2026-12-14 15:36 | write | `.tmp/drive-console-fight.ps1` | ok | 0 |
+| 2026-12-14 15:36 | write | `.tmp/drive-console-fight.ps1` | ok | 0 |
+| 2026-12-14 16:11 | write | `.tmp/sly-s1-decode.py` | ok | 0 |
+| 2026-12-14 16:11 | write | `.tmp/sly-s1-scan.py` | ok | 0 |
+| 2026-12-14 16:12 | write | `.tmp/sly-s1-scan2.py` | ok | 0 |
+| 2026-12-14 16:12 | write | `.tmp/sly-s1-scan3.py` | ok | 0 |
+| 2026-12-14 16:14 | write | `.tmp/sly-chord-audit.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-selfcheck.py` | error | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 16:15 | edit | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 16:16 | edit | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 16:16 | edit | `.tmp/acestep-sly-selfcheck.py` | ok | 0 |
+| 2026-12-14 16:16 | edit | `.tmp/acestep-sly-export.py` | ok | 0 |
+| 2026-12-14 16:16 | edit | `.tmp/acestep-sly-verify-pck.py` | error | 0 |
+| 2026-12-14 16:16 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 16:16 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 16:16 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 16:16 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 16:16 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 16:16 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 16:16 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 16:16 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 16:16 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-14 16:16 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-14 16:16 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-14 16:16 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-14 16:17 | edit | `.tmp/acestep-sly-assets.py` | ok | 0 |
+| 2026-12-14 16:17 | edit | `docs/plans/sly-huntress-bgm.md` | error | 0 |
+| 2026-12-14 16:17 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 16:17 | edit | `docs/plans/watcher-bgm-score.md` | ok | 0 |
+| 2026-12-14 16:17 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-14 16:17 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-14 16:17 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-14 16:17 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-14 16:17 | edit | `docs/score/README.md` | ok | 0 |
+| 2026-12-14 16:18 | edit | `.tmp/acestep-sly-verify-pck.py` | ok | 0 |
+| 2026-12-14 16:18 | edit | `.tmp/acestep-sly-verify-pck.py` | ok | 0 |
+| 2026-12-14 16:19 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 16:19 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 16:19 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 16:19 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 16:19 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 16:19 | edit | `docs/plans/sly-huntress-bgm.md` | ok | 0 |
+| 2026-12-14 16:19 | write | `.tmp/sly-pitch-probe.py` | ok | 0 |
+| 2026-12-14 16:20 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 16:57 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 16:57 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 16:57 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 16:57 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 16:57 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 16:57 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-14 16:57 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossPiles.cs` | error | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossPiles.cs` | error | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossPiles.cs` | error | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossPiles.cs` | error | 0 |
+| 2026-12-14 16:58 | write | `.tmp/peek.py` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossDefs.cs` | error | 0 |
+| 2026-12-14 16:58 | write | `.tmp/peek.py` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 16:58 | edit | `src/Hooks/Core/BossHookBridge.SideTurn.cs` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/eng/monsters.json` | error | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/eng/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/zhs/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/zht/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/deu/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/esp/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/fra/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/ind/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/ita/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/jpn/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/kor/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/ptb/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/rus/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/spa/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/tha/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/tur/monsters.json` | ok | 0 |
+| 2026-12-14 16:59 | edit | `content/localization/pol/monsters.json` | ok | 0 |
+| 2026-12-14 17:00 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 17:00 | edit | `src/CharacterBosses.json` | error | 0 |
+| 2026-12-14 17:00 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 17:01 | write | `.tmp/sly-v1249-window.py` | ok | 0 |
+| 2026-12-14 17:01 | edit | `src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 17:02 | write | `docs/plans/silent-grand-finale-nerf-1249.md` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zhs/monsters.json` | error | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zht/monsters.json` | error | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/eng/monsters.json` | error | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/deu/monsters.json` | error | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/esp/monsters.json` | error | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/spa/monsters.json` | error | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/fra/monsters.json` | error | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/ind/monsters.json` | error | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zhs/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zht/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/eng/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/deu/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/esp/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/spa/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/fra/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/ind/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/ita/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/jpn/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/kor/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/pol/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/ptb/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/rus/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/tha/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/tur/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zhs/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zht/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/eng/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/deu/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/esp/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/spa/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/fra/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/ind/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/ita/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/jpn/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/kor/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/pol/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/ptb/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/rus/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/tha/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/tur/monsters.json` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 17:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/InstinctReactionPower.cs` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | error | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-nerf-1249.md` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-nerf-1249.md` | ok | 0 |
+| 2026-12-14 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-nerf-1249.md` | ok | 0 |
+| 2026-12-14 17:56 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 17:57 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 17:57 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 17:57 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 17:57 | edit | `src/CharacterBosses.json` | error | 0 |
+| 2026-12-14 17:57 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 17:57 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 17:59 | write | `.tmp/probe_strings.ps1` | ok | 0 |
+| 2026-12-14 17:59 | write | `.tmp/probe_strings2.ps1` | ok | 0 |
+| 2026-12-14 17:59 | write | `.tmp/probe_strings3.ps1` | ok | 0 |
+| 2026-12-14 17:59 | write | `.tmp/probe_strings4.ps1` | ok | 0 |
+| 2026-12-14 17:59 | write | `.tmp/probe_strings5.ps1` | ok | 0 |
+| 2026-12-14 17:59 | write | `.tmp/probe_strings6.ps1` | ok | 0 |
+| 2026-12-14 17:59 | write | `.tmp/probe_strings7.ps1` | ok | 0 |
+| 2026-12-14 17:59 | write | `.tmp/probe_strings8.ps1` | ok | 0 |
+| 2026-12-14 17:59 | write | `.tmp/probe_strings9.ps1` | ok | 0 |
+| 2026-12-14 18:00 | write | `.tmp/probe_strings10.ps1` | ok | 0 |
+| 2026-12-14 18:00 | write | `.tmp/probe_strings11.ps1` | ok | 0 |
+| 2026-12-14 18:00 | write | `.tmp/probe_strings12.ps1` | ok | 0 |
+| 2026-12-14 18:00 | write | `.tmp/probe_strings13.ps1` | ok | 0 |
+| 2026-12-14 18:00 | edit | `docs/plans/silent-grand-finale-nerf-1249.md` | ok | 0 |
+| 2026-12-14 18:15 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 18:15 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 18:15 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 18:15 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 18:15 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 18:15 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 18:15 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 18:15 | write | `.tmp/acestep-sly-heavy3.py` | ok | 0 |
+| 2026-12-14 18:16 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 18:16 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 18:16 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-14 18:20 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 18:20 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 18:20 | edit | `src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 19:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPanel.Layout.cs` | ok | 0 |
+| 2026-12-14 19:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossPileButtons.cs` | ok | 0 |
+| 2026-12-14 19:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 19:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 19:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-heavy3.py` | ok | 0 |
+| 2026-12-14 19:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-heavy3.py` | ok | 0 |
+| 2026-12-14 19:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-assets.py` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-sly-verify-pck.py` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 19:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyBgm.cs` | ok | 0 |
+| 2026-12-14 19:49 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1254-s4check.py` | ok | 0 |
+| 2026-12-14 19:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RawAttackIntent.cs` | ok | 0 |
+| 2026-12-14 19:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | error | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 19:51 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPanel.cs` | ok | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPanel.cs` | ok | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPanel.Extra.cs` | ok | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RawAttackIntent.cs` | ok | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RawAttackIntent.cs` | error | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RawAttackIntent.cs` | ok | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-14 19:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-14 19:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 19:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 20:14 | edit | `src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 20:15 | edit | `src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 20:15 | edit | `src/Hooks/UI/BossHandPanel.Layout.cs` | ok | 0 |
+| 2026-12-14 20:15 | edit | `src/Hooks/UI/BossHandPanel.Layout.cs` | ok | 0 |
+| 2026-12-14 20:15 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 20:15 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 20:15 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 20:16 | write | `.tmp/acestep-sly-heavy4.py` | ok | 0 |
+| 2026-12-14 20:16 | edit | `.tmp/acestep-sly-heavy4.py` | ok | 0 |
+| 2026-12-14 20:16 | edit | `.tmp/acestep-sly-heavy4.py` | ok | 0 |
+| 2026-12-14 20:16 | edit | `.tmp/acestep-sly-heavy4.py` | ok | 0 |
+| 2026-12-14 20:16 | write | `.tmp/acestep-sly-heavy4-measure.py` | ok | 0 |
+| 2026-12-14 20:16 | edit | `.tmp/acestep-sly-assets.py` | ok | 0 |
+| 2026-12-14 20:16 | edit | `.tmp/acestep-sly-verify-pck.py` | ok | 0 |
+| 2026-12-14 20:16 | write | `.tmp/sly-v1255-sim.py` | ok | 0 |
+| 2026-12-14 20:17 | edit | `.tmp/sly-v1255-sim.py` | ok | 0 |
+| 2026-12-14 20:17 | edit | `.tmp/sly-v1255-sim.py` | ok | 0 |
+| 2026-12-14 20:17 | edit | `.tmp/sly-v1255-sim.py` | ok | 0 |
+| 2026-12-14 20:17 | edit | `.tmp/sly-v1255-sim.py` | ok | 0 |
+| 2026-12-14 20:17 | edit | `.tmp/sly-v1255-sim.py` | ok | 0 |
+| 2026-12-14 20:17 | edit | `.tmp/sly-v1255-sim.py` | ok | 0 |
+| 2026-12-14 20:17 | edit | `src/CharacterBosses.json` | error | 0 |
+| 2026-12-14 20:17 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 20:17 | edit | `.tmp/sly-v1255-sim.py` | ok | 0 |
+| 2026-12-14 20:17 | edit | `.tmp/sly-v1255-sim.py` | error | 0 |
+| 2026-12-14 20:18 | edit | `.tmp/sly-v1255-sim.py` | ok | 0 |
+| 2026-12-14 20:18 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 20:18 | write | `.tmp/tag-head-tail.py` | ok | 0 |
+| 2026-12-14 20:18 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 20:18 | write | `.tmp/tag-check.py` | ok | 0 |
+| 2026-12-14 20:18 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 20:19 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:19 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:19 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:21 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 20:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 20:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 20:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 20:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 20:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossCardSelector.cs` | ok | 0 |
+| 2026-12-14 20:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 20:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 20:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 20:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 21:01 | edit | `src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 21:01 | edit | `src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 21:01 | edit | `src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 21:01 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 21:01 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 21:01 | edit | `src/Hooks/UI/BossHandCard.Hover.cs` | ok | 0 |
+| 2026-12-14 21:01 | edit | `.tmp/acestep-sly-score.py` | ok | 0 |
+| 2026-12-14 21:01 | edit | `.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 21:01 | edit | `.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 21:01 | edit | `.tmp/acestep-sly-heavy4.py` | ok | 0 |
+| 2026-12-14 21:02 | edit | `.tmp/acestep-sly-heavy4.py` | ok | 0 |
+| 2026-12-14 21:02 | edit | `.tmp/acestep-sly-heavy4.py` | ok | 0 |
+| 2026-12-14 21:02 | edit | `.tmp/acestep-sly-heavy4.py` | ok | 0 |
+| 2026-12-14 21:02 | edit | `.tmp/acestep-sly-heavy4.py` | ok | 0 |
+| 2026-12-14 21:02 | edit | `content/localization/eng/powers.json` | error | 0 |
+| 2026-12-14 21:02 | edit | `content/localization/zhs/powers.json` | error | 0 |
+| 2026-12-14 21:02 | edit | `content/localization/zht/powers.json` | error | 0 |
+| 2026-12-14 21:02 | edit | `content/localization/eng/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/zhs/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/zht/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/deu/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/esp/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/spa/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/fra/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/ind/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/ita/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/jpn/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/kor/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/pol/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/ptb/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/rus/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/tha/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `content/localization/tur/powers.json` | ok | 0 |
+| 2026-12-14 21:03 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 21:03 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 21:03 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 21:03 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 21:03 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 21:03 | write | `.tmp/sly-v1257-sim.py` | ok | 0 |
+| 2026-12-14 21:04 | write | `src/Hooks/Core/SlyMultiHitGate.cs` | ok | 0 |
+| 2026-12-14 21:04 | edit | `src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-14 21:04 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-14 21:04 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-14 21:04 | edit | `src/CharacterBosses.json` | error | 0 |
+| 2026-12-14 21:04 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 21:04 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-14 21:04 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 21:21 | write | `.tmp/fix-loc-1258.py` | ok | 0 |
+| 2026-12-14 21:21 | edit | `.tmp/fix-loc-1258.py` | ok | 0 |
+| 2026-12-14 21:21 | edit | `.tmp/fix-loc-1258.py` | ok | 0 |
+| 2026-12-14 21:21 | edit | `.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 21:21 | edit | `.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 21:21 | edit | `.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 21:21 | edit | `.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 21:21 | edit | `.tmp/fix-loc-1258.py` | ok | 0 |
+| 2026-12-14 21:21 | edit | `.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 21:21 | edit | `.tmp/fix-loc-1258.py` | ok | 0 |
+| 2026-12-14 21:21 | write | `.tmp/fix-loc-1258.py` | ok | 0 |
+| 2026-12-14 21:22 | edit | `.tmp/acestep-sly-trans.py` | ok | 0 |
+| 2026-12-14 21:22 | edit | `src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossHandPanel.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossHandCard.cs` | ok | 0 |
+| 2026-12-14 21:23 | edit | `src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-14 21:25 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 21:25 | edit | `src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-14 21:25 | write | `.tmp/sly-v1258-special.py` | ok | 0 |
+| 2026-12-14 21:26 | edit | `.tmp/sly-v1258-special.py` | ok | 0 |
+| 2026-12-14 21:26 | edit | `src/CharacterBosses.json` | error | 0 |
+| 2026-12-14 21:26 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 21:26 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-14 21:26 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-14 22:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 22:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 22:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:34 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/acestep-bank-events.py` | ok | 0 |
+| 2026-12-14 22:35 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:35 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:36 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:36 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:36 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:36 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:36 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:38 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-14 22:42 | write | `.tmp/sts2-console.ps1` | ok | 0 |
+| 2026-12-14 22:42 | edit | `.tmp/sts2-console.ps1` | ok | 0 |
+| 2026-12-14 22:42 | edit | `.tmp/sts2-console.ps1` | ok | 0 |
+| 2026-12-14 22:45 | edit | `src/Hooks/Patches/BossCharacterVisualsPatch.cs` | ok | 0 |
+| 2026-12-14 22:45 | edit | `src/Hooks/Patches/BossCharacterVisualsPatch.cs` | ok | 0 |
+| 2026-12-14 22:45 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-14 22:45 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-14 22:45 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-14 22:49 | edit | `docs/plans/sts2-vanilla-music-extraction.md` | ok | 0 |

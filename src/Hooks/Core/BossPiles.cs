@@ -58,9 +58,13 @@ public static class BossPiles
 
     /// <summary>
     /// 把弃牌堆洗回抽牌堆。
-    /// ★ 2026-12-04（用户：「每当她洗牌时，她获得 1 点力量」）：这里就是真牌堆 Boss 的「洗牌」，
-    ///   所以洗完照会一声 —— 只有华丽猎会真的加力量（<c>InstinctReactionPower.OnSheShuffled</c> 里判变体）。
-    ///   <paramref name="boss"/> 允许为 null（老的调用点不需要这个副作用）。
+    /// ★ v0.2.1250（用户 2026-12-14「另外把那个洗牌获得力量删了」）：这里原来会照会一声
+    ///   `InstinctReactionPower.OnSheShuffled(boss)`（华丽猎洗一次牌 +1 力量）—— **那一整条效果已删除**，
+    ///   现在洗完什么都不做。`boss` 参数**故意保留不动**：它还有别的用途、也有老调用点在传，
+    ///   为了不牵连签名，这里只是不再用它。
+    /// ★★★ v0.2.1255（用户 2026-12-14）：「**让华丽收场在她洗牌后在抽牌堆顶部**」——
+    ///   洗完把 `GRAND_FINALE` 挪到**下标 0（堆顶）**（只有「它在弃牌堆、被这一洗洗进抽牌堆」
+    ///   这一种情况；它若在手牌/已经退场则牌堆里根本没有它，天然不受影响）。见方法体里的注释。
     /// </summary>
     private static void Reshuffle(PlayerCombatState pcs, Monsters.CharBossMonster? boss = null)
     {
@@ -69,7 +73,66 @@ public static class BossPiles
             pcs.DiscardPile.RemoveInternal(card, true);
             pcs.DrawPile.AddInternal(card, -1, true);
         }
-        try { Powers.InstinctReactionPower.OnSheShuffled(boss); } catch { /* 忽略 */ }
+
+        // ── ★★★ v0.2.1255（用户 2026-12-14 口径，逐字）────────────────────────────
+        //   「**让华丽收场在她洗牌后在抽牌堆顶部**（当然，如果你打出了过量的攻击牌导致她的
+        //     华丽没有打出，下回合自然就还是保留在手牌）」
+        //
+        //   落点就是这里（洗牌那一刻）：**只有「华丽收场原本在弃牌堆、被这一洗洗进抽牌堆」**
+        //   这一种情况才挪顶；它若在手牌（保留）就根本不在弃牌堆里 ⇒ 天然不受影响。
+        //
+        //   为什么这是必要的（实机 mod_log 20:07:06 那一场，正是用户图 5 的那一局）：
+        //     回合 2 她打出了华丽收场 ⇒ 它进弃牌堆；回合 3 起手抽牌时抽牌堆已经空了
+        //     ⇒ `Reshuffle` 把 17 张弃牌堆原序洗回来，**没有按设计表重排**
+        //     （`OrderDrawPile` 在本回合 `PrepareTurn` 开始、抽牌堆还是 0 张的时候就跑过了，
+        //       `cards.Count <= 1` 直接 return）⇒ 华丽收场沉在倒数第 2 位；
+        //     于是抽牌堆磨到 6 张（图 5）时她手里**只有杂技、没有华丽收场** ⇒ 「凑」不起来。
+        //     挪到堆顶以后：起手那 3 张 / 下一次「本能反应」的 1 张就能拿到它。
+        //
+        //   ★ 顺带（同一处、同一个根因）：**洗完先按设计表 + 尾段锚定重排一次**再挪顶。
+        //     没有这一步的话，只要这一局发生过「回合中途洗牌」，抽牌堆就再也回不到设计表顺序 ——
+        //     用户在 ④ 里的那套推理（「杂技放倒数第七 ⇒ 只要抽到它就说明抽牌堆中的牌 ≤ 6 了，
+        //     然后打杂技抽上来后空翻/投掷匕首/早有准备，肯定能凑出来」）**前提正是抽牌堆是设计表顺序**。
+        //     模拟实证（`.tmp\sly-v1255-sim.py` 的「实机洗牌模型」那半张表，200 条随机节奏 × 14 回合）：
+        //       · 洗牌不重排（v0.2.1254 的行为）⇒ `P∈0~6 且华丽在手` 只有 **80.1% / 81.1%**（两个种子）
+        //         —— 历史表里的 99.7% 是「洗牌时按设计表排序」这个**不保真**的模型算出来的；
+        //       · 洗完重排 + 置顶 ⇒ **97.4% / 99.2%**（与旧模型数一致）。
+        //     ⇒ 这一步是把用户那句话变成「在任何工况下都成立」，不是为了放水（窗口仍是 0~6）。
+        //
+        //   纯确定性（只按 `Id.Entry` 认牌、没有任何随机数）⇒ 联机两端算出同一个位置。
+        try
+        {
+            if (GrandFinaleSilentScript.IsGrandFinale(boss) && pcs.DrawPile.Cards.Count > 1)
+            {
+                OrderDrawPile(pcs, GrandFinaleSilentScript.DrawOrder(),
+                              GrandFinaleSilentScript.TailTemplateCount);
+            }
+        }
+        catch (Exception e) { Log("洗牌后按设计表重排失败（不影响牌局）: " + e.Message); }
+
+        try
+        {
+            foreach (var card in pcs.DrawPile.Cards.ToList())
+            {
+                string entry;
+                try { entry = card?.Id.Entry ?? string.Empty; } catch { continue; }
+                if (!string.Equals(entry, "GRAND_FINALE", StringComparison.Ordinal)) continue;
+
+                int at = -1;
+                var cards = pcs.DrawPile.Cards;
+                for (int i = 0; i < cards.Count; i++)
+                {
+                    if (ReferenceEquals(cards[i], card)) { at = i; break; }
+                }
+                if (at <= 0) break;                      // 已经在顶部（0）⇒ 不动
+                pcs.DrawPile.RemoveInternal(card!, true);
+                pcs.DrawPile.AddInternal(card!, 0, true);
+                Log($"华丽猎洗牌 ⇒ 把【华丽收场】放到抽牌堆顶部（原本在第 {at} 位，"
+                    + $"洗完共 {pcs.DrawPile.Cards.Count} 张）");
+                break;
+            }
+        }
+        catch (Exception e) { Log("洗牌后给【华丽收场】挪顶失败（不影响牌局）: " + e.Message); }
     }
 
     // ── 2026-12-03（华丽猎重做成真牌堆 Boss）新增的三个操作 ─────────────────────
@@ -109,7 +172,7 @@ public static class BossPiles
         try
         {
             var worst = WorstOf(pcs, priority);
-            if (worst == null) return "（没有可丢的牌）";
+            if (worst == null) return NoDiscardableMarker;
 
             string name;
             try { name = worst.Id.Entry; } catch { name = "?"; }
@@ -125,50 +188,220 @@ public static class BossPiles
     }
 
     /// <summary>
-    /// 把她的抽牌堆按 <paramref name="order"/>（entry 表）**稳定**排序 —— 下标越小越靠上（先抽到）。
+    /// 把她的抽牌堆按 <paramref name="order"/>（entry 表）排好 —— 下标越小越靠上（先抽到）。
     /// 表里没有的牌（小刀之类后生成的 token）排在最后，保持它们原来的相对顺序。
+    ///
+    /// ★★★ v0.2.1246：**按「entry + 第几次出现」逐张消费**，不再是「按 entry 建 rank 字典 + OrderBy」。
+    ///   旧写法会让重复 entry（打击 ×2 / 防御 ×2）拿到同一个 rank、被排成**相邻两格**，
+    ///   于是整串牌序与设计表错位（用户看到的「2 张打击放在一起了」）。根因/修法的完整推导见
+    ///   方法体开头那段注释 —— 那是这个问题**唯一**的落点，别再改回 rank 字典。
     ///
     /// 用途：华丽猎的卡组顺序是**设计的一部分**（用户 2026-12-03：「这里的卡牌顺序也是
     /// 每次洗牌后洗入抽牌堆的顺序」）。每回合开始前调一次，就等价于「每次洗牌都按设计顺序」。
+    ///
+    /// ★★★ v0.2.1243 —— **尾段锚定**（<paramref name="tailCount"/> &gt; 0 时启用）：
+    ///
+    ///   **为什么非改不可（整场模拟 + 实机日志一起给的结论）**：
+    ///     旧语义是「整堆按 23 张表排」。它成立的前提是**抽牌堆 = 整副牌的保序后缀**
+    ///     —— 可实机里回合起手的 3 张 + 「本能反应」每张攻击牌再抽 1 张，会把抽牌堆往前推
+    ///     K 张，于是「抽牌堆剩 P 张那一刻手里是谁」**并不由 P 决定**，而由「当时抽牌堆里
+    ///     还剩哪些牌」决定。抽牌牌一旦在这一局早些时候被烧掉/被抽走进弃牌堆，
+    ///     轮到 P=5/6 时抽牌堆底部就只剩垃圾 ⇒ 手里一张抽牌牌都没有 ⇒ **算术上必败**。
+    ///     `.tmp\sly-grandfinale-feasibility.py` 的表 10/11/12 把这件事量化了：
+    ///       旧语义 + v0.2.1242 机制 = 75.3%；加护栏/冻结以后 = 77.2%；**只换顺序最多 93.7%**。
+    ///
+    ///   **新语义**：把这副表**最后 <paramref name="tailCount"/> 格**当成「尾段模板」，
+    ///   钉在**当前抽牌堆的最底部**（抽牌堆不足这么多张时，按模板的**最后 k 格**对齐）：
+    ///     · 其余牌按设计表顺序码在模板上面；
+    ///     · 模板里点名的那张牌如果不在抽牌堆里（在她手上/弃牌堆里），
+    ///       该格就退化成「设计顺序最靠后的那张」（= 最垃圾的牌）补，尽量不打乱别的牌位。
+    ///   ⇒ 抽牌堆一旦被磨到 ≤ <paramref name="tailCount"/> 张，底部就**一定**是模板
+    ///     ⇒ 静态表证过的 P=1~6 六格逐格成立（见 `GrandFinaleSilentScript.DrawOrder` 的注释）。
+    ///
+    ///   纯确定性（只吃「抽牌堆里有哪些牌」+ 写死的模板表）⇒ **联机两端算出来完全一致**。
     /// </summary>
-    public static void OrderDrawPile(PlayerCombatState pcs, IReadOnlyList<string> order)
+    public static void OrderDrawPile(PlayerCombatState pcs, IReadOnlyList<string> order, int tailCount = 0)
     {
         try
         {
             if (order == null || order.Count == 0) return;
-            var rank = new Dictionary<string, int>(StringComparer.Ordinal);
-            for (int i = 0; i < order.Count; i++)
-                if (!rank.ContainsKey(order[i])) rank[order[i]] = i;
 
             var cards = pcs.DrawPile.Cards.ToList();
             if (cards.Count <= 1) return;
 
-            int RankOf(CardModel c)
+            // ═══════════════════════════════════════════════════════════════════
+            // ★★★ v0.2.1246（用户：「目前她抽牌堆牌的顺序似乎和我刚刚给你的不完全一样
+            //   （比如 **2 张打击放在一起了**）」）—— **重复 entry 的根因与修法**：
+            //
+            //   旧写法（v0.2.1243 以前一直是这样）：
+            //     <code>
+            //     var rank = new Dictionary&lt;string,int&gt;();
+            //     for (int i = 0; i &lt; order.Count; i++)
+            //         if (!rank.ContainsKey(order[i])) rank[order[i]] = i;   // ← 只记**第一次**出现的下标
+            //     var wanted = cards.OrderBy(RankOf).ToList();               // ← 稳定排序
+            //     </code>
+            //   她的设计表里有**两个重复 entry**（`STRIKE_SILENT` 在第 7 / 11 格、`DEFEND_SILENT`
+            //   在第 19 / 20 格）。`rank` 只记住第一次，于是：
+            //     · 两张「打击」拿到**同一个 rank = 7** ⇒ `OrderBy` 把它们排成**相邻两格**（7、8），
+            //       表里第 11 格那张打击被拉上来，原本第 8~11 格（连续反弹 / 中和 / 谋杀 / 打击）
+            //       整体后移一格；
+            //     · 两张「防御」同理挤到 19、20 里靠前的位置，把「早有准备 / 逃脱计划」的顺序也顶歪。
+            //   ⇒ 玩家看到的「顺序和设计表不完全一样 / 2 张打击放在一起」就是这一条，**不是洗牌**。
+            //
+            //   新写法：**按「entry + 第几次出现」逐张消费** —— 设计表逐格点名，同一 entry 第 1 次
+            //   出现取堆里的第 1 个实例、第 2 次出现取第 2 个实例，于是 23 格能**逐位**对上
+            //   （表里的重复牌本来就分放在两处）。纯确定性（只吃「堆里有哪些牌」+ 写死的表）
+            //   ⇒ 联机两端算出来仍然完全一致；用**下标**而不是 `HashSet<CardModel>`，
+            //   避免 `CardModel` 万一重写 Equals 时两张同名牌被当成同一张。
+            // ═══════════════════════════════════════════════════════════════════
+            var slots = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+            for (int i = 0; i < cards.Count; i++)
             {
-                try
-                {
-                    var e = c?.Id.Entry;
-                    if (e != null && rank.TryGetValue(e, out var r)) return r;
-                }
-                catch { /* 忽略 */ }
-                return int.MaxValue;
+                string e;
+                try { e = cards[i]?.Id.Entry ?? string.Empty; } catch { e = string.Empty; }
+                if (!slots.TryGetValue(e, out var list)) slots[e] = list = new List<int>();
+                list.Add(i);
             }
 
-            // OrderBy 是稳定排序 ⇒ 同一张牌出现两次（打击/防御）时保持它们在表里的先后
-            var wanted = cards.OrderBy(RankOf).ToList();
+            var cursor = new Dictionary<string, int>(StringComparer.Ordinal);
+            var consumed = new bool[cards.Count];
+            var wanted = new List<CardModel>(cards.Count);
+            for (int i = 0; i < order.Count; i++)
+            {
+                string want = order[i];
+                if (!slots.TryGetValue(want, out var list)) continue;
+                cursor.TryGetValue(want, out int at);
+                if (at >= list.Count) continue;          // 这一格点名的牌堆里已经没有了（被烧掉 / 在手牌）
+                cursor[want] = at + 1;
+                int idx = list[at];
+                consumed[idx] = true;
+                wanted.Add(cards[idx]);
+            }
+            // 设计表里没点名的牌（小刀之类后生成的 token）：按它们**原来在堆里的相对顺序**排在最后
+            for (int i = 0; i < cards.Count; i++)
+                if (!consumed[i]) wanted.Add(cards[i]);
+
+            // ★ v0.2.1243：尾段锚定
+            if (tailCount > 0)
+            {
+                int k = Math.Min(cards.Count, Math.Min(tailCount, order.Count));
+                if (k > 0)
+                {
+                    var remaining = new List<CardModel>(wanted);
+                    var bottom = new CardModel?[k];
+                    // ① 先按模板**最后 k 格**逐格点名取牌
+                    for (int i = 0; i < k; i++)
+                    {
+                        string want = order[order.Count - k + i];
+                        int hit = -1;
+                        for (int j = 0; j < remaining.Count; j++)
+                        {
+                            string e;
+                            try { e = remaining[j]?.Id.Entry ?? string.Empty; } catch { e = string.Empty; }
+                            if (string.Equals(e, want, StringComparison.Ordinal)) { hit = j; break; }
+                        }
+                        if (hit < 0) continue;                       // 缺这张 ⇒ 留空，② 里用垃圾补
+                        bottom[i] = remaining[hit];
+                        remaining.RemoveAt(hit);
+                    }
+                    // ② 空位用「设计顺序最靠后」的那几张补（= 最垃圾的牌，对凑华丽最没有价值）
+                    for (int i = 0; i < k; i++)
+                    {
+                        if (bottom[i] != null) continue;
+                        if (remaining.Count == 0) { bottom[i] = null; continue; }
+                        bottom[i] = remaining[remaining.Count - 1];
+                        remaining.RemoveAt(remaining.Count - 1);
+                    }
+                    var anchored = new List<CardModel>(remaining);
+                    foreach (var c in bottom) if (c != null) anchored.Add(c);
+                    if (anchored.Count == wanted.Count) wanted = anchored;
+                }
+            }
+
             bool same = true;
             for (int i = 0; i < cards.Count && same; i++)
                 if (!ReferenceEquals(cards[i], wanted[i])) same = false;
-            if (same) return;
+            if (!same)
+            {
+                foreach (var card in wanted) pcs.DrawPile.RemoveInternal(card, true);
+                foreach (var card in wanted) pcs.DrawPile.AddInternal(card, -1, true);
+                Log($"抽牌堆已按设计顺序排好（{wanted.Count} 张{(tailCount > 0 ? "，尾段锚定" : string.Empty)}）：" +
+                    $"[{string.Join(",", wanted.Select(c => SafeEntry(c)))}]");
+            }
 
-            foreach (var card in wanted) pcs.DrawPile.RemoveInternal(card, true);
-            foreach (var card in wanted) pcs.DrawPile.AddInternal(card, -1, true);
-            Log($"抽牌堆已按设计顺序排好（{wanted.Count} 张）：" +
-                $"[{string.Join(",", wanted.Select(c => SafeEntry(c)))}]");
+            // ★★★ v0.2.1246（用户：「2 张打击放在一起了」）：**真实 entry 序列 + 与设计表逐位比对**。
+            //   以前只有「排好顺序」那一行里塞了整串 entry，而且**没排序时直接 return、什么都不打** ——
+            //   于是「到底排成什么样」在日志里根本没得看，这次加三行固定诊断（每回合最多三行）：
+            //     ① 与设计表逐位比对的命中数（整堆 23 张时 = 23/23 才算对）；
+            //     ② 抽牌堆**前 12 张**的真实 entry（= 先抽到的 12 张）；
+            //     ③ 抽牌堆**后 9 张**的真实 entry（= 尾段锚定那一段，凑华丽的窗口）。
+            LogComparison(wanted, order, tailCount);
         }
         catch (Exception e)
         {
             Log("排抽牌堆失败: " + e.Message);
+        }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1246：把「实际抽牌堆」与「设计表」**逐位**比对并打日志（前 12 / 后 9 的真实 entry 序列）。
+    ///
+    /// 口径：
+    ///   · 抽牌堆张数 = 设计表长度（战斗第 1 回合、或刚好洗完一整轮）⇒ **整表逐位**比对，命中数应等于张数；
+    ///   · 张数更少（打到一半）⇒ 只比**尾段**（`tailCount` 格），因为尾段锚定承诺的就是「底部那几格」；
+    ///   · 多出来的 token 牌（小刀等表外的牌）不参与比对，但会出现在「前 12 / 后 9」里。
+    /// 全部包在 try/catch 里 —— 诊断失败绝不影响排序本身。
+    /// </summary>
+    private static void LogComparison(List<CardModel> wanted, IReadOnlyList<string> order, int tailCount)
+    {
+        try
+        {
+            if (wanted.Count == 0) return;
+
+            string actual(int i) => SafeEntry(wanted[i]);
+
+            int n, offset, designOffset;
+            bool wholePile = wanted.Count >= order.Count;
+            if (wholePile)
+            {
+                n = order.Count;
+                offset = 0;
+                designOffset = 0;
+            }
+            else
+            {
+                int k = Math.Max(0, Math.Min(tailCount, Math.Min(wanted.Count, order.Count)));
+                n = k;
+                offset = wanted.Count - k;
+                designOffset = order.Count - k;
+            }
+
+            int matches = 0;
+            var diffs = new List<string>();
+            for (int i = 0; i < n; i++)
+            {
+                string want = order[designOffset + i];
+                string got = actual(offset + i);
+                if (string.Equals(want, got, StringComparison.Ordinal)) matches++;
+                else if (diffs.Count < 12) diffs.Add($"{offset + i}:表{want}→实{got}");
+            }
+
+            Log($"逐位比对（{(wholePile ? "整堆" : "尾段")}）：{matches}/{n} 与设计表一致"
+                + (diffs.Count > 0 ? "；不一致：" + string.Join(" ", diffs) : "（全部一致）"));
+
+            int head = Math.Min(12, wanted.Count);
+            var headList = new List<string>(head);
+            for (int i = 0; i < head; i++) headList.Add(actual(i));
+            Log($"实际抽牌堆前 {head} 张（先抽到的）：[{string.Join(",", headList)}]");
+
+            int tail = Math.Min(9, wanted.Count);
+            var tailList = new List<string>(tail);
+            for (int i = wanted.Count - tail; i < wanted.Count; i++) tailList.Add(actual(i));
+            Log($"实际抽牌堆后 {tail} 张（堆底）：[{string.Join(",", tailList)}]");
+        }
+        catch (Exception e)
+        {
+            Log("逐位比对日志失败（不影响排序）: " + e.Message);
         }
     }
 
@@ -236,8 +469,22 @@ public static class BossPiles
     }
 
     /// <summary>
+    /// ★ v0.2.1243：**手里一张「可丢」的牌都没有**时 <see cref="DiscardOneByPriorityWithHooks"/>
+    /// 返回的那个标记串。调用方认出它就应该**仍然把抽牌结算掉**（只抽不丢）。
+    ///
+    /// ★★★ v0.2.1244：这个标记的**处置改了**。v0.2.1243 是「整笔跳过（不丢也不抽）」，
+    ///   实机证明那会让「本能反应」在手里全是 0 档时彻底停摆（用户报
+    ///   「抽牌堆剩 3 张之后打攻击牌她怎么不抽牌/弃牌了」）⇒ 现在 `InstinctReactionPower.SettleOne`
+    ///   认出它之后**照样抽 1 张**并打一行
+    ///   `本能反应：这一手没有可丢的牌 ⇒ 只抽 1 张（手牌 N）`。
+    ///   同时「手里全是 0 档」这件事本身也被机制改掉了（动态保护 + 逃脱计划当喂料）。
+    ///   本方法仍然**只读**：返回标记时它不改任何状态（不改手牌、不改弃牌堆）。
+    /// </summary>
+    public const string NoDiscardableMarker = "（没有可丢的牌）";
+
+    /// <summary>
     /// 按丢弃优先级丢一张（含奇巧自动打出 / 绷带 / 弃牌钩子）。
-    /// 返回丢掉那张的 entry（没有可丢的返回说明串）。
+    /// 返回丢掉那张的 entry；**没有可丢的牌**时返回 <see cref="NoDiscardableMarker"/>（什么都不改）。
     /// </summary>
     public static string DiscardOneByPriorityWithHooks(Monsters.CharBossMonster? boss, PlayerCombatState pcs,
                                                       Func<string, int> priority, string why)
@@ -245,7 +492,14 @@ public static class BossPiles
         try
         {
             var worst = WorstOf(pcs, priority);
-            if (worst == null) return "（没有可丢的牌）";
+            if (worst == null)
+            {
+                // ★ v0.2.1243：0 档（永不丢）变多以后这是正常工况，不是错误 ⇒ 只打一行日志就返回。
+                if (_noDiscardLogs++ < 40)
+                    Log($"没有可丢的牌（手里 {pcs.Hand.Cards.Count} 张全是优先级 0 / 不可丢）" +
+                        $"⇒ 这一笔「{why}」整个跳过（不丢也不抽；不影响战斗）");
+                return NoDiscardableMarker;
+            }
 
             string name;
             try { name = worst.Id.Entry; } catch { name = "?"; }
@@ -261,6 +515,9 @@ public static class BossPiles
             return "?";
         }
     }
+
+    /// <summary>「没有可丢的牌」这条日志的限流计数（v0.2.1243）。</summary>
+    private static int _noDiscardLogs;
 
     /// <summary>派发「她抽到一张牌」：战斗历史 + 钩子 + 她的遗物。</summary>
     private static void FireDrawn(Monsters.CharBossMonster? boss, CardModel card, bool fromHandDraw, string why)
@@ -403,11 +660,20 @@ public static class BossPiles
 
             // ② 她的遗物（绷带 `ToughBandages.AfterCardDiscarded` 就挂在这里）
             FireHerRelicHook(boss, m => m.AfterCardDiscarded(ctx, card));
-            // ②′ 绷带**影子玩家专属补跑**（用户 2026-12-03 第 B 条口径）：
-            //    原版绷带的条件是 `card.Owner == Owner && Owner.Creature.Side == CurrentSide`
-            //    ⇒ 只在「她自己那一侧行动时」给格挡；而「本能反应」发生在**你的回合**里，条件不成立。
-            //    用户口径：「她每次弃牌都给格挡，但**她自己回合结束时的弃牌不算**」
-            //    ⇒ 这里直接补一份（回合结束时走的是 `DiscardHand*`，那条路根本不调本方法 ⇒ 天然不算）。
+            // ②′ ★★★ v0.2.1249（用户 2026-12-14：「**削弱华丽猎**：把**绷带换成斗篷扣**，
+            //      **进阶 8 改为获得绷带而不是升级那几张卡牌**」）⇒ **这段保留不动，生效范围自己收了**。
+            //    · 她的**基础**遗物表里已经把绷带换成斗篷扣（`GrandFinaleSilentScript.Relics()`）
+            //      ⇒ **进阶 8 以下**她身上没有 `ToughBandages`，`GrantBandagesBlock` 里那段
+            //      `is ToughBandages` 直接落空（一格挡都不给）—— **这正是要削掉的那份强度**。
+            //    · **进阶 8 起**绷带由变体的 `AscensionRelics` 发回来
+            //      （`BossDefs → SILENT_GRAND_FINALE.AscensionRelics`）⇒ 这段补跑**自动复活**，
+            //      A8 那份奖励才是真的（不补的话：原版那条只认「她自己那一侧」，而她的弃牌几乎全在
+            //      **玩家回合**里，绷带会变成一件什么都拿不到的空遗物）。
+            //    · 斗篷扣的结算是**回合结束**那一笔，另有 `Core.CloakClaspPlays.RunAtTurnEnd`
+            //      （由 `CharBossMonster.PlayPlannedCards` 在丢手牌之前调，按 `CLOAK_CLASP` 认遗物）
+            //      ⇒ 两件遗物各走各的路，不会互相吞掉、也不会双份。
+            //    （本方法下面那段 `GrantBandagesBlock` 的说明仍然有效：`Side == CurrentSide`
+            //      在原版里把「玩家回合里的弃牌」挡掉了 ⇒ 只要她身上真有绷带就得补这一份。）
             GrantBandagesBlock(boss, card);
 
             // ③ 奇巧（`CardKeyword.Sly`）：被丢弃时**自动打出**
@@ -419,11 +685,19 @@ public static class BossPiles
                 //   于是「触不可及」被丢掉却没自动打出、也没拿到格挡）。
                 MegaCrit.Sts2.Core.Entities.Creatures.Creature? target = null;
                 try { target = BossPlanner.ChooseTarget(boss!, card); } catch { /* 无目标就传 null */ }
-                _ = MegaCrit.Sts2.Core.Commands.CardCmd.AutoPlay(
+                var autoPlay = MegaCrit.Sts2.Core.Commands.CardCmd.AutoPlay(
                         ctx, card, target, MegaCrit.Sts2.Core.Entities.Cards.AutoPlayType.SlyDiscard,
-                        skipXCapture: false, skipCardPileVisuals: true)
-                    .ContinueWith(t => Log("奇巧自动打出异常: " + t.Exception?.GetBaseException()),
-                                  System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+                        skipXCapture: false, skipCardPileVisuals: true);
+                _ = autoPlay.ContinueWith(t => Log("奇巧自动打出异常: " + t.Exception?.GetBaseException()),
+                                          System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+                // ★★★ v0.2.1257（用户：「玩家手速快就能用刚拿到的格挡挡住**连续反弹**后面几段 ⇒ 极易不同步」）：
+                //   这条自动出牌链**不在 `ActionQueue` 里**（fire-and-forget），而原版多段攻击
+                //   `AttackCommand.Execute` 是**每段之间 await 一次**（反编译 `AttackCommand.cs:971-1126`，
+                //   含 `await Cmd.CustomScaledWait(...)`）⇒ 段间的缝隙里玩家的「防御」真的能插进来。
+                //   现在：**多段的奇巧牌**（`Repeat > 1`，目前只有连续反弹 4/5 段）在整条链跑完之前
+                //   把本机玩家的输入闸住（原版 `PlayerActionsDisabled`，见 `Core/SlyMultiHitGate`）。
+                //   单段 / 群体 / 技能类奇巧牌（翻越撑击 / 铭记死亡 / 触不可及）`hits = 1` ⇒ 原样放行。
+                SlyMultiHitGate.Begin(autoPlay, SafeEntry(card), SlyMultiHitGate.HitCountOf(card));
                 Log($"奇巧：{SafeEntry(card)} 被丢弃 ⇒ 自动打出（{why}；目标={(target != null ? "有" : "无")}）");
             }
         }
@@ -447,6 +721,11 @@ public static class BossPiles
     /// ⇒ 只在「她自己那一侧行动时」给；而「本能反应」在**你的回合**里触发，条件不成立。
     /// 用户 2026-12-03 口径：「她每次弃牌都给格挡，但**她自己回合结束时的弃牌不算**」。
     /// 回合结束那条路走 `DiscardHand*`（不调 <see cref="FireDiscarded"/>）⇒ 天然不算。
+    ///
+    /// ★★★ v0.2.1249（用户 2026-12-14：「削弱华丽猎：**把绷带换成斗篷扣**，**进阶 8 改为获得
+    ///   绷带**」）：这条补跑**还在，但生效范围自己收了** —— 它按「她身上真有 `ToughBandages`」判断，
+    ///   而基础遗物表里绷带已换成斗篷扣 ⇒ **A8 以下这段落空（0 格挡）**，
+    ///   **A8 起**绷带由变体 `AscensionRelics` 发回来 ⇒ 补跑自动复活。
     /// </summary>
     private static void GrantBandagesBlock(Monsters.CharBossMonster? boss, CardModel card)
     {

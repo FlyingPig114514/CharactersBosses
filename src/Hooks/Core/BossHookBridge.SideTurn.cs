@@ -1359,6 +1359,14 @@ public static partial class BossHookBridge
         // 冷却剂（一层「黑球机」的特殊效果）：给被锁定的玩家 2 张「冷光」（手牌 + 抽牌堆）。
         await GrantCoolantLuminesceAtCombatStart(boss, ctx);
 
+        // ★★★ v0.2.1249（用户 2026-12-14，逐字）：「战斗开始时，**你获得 1 层无尽刀刃**」
+        //   「**恐惧模式增强**：战斗开始时，**你获得 2 层无尽刀刃**」「**PS：无尽刀刃只给被她锁定的玩家**」。
+        //   落点：和「冷却剂」同一批（战斗开始那一刻、玩家第 1 回合之前）；取法与反编译依据见
+        //   `Powers.InstinctReactionPower.GrantInfiniteBladesAtCombatStart`。
+        //   只有带「本能反应」的 Boss（华丽猎）会真的动手，其它 Boss 零开销返回。
+        try { await Powers.InstinctReactionPower.GrantInfiniteBladesAtCombatStart(boss, ctx); }
+        catch (Exception e) { Logger.Log("[CharBoss] 本能反应：战斗开始给【无尽刀刃】失败: " + e.Message); }
+
         // 战斗开始就可能引导出球（裂核）→ 球位要跟着刷一次
         try
         {

@@ -464,6 +464,37 @@ public static class BossRelicSuppressPaelsTearsPatch
     }
 }
 
+/// <summary>
+/// 压掉原版「烫嘴可可」给**我们的 Boss**（影子玩家）的那一次 +4 能量。
+///
+/// ★ v0.2.1240（用户 2026-12-14：「把**佩尔之肉**换成**烫嘴可可**（第一回合获得 4 费）」）。
+/// 反编译 `VeryHotCocoa.AfterSideTurnStart`：
+/// <code>
+/// if (participants.Contains(Owner.Creature) && Owner.PlayerCombatState.TurnNumber &lt;= 1)
+///     await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue /* 4 */, Owner);
+/// </code>
+/// 形状和「佩尔之泪 / 吊灯 / 赤牛」**完全一样** ⇒ 反编译实证它们是**真的会跑到**的
+/// （影子玩家是合法 `Player`，遗物钩子照收，见上面 `BossRelicSuppressPaelsTearsPatch` 的复盘）。
+///
+/// 但它到账的时点在她回合开始**之后**，而她的整手计划是在**玩家回合**就排完的
+/// （那时 `pcs.Energy` 只有预算值），更要紧的是 `CharBossMonster.PrepareTurn` 里
+/// `pcs.Energy = …` 会把任何更早到账的能量硬覆盖掉 ⇒ **不能靠它**。
+/// 现在这 +4 由 `GrandFinaleSilentScript.EnergyForTurn` 直接算进第 1 回合预算
+/// （`PrepareTurn` 里那张写死的能量表），所以原版这条必须压掉，**保证恰好一次**。
+/// 真人玩家的烫嘴可可完全不受影响（只看主人是不是我们的 Boss）。
+/// </summary>
+[HarmonyPatch(typeof(VeryHotCocoa), nameof(VeryHotCocoa.AfterSideTurnStart))]
+public static class BossRelicSuppressVeryHotCocoaPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix(VeryHotCocoa __instance, ref Task __result)
+    {
+        if (!BossRelicHookBridge.IsOwnedByOurBoss(__instance)) return true;
+        __result = Task.CompletedTask;   // ⚠ 必须给：目标返回 Task，留 null 会让调用方 await null 崩
+        return false;
+    }
+}
+
 /// <summary>压掉原版的「弹珠袋」——由 <see cref="BossRelicHookBridge"/> 在战斗开始时自己做一次
 /// （否则可能和她身上那件一起触发两次易伤）。</summary>
 [HarmonyPatch(typeof(BagOfMarbles), nameof(BagOfMarbles.BeforeSideTurnStart))]

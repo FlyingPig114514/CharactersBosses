@@ -39,12 +39,60 @@ public static class BossCharacterVisualsPatch
 
             __result = visuals;
             Logger.Log($"[CharBoss] {def.Key} 立绘实例来自角色模型 CreateVisuals()（皮肤 mod 可通过这里替换）");
+            LogWatcherSkeletonSource(def.Key, character);
             return false;
         }
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 走角色 CreateVisuals 失败，退回原版立绘路径: " + e.Message);
             return true;
+        }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1260：**把「观者 Boss 的战斗骨架到底是谁的」写进日志**。
+    ///
+    /// 起因：玩家反馈「预见观打出一张能力后整只立绘上下颠倒」。排查结论（详见
+    /// `docs/plans/` 与版本横幅）：**我们这边没有任何写 `Scale.Y` 的代码** ——
+    ///   · 本模组唯一碰立绘变换的地方是 <see cref="Monsters.BossVisuals.FaceThePlayer"/>（只翻 `Body.Scale.X`，
+    ///     实机 `mod_log.txt` 原文 `立绘已水平镜像（面向玩家）via Body，scale=(-1.05, 1.05)` ⇒ Y 恒正）；
+    ///   · 原版 `sts2.dll` 全量反编译也只有一处取负 Scale（`SurroundedPower.FlipScale`，同样只翻 X）；
+    ///   · 两个观者 mod（A `3747526116` / B `3747492505`）全量反编译里对角色立绘**没有任何** `Scale`/`Rotation`/`FlipV` 写入。
+    /// ⇒ 上下颠倒只能来自**骨架数据被换**。而 **A 版观者 mod 内建了第三方外观包适配**
+    ///   （`WatcherModSettings.BeautifiedAddonModId = "WatcherBeautified"`，命中就把战斗骨架换成
+    ///    `res://animations/characters/watcher/v2/watcher_skel_data.tres`），且**不做任何朝向校正**。
+    ///   「打出一张能力之后才倒」也吻合：原版打 Power 发的是 `TriggerAnim("PowerUp")`，在 A 版观者的动画器里
+    ///   是**空操作**；A 版自己改成 `TriggerAnim("Cast")` 才会真播骨骼动画 ⇒ 骨架的问题只在这一刻显形。
+    ///
+    /// 这段只**读**两个只读属性并记一行日志（拿不到就记一行「不是 A 版」），绝不改任何状态。
+    /// </summary>
+    private static void LogWatcherSkeletonSource(string key, CharacterModel character)
+    {
+        try
+        {
+            var type = character?.GetType();
+            if (type == null) return;
+            bool isWatcher = (type.FullName ?? string.Empty).IndexOf("Watcher", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (!isWatcher) return;
+
+            var settings = Core.ModTypeFinder.Find("WatcherMod.WatcherModSettings");
+            if (settings == null)
+            {
+                Logger.Log($"[CharBoss] {key} 观者战斗骨架＝B 版/原版自带（没找到 A 版 WatcherMod 设置 ⇒ 没有第三方外观包换骨架这条路）");
+                return;
+            }
+
+            const System.Reflection.BindingFlags F =
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+            string use = settings.GetProperty("UseCommunitySkeleton", F)?.GetValue(null)?.ToString() ?? "?";
+            string path = settings.GetProperty("ActiveSkeletonDataPath", F)?.GetValue(null)?.ToString() ?? "?";
+            Logger.Log($"[CharBoss] {key} 观者战斗骨架＝{path}（第三方外观包接管={use}）。" +
+                       "⚠ 若这里是 res://animations/characters/watcher/v2/… 且立绘上下颠倒 ⇒ 那是**外观包的骨架**问题：" +
+                       "本模组与原版游戏都没有把 Scale.Y 写成负数的代码（唯一翻的是 Body.Scale.X）");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 读观者骨架来源失败（不影响画面）: " + e.Message);
         }
     }
 }

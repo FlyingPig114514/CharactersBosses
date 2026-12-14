@@ -158,4 +158,63 @@ tools\godot\Godot_v4.5.1-stable_mono_win64_console.exe --headless --path tools\p
 - [ ] 选一套四段 → 写进 `BossBgm.cs` 的段落表（真言 0-3 / 4-6 / 7-9 / 神格）
 - [ ] 素材进 `tools\art\audio\custom\watcher\` + 同步 `make-extras.ps1`
 - [ ] 实机验证按小节对齐的交叉淡化（`mod_log` 打分段日志）
-- [ ] 乐加维林族母那首「全程恒定」的曲子要不要也给我们的 Boss 用（目前它走幕内默认曲）
+- [x] 乐加维林族母那首「全程恒定」的曲子要不要也给我们的 Boss 用 —— **2026-12-17（v0.2.1260）已用**：
+      一层六只 Boss（灾厄骨 / 血肉骨 / 奇巧猎 / 蛇咬猎 / 预见观 / 疾风观）走 `act1_b_boss_lagavulin_matriarch`，
+      三层储君 / 观者六只走 `act3_boss_aeonglass`（永世沙漏）。
+
+---
+
+## 8. **权威表：12 首原版 Boss 曲的 `event:/…` 全名 + 所在 bank**（2026-12-17，v0.2.1260 新增）
+
+### 怎么查出来的（这才是「事件在哪个 bank」的唯一权威依据）
+
+**不要再用「加载 bank 试一下」去问**（`NRunMusicController._proxy` 的 `load_act_bank(bank, 事件)` 会真的去载
+bank；本幕那一份已经载着 ⇒ FMOD 拒收 ⇒ `music bank failed to load: res://banks/desktop/act1_a1.bank`，
+并且把本幕自己的 bank 顶掉 ⇒ 战后 `cannot find music path: event:/music/act1_a1_v1`、整张地图没音乐。
+这就是 v0.2.1259 那起事故的真因）。
+
+正确的做法：用**游戏自带的 `fmodstudio.dll`**（FMOD Studio Core API）直接问 FMOD ——
+先载 `Master.strings.bank`（事件名表），再逐个载 `res://banks/desktop/*.bank`，然后
+`FMOD_Studio_Bank_GetEventCount` / `Bank_GetEventList` / `EventDescription_GetPath`。
+脚本：**`.tmp\acestep-bank-events.py`**（要 `os.add_dll_directory(游戏目录)`；`FMOD_Studio_System_Create`
+的 header 版本用 `0x00020300`；`Initialize` 的 maxchannels 传 0 即可，只查图不出声）。
+
+### 12 首 Boss 曲（事件全名取自各 `*Boss.cs` 的 `CustomBgm`，bank 取自上面那次枚举）
+
+| 幕 | 曲目（`event:/music/…`） | 所在 bank | 原版遭遇类 | 事件名出处 |
+|---|---|---|---|---|
+| A1 | `act1_boss_the_kin` | `act1_a1.bank` + `act1_a2.bank` | `TheKinBoss` | `CustomBgm` |
+| A1 | `act1_boss_vantom` | `act1_a1.bank` + `act1_a2.bank` | `VantomBoss` | `CustomBgm` |
+| A1 | `act1_boss_ceremonial_beast` | `act1_a1.bank` + `act1_a2.bank` | `CeremonialBeastBoss` | `CustomBgm` |
+| A1b | `act1_b_boss_waterfall_giant` | `act1_b1.bank` + `act1_b2.bank` | `WaterfallGiantBoss` | `CustomBgm` |
+| A1b | `act1_b_boss_soul_fysh` | `act1_b1.bank` + `act1_b2.bank` | `SoulFyshBoss` | `CustomBgm` |
+| A1b | **`act1_b_boss_lagavulin_matriarch`** | **`act1_b1.bank` + `act1_b2.bank`** | `LagavulinMatriarchBoss`（**没写 `CustomBgm`**） | bank 枚举 |
+| A2 | `act2_boss_kaiser_crab` | `act2_a1.bank` + `act2_a2.bank` | `KaiserCrabBoss` | `CustomBgm` |
+| A2 | `act2_boss_the_insatiable` | `act2_a1.bank` + `act2_a2.bank` | `TheInsatiableBoss` | `CustomBgm` |
+| A2 | `act2_boss_knowledge_demon` | `act2_a1.bank` + `act2_a2.bank` | `KnowledgeDemonBoss` | `CustomBgm` |
+| A3 | `act3_boss_queen` | `act3_a1.bank` + `act3_a2.bank` | `QueenBoss`（`AeonglassBoss` 也指它） | `CustomBgm` |
+| A3 | `act3_boss_test_subject` | `act3_a1.bank` + `act3_a2.bank` | `TestSubjectBoss` | `CustomBgm` |
+| A3 | **`act3_boss_aeonglass`** | **`act3_a1.bank` + `act3_a2.bank`** | `AeonglassBoss`（**`CustomBgm` 写的是 queen**） | bank 枚举 |
+
+地图曲（不是 Boss 曲，但同一个 bank 家族，`ActModel.BgMusicOptions` / `MusicBankPaths`）：
+
+| 幕（ActModel） | 地图曲 | 该幕 `MusicBankPaths` |
+|---|---|---|
+| `Overgrowth` | `act1_a1_v1` / `act1_a2_v2` | `act1_a1.bank`、`act1_a2.bank` |
+| `Underdocks` | `act1_b1_v1` | `act1_b1.bank` |
+| `Hive` | `act2_a1_v2` / `act2_a2_v2` | `act2_a1.bank`、`act2_a2.bank` |
+| `Glory` | `act3_a1_v1` / `act3_a2_v1` | `act3_a1.bank`、`act3_a2.bank` |
+| （菜单） | `menu/menu_1` / `menu_update` | `Master.bank` |
+
+### 两条要记住的结论（v0.2.1259 就是在这两点上翻车的）
+
+1. **「原版没写 `CustomBgm`」≠「事件不存在」**。`LagavulinMatriarchBoss` 没写 `CustomBgm`（原版进它的
+   Boss 房放的是本幕地图曲），`AeonglassBoss.CustomBgm` 写的是 `act3_boss_queen` —— 但
+   `act1_b_boss_lagavulin_matriarch` / `act3_boss_aeonglass` 这两个事件**都在 bank 里**，
+   抽取产物里也有它们的 cue（`manifest.tsv`：LagavulinMatriarch `Main_v1` 196.61 s / `Sleeping_v1` 65.54 s /
+   `Transit_v1` 8.19 s；Glory `AeonGlass_v1_Loop` 196.61 s / `v3_Intro` 8.19 s）。
+2. **同一幕的两份 bank（a1/a2、b1/b2）含同样的 Boss 事件**，所以「事件落在本幕 `MusicBankPaths` 那一套里」
+   ⇒ 直接可用、**一个 `load_act_bank` 调用都不用发**（第二幕、第三幕、第一幕 a 套、Underdocks 的 b 套全属此类）。
+   唯一的例外是「**Overgrowth 地图（a 套）+ 第一幕 b 套事件**」：`act1_b_boss_waterfall_giant` /
+   `_soul_fysh` / `_lagavulin_matriarch` 必须额外载 `act1_b1.bank` 一次（战后要把本幕 bank 载回来）。
+

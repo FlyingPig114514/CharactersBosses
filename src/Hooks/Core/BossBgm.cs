@@ -67,16 +67,30 @@ public static class BossBgm
         //   （和轰击储同属第一幕 ⇒ 同一套 bank，守卫不会拒）。二阶段用它的
         //   `ceremonial_beast_progress` 参数切段（女王那首的 `queen_progress` 是同一套机制，1→2）。
         ["REGENT_BOMBARD_BOSS_ENCOUNTER"]     = new("event:/music/act1_boss_ceremonial_beast",    0, "仪式兽"),
-        // ★ 2026-12-12（用户：「第一幕所有亡灵契约师（包括灾厄骨）、静默猎手和观者 Boss 的音乐
-        //   都换成乐加维林的祖母」）：第一幕这三位角色统一改用原版一层 Boss「乐加维林的祖母」那首
-        //   `event:/music/act1_b_boss_lagavulin_matriarch`（同属第一幕 ⇒ bank 一定在，
-        //   `Act = 0` 的守卫不会拒）。灾厄骨因此不再用「灵魂异鱼」。
-        ["NECROBINDER_DOOM_BOSS_ENCOUNTER"]   = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
-        ["NECROBINDER_FLESH_BOSS_ENCOUNTER"]  = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
-        ["SILENT_SLY_BOSS_ENCOUNTER"]         = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
-        ["SILENT_SNAKEBITE_BOSS_ENCOUNTER"]   = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
-        ["WATCHER_FORESIGHT_BOSS_ENCOUNTER"]  = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
-        ["WATCHER_FLURRY_BOSS_ENCOUNTER"]     = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林的祖母"),
+        // ★★ v0.2.1260（用户 2026-12-17：「不能用乐加维林族母或者永世沙漏的音乐吗？」）：
+        //   **恢复**第一幕这六只（灾厄骨 / 血肉骨 / 奇巧猎 / 蛇咬猎 / 预见观 / 疾风观）用
+        //   `event:/music/act1_b_boss_lagavulin_matriarch`（「乐加维林族母」）。
+        //
+        //   v0.2.1259 判它「放不出声、没有专属曲」是**错的**，真正坏掉的是我们自己的 bank 探测：
+        //     · 探 bank 用的 `load_act_bank(bank, 事件)` 会把本幕**已经载着**的 bank 再载一次 ⇒ FMOD 拒收 ⇒
+        //       proxy 打 `music bank failed to load: res://banks/desktop/act1_a1.bank`，
+        //       并且本幕自己的 bank 被换掉 ⇒ 战后还原报 `cannot find music path: event:/music/act1_a1_v1`，
+        //       整张地图没音乐。**症状全是我们探坏了 bank 造成的**，不是这首曲子放不出声。
+        //     · 这首事件**真实存在**。权威依据：用游戏自带的 `fmodstudio.dll` 逐个 bank 枚举事件
+        //       （`.tmp\acestep-bank-events.py`，脚本输出见 `docs\plans\sts2-vanilla-music-extraction.md`）——
+        //       `event:/music/act1_b_boss_lagavulin_matriarch` 同时存在于 **`act1_b1.bank` 与 `act1_b2.bank`**；
+        //       抽取产物里也有它的三个 cue：`STS2_Underdocks_LagavulinMatriarch_Main_v1`（196.61 s）/
+        //       `_Sleeping_v1`（65.54 s）/ `_Transit_v1`（`D:\AI\acestep\vanilla\wav\manifest.tsv`）。
+        //     · 原版 `LagavulinMatriarchBoss` 确实**没写** `CustomBgm`（原版进 Boss 房放的是本幕地图曲），
+        //       但那只是「原版自己没用它」，**不等于**「事件不存在 / 放不出声」。
+        //   ⇒ bank 侧的处理见 <see cref="EventBanks"/> / <see cref="EventAvailable"/>：按静态表定位 bank，
+        //     **本幕已载的 bank 里就有的事件一律不再调 `load_act_bank`**（那次「探测」就是事故根因）。
+        ["NECROBINDER_DOOM_BOSS_ENCOUNTER"]   = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林族母"),
+        ["NECROBINDER_FLESH_BOSS_ENCOUNTER"]  = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林族母"),
+        ["SILENT_SLY_BOSS_ENCOUNTER"]         = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林族母"),
+        ["SILENT_SNAKEBITE_BOSS_ENCOUNTER"]   = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林族母"),
+        ["WATCHER_FORESIGHT_BOSS_ENCOUNTER"]  = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林族母"),
+        ["WATCHER_FLURRY_BOSS_ENCOUNTER"]     = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林族母"),
 
         // 一层「奇巧猎」：**v0.2.514 起不再保持原版**。
         // 原版的乐加维林族母没有专属曲目（进 Boss 房放的是本幕默认音乐），而用户 2026-11-08 要求
@@ -108,16 +122,22 @@ public static class BossBgm
         // 三层亡灵契约师的第二套设计「养手骨」（用户 2026-11-03）：沿用三层女王
         ["NECROBINDER_OSTY_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_queen",              2, "女王"),
 
-        // ★ 2026-12-12（用户：「第三幕所有观者 Boss 和储君 Boss 的默认音乐改成永世沙漏的」）：
-        //   原版三层 Boss「永世沙漏」=`event:/music/act3_boss_aeonglass`（同属第三幕 ⇒ bank 一定在）。
+        // ★★ v0.2.1260：**恢复**第三幕储君 / 观者系用 `event:/music/act3_boss_aeonglass`（「永世沙漏」）。
+        //   同一个误判：v0.2.1259 只看「原版 `AeonglassBoss.CustomBgm` 写的是 `act3_boss_queen`」
+        //   就断言「根本没有 aeonglass 这个事件」—— 错。权威依据（`.tmp\acestep-bank-events.py`
+        //   用游戏自带 `fmodstudio.dll` 逐 bank 枚举）：
+        //     `event:/music/act3_boss_aeonglass` 同时存在于 **`act3_a1.bank` 与 `act3_a2.bank`**；
+        //     抽取产物里有它的 cue：`STS2_Glory_AeonGlass_v1_Loop`（196.61 s）+ `_v3_Intro`（8.19 s）。
+        //   ⇒ 而且这两份正是第三幕自己加载的 bank，**播它根本不用换 bank**（见 <see cref="EventAvailable"/>）。
+        //   原版只是「自己选了女王那首给永世沙漏用」，事件本身一直在。
         //   ⚠ 神格观这一行只有在**没开本模组的自制音乐**（`BossConfig.CustomBgm` 关闭）时才会用到 ——
         //     开着的时候她会在 `Begin()` 里被四段自制曲抢先接管（见上面那道闸门之前的判断）。
-        ["REGENT_COLORLESS_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
-        ["REGENT_STAR_BOSS_ENCOUNTER"]        = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
-        ["REGENT_CHOICE_BOSS_ENCOUNTER"]      = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
-        ["WATCHER_DIVINITY_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
-        ["WATCHER_OMEGA_BOSS_ENCOUNTER"]      = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
-        ["WATCHER_RUSHDOWN_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_aeonglass",          2, "永世沙漏"),
+        ["REGENT_COLORLESS_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_aeonglass",           2, "永世沙漏"),
+        ["REGENT_STAR_BOSS_ENCOUNTER"]        = new("event:/music/act3_boss_aeonglass",           2, "永世沙漏"),
+        ["REGENT_CHOICE_BOSS_ENCOUNTER"]      = new("event:/music/act3_boss_aeonglass",           2, "永世沙漏"),
+        ["WATCHER_DIVINITY_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_aeonglass",           2, "永世沙漏"),
+        ["WATCHER_OMEGA_BOSS_ENCOUNTER"]      = new("event:/music/act3_boss_aeonglass",           2, "永世沙漏"),
+        ["WATCHER_RUSHDOWN_BOSS_ENCOUNTER"]   = new("event:/music/act3_boss_aeonglass",           2, "永世沙漏"),
     };
 
     /// <summary>
@@ -136,6 +156,60 @@ public static class BossBgm
         if (act == 1) return new("event:/music/act2_boss_kaiser_crab", 1, "帝皇蟹");
         return new("event:/music/act3_boss_queen", 2, "女王");
     }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // ★★ v0.2.1260：**FMOD 曲目白名单**（防「接管了却没声」再发生）
+    //
+    // 事故（用户 2026-12-16：「刚刚我打 1 层预见观怎么没 bgm？」）：
+    //   · `PlayCustomMusic(x)` = `stop_music` + `update_music(x)` —— **先把原版音乐停掉**；
+    //   · 一旦 `x` 这一场真放不出来，整场就是**一声不响**（原版被停 + 我们的没有）。
+    //
+    // ★★ v0.2.1259 对这起事故的归因**是错的**：当时说「乐加维林族母 / 永世沙漏这两首根本不存在、
+    //   放不出声」，于是把它们从表里删了。实际证据（v0.2.1260 复查）：
+    //     · 用游戏自带的 `fmodstudio.dll` 逐个 bank 枚举事件（`.tmp\acestep-bank-events.py`）⇒
+    //       `event:/music/act1_b_boss_lagavulin_matriarch` 在 `act1_b1.bank` + `act1_b2.bank`；
+    //       `event:/music/act3_boss_aeonglass` 在 `act3_a1.bank` + `act3_a2.bank` —— **两首都在**；
+    //     · 抽取产物 `D:\AI\acestep\vanilla\wav\` 里有这两首的 cue（`manifest.tsv`：LagavulinMatriarch
+    //       Main/Sleeping/Transit、Glory_AeonGlass_v1_Loop/v3_Intro）；
+    //     · 真正的故障是**我们自己的 bank 探测**：`load_act_bank` 会把本幕已载的 bank 再载一次 ⇒
+    //       `music bank failed to load: .../act1_a1.bank` + 本幕 bank 被换掉 ⇒ 战后地图没音乐。
+    //   （「原版 `LagavulinMatriarchBoss` 没有 `CustomBgm`」「原版 `AeonglassBoss.CustomBgm` 是
+    //     `act3_boss_queen`」这两条反编译事实**没错**，但它们只能说明「原版自己没选这两首」，
+    //     推不出「事件不存在」。）
+    //
+    // ⇒ 白名单的用途不变：**只允许填下面这几首「确认存在于某个 bank 且能放出声」的事件**。
+    //   底表见 <see cref="EventBanks"/>（事件 → 所在 bank，来自上面那次枚举）。
+    //   表里出现名单外的事件时：不接管、**连 bank 都不去探**，改落本幕默认曲，并打一行醒目的日志。
+    // ══════════════════════════════════════════════════════════════════════
+
+    /// <summary>**已确认能出声**的二代 FMOD 曲目（白名单）。表里只能用这些。</summary>
+    private static readonly HashSet<string> VerifiedEvents = new(StringComparer.Ordinal)
+    {
+        // 第一幕：原版同族小队 / 墨影幻灵 / 仪式兽 / 瀑布巨兽 / 灵魂异鱼 / **乐加维林族母**
+        //   （后三首是「b」套 bank `act1_b1/b2` 的；前三首在 `act1_a1/a2`）
+        "event:/music/act1_boss_the_kin",
+        "event:/music/act1_boss_vantom",
+        "event:/music/act1_boss_ceremonial_beast",
+        "event:/music/act1_b_boss_waterfall_giant",
+        "event:/music/act1_b_boss_soul_fysh",
+        "event:/music/act1_b_boss_lagavulin_matriarch",   // ★ v0.2.1260 恢复（act1_b1.bank / act1_b2.bank）
+        // 第二幕
+        "event:/music/act2_boss_kaiser_crab",
+        "event:/music/act2_boss_knowledge_demon",
+        "event:/music/act2_boss_the_insatiable",
+        // 第三幕
+        "event:/music/act3_boss_queen",
+        "event:/music/act3_boss_test_subject",
+        "event:/music/act3_boss_aeonglass",               // ★ v0.2.1260 恢复（act3_a1.bank / act3_a2.bank）
+    };
+
+    /// <summary>这首事件在白名单里吗（不在 ⇒ 绝不接管）。</summary>
+    private static bool IsVerifiedEvent(string? evt)
+        => !string.IsNullOrEmpty(evt) && VerifiedEvents.Contains(evt!);
+
+    /// <summary>「表里填了白名单以外的曲目」这条告警每个遭遇只打一次。</summary>
+    private static readonly HashSet<string> WarnedUnverified = new(StringComparer.Ordinal);
+
 
     /// <summary>
     /// A3 选项②：一代曲目（PCK 里的 `res://` 路径）。
@@ -246,6 +320,7 @@ public static class BossBgm
         {
             _restoreAtUsec = 0;                       // 又开打了：取消任何待还原
             _fallbackLogged = false;
+            _foreignBankLoaded = false;               // 本场还没动过 bank
             // ★ 新的一场战斗 ⇒ 上一场的「死亡段落待还原」全部作废（进阶 10 的三层是连着打两场，
             //   上一场遗留的 `_deathPendingRestore` / 旧计时器会把这一场的胜利音切掉）。
             _deathPendingRestore = false;
@@ -263,6 +338,18 @@ public static class BossBgm
                 && string.Equals(encounterEntry, WatcherEncounter, StringComparison.Ordinal))
             {
                 WatcherLayersBegin(encounterEntry);
+                return;
+            }
+
+            // ★ 华丽猎（三层静默猎手 3 号，`SILENT_GRAND_FINALE`）：自制四段分层音乐（2026-12-14）。
+            //   与上面神格观那条**并列**：按她抽牌堆剩余张数分四段、前三段同一主旋律加声部、
+            //   第四段换主旋律、3→4 有衔接、打出华丽收场时一记重击后戛然而止回第 1 段。
+            //   实现全在 `SlyBgm.cs`，观者那套 `WatcherXxx` 一个字节都不动。
+            //   同样必须放在下面那道「遭遇自带专属 BGM ⇒ 不接管」闸门**之前**。
+            if (BossConfig.CustomBgm
+                && string.Equals(encounterEntry, SlyBgm.EncounterEntry, StringComparison.Ordinal))
+            {
+                SlyBgm.Begin(encounterEntry);
                 return;
             }
 
@@ -309,7 +396,10 @@ public static class BossBgm
             if (!_loggedBanks)
             {
                 _loggedBanks = true;
-                Logger.Log($"[CharBoss] BGM 本幕音乐库：{string.Join(" | ", StageMusicBanks())}");
+                string loadedBank = "<未知>";
+                try { var c0 = FindController(); if (c0 != null) loadedBank = CurrentActBank(c0) ?? "<未知>"; } catch { /* 忽略 */ }
+                Logger.Log($"[CharBoss] BGM 本幕音乐库：{string.Join(" | ", StageMusicBanks())}" +
+                           $"（此刻载着：{System.IO.Path.GetFileName(loadedBank)}）");
             }
 
             if (BossConfig.BgmSource == BossConfig.BgmGen1Boss)
@@ -725,6 +815,31 @@ public static class BossBgm
                 }
                 else
                 {
+                    // ★★ v0.2.1259：本场播的是**另一套 bank** 的曲子（一层「b」套：瀑布巨兽 / 灵魂异鱼）时，
+                    //   我们探 bank 用的 `load_act_bank` 已经把**本幕自己的 bank 换掉**了 ⇒
+                    //   `StopCustomMusic()` 只会发 `stop_music` + `update_music(_currentTrack)`，
+                    //   而那首事件在未加载的 bank 里 ⇒ 游戏打一行
+                    //     `cannot find music path: event:/music/act1_a1_v1`（21:59 那场实测），
+                    //   **打完 Boss 之后整张地图没有音乐**（直到下次换房间才被重新 UpdateMusic）。
+                    //   修法：先把 `_currentTrack`（和 `_failedTrack`）清空，让游戏自己
+                    //   `UpdateMusic()` → `ResolveMusic` → `LoadActBank(本幕 bank, 本幕曲子)` 把它整个载回来，
+                    //   再补 `UpdateTrack()`（下面统一那一次）把 Progress 写成 CombatEnd(7) = 胜利段落。
+                    bool reloaded = false;
+                    if (_foreignBankLoaded && ResetCurrentTrack(controller))
+                    {
+                        try { controller.UpdateMusic(); } catch { /* 忽略 */ }
+                        reloaded = CurrentTrackOf(controller) != null;
+                        if (reloaded)
+                        {
+                            Logger.Log("[CharBoss] BGM：本场播的是「b」套 bank 的曲子 ⇒ 本幕自己的 bank 已被换掉，" +
+                                       "还原时先清空 _currentTrack 让游戏重新 ResolveMusic + LoadActBank（把本幕音乐载回来），" +
+                                       "再走原来的 StopCustomMusic（胜利段落 / Progress=7 一字不动）");
+                        }
+                        else
+                        {
+                            Logger.Log("[CharBoss] BGM：⚠ 让游戏重新载本幕 bank 没成功（_currentTrack 仍为空）⇒ 照旧走 StopCustomMusic");
+                        }
+                    }
                     try { controller.StopCustomMusic(); } catch { /* 忽略 */ }
                 }
 
@@ -750,6 +865,7 @@ public static class BossBgm
             }
             _bossDiedThisFight = false;          // 还原完就归零（下一场重新判）
             _loggedVanillaBgmFight = false;      // 下一场「人家自己有专属曲目」还能再报一次
+            _foreignBankLoaded = false;          // 本幕 bank 已交还给原版（下一场重新记）
             Logger.Log($"[CharBoss] BGM：还原原版音乐（{reason}；原来在放 {was}）");
         }
         catch (Exception e) { Logger.Log("[CharBoss] BGM 停止失败: " + e.Message); }
@@ -870,7 +986,7 @@ public static class BossBgm
         //   ④ 全都不行才不接管、留原版音乐。
         string chosen = null;
         string chosenHow = "";
-        foreach (var candidate in EventCandidates(track.Event))
+        foreach (var candidate in EventCandidates(track.Event, act))
         {
             if (EventAvailable(controller, candidate, out string how))
             {
@@ -910,7 +1026,7 @@ public static class BossBgm
         _playing = chosen;
         _claimed = true;
         _claimedCombat = CurrentCombatState();
-        Logger.Log($"[CharBoss] BGM：{encounterEntry} → 「{track.Name}」{chosen}（A3 = {BossConfig.DescribeBgmSource(BossConfig.BgmSource)}）");
+        Logger.Log($"[CharBoss] BGM：{encounterEntry} → 「{track.Name}」{chosen}（A3 = {BossConfig.DescribeBgmSource(BossConfig.BgmSource)}；bank：{chosenHow}）");
 
         // 女王那首：开局就把分段参数写成「一阶段」，与「原版女王自己会发的那一次」对齐。
         // （以前只有 IRONCLAD_VULN / SILENT_BREWER 两个 encounter 会发，其余走这首曲的 Boss 一次也没发过。）
@@ -921,98 +1037,223 @@ public static class BossBgm
     }
 
     /// <summary>
-    /// 曲目候选（v0.2.270，按顺序去重）：
-    ///   ① 原曲事件本身；
-    ///   ② 换 bank 命名的同一首（`act1_b_boss_x` ↔ `act1_boss_x` —— 一代二幕的两套 bank 就是这个差别）；
-    ///   ③ 表里其它曲目（按表顺序，结果稳定）。
+    /// 曲目候选（按顺序去重）：
+    ///   ① 这首事件本身（**必须在白名单里**，不在 ⇒ 一个候选都不给）；
+    ///   ② 本幕默认曲（白名单成员）；
+    ///   ③ 表里其它**白名单**曲目（按表顺序，结果稳定）。
     /// 调用方逐个问 `EventAvailable`，第一个"这一幕真能播"的就是答案。
+    ///
+    /// ★★ v0.2.1259：**删掉**了原来的「换 bank 命名再来一次」（`act1_b_boss_x` ↔ `act1_boss_x`）——
+    ///   游戏的 FMOD 里这两套名字是**不同的事件**（存在的那一套才有音频，另一套根本不存在），
+    ///   把它当候选只会去探一个不存在的事件（白探 3 次 + 打一堆 `music bank failed to load`）。
+    ///   真正要换的是**bank**（a 套 / b 套），那件事在 <see cref="EventAvailable"/> 里按事件名分流。
     /// </summary>
-    private static IEnumerable<string> EventCandidates(string preferred)
+    private static IEnumerable<string> EventCandidates(string preferred, int act)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
-        if (!string.IsNullOrEmpty(preferred) && seen.Add(preferred)) yield return preferred;
+        if (IsVerifiedEvent(preferred) && seen.Add(preferred)) yield return preferred;
 
-        if (!string.IsNullOrEmpty(preferred))
-        {
-            string alt = preferred.Contains("_b_boss_", StringComparison.Ordinal)
-                ? preferred.Replace("_b_boss_", "_boss_", StringComparison.Ordinal)
-                : preferred.Replace("_boss_", "_b_boss_", StringComparison.Ordinal);
-            if (seen.Add(alt)) yield return alt;
-        }
+        var def = DefaultForAct(act);
+        if (IsVerifiedEvent(def.Event) && seen.Add(def.Event)) yield return def.Event;
 
         foreach (var other in FmodByEncounter.Values)
         {
-            if (string.IsNullOrEmpty(other.Event)) continue;
+            if (!IsVerifiedEvent(other.Event)) continue;
             if (seen.Add(other.Event)) yield return other.Event;
         }
     }
 
-    /// <summary>遭遇 → 曲目（查不到 = 兜底「永世沙漏」）。</summary>
+    /// <summary>
+    /// 遭遇 → 曲目。
+    ///   ① 表里有 → 用它（**但必须是白名单里的事件**；不在名单 ⇒ 不接管，改落 ②）；
+    ///   ② 表里没有 → <see cref="DefaultForAct"/>（一层瀑布巨兽 / 二层帝皇蟹 / 三层女王）。
+    /// ★★ v0.2.1259：② 与「表里有但没通过白名单」都**换成本幕默认曲**（不是 KeepVanilla）——
+    ///    因为 `DefaultForAct` 那三首本身就是白名单成员（实机放过声），换过去一定有声；
+    ///    直接 KeepVanilla 会让这只 Boss 退回「原版默认 Boss 音乐」，而原版 Boss 房本来就没有
+    ///    专属曲（放的是本幕地图曲），等于又回到「boss 战没音乐」。
+    /// </summary>
     private static Track Lookup(string encounterEntry, int act)
-        => FmodByEncounter.TryGetValue(encounterEntry, out var track) ? track : DefaultForAct(act);
+    {
+        if (FmodByEncounter.TryGetValue(encounterEntry, out var track))
+        {
+            if (IsVerifiedEvent(track.Event)) return track;
+            if (WarnedUnverified.Add(encounterEntry))
+            {
+                Logger.Log($"[CharBoss] BGM：⚠ {encounterEntry} 在对照表里填的是「{track.Name}」{track.Event}，" +
+                           "**不在已验证曲目白名单里** ⇒ 拒绝接管（改落本幕默认曲）。" +
+                           "要换曲子只能填 VerifiedEvents 里那几首");
+            }
+        }
+        var def = DefaultForAct(act);
+        return IsVerifiedEvent(def.Event) ? def : KeepVanilla;
+    }
 
 
     /// <summary>
-    /// 这首 FMOD 事件在**这一幕的 bank** 里存在吗。
+    /// ★★ v0.2.1260：**事件 → 它所在 bank** 的静态底表（**权威依据**）。
     ///
-    /// 用游戏自己的机制问：`NRunMusicController` 的 `Proxy` 节点有 `load_act_bank(bankPath, verifyEvent)`
-    /// （反编译 `NRunMusicController.LoadActBank` 就是这么调的，返回是否已加载且**能找到这个事件**），
-    /// 外面再套一层官方重试 `ActBankLoadRetry.Run`（3 次 × 50ms，防止 bank 还在加载时报假阴性）。
+    /// 来源：用游戏自带的 `fmodstudio.dll`（FMOD Studio Core API）先载 `Master.strings.bank`（事件名表），
+    /// 再逐个载 `res://banks/desktop/*.bank`，用 `Bank_GetEventList` + `EventDescription_GetPath`
+    /// 把每个 bank 里的事件全名读出来。脚本：`.tmp\acestep-bank-events.py`（本表就是它的输出）。
+    /// 与抽取产物 `D:\AI\acestep\vanilla\wav\manifest.tsv` 的 bank 列完全一致。
     ///
-    /// 拿不到 proxy / bank 列表时**一律当真**（返回 true）—— 检查不出来就别拦，行为与以前一致。
+    /// ⚠ 这张表是**唯一**的「某个事件在哪个 bank」依据 —— **绝不再靠 `load_act_bank` 去试**
+    ///   （那次试探会把本幕已载的 bank 再载一次 ⇒ `music bank failed to load` ⇒ 本幕 bank 被换掉
+    ///    ⇒ 战后 `cannot find music path: event:/music/act1_a1_v1`，整张地图没音乐）。
+    /// </summary>
+    private static readonly Dictionary<string, string[]> EventBanks = new(StringComparer.Ordinal)
+    {
+        // ── 第一幕 ──
+        // `act1_a1_v1` 只在 act1_a1 / `act1_a2_v2` 只在 act1_a2（地图曲每次只载其中一份）
+        ["event:/music/act1_boss_the_kin"]                    = new[] { Bank("act1_a1"), Bank("act1_a2") },
+        ["event:/music/act1_boss_vantom"]                     = new[] { Bank("act1_a1"), Bank("act1_a2") },
+        ["event:/music/act1_boss_ceremonial_beast"]           = new[] { Bank("act1_a1"), Bank("act1_a2") },
+        // ★ 这三个是「b」套（Underdocks）：**只**在 act1_b1 / act1_b2 里。
+        //   Overgrowth 地图载的是 a 套 ⇒ 播它们**必须**额外把 act1_b1.bank 载进来。
+        ["event:/music/act1_b_boss_waterfall_giant"]          = new[] { Bank("act1_b1"), Bank("act1_b2") },
+        ["event:/music/act1_b_boss_soul_fysh"]                = new[] { Bank("act1_b1"), Bank("act1_b2") },
+        ["event:/music/act1_b_boss_lagavulin_matriarch"]      = new[] { Bank("act1_b1"), Bank("act1_b2") },
+        // ── 第二幕：三首 boss 曲在 act2_a1 / act2_a2 里都各有一份 ⇒ 永不需要额外载 bank ──
+        ["event:/music/act2_boss_kaiser_crab"]                = new[] { Bank("act2_a1"), Bank("act2_a2") },
+        ["event:/music/act2_boss_knowledge_demon"]            = new[] { Bank("act2_a1"), Bank("act2_a2") },
+        ["event:/music/act2_boss_the_insatiable"]             = new[] { Bank("act2_a1"), Bank("act2_a2") },
+        // ── 第三幕：三首 boss 曲（含**永世沙漏**）都在 act3_a1 / act3_a2 里 ⇒ 也不需要额外载 bank ──
+        ["event:/music/act3_boss_queen"]                      = new[] { Bank("act3_a1"), Bank("act3_a2") },
+        ["event:/music/act3_boss_test_subject"]               = new[] { Bank("act3_a1"), Bank("act3_a2") },
+        ["event:/music/act3_boss_aeonglass"]                  = new[] { Bank("act3_a1"), Bank("act3_a2") },
+    };
+
+    private static string Bank(string name) => "res://banks/desktop/" + name + ".bank";
+
+    /// <summary>这个事件可能在哪些 bank 里（不在表里 ⇒ 空数组）。</summary>
+    private static string[] BanksForEvent(string evt)
+        => EventBanks.TryGetValue(evt, out var b) ? b : Array.Empty<string>();
+
+    /// <summary>
+    /// **本幕此刻真正载着的那一份 bank**（`ResolveMusic` 每次只载 `MusicBankPaths[num]` 一份）。
+    ///
+    /// 两路都问不到返回 null：
+    ///   ① 先看游戏自己的 `NRunMusicController._currentTrack`（它等于 `BgMusicOptions` 的第几项，
+    ///      就对应 `MusicBankPaths` 的第几项）—— 这是**已经发生过的事实**，最准；
+    ///   ② `_currentTrack` 为空（静默还原后 / 一代曲占着的时候）⇒ 拿游戏自己的
+    ///      `ResolveMusic(null, 选项, bank, 种子)` 算一遍（它是纯函数，按 `Rng(seed,"bg_music")` 定 index），
+    ///      得到的就是游戏下次 `UpdateMusic()` 会载的那一份。
+    /// </summary>
+    private static string? CurrentActBank(NRunMusicController controller)
+    {
+        try
+        {
+            var act = MultiBossPlan.RunStateOrNull()?.Act;
+            if (act == null) return null;
+            var options = act.BgMusicOptions;
+            var banks = act.MusicBankPaths;
+            if (options == null || banks == null || options.Length == 0 || banks.Length != options.Length) return null;
+
+            string? current = CurrentTrackOf(controller);
+            if (!string.IsNullOrEmpty(current))
+            {
+                for (int i = 0; i < options.Length; i++)
+                {
+                    if (string.Equals(options[i], current, StringComparison.Ordinal)) return banks[i];
+                }
+            }
+
+            var seed = MultiBossPlan.RunStateOrNull()!.Rng.Seed;
+            var selection = NRunMusicController.ResolveMusic(null, options, banks, seed);
+            return selection?.BankPath;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// ★★ v0.2.1260 重写：**不再「试载 bank 问一句」**，改成「按静态表定位 + 只在必要时载一次额外 bank」。
+    ///
+    /// 事故回顾（v0.2.1259 的 `load_act_bank` 探测把音乐弄坏的那次）：
+    ///   proxy 的 `load_act_bank(bank, 事件)` 会**真的去载 bank**；本幕自己的 bank 已经载着 ⇒
+    ///   再载一次 FMOD 拒收 ⇒ `music bank failed to load: res://banks/desktop/act1_a1.bank`
+    ///   （外面还套了 `ActBankLoadRetry`，重试 3 次后打出
+    ///    `Act music bank load failed after 3 attempts`）；更要命的是这中间**本幕自己的 bank 被卸掉**，
+    ///   于是战斗结束还原时 `event:/music/act1_a1_v1` 找不到 ⇒ **整张地图没有音乐**。
+    ///   ⇒ 结论：**绝不对「本幕已载的 bank」调 `load_act_bank`**。
+    ///
+    /// 现在的判定（全部来自 <see cref="EventBanks"/> 与 <see cref="CurrentActBank"/>）：
+    ///   ① 白名单外的事件 ⇒ 不接管、什么都不碰；
+    ///   ② 事件所在的某一份 bank **就是本幕此刻载着的那一份** ⇒ 直接可用，**一个 bank 调用都不发**
+    ///      （覆盖：第二幕全部、第三幕全部（含**永世沙漏**）、第一幕 a 套三首、Underdocks 地图下的 b 套三首）；
+    ///   ③ 否则（只可能是「Overgrowth 地图 + 第一幕 b 套事件」：瀑布巨兽 / 灵魂异鱼 / **乐加维林族母**）⇒
+    ///      **只载那一份需要的 bank 一次**（优先本幕 `MusicBankPaths` 里那一份 b 套，否则表里第一份），
+    ///      载成功就记 `_foreignBankLoaded = true`，战斗结束时 <see cref="Restore"/> 会把本幕 bank 整个载回来；
+    ///   ④ 载不出来 ⇒ 返回 false，调用方退回本幕默认曲（那首一定在本幕 bank 里）。
     /// </summary>
     private static bool EventAvailable(NRunMusicController controller, string evt, out string detail)
     {
         detail = "未检查";
         try
         {
+            // ① 白名单之外的事件一律不碰（连 bank 都不去探）。
+            if (!IsVerifiedEvent(evt)) { detail = "不在已验证曲目白名单里 ⇒ 不接管、不探 bank"; return false; }
+
+            var eventBanks = BanksForEvent(evt);
+            if (eventBanks.Length == 0) { detail = "事件不在「事件→bank」底表里 ⇒ 不接管"; return false; }
+
+            var own = ActBankPaths() ?? Array.Empty<string>();
+
+            // ② 事件就落在**本幕的 bank 集合**里 ⇒ 一定放得出来，**一个 bank 调用都不发**。
+            //   为什么「集合里有」就等于「载着的那份里有」：`MusicBankPaths` 列的是**同一幕的整套 bank**
+            //   （第一幕 a1+a2 / 第一幕 b1(+b2) / 第二幕 a1+a2 / 第三幕 a1+a2），`ResolveMusic` 每次只载其中
+            //   一份（`bankPaths[num]`），而**同一套的两份含同样的事件**（见 <see cref="EventBanks"/>）⇒
+            //   不管游戏选了哪一份，事件都在。
+            foreach (var b in eventBanks)
+            {
+                foreach (var o in own)
+                {
+                    if (string.Equals(b, o, StringComparison.OrdinalIgnoreCase))
+                    {
+                        detail = $"本幕 bank 集合里有（{System.IO.Path.GetFileName(b)}；本幕载着的就是这一套）";
+                        return true;
+                    }
+                }
+            }
+
+            // ③ 只可能是「Overgrowth 地图（a 套 bank）+ 第一幕 b 套事件（瀑布巨兽 / 灵魂异鱼 / 乐加维林族母）」：
+            //    这种必须**额外载一份 bank**（`load_act_bank` 会把本幕那份换掉 ⇒ 记 `_foreignBankLoaded`，
+            //    战后 `Restore` 会把本幕 bank 整个载回来）。
+            string need = eventBanks[0];
             var proxy = ProxyOf(controller);
-            if (proxy == null) { detail = "拿不到 proxy，未检查"; return true; }
-            var banks = ActBankPaths();
+            if (proxy == null) { detail = "拿不到 proxy，没法额外载 bank ⇒ 不接管"; return false; }
 
-            // ★ v0.2.380（用户 2026-11-04「还是没换」）：一代（第一幕）有**两套** bank
-            //   （`act1_*` / `act1_b1`），同一张地图只加载其中一套。墨影幻灵那首
-            //   `event:/music/act1_boss_vantom` 只存在于 **`act1_b1.bank`** 里，
-            //   本幕加载的若是另一套 ⇒ 原来这里只拿 `ActBankPaths()`（本幕那套）去问，永远问不到。
-            //   `load_act_bank(bank, 事件)` 本身就会**加载** bank（反编译 `NRunMusicController.LoadActBank`），
-            //   所以把另一套也塞进来问一次：能加载就返回真，事件从此可播。
-            if (banks != null && banks.Length > 0)
+            bool ok;
+            try
             {
-                const string extraBank = "res://banks/desktop/act1_b1.bank";
-                bool already = false;
-                foreach (var b0 in banks) if (string.Equals(b0, extraBank, StringComparison.OrdinalIgnoreCase)) { already = true; break; }
-                if (!already)
-                {
-                    var merged = new string[banks.Length + 1];
-                    Array.Copy(banks, merged, banks.Length);
-                    merged[banks.Length] = extraBank;
-                    banks = merged;
-                }
-            }
-            if (banks == null || banks.Length == 0) { detail = "拿不到本幕 bank 列表，未检查"; return true; }
-
-            foreach (var bank in banks)
-            {
-                if (string.IsNullOrEmpty(bank)) continue;
-                bool ok;
-                try
-                {
 #if STS2_107
-                    ok = proxy.Call("load_act_bank", bank, evt).AsBool();
+                ok = proxy.Call("load_act_bank", need, evt).AsBool();
 #else
-                    ok = MegaCrit.Sts2.Core.Nodes.Audio.ActBankLoadRetry.Run(
-                        bank, () => proxy.Call("load_act_bank", bank, evt).AsBool());
+                ok = MegaCrit.Sts2.Core.Nodes.Audio.ActBankLoadRetry.Run(
+                    need, () => proxy.Call("load_act_bank", need, evt).AsBool());
 #endif
-                }
-                catch { continue; }        // 这个 bank 不行，试下一个
-                if (ok) { detail = $"在 {System.IO.Path.GetFileName(bank)} 里"; return true; }
             }
-            detail = $"本幕 {banks.Length} 个 bank 里都没有";
-            return false;
+            catch (Exception le) { detail = $"额外载 {System.IO.Path.GetFileName(need)} 异常：{le.Message}"; return false; }
+
+            if (!ok)
+            {
+                detail = $"额外 bank {System.IO.Path.GetFileName(need)} 载不出来（本幕 bank 集合里没有这个事件）";
+                return false;
+            }
+
+            _foreignBankLoaded = true;      // 本幕 bank 被换掉了 ⇒ 战后还原要重新载回来
+            detail = $"额外载入 {System.IO.Path.GetFileName(need)}（本幕 bank 被换掉，战后还原）";
+            return true;
         }
-        catch (Exception e) { detail = "检查异常（按有处理）" + e.Message; return true; }
+        catch (Exception e) { detail = "检查异常（按不接管处理）" + e.Message; return false; }
     }
+
+    /// <summary>
+    /// 这一场有没有为了播曲子而加载**本幕以外的那套 bank**（`act1_b1.bank`）。
+    /// 有 ⇒ `load_act_bank` 已经把本幕自己的 bank 顶掉了，战斗结束时 `_currentTrack` 那首放不出来
+    /// （实测 `godot.log`：`cannot find music path: event:/music/act1_a1_v1`）⇒ 还原时要重新 Resolve + 载 bank。
+    /// </summary>
+    private static bool _foreignBankLoaded;
 
     /// <summary>`NRunMusicController._proxy`（私有字段）：真正跟 FMOD 打交道的那颗节点。</summary>
     private static Godot.Node? ProxyOf(NRunMusicController controller)
@@ -1070,6 +1311,31 @@ public static class BossBgm
         catch { return null; }
     }
 
+    /// <summary>本场遭遇 entry（`OnCombatStart` 时记下的那个）。自制分层音乐系统用它对账。</summary>
+    internal static string? CurrentEncounterEntry => _playingEncounter;
+
+    /// <summary>
+    /// 自制分层音乐（神格观 / 华丽猎）的播放器要挂在哪 —— 就是原版那个音乐控制器。
+    /// 给 `SlyBgm` 复用，省得它再抄一份「先问 Instance、再扫场景树」的查找逻辑。
+    /// </summary>
+    internal static NRunMusicController? FindControllerForLayers() => FindController();
+
+    /// <summary>
+    /// 自制分层音乐接管时，把「这一场我们占着音乐」登记到通用状态里。
+    ///
+    /// 为什么必须登记：`_playing == null` 时 <see cref="OnLastBossDied"/> 会**直接返回**，
+    /// 于是打死 Boss 之后既不放死亡段落也不还原 —— 用户 2026-11-08 报过的
+    /// 「击败仆从储时没有放胜利音效」就是这个成因。登记之后它走通用还原路径
+    /// （`DeathParamOf` 认不出我们自己的 pcm ⇒「没有已知的死亡段落参数 ⇒ 立刻还原原版音乐」，
+    /// 正是我们要的行为：自制曲没有死亡段落，打死了就当场交还原版）。
+    /// </summary>
+    internal static void PublishCustomClaim(string playingRes)
+    {
+        _claimed = true;
+        _claimedCombat = CurrentCombatState();
+        _playing = playingRes;
+    }
+
     /// <summary>本场遭遇是不是自带专属曲目（`EncounterModel.HasBgm`；原版/别的模组的 Boss 会有）。</summary>
     private static bool CurrentEncounterHasBgm(out string customBgm)
     {
@@ -1098,6 +1364,35 @@ public static class BossBgm
     }
 
     private static System.Reflection.FieldInfo? _currentTrackField;
+
+    private static System.Reflection.FieldInfo? _failedTrackField;
+
+    /// <summary>
+    /// 把 `NRunMusicController._currentTrack`（+ `_failedTrack`）**清空**，好让 `UpdateMusic()` 重新
+    /// `ResolveMusic` → `LoadActBank(本幕 bank, 本幕曲子)` → `update_music`。
+    ///
+    /// 为什么需要：`UpdateMusic()` 里 `ResolveMusic(_currentTrack, …)` 在「解出来的曲目 == `_currentTrack`」
+    /// 时**直接返回 null**（什么都不做）⇒ 本幕 bank 被我们换掉之后，光调 `UpdateMusic()` 不会重新载 bank。
+    /// 清空之后它才会走完整的「载 bank + 播 + Progress=0 + 刷环境音」那条原版路径。
+    /// 拿不到字段就返回 false（调用方退回原来的 `StopCustomMusic()`）。
+    /// </summary>
+    private static bool ResetCurrentTrack(NRunMusicController controller)
+    {
+        try
+        {
+            _currentTrackField ??= HarmonyLib.AccessTools.Field(typeof(NRunMusicController), "_currentTrack");
+            if (_currentTrackField == null) return false;
+            _currentTrackField.SetValue(controller, null);
+            try
+            {
+                _failedTrackField ??= HarmonyLib.AccessTools.Field(typeof(NRunMusicController), "_failedTrack");
+                _failedTrackField?.SetValue(controller, null);
+            }
+            catch { /* 忽略 */ }
+            return true;
+        }
+        catch { return false; }
+    }
 
     private static void StopOgg()
     {
@@ -1341,7 +1636,7 @@ public static class BossBgm
 
             _wDiagLeft = 3;
             PlayWatcherSegment(0, 0.0);
-            Logger.Log("[CharBoss] BGM(观者)：接管成功，播第 1 段（真言 0~3）"
+            Logger.Log("[CharBoss] BGM(观者)：《登神》接管成功，播第 1 段（真言 0~3）"
                        + (_wTrans == null ? "；⚠ 衔接素材缺失，进神格将直接跳第四段" : ""));
         }
         catch (Exception e)
@@ -1545,10 +1840,10 @@ public static class BossBgm
     {
         if (band == _wLastBand) return;
         _wLastBand = band;
-        string name = band == 0 ? "第 1 段（真言 0~3）"
-                    : band == 1 ? "第 2 段（真言 4~6）"
-                    : band == 2 ? "第 3 段（真言 7~9）"
-                                : "第 4 段（神格）";
+        string name = band == 0 ? "《登神》第 1 段（真言 0~3）"
+                    : band == 1 ? "《登神》第 2 段（真言 4~6）"
+                    : band == 2 ? "《登神》第 3 段（真言 7~9）"
+                                : "《登神》第 4 段（神格）";
         Logger.Log($"[CharBoss] BGM(观者)：切到{name}");
     }
 

@@ -176,6 +176,11 @@ public partial class BossHandPanel : Control
                 }
             }
 
+            // ★ v0.2.1254（华丽猎）：手牌上标「接下来会被本能反应丢掉的那张牌」的红/金框 +
+            //   意图右侧（能量栏下面）那句「接下来会抽到的牌」。内部有签名闸门，
+            //   只有「丢谁 / 抽牌堆顶两张 / 手牌张数」变了才重建节点 ⇒ 每帧调用也只是一次字典比对。
+            try { BossSlyPreview.Refresh(_boss, this); } catch { /* 纯显示 */ }
+
             // 君王之剑的朝向 / 随从的朝向站位**不在这里**：实测这个 OnFrame 根本不会被调用
             // （见 BossFrameTickPatch 的说明），它们已经搬到 BossFrameTick.Tick() 里，
             // 由 Harmony 挂在原版每帧方法上驱动。这里只留给「面板自己」的跟随逻辑。
@@ -532,6 +537,55 @@ public partial class BossHandPanel : Control
             if (cell.Bright != IsBright(cell.Card)) return false;
         }
         return true;
+    }
+
+    /// <summary>
+    /// 手牌栏当前的「格子 → 卡牌」清单（★ v0.2.1254：给 <see cref="BossSlyPreview"/> 标红/金框用）。
+    /// 只读、只返回此刻还有效的格子。
+    /// </summary>
+    internal IEnumerable<(Control Node, CardModel Card)> CellCards()
+    {
+        for (int i = 0; i < _cells.Count; i++)
+        {
+            var cell = _cells[i];
+            if (cell == null) continue;
+            if (cell.Node == null || cell.Card == null) continue;
+            if (!IsInstanceValid(cell.Node)) continue;
+            yield return (cell.Node, cell.Card);
+        }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1258（用户：「而且还有点卡」）：手牌栏**格子清单的廉价指纹**
+    /// （格数 + 每格的「卡面节点实例 id / 卡牌 entry」哈希）。
+    ///
+    /// 用途：`BossSlyPreview.Refresh` 每帧的「状态签名」要包含「面板上现在是哪几格、哪几个节点」——
+    /// 换格 / 换节点（重建、对象池复用）都会让「该亮哪种框」需要重判。
+    /// 这里**只做整数哈希**：不建 List、不 yield、不 `IsInstanceValid`（那是原生调用）——
+    /// 格子被释放只会发生在 `_cells` 被改动的那条路上，而 `_cells` 一变指纹就变。
+    /// </summary>
+    internal long CellSignature()
+    {
+        long h = 17;
+        int n = _cells.Count;
+        for (int i = 0; i < n; i++)
+        {
+            var cell = _cells[i];
+            if (cell == null) continue;
+            long nodeId = 0;
+            try { nodeId = cell.Node != null ? (long)(cell.Node.GetInstanceId() % 1000003UL) : 0; }
+            catch { nodeId = 0; }
+            long entryHash = 0;
+            try
+            {
+                string? e = cell.Card?.Id?.Entry;
+                entryHash = e != null ? (long)(e.GetHashCode() % 1000003) : 0;
+            }
+            catch { entryHash = 0; }
+            h = h * 31 + nodeId;
+            h = h * 31 + entryHash;
+        }
+        return h * 31 + n;
     }
 
     /// <summary>按当前计划，这张牌该画亮吗（在 Plan 里 → 亮；或本回合会自动打出的展示牌 → 亮）。</summary>

@@ -246,6 +246,6 @@
   "FOOL_TAROT_BOSS.name":  "Fool",
   "FOOL_TAROT_BOSS.title":  "Fool",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Mainkan",
-    "SILENT_BOSS.instinct":  "Naluri\nSetiap kali kamu memainkan [gold]Serangan[/gold], Silent membuang 1 kartu dan menarik 1 kartu.\nSetiap kali dia mengocok tumpukan tariknya, dia mendapat [blue]1[/blue] [gold]Kekuatan[/gold].\nDia punya [gold]tumpukan tarik[/gold] dan [gold]tumpukan buang[/gold] sungguhan: klik tombol di bawah tangannya saat bertarung.",
-    "SILENT_BOSS.instinct_dread":  "Naluri\nSetiap kali kamu memainkan [gold]Serangan[/gold], Silent membuang 1 kartu dan menarik 1 kartu.\nSetiap kali dia mengocok tumpukan tariknya, dia mendapat [blue]1[/blue] [gold]Kekuatan[/gold].\nDia punya [gold]tumpukan tarik[/gold] dan [gold]tumpukan buang[/gold] sungguhan: klik tombol di bawah tangannya saat bertarung.\nTeror: [gold]Grand Finale[/gold]-nya sudah diupgrade."
+    "SILENT_BOSS.instinct":  "Naluri\nSaat awal pertarungan, kamu mendapat [blue]1[/blue] Bilah Tak Terbatas.\nSetiap kali kamu memainkan [gold]Serangan[/gold], Silent membuang 1 kartu dan menarik 1 kartu. Kartu yang ditarik atau dibuang dengan cara ini dianggap ditarik atau dibuang pada gilirannya.\nSetiap kali Silent memainkan [gold]Grand Finale[/gold], tambahkan 3 Belati ke [gold]tumpukan buang[/gold] semua pemain.",
+    "SILENT_BOSS.instinct_dread":  "Naluri\nSaat awal pertarungan, kamu mendapat [blue]2[/blue] Bilah Tak Terbatas.\nSetiap kali kamu memainkan [gold]Serangan[/gold], Silent membuang 1 kartu dan menarik 1 kartu. Kartu yang ditarik atau dibuang dengan cara ini dianggap ditarik atau dibuang pada gilirannya.\nSetiap kali Silent memainkan [gold]Grand Finale[/gold], tambahkan 3 Belati ke [gold]tumpukan tarik[/gold] semua pemain."
 }

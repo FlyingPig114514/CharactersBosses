@@ -15,6 +15,8 @@ Learned preferences, project conventions, and corrections.
 - 打包（Compress-Archive 出 .dist\CharacterBosses-vX.zip）必须等用户明确要求，默认不打包；只构建 + 装进游戏。
 ## Conventions
 
+- 影子玩家（影子 Player）的「拾起时」钩子 `RelicModel.AfterObtained` **永远不触发** ⇒ 一切靠 AfterObtained 生效的遗物（LoomingFruit 布质果实 +31 血、BigMushroom 大蘑菇 +20 血……）对她的实际血量**从来没生效过**；要用就把数值写进 `BossDefinition.Hp` / `HpBonus`。所以「换掉这类遗物」不会掉血。
+- 华丽猎（真牌堆 Boss）所有「凑华丽」算术必须用净减少（PileReduction），不能直接用卡面抽数：逃脱计划 ESCAPE_PLAN 因为 PlayOne 先往堆顶塞「防御」再抽它，净减少恒为 0；同理任何「先造牌再抽」的牌都不能按卡面抽数算进抽牌堆预算。
 - StS2 主界面音乐 = FMOD 事件 `event:/music/menu_update`，在 `NMainMenu._Ready()` 里由 `NAudioManager.Instance?.PlayMusic(...)` 起播（子菜单只改 `UpdateMusicParameter("menu_progress","main"/"timeline")`）。要换掉它最干净的做法是给 `NAudioManager.PlayMusic(string)` 挂**前缀返回 false**（不进原方法 ⇒ 事件根本不响），而不是先起后停。⚠ `NAudioManager.SetBgmVol/SetMasterVol` 只把 `volume*volume` 转给 FMOD（`set_bgm_volume`），**Godot 的 AudioStreamPlayer 完全不受影响** ⇒ 自己播的音乐要按 `SaveManager.Instance.SettingsSave.VolumeBgm/VolumeMaster` 平方换算 VolumeDb（见 Core/MenuBgm.cs）。另外开机到 `NMainMenu._Ready` 大约要 35 秒（logo 动画 + 别的模组预载），验证主菜单逻辑前别只等 10 秒。
 - 1 代崩坠（Downfall）**没有**自己的 boss 战音乐：Downfall.jar（Steam workshop 1610056683）一共只有 23 个音频文件，music 目录 `downfallResources/music/` 只有 MenuMusic.mp3（121.15 s）与 MenuMusicFools.mp3（142.45 s）两首**主界面**曲 + souls.ogg(2.0 s)/souls_rr1~5(0.36~0.87 s) 五个短音效，其余 15 个是 awakened/guardian/hermit/sneckomod 的招式 SFX ⇒ Boss 战沿用原版 StS1 音乐。素材库副本在 `.assets-sts1-downfall/01-音乐 Music/downfall-通用/`。
 - 听感定位不要靠猜：`.tmp/find-harsh-s4.py` 的办法可复用 —— ①逐声部单独渲染（sf2 的 render_voice）②按 TARGET_DB 混成真混音做**留一法消融**（拿掉一层看 2–6 kHz 能量/谱平坦度掉多少 dB；单层占比≠听感，-19 dB 的层占比再高也听不见）③指定小节逐音对账（对同时刻主旋律的半音摩擦 / 对当小节和弦的冲突）。这三步能直接把「刺耳+不契合」落到具体声部上。

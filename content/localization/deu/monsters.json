@@ -246,6 +246,6 @@
   "FOOL_TAROT_BOSS.name":  "Der Narr",
   "FOOL_TAROT_BOSS.title":  "Der Narr",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "Ausspielen",
-    "SILENT_BOSS.instinct":  "Instinkt\nImmer wenn du einen [gold]Angriff[/gold] spielst, wirft die Stille 1 Karte ab und zieht 1 Karte.\nImmer wenn sie ihren Nachziehstapel mischt, erhält sie [blue]1[/blue] [gold]Stärke[/gold].\nSie hat einen echten [gold]Ziehstapel[/gold] und [gold]Ablagestapel[/gold]: Klicke im Kampf auf die Schaltflaechen unter ihrer Hand.",
-    "SILENT_BOSS.instinct_dread":  "Instinkt\nImmer wenn du einen [gold]Angriff[/gold] spielst, wirft die Stille 1 Karte ab und zieht 1 Karte.\nImmer wenn sie ihren Nachziehstapel mischt, erhält sie [blue]1[/blue] [gold]Stärke[/gold].\nSie hat einen echten [gold]Ziehstapel[/gold] und [gold]Ablagestapel[/gold]: Klicke im Kampf auf die Schaltflaechen unter ihrer Hand.\nFurcht: ihr [gold]Grosses Finale[/gold] ist verbessert."
+    "SILENT_BOSS.instinct":  "Instinkt\nZu Kampfbeginn erhältst du [blue]1[/blue] Unendliche Klingen.\nImmer wenn du einen [gold]Angriff[/gold] spielst, wirft die Stille 1 Karte ab und zieht 1 Karte. So gezogene oder abgeworfene Karten gelten als in ihrem Zug gezogen oder abgeworfen.\nImmer wenn die Stille [gold]Grosses Finale[/gold] spielt, lege 3 Dolche auf den [gold]Ablagestapel[/gold] aller Spieler.",
+    "SILENT_BOSS.instinct_dread":  "Instinkt\nZu Kampfbeginn erhältst du [blue]2[/blue] Unendliche Klingen.\nImmer wenn du einen [gold]Angriff[/gold] spielst, wirft die Stille 1 Karte ab und zieht 1 Karte. So gezogene oder abgeworfene Karten gelten als in ihrem Zug gezogen oder abgeworfen.\nImmer wenn die Stille [gold]Grosses Finale[/gold] spielt, lege 3 Dolche auf den [gold]Ziehstapel[/gold] aller Spieler."
 }

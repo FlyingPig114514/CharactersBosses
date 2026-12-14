@@ -1451,6 +1451,26 @@ public abstract partial class CharBossMonster : MonsterModel
                     continue;
                 }
 
+                // ★★★ v0.2.1241（华丽猎 · 出牌阶段防漂移）：**每打一张之前**复核一次
+                //   「计划里那张【华丽收场】现在还打得出来吗」。
+                //
+                // 为什么需要：计划算在**玩家回合**里，而她真正出牌在自己回合开始之后。这之间只要
+                // 有一次「抽牌堆张数变了」，计划的算术就对不上 —— 实机踩到过的三种：
+                //   ① `杂技` 抽 3 之后**弃 1 张**，把本来排在后面的那张抽牌牌弃掉了（净抽少了）；
+                //   ② `逃脱计划` 出牌前往堆顶塞一张「防御」（`PlayOne` 里那段），堆顶顺序变了；
+                //   ③ 抽空 ⇒ `BossPiles.Reshuffle` 把弃牌堆洗回来（堆反而变大）。
+                // 原版 `GrandFinale.IsPlayable` 要求 `DrawPile.Count == 0`，对不上就**打不出来**
+                // ⇒ 旧版玩家看到的是「意图挂着华丽收场、实际她一张都不打」。
+                //
+                // 这里做的只是：不能打就把它**从计划里摘掉**，剩下的牌照常一张张打完。
+                // 判据纯同步（当前抽牌堆张数 + 计划里还没打的抽牌牌的净减少量），
+                // **不 await、不重算整份计划、不碰任何计时器** ⇒ 绝不会拖住/卡住回合。
+                if (Core.GrandFinaleSilentBrain.Matches(this))
+                {
+                    Core.GrandFinaleSilentBrain.PruneUnplayableGrandFinale(this, pcs, Plan);
+                    if (!Plan.Contains(play)) continue;      // 刚被摘掉（比如那张华丽收场）
+                }
+
                 // 打这一张**之前**再按当前真实力量重算一遍意图：
                 // 上一张牌触发手里剑（+1 力量）是异步到账的，若只在"打完"时重算，
                 // 屏幕上可能有一瞬间还挂着上一轮的补正（用户看到的"残留 +1"）。
@@ -2805,6 +2825,19 @@ public abstract partial class CharBossMonster : MonsterModel
                 if (playingEntry == "BATTLE_TRANCE" || playingEntry == "OFFERING") DrawBlockEntry = playingEntry;
                 // 正在打哪张牌（「切断」的印牌要靠它拦，见 BlocksGeneratedCardsEntries）
                 PushPlayingEntry(playingEntry);
+                // ★ v0.2.1237：华丽猎「这张牌她本场打出过了」的记账 —— 速行者（能力牌）/ 背刺（消耗）
+                //   一旦打过就再也不会回到手里，于是它在 `DiscardPriority` 里那条「永不丢」保护
+                //   就只剩「白占一个牌位」这一个作用；记下来之后 `PriorityFor` 会把它们降成可丢。
+                //   其它 Boss / 其它牌零开销（内部先比变体，见 GrandFinaleSilentScript.NotePlayed）。
+                try { Core.GrandFinaleSilentScript.NotePlayed(this, playingEntry); }
+                catch { /* 纯记账，绝不影响出牌 */ }
+                // ★ v0.2.1236：华丽猎「打出华丽收场」的那一刻 —— BGM 要一记重击、戛然而止、
+                //   然后直接回第 1 段（见 Core/SlyBgm.cs）。跟 PushPlayingEntry 同一处是因为
+                //   这里**同步**就知道打的是哪张牌，比每帧去比 CurrentPlayingEntry 可靠。
+                //   ★ v0.2.1237：重音本身**延后到原版动画落点**（1.625 s）才响，这里只排程。
+                //   其它 Boss / 其它牌一律零开销（内部先比 entry 再比变体）。
+                try { Core.SlyBgm.OnBossCardPlayed(this, playingEntry); }
+                catch { /* 音乐出问题绝不影响出牌 */ }
             }
             catch { /* 忽略 */ }
 
@@ -2963,6 +2996,19 @@ public abstract partial class CharBossMonster : MonsterModel
 
             try { await Patches.SneakyOnBossAttack.EnsureGrantedAsync(this, play.Card, sneakyBefore, sneakyAmount); }
             catch { /* 忽略：绝不影响出牌 */ }
+
+            // ★★★ v0.2.1249（用户 2026-12-14：「**每当静默猎手打出华丽收场时，将三张小刀加入所有
+            //   玩家的弃牌堆**」）：这一手**结算完之后**再塞牌（否则会插进卡牌自己的结算中间）。
+            //   只认她打出的 `GRAND_FINALE` + 本场是华丽猎 ⇒ 其它牌 / 其它 Boss 零开销直接返回；
+            //   口径与实现见 `GrandFinaleSilentScript.GiveShivsAfterGrandFinaleAsync`。
+            try
+            {
+                await Core.GrandFinaleSilentScript.GiveShivsAfterGrandFinaleAsync(this, SafeEntryOf(play.Card));
+            }
+            catch (Exception e)
+            {
+                Logger.Log("[CharBoss] 华丽猎：华丽收场派小刀失败（不影响出牌）: " + e.Message);
+            }
 
             // ★ 2026-11-10（用户：「怎么感觉铸造有问题？」）：把**每一次铸造**和**铸完之后的剑伤**记一行。
             //   君王之剑的伤害 = 10（卡面基础）+ 本场所有铸造之和，用户能直接拿日志对账：
@@ -3679,10 +3725,9 @@ public abstract partial class CharBossMonster : MonsterModel
         {
             await MegaCrit.Sts2.Core.Commands.CardPileCmd.Shuffle(ctx, shadow);
             Logger.Log("[CharBoss] 剧本洗牌：已洗她的抽牌堆（大抱抱会因此生成煤灰）");
-            // ★ 2026-12-04（用户）：「每当她洗牌时，她获得 1 点力量」—— 剧本点名的洗牌也算法。
-            //   只有华丽猎会真的加（方法里判变体），其它 Boss 洗牌一点不受影响。
-            try { Powers.InstinctReactionPower.OnSheShuffled(this); }
-            catch (Exception e3) { Logger.Log("[CharBoss] 剧本洗牌：加力量失败（不影响战斗）: " + e3.Message); }
+            // ★ v0.2.1250（用户 2026-12-14「另外把那个洗牌获得力量删了」）：这里原本还有
+            //   `InstinctReactionPower.OnSheShuffled(this)`（华丽猎洗一次牌 +1 力量）—— 那条效果已整条删除，
+            //   洗牌不再附带任何加力量。
             // ★ v0.2.731（用户 2026-11-17）：洗牌 → 大抱抱生成 1 张煤灰 → 烟囱打一次全体。
             //   这一笔已经结算 ⇒ 最左列那条「大抱抱（煤灰，全体）」意图当场撤掉（下一回合再出现）。
             try

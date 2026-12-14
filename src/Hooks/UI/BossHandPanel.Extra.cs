@@ -828,6 +828,11 @@ private static int OrbPassiveDamageCore(CharBossMonster boss, bool quiet, ref in
         }
 
         PlaceLeftIntent(intentTop, cardW);
+
+        // ★ v0.2.1254（华丽猎）：**能量栏下面那一行**也放「她接下来会抽到的牌」那两张小卡面
+        //   （用户口径：其它 Boss 在这个位置放"回合结束时会打多少"的伤害预览）。
+        try { BossSlyPreview.Place(this, _boss, intentTop, cardW, BossStatusRow.EnergyCenterX(_statusRow)); }
+        catch (Exception e) { Logger.Log("[CharBoss] 本能反应预告定位失败: " + e.Message); }
     }
 
     /// <summary>独立意图行定位日志限流。</summary>
