@@ -144,15 +144,43 @@ public static class BossPiles
     /// 而 `PrepareTurn` 开头那句 `DiscardHand` 会把它一起丢掉。其它 Boss 仍走原来的
     /// <see cref="DiscardHand"/>，一个字节不变。
     /// </summary>
-    public static void DiscardHandKeepingRetain(PlayerCombatState pcs, out int keptCount)
+    public static void DiscardHandKeepingRetain(PlayerCombatState pcs, out int keptCount,
+        Monsters.CharBossMonster? boss = null)
     {
         keptCount = 0;
+        // ★★★ v0.2.1289（用户 2026-12-15：「你要是用箭雨不如直接用她自己的**独门技术**得了，
+        //   不过这玩意自己也会抽牌，可能得调整」）——
+        //   独门技术 `EXPERTISE`（1 费：抽 2 + **在本回合保留你的手牌**）打出来的那一回合，
+        //   原版是挂 `RetainHandPower`、然后**原版的回合末弃手牌**会认这个 Power。
+        //   可**她的回合末弃手牌是我们自己这个函数**（只认卡面上的「保留」关键字），
+        //   不认 Power ⇒ 那张「本回合保留你的手牌」写在卡面上却一点用都没有。
+        //   这里补上：她身上有 `RetainHandPower` ⇒ **整手都不弃**（`keptCount` 报手牌张数）。
+        if (HasRetainHandPower(boss))
+        {
+            try { keptCount = pcs.Hand.Cards.Count; } catch { keptCount = 0; }
+            return;
+        }
         foreach (var card in pcs.Hand.Cards.ToList())
         {
             if (HasRetain(card)) { keptCount++; continue; }
             pcs.Hand.RemoveInternal(card, true);
             pcs.DiscardPile.AddInternal(card, -1, true);
         }
+    }
+
+    /// <summary>
+    /// 她身上有没有 `RetainHandPower`（独门技术 / 箭雨那类「本回合保留你的手牌」）。
+    /// ⚠ 她的回合末弃手牌走的是上面那个自己的函数，原版的 Power 不会自动生效 ⇒ 必须自己查。
+    /// </summary>
+    private static bool HasRetainHandPower(Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            var creature = boss?.Creature;
+            if (creature == null) return false;
+            return creature.GetPower<MegaCrit.Sts2.Core.Models.Powers.RetainHandPower>() != null;
+        }
+        catch { return false; }
     }
 
     private static bool HasRetain(CardModel? card)
@@ -284,15 +312,28 @@ public static class BossPiles
             // ★ v0.2.1243：尾段锚定
             if (tailCount > 0)
             {
-                int k = Math.Min(cards.Count, Math.Min(tailCount, order.Count));
+                int tpl = Math.Min(tailCount, order.Count);        // 模板长度（她的牌序 = 7）
+                int k = Math.Min(cards.Count, tpl);                // 底段这次真正能占几格
                 if (k > 0)
                 {
                     var remaining = new List<CardModel>(wanted);
-                    var bottom = new CardModel?[k];
-                    // ① 先按模板**最后 k 格**逐格点名取牌
-                    for (int i = 0; i < k; i++)
+                    var bottom = new List<CardModel>(k);
+                    // ① ★★★ v0.2.1275：**模板整表**逐格点名（以前是「只取模板**最后 k 格**」）——
+                    //    缺的格子**跳过、不留空**（剩下的模板牌往前压紧）。
+                    //
+                    //    实机实证（`mod_log.txt` 21:45:18，用户「抽牌堆中牌数量不大于 6 却华不出来」的
+                    //    那一手）：抽牌堆 6 张、手里 `[GRAND_FINALE,SUCKER_PUNCH,UNTOUCHABLE,ACROBATICS]`
+                    //    ≡ 模板 7 格里「杂技」在她手上、**「投掷匕首」在 11 张的弃牌堆里**。
+                    //    旧写法直接把模板最后 6 格搬下来 ⇒ `[BACKFLIP, (投掷匕首缺 → 垃圾), DEFEND, DEFEND,
+                    //    PREPARED, ESCAPE_PLAN]`，堆顶 3 张 = 后空翻 + 两张垃圾；她打杂技(净 3)只能抽到
+                    //    后空翻(净 2) ⇒ **最多 3+2 = 5 < 6，算术上必败**。
+                    //    压紧以后底段 = `[BACKFLIP, DEFEND, DEFEND, PREPARED, ESCAPE_PLAN, 垃圾]`
+                    //    ⇒ 杂技抽到 后空翻 + 2 垃圾 → 后空翻(2) 抽到 早有准备 → 早有准备(1)
+                    //    ⇒ **3+2+1 = 6 正好抽空**（`TryFindExactChain` 深度 3 就能搜到）。
+                    //    纯确定性（只按 `Id.Entry` 认牌）⇒ 联机两端仍是同一个顺序；窗口还是一刀没放宽（0~6）。
+                    for (int i = order.Count - tpl; i < order.Count && bottom.Count < k; i++)
                     {
-                        string want = order[order.Count - k + i];
+                        string want = order[i];
                         int hit = -1;
                         for (int j = 0; j < remaining.Count; j++)
                         {
@@ -300,20 +341,19 @@ public static class BossPiles
                             try { e = remaining[j]?.Id.Entry ?? string.Empty; } catch { e = string.Empty; }
                             if (string.Equals(e, want, StringComparison.Ordinal)) { hit = j; break; }
                         }
-                        if (hit < 0) continue;                       // 缺这张 ⇒ 留空，② 里用垃圾补
-                        bottom[i] = remaining[hit];
+                        if (hit < 0) continue;                       // 缺这张 ⇒ 跳过（不留空，后面的往前提）
+                        bottom.Add(remaining[hit]);
                         remaining.RemoveAt(hit);
                     }
-                    // ② 空位用「设计顺序最靠后」的那几张补（= 最垃圾的牌，对凑华丽最没有价值）
-                    for (int i = 0; i < k; i++)
+                    // ② 还没填满的格子用「设计顺序最靠后」的那几张补（= 最垃圾的牌），
+                    //    并且压在底段**最后**（最晚才被抽到 ⇒ 尽量不挡凑华丽的链）。
+                    while (bottom.Count < k && remaining.Count > 0)
                     {
-                        if (bottom[i] != null) continue;
-                        if (remaining.Count == 0) { bottom[i] = null; continue; }
-                        bottom[i] = remaining[remaining.Count - 1];
+                        bottom.Add(remaining[remaining.Count - 1]);
                         remaining.RemoveAt(remaining.Count - 1);
                     }
                     var anchored = new List<CardModel>(remaining);
-                    foreach (var c in bottom) if (c != null) anchored.Add(c);
+                    anchored.AddRange(bottom);
                     if (anchored.Count == wanted.Count) wanted = anchored;
                 }
             }

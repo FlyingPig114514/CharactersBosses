@@ -962,6 +962,13 @@ public static class BossFrameTick
             // 每帧只读一个 bool，翻转才重建面板 ⇒ 不需要额外的失效标记。
             foreach (var each in everyBoss) RefreshIfStunnedChanged(each);
 
+            // ★★ v0.2.1272（用户 2026-12-15：「这我把血肉骨的格挡打到 10 以下还是显示招架盾的打 6（虽然实际没打）」）：
+            //   招架盾那一刀的数字画在「独立意图」最左列、取的是**她此刻的真实格挡**
+            //   （`FleshBone.ParryDamage`：≥10 显示 6，否则不显示）。可面板只在「回合开始 / 计划变 / 能力指纹变」
+            //   时重建 —— 玩家把她的格挡从 12 打掉到 6 这种**只改格挡**的动作一条都不触发 ⇒ 屏幕上那个 6 留着不动。
+            //   这里每帧读一次那个数（没有招架盾的 Boss 恒为 0，直接返回），**值变了才重建面板**。
+            foreach (var each in everyBoss) RefreshIfParryChanged(each);
+
             Seg(1);   // 面板/药水/晕眩 段结束
 
             // ───────────────── 每帧（跟手，不能降频） ─────────────────
@@ -1217,6 +1224,12 @@ public static class BossFrameTick
             // ★ v0.2.1246（用户 2026-12-14）：「随机数预测」（RandomForeseer）的伤害预览兼容 ——
             //   同一个理由（它可能比我们晚加载），同一个 4Hz 慢车道重试；装好后立刻早退，开销可忽略。
             try { RandomForeseerDamagePreviewCompat.TryInstall(); } catch { /* 忽略 */ }
+            // ★ v0.2.1267（用户 2026-12-15）：「AI 顾问（SpireAdvisor）词表别名」——同一个理由
+            //   （它可能比我们晚加载），同一个 4Hz 慢车道重试；装好后立刻早退，开销可忽略。
+            try { SpireAdvisorVocabAliasPatch.TryInstall(); } catch { /* 忽略 */ }
+            // ★ v0.2.1272（用户 2026-12-15）：「AI 顾问不要把敌方奥斯提当可选目标」—— 同一个理由（它可能晚加载），
+            //   同一个 4Hz 慢车道重试；装好后立刻早退，开销可忽略。
+            try { SpireAdvisorUnselectablePetPatch.TryInstall(); } catch { /* 忽略 */ }
 #if STS2_111
             // 「许愿」固定选「永生不死」：观者模组可能比我们晚加载 ⇒ 放慢车道里重试（幂等）
             try { Core.WatcherRuntimePatches.TryInstall(); } catch { /* 忽略 */ }
@@ -1401,6 +1414,48 @@ public static class BossFrameTick
     /// 里按 <c>boss.Stunned</c> 决定的，必须整排重来，增量同步不会重画已有格子。
     /// </summary>
     private static readonly System.Collections.Generic.Dictionary<CharBossMonster, bool> LastStunned = new();
+
+    /// <summary>
+    /// 招架盾（血肉骨）那个数字上一次的值（0 / 6）—— 用于「玩家把她的格挡打掉到 10 以下」时立刻重画面板。
+    /// 见 <see cref="RefreshIfParryChanged"/>。
+    /// </summary>
+    private static readonly System.Collections.Generic.Dictionary<CharBossMonster, int> LastParry = new();
+
+    /// <summary>
+    /// ★★ v0.2.1272（用户 2026-12-15：「这我把血肉骨的格挡打到 10 以下还是显示招架盾的打 6（虽然实际没打）」）：
+    /// 招架盾那一刀在「独立意图」最左列画，数字来自 <c>FleshBone.ParryDamage</c>（读她**此刻**的格挡：
+    /// ≥10 显示 6，否则不显示）。面板平时只在「回合开始 / 计划变 / 能力指纹变」时重建，
+    /// 而玩家把她格挡从 12 打到 6 **只改了格挡**、一条触发都不沾 ⇒ 那个 6 就留在屏幕上。
+    /// 这里每帧读一次那个值（没有招架盾的 Boss 恒返回 0，等于零开销），**值变了才整排重画**。
+    /// </summary>
+    private static void RefreshIfParryChanged(CharBossMonster boss)
+    {
+        try
+        {
+            if (boss == null) return;
+            int parry = CharacterBosses.Core.FleshBone.ParryDamage(boss);
+            if (!LastParry.TryGetValue(boss, out int last))
+            {
+                LastParry[boss] = parry;      // 第一次见到这只：只记基线
+                return;
+            }
+            if (last == parry) return;
+            LastParry[boss] = parry;
+
+            int block = 0;
+            try { block = (int)(boss.Creature?.Block ?? 0); } catch { block = 0; }
+            Logger.Log($"[CharBoss] 招架盾预测变了（{last} → {parry}；她此刻格挡 {block}，" +
+                       $"门槛 {CharacterBosses.Core.FleshBone.ParryBlockThreshold}）⇒ 重画意图" +
+                       (parry == 0 ? "（不再显示这一刀）" : "（重新显示）"));
+            BossHandUi.RefreshForce(boss);
+        }
+        catch (Exception e)
+        {
+            if (_parryRefreshLogs++ < 4) Logger.Log("[CharBoss] 招架盾刷新失败（忽略）: " + e.Message);
+        }
+    }
+
+    private static int _parryRefreshLogs;
 
     private static void RefreshIfStunnedChanged(CharBossMonster boss)
     {

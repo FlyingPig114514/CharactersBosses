@@ -1020,7 +1020,7 @@ public static class BossScriptPlanner
     /// 顺序固定 **守势 → 策略 → 强化** —— 用户给的口径正是这个顺序
     /// （铸墙 = 守势+强化、共鸣 = 策略+强化、震荡波 = 策略、隐秘藏品 = 强化）。
     /// </summary>
-    private static List<MegaCrit.Sts2.Core.MonsterMoves.Intents.AbstractIntent> ForcedIntents(BossIntentTag tags)
+    internal static List<MegaCrit.Sts2.Core.MonsterMoves.Intents.AbstractIntent> ForcedIntents(BossIntentTag tags)
     {
         var list = new List<MegaCrit.Sts2.Core.MonsterMoves.Intents.AbstractIntent>();
         if (tags == BossIntentTag.None) return list;

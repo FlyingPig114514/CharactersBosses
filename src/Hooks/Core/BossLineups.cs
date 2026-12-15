@@ -42,6 +42,32 @@ internal static class BossLineups
     /// </summary>
     private static readonly string? ForcedMainBossAct2 = null;   // 用户 2026-10-26：看完图标了，恢复随机
 
+    // ═══════════════════════════════════════════════════════════════════════
+    // ★★ 临时开关（用户 2026-12-15：「我准备录个视频，宣传神格观和华丽猎这两个 boss」）
+    //
+    //   打开（= true）时：
+    //     · 第三幕第 1 场主 Boss **固定** = 华丽猎（`SILENT_GRAND_FINALE`）；
+    //     · 第三幕第 2 场（进阶 10 的第二只）主 Boss **固定** = 神格观（`WATCHER_DIVINITY`）；
+    //     · 前两幕的名册只留 **战(0) / 机(2) / 骨(3) / 储(4)** —— 把静默猎手(1) 与观者(6)
+    //       从一、二层的候补里剔掉（否则一二层可能抽到猎人/观者，视频里就串味了）；
+    //     · 顺手把 A4「共用匹配池」那两条抽签也按「不替换成原版 Boss」处理，
+    //       免得某一幕抽到原版 Boss（否则第三幕两场可能少一场我们的 Boss）。
+    //
+    //   **复原只要把这一个常量改回 `false`**（其余一行都不用动）。
+    //
+    //   ★★ v0.2.1294（2026-12-15 深夜，打包上传工坊前）：**已关掉**（= false）。
+    //      用户录完宣传视频、这版要发工坊 ⇒ 不能把玩家锁在「三层固定华丽猎/神格观、
+    //      前两层只有战/机/骨/储、永不出原版 Boss」这个录制用阵容里。
+    //      要再录视频，把它改回 true 再编一份即可（其余一行都不用动）。
+    // ═══════════════════════════════════════════════════════════════════════
+    internal const bool VideoPromoPin = false;
+
+    /// <summary>第三幕两场的主 Boss（下标 0 = 第 1 场，下标 1 = 第 2 场 = 进阶 10 的第二只）。</summary>
+    private static readonly string[] VideoPromoAct3Main = { "SILENT_GRAND_FINALE", "WATCHER_DIVINITY" };
+
+    /// <summary>前两幕只允许这四个角色：战 0 / 机 2 / 骨 3 / 储 4（没有静默猎手 1、没有观者 6）。</summary>
+    private static readonly int[] VideoPromoEarlyChars = { Ironclad, Defect, Necrobinder, Regent };
+
     /// <summary>
     /// 本局种子。**必须两端一致**，否则同一场战斗在两边是不同的 Boss
     /// （用户 2026-10-24 联机日志 `mod_log (3).txt`：`阵容随机种子 = 1874266711334065713（来源：本地随机）`
@@ -452,6 +478,25 @@ internal static class BossLineups
     /// 角色次序与桶内编号都用「本局种子 + 幕 + 场」派生的确定性次序（<see cref="RankOf"/>）
     /// ⇒ 同种子结果固定、联机两端一致。
     /// </summary>
+    /// <summary>
+    /// 名册里只留下指定角色的那些 Key（保持原顺序）。**临时开关 `VideoPromoPin` 专用**
+    /// （前两幕只留 战/机/骨/储）。滤空了就原样返回 —— 宁可什么都不动也别把候补抽干。
+    /// </summary>
+    private static string[] OnlyCharacters(string[] roster, int[] characters)
+    {
+        try
+        {
+            var keep = new HashSet<int>(characters);
+            var list = new List<string>(roster.Length);
+            foreach (var key in roster)
+            {
+                if (keep.Contains(BossKeys.CharacterOf(key))) list.Add(key);
+            }
+            return list.Count > 0 ? list.ToArray() : roster;
+        }
+        catch { return roster; }
+    }
+
     private static string[] Build(int act, int fight)
     {
         int need = PlayersPerFight();
@@ -485,6 +530,14 @@ internal static class BossLineups
         var mainRoster = Core.BossSelection.AvailableFor(act, mapEntry);
         var partnerRoster = mainRoster;      // v0.2.535：搭子也用同一套（房主勾选 / 单人勾选 / 未收到时的整张表）
 
+        // ★★ 临时（录宣传视频）：前两幕只留 战/机/骨/储 —— 把静默猎手与观者从候补里剔掉。
+        if (VideoPromoPin && act <= 1)
+        {
+            var filtered = OnlyCharacters(mainRoster, VideoPromoEarlyChars);
+            mainRoster = filtered;
+            partnerRoster = filtered;
+        }
+
         // ② 本幕前面那几场已经上过的 Key 全部排除（进阶 10 的两场：任何 Boss 都不重复）
         var usedInThisAct = new HashSet<string>(StringComparer.Ordinal);
         for (int earlier = 0; earlier < fight; earlier++)
@@ -515,15 +568,48 @@ internal static class BossLineups
         var picked = new List<string>(need);
 
         // ④（**临时**开关，默认 null）二层第 1 场把某个 Key 钉到主位
-        if (act == 1 && fight == 0 && ForcedMainBossAct2 != null && !usedInThisAct.Contains(ForcedMainBossAct2))
+        //
+        // ★★ v0.2.1271（用户 2026-12-15 录宣传视频）：`VideoPromoPin` 打开时第三幕两场分别钉
+        //   华丽猎 / 神格观。**不管勾选/名册里有没有它都钉**（这是临时的强制开关，用户就是要它一定出现），
+        //   但神格观要观者 mod 才存在 ⇒ 先看 `RosterFor(2)` 里有没有它，没有就退回随机。
+        string? pinnedMain = null;
+        string pinnedWhy = string.Empty;
+        if (VideoPromoPin && act >= 2)
         {
-            int forcedCh = BossKeys.CharacterOf(ForcedMainBossAct2);
-            if (forcedCh >= 0 && buckets.TryGetValue(forcedCh, out var fb) && fb.Remove(ForcedMainBossAct2))
+            string want = fight <= 0 ? VideoPromoAct3Main[0] : VideoPromoAct3Main[1];
+            bool available = true;
+            if (want == "WATCHER_DIVINITY")
             {
-                picked.Add(ForcedMainBossAct2);
+                // 观者 Boss 只在装了观者 mod 时才进候补表（`BossKeys.RosterFor` 里按运行期探测过滤）
+                available = Array.IndexOf(BossKeys.RosterFor(2), want) >= 0;
+                if (!available)
+                {
+                    Logger.Log("[CharBoss] 宣传视频固定：没装观者 mod（候补里没有神格观）⇒ 第 3 层第 2 场仍按随机");
+                }
+            }
+            if (available)
+            {
+                pinnedMain = want;
+                pinnedWhy = "录宣传视频：3 层第 " + (fight <= 0 ? "1" : "2") + " 场";
+            }
+        }
+        else if (act == 1 && fight == 0 && ForcedMainBossAct2 != null)
+        {
+            pinnedMain = ForcedMainBossAct2;
+            pinnedWhy = "二层临时固定";
+        }
+
+        if (pinnedMain != null && !usedInThisAct.Contains(pinnedMain))
+        {
+            int forcedCh = BossKeys.CharacterOf(pinnedMain);
+            if (forcedCh >= 0)
+            {
+                if (buckets.TryGetValue(forcedCh, out var fb)) fb.Remove(pinnedMain);
                 characters.Remove(forcedCh);
-                Logger.Log($"[CharBoss] 二层 Boss 已**临时固定**为 {BossKeys.LabelOf(ForcedMainBossAct2)}" +
-                           "（改 BossLineups.ForcedMainBossAct2 = null 即可恢复随机）");
+                picked.Add(pinnedMain);
+                Logger.Log($"[CharBoss] 第 {act + 1} 层第 {fight + 1} 场 Boss 已**临时固定**为 " +
+                           $"{BossKeys.LabelOf(pinnedMain)}（{pinnedWhy}；" +
+                           "把 BossLineups.VideoPromoPin 改成 false 即可恢复随机）");
             }
         }
 
@@ -1153,6 +1239,10 @@ internal static class BossLineups
                 {
                     if (k == "SILENT_BREWER") return (true, true);
                     if (k == "SILENT_SHIV") return (false, true);
+                    // ★ v0.2.1271：阵容里点名了**华丽猎** ⇒ 明确判否（不然会掉到按种子的 50/50 兜底，
+                    //   把这一场抢成炼药猎）。上面那条 `SILENT_GRAND_FINALE_BOSS_ENCOUNTER` 的显式判否
+                    //   只在「遭遇已就绪」时生效，地图预告阶段靠的就是这一行。
+                    if (k == "SILENT_GRAND_FINALE") return (false, true);
                 }
             }
         }
@@ -1332,6 +1422,8 @@ internal static class BossLineups
     /// </summary>
     internal static bool SharePoolPicksVanilla(int act, int fight)
     {
+        // ★★ 临时（录宣传视频）：不许抽到原版 Boss —— 两场都要是我们的（见 `VideoPromoPin`）。
+        if (VideoPromoPin) return false;
         try
         {
             // salt 61 专用于「共用匹配池」的抽取；+fight 让同一幕的两场各自抽一次
@@ -1350,6 +1442,9 @@ internal static class BossLineups
     /// </summary>
     internal static bool Asc10Act3PicksVanilla(int fight)
     {
+        // ★★ 临时（录宣传视频）：同上 —— 进阶 10 第三幕「一场原版 + 一场角色」那条规则也先关掉，
+        //   否则两场里的某一场会变成原版 Boss（见 `VideoPromoPin`）。
+        if (VideoPromoPin) return false;
         try
         {
             bool firstVanilla = Roll(2, 63, 2) == 0;

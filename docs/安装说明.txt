@@ -1,4 +1,4 @@
-CharacterBosses 安装说明（v0.2.588）
+CharacterBosses 安装说明（v0.2.1294）
 ========================================
 
 【本地安装（创意工坊连不上 / 网不好时用这个包）】
@@ -10,17 +10,19 @@ CharacterBosses 安装说明（v0.2.588）
        · 完全上不了工坊：让朋友把 <游戏目录>\mods\BaseLib\ 整个文件夹打包发给你，放回同一位置即可。
   2. 把本压缩包里的 CharacterBosses 文件夹整个解压到：
        <Steam>\steamapps\common\Slay the Spire 2\mods\
-     解压完应当是这 5 个文件（缺一个都会加载失败）：
+     解压完应当是这 6 个文件（缺一个都会加载失败；另外还会带一份本说明）：
        mods\CharacterBosses\CharacterBosses.dll
-       mods\CharacterBosses\CharacterBosses.Impl107.dll.bin
        mods\CharacterBosses\CharacterBosses.Impl111.dll.bin
+       mods\CharacterBosses\CharacterBosses.Impl113.dll.bin
+       mods\CharacterBosses\CharacterBosses.Impl115.dll.bin
        mods\CharacterBosses\CharacterBosses.json
        mods\CharacterBosses\CharacterBosses.pck
-     那两份 .dll.bin 是模组自己的实现文件，**故意改扩展名**不让 CVC 之类的扫描器
-     误识别；别改回 .dll，也别删 —— 少任何一份，对应版本的玩家就加载不起来。
+     那三份 .dll.bin 是模组自己的实现文件（分别对应游戏 0.111 / 0.113 / 0.115 +
+     之后的正式版），**故意改扩展名**不让 CVC 之类的扫描器误识别；别改回 .dll、
+     也别删 —— 少任何一份，对应版本的玩家就加载不起来。
   3. 启动游戏 → 主菜单「模组」里勾上「玩家角色Boss (Characters Bosses)」→ 重启游戏生效。
      首次装新模组时游戏可能弹一次「模组警告」，确认后才加载。
-  4. 想联机：**所有机器必须是同一版本 + 同一套模组**（模组列表里能看到版本号，本包是 v0.2.588）。
+  4. 想联机：**所有机器必须是同一版本 + 同一套模组**（模组列表里能看到版本号，本包是 v0.2.1294）。
   5. 卸载：删掉 mods\CharacterBosses\ 整个文件夹（配置和本机日志在
      %APPDATA%\SlayTheSpire2\ 下，想清干净一起删）。
 

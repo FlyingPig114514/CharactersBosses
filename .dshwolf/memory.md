@@ -10495,3 +10495,216 @@ Chronological action log.
 | 2026-12-14 22:45 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
 | 2026-12-14 22:45 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-14 22:49 | edit | `docs/plans/sts2-vanilla-music-extraction.md` | ok | 0 |
+| 2026-12-15 09:48 | edit | `src/Hooks/Monsters/TierBossMonsters.Act3.cs` | ok | 0 |
+| 2026-12-15 09:52 | edit | `src/Hooks/Monsters/TierBossMonsters.Act3.cs` | ok | 0 |
+| 2026-12-15 10:41 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | error | 0 |
+| 2026-12-15 10:42 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-15 10:42 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-15 10:42 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-15 12:13 | write | `.tmp/sly-icon/compose-icon.py` | ok | 0 |
+| 2026-12-15 12:13 | write | `.tmp/sly-icon/compose-icon.py` | ok | 0 |
+| 2026-12-15 12:14 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-15 12:15 | write | `.tmp/sly-icon/gen-petal-cs.py` | ok | 0 |
+| 2026-12-15 12:15 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-15 12:15 | edit | `src/Hooks/Encounters/TierBossEncounters.cs` | error | 0 |
+| 2026-12-15 12:15 | edit | `src/Hooks/Encounters/TierBossEncounters.cs` | ok | 0 |
+| 2026-12-15 12:26 | write | `.tmp/sly-icon/compose-2.py` | ok | 0 |
+| 2026-12-15 12:55 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/BossThinkState.cs` | ok | 0 |
+| 2026-12-15 12:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | error | 0 |
+| 2026-12-15 12:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-15 12:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 12:58 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/send-keys.ps1` | error | 0 |
+| 2026-12-15 12:58 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/type-text.ps1` | ok | 0 |
+| 2026-12-15 13:06 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-icon/convert-new.py` | ok | 0 |
+| 2026-12-15 13:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-15 13:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 13:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 13:28 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/AdvisorVocabAlias.cs` | ok | 0 |
+| 2026-12-15 13:28 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/SpireAdvisorVocabAliasPatch.cs` | ok | 0 |
+| 2026-12-15 13:28 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossNextTurnPreview.cs` | ok | 0 |
+| 2026-12-15 13:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-15 13:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-15 13:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-15 13:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 13:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-15 13:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-15 13:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 13:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 14:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-15 14:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-15 14:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MintySpireDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-15 14:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/AdvisorVocabAlias.cs` | ok | 0 |
+| 2026-12-15 14:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 14:53 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossSourcelessDamage.cs` | ok | 0 |
+| 2026-12-15 14:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-15 14:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-15 14:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MintySpireDamagePreviewCompat.cs` | error | 0 |
+| 2026-12-15 14:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MintySpireDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-15 14:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/MintySpireDamagePreviewCompat.cs` | ok | 0 |
+| 2026-12-15 14:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossSourcelessDamage.cs` | ok | 0 |
+| 2026-12-15 14:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 17:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BrewerBossBlockableHpLossPatch.cs` | ok | 0 |
+| 2026-12-15 17:47 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BrewerBossBlockablePipelinePatch.cs` | ok | 0 |
+| 2026-12-15 17:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 17:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 20:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-15 20:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-15 20:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-15 20:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-15 20:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-15 20:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-15 20:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-15 20:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 20:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-15 20:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-15 20:50 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/SpireAdvisorUnselectablePetPatch.cs` | ok | 0 |
+| 2026-12-15 20:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 20:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-15 20:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 20:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/SpireAdvisorUnselectablePetPatch.cs` | ok | 0 |
+| 2026-12-15 20:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/SpireAdvisorUnselectablePetPatch.cs` | ok | 0 |
+| 2026-12-15 20:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 21:39 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyPetalVfx.cs` | ok | 0 |
+| 2026-12-15 21:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandAnchor.cs` | ok | 0 |
+| 2026-12-15 21:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandAnchor.cs` | ok | 0 |
+| 2026-12-15 21:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 21:56 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyPetalLayer.cs` | ok | 0 |
+| 2026-12-15 21:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyPetalLayer.cs` | ok | 0 |
+| 2026-12-15 21:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyPetalLayer.cs` | ok | 0 |
+| 2026-12-15 21:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyPetalLayer.cs` | ok | 0 |
+| 2026-12-15 21:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyPetalVfx.cs` | ok | 0 |
+| 2026-12-15 21:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyPetalLayer.cs` | ok | 0 |
+| 2026-12-15 21:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyPetalLayer.cs` | ok | 0 |
+| 2026-12-15 21:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyPetalVfx.cs` | ok | 0 |
+| 2026-12-15 21:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SlyPetalVfx.cs` | ok | 0 |
+| 2026-12-15 21:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 21:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-15 21:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 21:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 21:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-15 21:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 21:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-rework.md` | error | 0 |
+| 2026-12-15 21:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-rework.md` | ok | 0 |
+| 2026-12-15 22:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1275-tail.py` | ok | 0 |
+| 2026-12-15 22:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1275-tail.py` | ok | 0 |
+| 2026-12-15 22:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1275-tail.py` | ok | 0 |
+| 2026-12-15 22:04 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-sim.py` | ok | 0 |
+| 2026-12-15 22:06 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-design.py` | ok | 0 |
+| 2026-12-15 22:06 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-final.py` | ok | 0 |
+| 2026-12-15 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-final.py` | ok | 0 |
+| 2026-12-15 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-final.py` | ok | 0 |
+| 2026-12-15 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-final.py` | ok | 0 |
+| 2026-12-15 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-final.py` | ok | 0 |
+| 2026-12-15 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-final.py` | ok | 0 |
+| 2026-12-15 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-final.py` | ok | 0 |
+| 2026-12-15 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1276-final.py` | ok | 0 |
+| 2026-12-15 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 22:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 22:09 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-rework.md` | ok | 0 |
+| 2026-12-15 22:16 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1277-guarantee.py` | ok | 0 |
+| 2026-12-15 22:17 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1277-retain.py` | ok | 0 |
+| 2026-12-15 22:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 22:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 22:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 22:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-rework.md` | ok | 0 |
+| 2026-12-15 22:25 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1278-menus.py` | ok | 0 |
+| 2026-12-15 22:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1278-menus.py` | ok | 0 |
+| 2026-12-15 22:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1278-menus.py` | ok | 0 |
+| 2026-12-15 22:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1278-menus.py` | ok | 0 |
+| 2026-12-15 22:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1278-menus.py` | ok | 0 |
+| 2026-12-15 22:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1278-menus.py` | ok | 0 |
+| 2026-12-15 22:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 22:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 22:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 22:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-rework.md` | ok | 0 |
+| 2026-12-15 22:28 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1280-escape.py` | ok | 0 |
+| 2026-12-15 22:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-15 22:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 22:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 22:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 22:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 22:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 22:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 22:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-rework.md` | ok | 0 |
+| 2026-12-15 22:31 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1281-gap.py` | ok | 0 |
+| 2026-12-15 22:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1281-gap.py` | ok | 0 |
+| 2026-12-15 22:32 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1282-addcards.py` | ok | 0 |
+| 2026-12-15 22:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1282-addcards.py` | ok | 0 |
+| 2026-12-15 22:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 22:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 22:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-15 22:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 22:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossRelicHookBridge.cs` | ok | 0 |
+| 2026-12-15 22:35 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1283-draw4.py` | ok | 0 |
+| 2026-12-15 22:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 22:39 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1284-tail4.py` | ok | 0 |
+| 2026-12-15 22:39 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1285-keep4.py` | ok | 0 |
+| 2026-12-15 22:39 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1286-add4.py` | ok | 0 |
+| 2026-12-15 22:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 22:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 22:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 22:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-15 22:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 22:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 22:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/silent-grand-finale-rework.md` | ok | 0 |
+| 2026-12-15 22:52 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1288-legit.py` | ok | 0 |
+| 2026-12-15 23:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 23:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 23:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 23:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 23:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 23:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentBrain.cs` | ok | 0 |
+| 2026-12-15 23:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-15 23:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-15 23:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-15 23:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPiles.cs` | ok | 0 |
+| 2026-12-15 23:05 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1289-expertise.py` | ok | 0 |
+| 2026-12-15 23:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 23:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | error | 0 |
+| 2026-12-15 23:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GrandFinaleSilentScript.cs` | ok | 0 |
+| 2026-12-15 23:07 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sly-v1291-salvo.py` | ok | 0 |
+| 2026-12-15 23:22 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/HANDOVER-grand-finale-100pct.md` | ok | 0 |
+| 2026-12-15 23:23 | write | `.tmp/sly-v1300-probe.py` | ok | 0 |
+| 2026-12-15 23:24 | write | `.tmp/sly-v1301-recycle.py` | ok | 0 |
+| 2026-12-15 23:24 | write | `.tmp/sly-v1302-verify.py` | ok | 0 |
+| 2026-12-15 23:25 | write | `.tmp/sly-log-retain.py` | ok | 0 |
+| 2026-12-15 23:25 | write | `.tmp/sly-log-tail.py` | ok | 0 |
+| 2026-12-15 23:25 | write | `.tmp/sly-dll-check.py` | ok | 0 |
+| 2026-12-15 23:26 | write | `.tmp/sly-v1303-final.py` | ok | 0 |
+| 2026-12-15 23:26 | write | `.tmp/sly-v1304-margin.py` | ok | 0 |
+| 2026-12-15 23:26 | write | `.tmp/sly-v1304-margin.py` | ok | 0 |
+| 2026-12-15 23:27 | edit | `.tmp/sly-v1304-margin.py` | ok | 0 |
+| 2026-12-15 23:27 | write | `.tmp/sly-retain-word.py` | ok | 0 |
+| 2026-12-15 23:27 | write | `.tmp/sly-retain-word2.py` | ok | 0 |
+| 2026-12-15 23:28 | write | `.tmp/sly-v1294-loc.py` | ok | 0 |
+| 2026-12-15 23:28 | write | `.tmp/sly-v1294-loc-verify.py` | ok | 0 |
+| 2026-12-15 23:29 | write | `.tmp/sly-loc-preexist.py` | ok | 0 |
+| 2026-12-15 23:29 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-15 23:29 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 23:30 | write | `docs/plans/HANDOVER-grand-finale-100pct.md` | ok | 0 |
+| 2026-12-15 23:30 | write | `.tmp/sly-build-check.py` | ok | 0 |
+| 2026-12-15 23:35 | write | `.tmp/sly-extract-tags.py` | ok | 0 |
+| 2026-12-15 23:36 | edit | `docs/安装说明.txt` | ok | 0 |
+| 2026-12-15 23:36 | edit | `docs/安装说明.txt` | ok | 0 |
+| 2026-12-15 23:36 | edit | `docs/安装说明.txt` | ok | 0 |
+| 2026-12-15 23:37 | edit | `src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-15 23:37 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-15 23:37 | write | `workshop/changenote.txt` | ok | 0 |
+| 2026-12-15 23:38 | write | `.tmp/commitmsg.txt` | error | 0 |
+| 2026-12-15 23:38 | write | `.tmp/check-manifest.py` | ok | 0 |
+| 2026-12-15 23:39 | write | `.tmp/check-manifest2.py` | ok | 0 |
+| 2026-12-15 23:39 | write | `.tmp/scan-mojibake.py` | ok | 0 |
+| 2026-12-15 23:40 | write | `.tmp/fix-manifest-version.py` | ok | 0 |
+| 2026-12-15 23:40 | edit | `.tmp/fix-manifest-version.py` | ok | 0 |
+| 2026-12-15 23:40 | edit | `.tmp/fix-manifest-version.py` | ok | 0 |
+| 2026-12-15 23:40 | write | `.tmp/commitmsg-v1294.txt` | ok | 0 |

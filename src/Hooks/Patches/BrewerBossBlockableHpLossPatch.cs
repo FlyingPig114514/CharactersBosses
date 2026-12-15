@@ -116,7 +116,7 @@ public static class BrewerBossBlockableHpLossPatch
     /// 三重判据（任一成立即可）：专属怪物类 / 钉死的设计 Key / 本场遭遇是炼药猎。
     /// ⚠ 只认她**本体**，不含她的随从，也不含任何其它 Boss —— 用户口径「只改她」。
     /// </summary>
-    private static bool IsBrewerBoss(Creature? creature)
+    internal static bool IsBrewerBoss(Creature? creature)
     {
         try
         {

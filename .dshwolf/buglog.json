@@ -1902,6 +1902,20 @@
       "fix": "v0.2.1258（src/Hooks/Core/GrandFinaleSilentBrain.cs）：`PublishFinalePieces` 在 `PruneSelfDiscarded` **之前**先公布一次，并且**不再因为华丽收场已排进计划就清空**（只公布「排在华丽收场之前的那几张抽牌牌」＝这一手凑华丽的链），末尾再公布一次（华丽收场真被摘掉时集合自然回到空）。验收：.tmp/sly-v1257-sim.py 覆盖率最差仍 96.6%；新增 .tmp/sly-v1258-special.py（堆 1/2/3 + 手里只有净 1 的牌 7/7，并把 21:16:30 那一手按 Order+PruneSelfDiscarded+DropIllegalGrandFinale 逐条复刻，旧版复现失败、新版保住链与华丽收场）。",
       "file": "src/Hooks/Core/GrandFinaleSilentBrain.cs",
       "at": "2026-12-14T13:28:11.208Z"
+    },
+    {
+      "id": "bug-289-mxouyiat",
+      "error_message": "华丽猎「保留 vs 不保留 数字逐位相同」（v0.2.1278~1293 连续误判「保留对 100% 覆盖率没贡献」）：sly-v1278-menus.py 给 gf.Battle.turn 挂的 KEEP 后钩子每回合末重造 self.retain，而测「保留」的脚本都把 retain_all_drawers=True 塞进 cfg 交给 Battle 构造参数 ⇒ 构造时设完、回合末立刻被覆盖 ⇒ 每组跑的都是「不保留」",
+      "fix": "测「保留」必须走 menus.KEEP[\"set\"] = 五张抽牌牌（.tmp/sly-v1302-verify.py A/B/C 对账：A=不保留 1761/1778，B=cfg 写 retain_all_drawers 逐位相同 1761/1778，C=KEEP 路径 2098/2098=100.00%）。按 C# 真实行为建模后 v0.2.1293 已装机的五张 EnsureRetain 就是 100%（大样本 26222/26222）",
+      "file": ".tmp/sly-v1278-menus.py / .tmp/sly-v1302-verify.py / .tmp/sly-v1303-final.py",
+      "at": "2026-12-15T15:30:13.926Z"
+    },
+    {
+      "id": "bug-290-mxovcd7j",
+      "error_message": "src/CharacterBosses.json 的 name/author/description 变成 GBK 乱码（name=「鐜╁瑙掕壊Boss」、author=「椋炵尓」）——某个用 PowerShell 读写含中文文件的会话把整份清单按 GBK 还原了一次；而 git HEAD 里是好的（玩家角色Boss / 飞猪）。结果 v0.2.1294 第一次传工坊的包里模组名是乱码",
+      "fix": "git checkout HEAD -- src/CharacterBosses.json 还原，再用 Python 以 utf-8-sig 改 version（.tmp/fix-manifest-version.py，保留 BOM/换行）；打包前先跑 .tmp/scan-mojibake.py 扫私有区字符。注意 edit 工具改这个文件会把 BOM 弄掉",
+      "file": "src/CharacterBosses.json",
+      "at": "2026-12-15T15:41:00.511Z"
     }
   ]
 }

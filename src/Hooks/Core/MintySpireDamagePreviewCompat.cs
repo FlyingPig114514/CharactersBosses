@@ -361,9 +361,25 @@ internal static class MintySpireDamagePreviewCompat
         catch { return 0; }
     }
 
-    /// <summary>单只 Boss 的「无来源伤害」合计（与手牌栏独立意图同一套算法）。</summary>
+    /// <summary>
+    /// 单只 Boss 的「无来源伤害」合计 —— 与手牌栏「独立意图」那一列同一套算法。
+    ///
+    /// ★★ v0.2.1269（用户 2026-12-15：「这里要挨 20 它防了 16 就不防了（还有费），是充能球伤害读不全吗」）：
+    ///   **这里现在恒返回 0** —— 这一整组（冰雹风暴 / 炸弹 / 充能球被动 / 药水 / 抱抱先生 / 水银沙漏 /
+    ///   黑洞 / 欧米伽）已由 `PublishVanillaIntents` **发布成一条原版攻击意图**
+    ///   （汇总在 `Core/BossSourcelessDamage`），而薄荷尖塔本来就是按 `NextMove.Intents` 算的
+    ///   ⇒ 它自己就会算上；这里再补一遍就是**双份**（「本回合将受到」会比实际多一截）。
+    ///   随机数预测走同一个函数（`OurExtraDamage`）⇒ 也一并归零（它自己那条模拟同样读意图）。
+    ///
+    ///   实机证据（彩虹那一场，剧本 [热修复, 全息图, 热修复]、**一张攻击牌都没有**）：
+    ///   实际要挨 冰雹风暴 8 + 闪电球 6 + 玻璃球 6 = 20，而原版意图里是空的
+    ///   ⇒ AI 顾问以为「12 < 16 格挡、已经挡满」→ 建议结束回合。
+    /// </summary>
     private static int PendingOf(CharBossMonster boss)
     {
+        // ⚠ v0.2.1269：整组已经进了原版意图 ⇒ 这里不能再加（双份）。旧实现留在下面备查，不再编译。
+        return 0;
+#if false
         int total = 0;
 
         // 冰雹风暴：她回合结束按层数打全场（不吃力量/集中）
@@ -373,15 +389,13 @@ internal static class MintySpireDamagePreviewCompat
         try { total += BossHandPanel.BombDamage(boss); } catch { /* 忽略 */ }
 
         // 充能球被动：单体随机 ⇒ 本地玩家不是被锁的人时不算
-        try
-        {
-            // ★ v0.2.491（用户 2026-11-08：「玻璃球的被动没有被薄荷尖塔的伤害预览计算」）
-            //   `OrbPassiveDamage` 把群伤（玻璃球）拆到 out 参数了，这里要的是「总共会挨多少」⇒ 一起算
-            int orbs = BossHandPanel.OrbPassiveDamage(boss, true, out int orbsAoe) + orbsAoe;
-            if (orbs > 0 && BossIntentBuilder.RandomAimIsElsewhere(boss)) orbs = 0;
-            total += orbs;
-        }
-        catch { /* 忽略 */ }
+        //
+        // ★★ v0.2.1268（用户 2026-12-15：「它是不是读不到机器人 boss 的充能球，一点不带防的」）：
+        //   **这一笔不再手工补** —— `PublishVanillaIntents` 现在把充能球被动发布成一条原版攻击意图，
+        //   所以薄荷尖塔（它本来就是按 `NextMove.Intents` 算的）自己就会算上；
+        //   这里再补一遍就是**双份**（用户会看到「本回合将受到」比实际多一截）。
+        //   随机数预测那边走同一个 `PendingOf` ⇒ 也一并不补了（它自己那条模拟同样读意图）。
+        //   历史：v0.2.491 补它是因为那时球的伤害还没进原版意图（用户 2026-11-08 报玻璃球没算）。
 
         // 药水（炼药猎）：她在**回合开始**先喝药再出牌，爆裂安瓿是「直接打伤害」的那一瓶。
         // 反编译：`ExplosiveAmpoule` 打 `HittableEnemies`（= 玩家侧全体，Unpowered 10）；
@@ -422,5 +436,6 @@ internal static class MintySpireDamagePreviewCompat
         try { total += BossHandPanel.OmegaRowDamage(boss); } catch { /* 忽略 */ }
 
         return total;
+#endif
     }
 }

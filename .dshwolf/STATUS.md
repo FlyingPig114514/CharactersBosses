@@ -1,24 +1,36 @@
-# 状态（2026-12-07 夜，斗兽场适配会话结束时）
+# 状态（2026-12-15 23:3x，华丽猎「抽牌堆 ≤6 一定华得出来」= 100% 会话结束时）
 
 > ## 🚀 Next phase
-> **先读 `docs/plans/handover-colosseum-arena-2.md`** —— 本会话的全部结论、已验证的修复、未解问题、禁止事项都在里面。
-> 旧的 `handover-colosseum-arena.md` 已被它取代。
+> **先读 `docs/plans/HANDOVER-grand-finale-100pct.md`** —— 本会话的结论都在里面（含破案过程与踩过的坑）。
+> 唯一还欠的事：把 **v0.2.1294** 装进游戏，打一局华丽猎，在 `mod_log.txt` 里确认
+> `回合开始时留下 N 张「保留」的牌`（N 应稳定在 5~6）。
 
 ## 当前版本
-v0.2.1147（已构建三份、已部署，`[verify] OK`；未上传工坊）
+**v0.2.1294**（源码已改、已构建 0 error，**尚未安装** —— 等用户点头；装机前必须先关游戏）
+- 装机中：v0.2.1293（23:14 装的那份）
 
-## 本会话已验证修好（用户口头确认过的标 ✅）
-- ✅ **不惧妖邪**第 12 回合切换（必须「先置 `PlayerAttackWatch.Flag`」+「显式传 `SwitchTurn` 给 `RebuildForSwitch`」）
-- 回合停摆（斗兽场 `SceneEffectManager` 调 0.114 已删的 7 参数 `CreatureCmd.Damage` ⇒ 炸掉 `EndEnemyTurn`）→ 两层护栏
-- 竞技场索敌/伤害（`GetOpponentsOf` + `HittableEnemies` 换成异阵营怪）
-- 电球目标、先手顺序（默认左边克隆方先手）、时间扭曲数对面并打断、预借时间两套语义、意图费用纯计算
+## 本会话结论（数字先说）
+| 口径 rows（2 种子 × 200 节奏 × 14 回合） | 结果 |
+|---|---|
+| 改前（旧口径，保留被模拟器钩子吃掉 = 等于不保留） | 1761/1778 = **99.04%**，失败分布 {3:1, 6:16} |
+| 改后（v0.2.1293 已装机那套：五张抽牌卡一律保留） | **2098/2098 = 100.00%**，失败分布 {} |
+| 大样本（10 种子 × 500 节奏 = 7 万回合） | 26222/26222 = **100.00%**，落地/场 4.40 → 5.25 |
 
-## 未解（新会话从这里接）
-1. **塔罗牌卡面文本**：补我们的 `cards.json` 只能补「mvm 快照缺的键」；已有键被 mvm 的 0.111 表压住 ⇒ 需要运行时表合并/覆盖。**升级版文案的键规则也没搞清**（猜「基础键+`+`」无效）。
-2. **特殊效果框**：要换成原版悬停框（`HoverTip{Title,Icon,Description}`）+ 常显 + 定位置；**渲染节点还没找到**。
-3. **观者被塞「非凡技艺」**：强怀疑是竞技场 `HittableEnemies` 改写的副作用，需 owner 探针定位。
+- **不用改玩法代码**：v0.2.1293 已装机的「五张抽牌卡 `EnsureRetain`」就是那条通路。
+- **之前的 99.04% 是模拟器 bug**：`sly-v1278-menus.py` 的 `KEEP` 后钩子每回合末重造
+  `self.retain` ⇒ 把 cfg 里的 `retain_all_drawers=True` 整个吃掉 ⇒ 所有「保留」对照跑的都是「不保留」
+  （这就是「保留 vs 不保留 数字逐位相同」那个悬案的答案）。测保留要用 `menus.KEEP["set"]`。
+- **交接文档原 §4 推荐的路（零件回抽牌堆）实测走不通**：单开 100%/落地 3.81，叠加保留反而 97.08%
+  （`.tmp/sly-v1301-recycle.out.txt`）。
+- 本版只改文案：把用户 v0.2.1292 要的「她所有抽牌卡获得保留」补进特殊效果
+  （16 语言 × `monsters.json` 的 `SILENT_BOSS.instinct(_dread)` ＋ `powers.json` 的
+  `INSTINCT_REACTION_POWER.description(_dread)`），备份 `.tmp/loc-backup-v1293/`。
 
-## 禁令（血泪，见交接 §8）
-- 改 JSON 绝不批量替换 `{`（本会话因此让游戏起不来）
-- 别把 `mvm` 塞进 `CricketCompat`；别简化意图；别删斗兽场的状态遗物
-- 没有日志/反编译依据不要改；部署必须看到 `[verify] ... OK`
+## 顺手记下的历史遗留（未动）
+- `MYTHIC_FORM_POWER.title` 只有 zhs 有（15 语言缺）；`tha` 的 `relics/ECHO_SWEEP.sep` 空文案
+  （`tools/check-localization.ps1` 一直报这 17 处，与本次改动无关）。
+
+## 禁令（一直有效，详见 cerebrum 的 Do-Not-Repeat）
+- 装机前先问用户（他的游戏可能正在跑）；不要用子代理
+- 改含中文的文件只用 read/write/edit 文件工具，绝不用 PS 的 `Get-Content`/`Set-Content`
+- 改 JSON 绝不批量替换 `{`；新增 AbstractModel 派生类先去重名

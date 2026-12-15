@@ -58,6 +58,8 @@ Learned preferences, project conventions, and corrections.
 - 本 mod 里 Boss 的影子 Player 也满足 Creature.IsPlayer（Creature.Player != null）⇒ 会出现在 CombatState.Players 里；凡「玩家」判定必须用 BossLockOn.RealPlayers（Creature.Monster == null 过滤），判断是否多人要用 MultiBossPlan.WantsSecondBoss（读 RunState.Players）。
 ## Do-Not-Repeat
 
+- 打包/上传前先跑 `.tmp/scan-mojibake.py` 扫一遍工作树的私有区字符：`src/CharacterBosses.json` 的 name/author/description 被历史会话的 PowerShell 读写毁成 GBK 乱码过一次（2026-12-15 传工坊才发现，已从 git HEAD 还原）；改它的 version 用 `.tmp/fix-manifest-version.py`（utf-8-sig 读写、保留 BOM），别用 edit 工具（会掉 BOM）。
+- 华丽猎模拟器测「保留」只能走 `menus.KEEP["set"]`（sly-v1278-menus.py 的后钩子每回合末重造 self.retain）；把 `retain_all_drawers=True` 塞进 cfg 会被它吃掉 ⇒ 跑出来的永远是「不保留」。v0.2.1278~1293 连续误判「保留对覆盖率没贡献」就是这个（`.tmp/sly-v1302-verify.py` 已对账：A=不保留 1761/1778、B=cfg 写法逐位相同、C=KEEP 写法 2098/2098=100%）。
 - 除非用户明确说「打包/上传/装机」，否则改完代码只做编译验证（111/113 0 错误），不要自动跑 install-mod.bat pack、不要上传创意工坊、不要 git commit/push —— 用户 2026-12-09 明确要求。
 - 改 tools\wiki\*.ps1 后必须把文件写回 **UTF-8 with BOM**：edit/write 工具会写无 BOM 的 UTF-8，Windows PowerShell 5.1 按 GBK 读会直接语法报错（现象：`Missing ')' in method call` / 中文变 `锛?`）。改完用 [System.IO.File]::WriteAllText(path, text, UTF8Encoding($true)) 补回。
 - 【Do-Not-Repeat】绝不在「算数字」的钩子里发起真实伤害/加格挡/挂能力 —— `PowerModel.ModifyHpLostBeforeOsty/AfterOsty`、`ModifyDamage*`、`Calculate`、`GetDescriptionForPile` 这些**在伤害预览与意图试算时也会被反复调用**。2026-12-03 我在 ModifyHpLostBeforeOsty 里补了一笔 CreatureCmd.Damage 把「溢出」转给 Boss 本人 ⇒ 玩家不出牌、只是悬停刷新，Boss 就自己掉血（用户：「我不出牌 boss 怎么也自己掉血了」）。要产生真实效果必须换到「确认是真实一次伤害」的位置：本项目用 BossOstyUndyingPower.RealDamageGate —— 给 CreatureCmd.Damage 的全部重载套计数（Prefix +1、返回 Task 真正结束时 -1），钩子里用 Inside 判断，预览期间只做纯算术。

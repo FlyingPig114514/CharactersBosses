@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
@@ -241,7 +241,7 @@ public abstract partial class CharBossMonster
             //   其它 Boss 仍走原来的 `DiscardHand`（一个字节不变）。
             if (GrandFinaleSilentBrain.Matches(this))
             {
-                BossPiles.DiscardHandKeepingRetain(pcs, out int kept);
+                BossPiles.DiscardHandKeepingRetain(pcs, out int kept, this);
                 if (kept > 0) Logger.Log($"[CharBoss] 华丽猎：回合开始时留下 {kept} 张「保留」的牌没弃");
             }
             else
@@ -290,45 +290,20 @@ public abstract partial class CharBossMonster
                 bool gauntlets = GrandFinaleSilentScript.OwnsRelic(this, "SPIKED_GAUNTLETS");
                 bool cocoa = upcoming <= 1 && GrandFinaleSilentScript.OwnsRelic(this, "VERY_HOT_COCOA");
                 energy = GrandFinaleSilentScript.EnergyForTurn(this, upcoming);
+                // ★★★ v0.2.1287（用户 2026-12-15：「**先回退到抽 3 吧**（把两个先古遗物改回去，灯笼去掉）」）：
+                //   v0.2.1283 的「佩尔之血（每回合多抽 1）⇒ 起手 6 / 之后 4」整组撤回 ⇒ 回到 **5 / 3**。
                 handSize = upcoming == 1 ? 5 : 3;
 
-                // ★★ v0.2.1239（用户 2026-12-14 授权：「需要加灯笼或准备背包吗？如果要加的话**把锚换掉**」）：
-                //   **准备背包 `BagOfPreparation`**（原版：战斗开始多抽 2 张）⇒ 第 1 回合起手 5 → **7 张**。
-                //   为什么必须有这 2 张：起手 5 张里 3 张是「永不丢弃」的固定牌位
-                //   （速行者+ / 背刺 / 华丽收场）⇒ 只剩 2 个空位，2 个空位撑死「杂技3 + 后空翻2 = 5」
-                //   ⇒ 抽牌堆 6 张在第 1 回合**最坏手气下**凑不到 0（能量已经不再是瓶颈：v0.2.1240 起
-                //   第 1 回合有 7 费；6 卡的是**空位**）。
-                //   起手 7 张 ⇒ **4 个空位** ⇒ 杂技3 + 后空翻2 + 早有准备1 = 正好 6（费用 1+1+0 = 2）。
-                //   ⇒ v0.2.1240 复核结论：**仍然需要**，默认保留（逐格验算见
-                //     `.tmp\sly-grandfinale-feasibility.py` 的 A/B 两套模型）。
-                //
-                //   ⚠ 为什么在这里硬加、而不是指望原版遗物钩子：她这个 Boss 的手牌是**写死张数**抽的
-                //     （`handSize` 上面那行），而原版 `BagOfPreparation` 的「战斗开始多抽 2 张」对
-                //     **影子玩家**根本不派发 —— 和 v0.2.1210 里「锚的 10 格挡从来没到账」是同一个坑。
-                //     所以这里按遗物表补上，并且只在第 1 回合补（原版也只管开场那一次）。
-                int bagBonus = 0;
-                if (upcoming == 1)
-                {
-                    try
-                    {
-                        var relicsOfBoss = Shadow?.Relics;
-                        for (int i = 0; i < (relicsOfBoss?.Count ?? 0); i++)
-                        {
-                            if (relicsOfBoss![i]?.Id.Entry == "BAG_OF_PREPARATION") { bagBonus = 2; break; }
-                        }
-                    }
-                    catch { bagBonus = 0; }
-                    if (bagBonus > 0) handSize += bagBonus;
-                }
-
+                // ★★★ v0.2.1275（用户 2026-12-15：「她的强度明显超标了（快赶上 1 代最终 boss 心脏了），
+                //   能不能把她的**准备背包**删掉的同时保证她第一回合也能华出来？」）：
+                //   这里原来有一段「按遗物表给第 1 回合补 +2 张起手（准备背包）」的记账 —— **已整段删除**
+                //   （遗物表里那件遗物也删了，见 `GrandFinaleSilentScript.Relics()`）。
+                //   ⚠ 「第 1 回合能不能华」跟准备背包无关（第 1 回合抽牌堆 16~18 张，窗口只有 0~6）。
                 Logger.Log($"[CharBoss] 华丽猎：第 {upcoming} 回合预算 = {energy} 能量 / 抽 {handSize} 张" +
                            $"（基础 2 = 角色 3 − 涅奥祝福 1" +
                            (gauntlets ? "；带刺手甲 +1（每回合）" : string.Empty) +
                            (cocoa ? "；烫嘴可可 +4（仅第 1 回合）" : string.Empty) +
-                           "；第一回合蛇之戒指抽 5，之后每回合 3）" +
-                           (bagBonus > 0
-                               ? $"；准备背包 +{bagBonus} 张（起手 5 → {handSize}，即 3 张固定牌位 + {handSize - 3} 个空位）"
-                               : string.Empty));
+                           "；第一回合蛇之戒指抽 5，之后每回合 3；★ v0.2.1275 起**没有准备背包**）");
                 if (cocoa)
                 {
                     Logger.Log("[CharBoss] 烫嘴可可：第 1 回合额外 +4 能量" +
@@ -1067,6 +1042,36 @@ public abstract partial class CharBossMonster
                 }
             }
 
+            // ★★ v0.2.1268 → v0.2.1269（用户 2026-12-15 两次追问）：
+            //   「它是不是读不到机器人 boss 的充能球，一点不带防的」
+            //   「这里要挨 20 它防了 16 就不防了（还有费），是充能球伤害读不全吗」
+            //   ⇒ 她**不靠牌**造成的那一整组伤害（我们手牌栏最左侧的「独立意图」：冰雹风暴 / 炸弹 /
+            //     充能球被动 / 药水 / 抱抱先生 / 水银沙漏 / 黑洞 / 欧米伽）以前**从不进 `NextMove.Intents`**
+            //     ⇒ 只读原版意图的第三方（SpireAdvisor / 薄荷尖塔 / 随机数预测）一个数都算不到。
+            //     实机那一回合（彩虹，剧本 [热修复, 全息图, 热修复]，一张攻击牌都没有）：实际要挨
+            //     冰雹风暴 8 + 闪电球 6 + 玻璃球 6 = 20，而原版意图里只有 0 ⇒ 顾问以为「不用挡」。
+            //   现在整组发布成**一条原版攻击意图**（`Core/BossSourcelessDamage` 汇总）：
+            //   她的原版意图条本来就被我们隐藏（日志「已隐藏原版意图条」）⇒ 玩家界面不会多出图标，
+            //   纯粹给第三方读；也不做 `RandomAimIsElsewhere` 这种本地判断，保证两端一致。
+            //   ⚠ 薄荷尖塔/随机数预测那边手工补的那几笔**同时撤掉**（它们自己读意图就算上了，不撤就是双份）。
+            try
+            {
+                if (!stunned)
+                {
+                    int sourceless = Core.BossSourcelessDamage.Total(this, out string orbBreak);
+                    if (sourceless > 0)
+                    {
+                        all.Add(new Core.RawAttackIntent(sourceless));
+                        if (_orbIntentLogs++ < 10)
+                        {
+                            Logger.Log($"[CharBoss] 原版意图：补进无来源伤害 {sourceless} 点（{orbBreak}）" +
+                                       "—— 只读原版意图的第三方（AI 顾问 / 薄荷尖塔 / 随机数预测）本来一个数都看不到");
+                        }
+                    }
+                }
+            }
+            catch { /* 纯显示数据：算不出来就当没有这一条 */ }
+
             var field = IntentsBackingField ??= typeof(MoveState).GetField("<Intents>k__BackingField",
                              System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                         ?? typeof(MoveState).GetField("_intents",
@@ -1137,7 +1142,66 @@ public abstract partial class CharBossMonster
         {
             Logger.Log("[CharBoss] 发布原版意图失败: " + e.Message);
         }
+
+        // ★ v0.2.1267（用户 2026-12-15）：「把意图表（大部分 boss 的意图都是固定的）喂给它」
+        //   ⇒ 顺手把**下一回合**的预览意图写进 `CHARBOSS_THINK`（第三方 AI 顾问 SpireAdvisor 的
+        //   「下一手预测」读的就是它 —— 见 Core/BossNextTurnPreview.cs）。
+        PublishThinkPreview();
     }
+
+    /// <summary>上一次算「下一回合预览」时的回合号（每回合只算一次；新战斗要清零）。</summary>
+    private int _thinkPreviewTurn = -1;
+
+    /// <summary>
+    /// 「她**下一回合**的意图」写进 <see cref="ThinkStateId"/> 那个状态 —— 第三方 AI 顾问
+    /// （SpireAdvisor）的预测表会顺着 `NextMove.FollowUpStateId` 走到它，把它的 `Intents` 记成
+    /// 「下一回合会发生什么」。0.2.1265 起那里放的是占位 `UnknownIntent`，现在是**真的剧本意图**。
+    ///
+    /// 只改 THINK 状态的意图，本回合的意图（`NextMove` / `StateLog`）一个字不动 ⇒ 玩家看到的面板、
+    /// 薄荷尖塔/随机数预测算的本回合伤害都不受影响。每回合只算一次（要造卡的副本）。
+    /// </summary>
+    internal void PublishThinkPreview()
+    {
+        try
+        {
+            var machine = MoveStateMachine;
+            if (machine == null) return;
+            if (!machine.States.TryGetValue(ThinkStateId, out var think) || think == null) return;
+
+            int wantTurn = TurnNumber + 1;
+            if (_thinkPreviewTurn == wantTurn) return;      // 本回合已经算过
+
+            var preview = Core.BossNextTurnPreview.For(this, wantTurn);
+            var field = IntentsBackingField ??= typeof(MoveState).GetField("<Intents>k__BackingField",
+                             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                         ?? typeof(MoveState).GetField("_intents",
+                             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (field == null) return;
+
+            field.SetValue(think, preview);
+            _thinkPreviewTurn = wantTurn;
+
+            if (_thinkPreviewLogs++ < 12)
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var it in preview) sb.Append(FpOf(it)).Append('|');
+                Logger.Log($"[CharBoss] 下一回合预览（喂给 AI 顾问的预测）：第 {wantTurn} 回合 → [{sb}]");
+            }
+        }
+        catch (Exception e)
+        {
+            if (_thinkPreviewLogs++ < 4)
+            {
+                Logger.Log("[CharBoss] 下一回合预览失败（忽略）: " + e.Message);
+            }
+        }
+    }
+
+    /// <summary>「下一回合预览」这条日志最多打几次。</summary>
+    private static int _thinkPreviewLogs;
+
+    /// <summary>「补进充能球被动」这条日志最多打几次。</summary>
+    private static int _orbIntentLogs;
 
     /// <summary>「NextMove 与日志里的 MoveState 不是同一个实例」这条诊断最多打几次。</summary>
     private static int _nextMoveMismatchLogs;

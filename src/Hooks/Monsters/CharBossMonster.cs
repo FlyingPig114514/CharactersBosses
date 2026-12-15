@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -693,6 +693,7 @@ public abstract partial class CharBossMonster : MonsterModel
         TurnNumber = 0;
         PreparedRealTurn = -1;      // 幂等闸门跟着新战斗清零
         PlannedArenaRound = -1;     // ★ v0.2.1192：竞技场「同回合重复派发」闸门的回合号也跟着清零
+        _thinkPreviewTurn = -1;     // ★ v0.2.1267：新战斗 ⇒ 「下一回合预览」重算（否则沿用上一场那回合的）
         NextTurnEnergyBonus = 0;
         // ★ v0.2.573：「能量汲取」的升级进度也必须每场清零。
         //   怪物 Model 在同一次运行里会被复用（上面那行 `CombatStartFired = false` 就是为此），
@@ -1820,7 +1821,7 @@ public abstract partial class CharBossMonster : MonsterModel
         //   用户实测「华丽收场怎么被扔进弃牌堆了」）。其它 Boss 仍走原来的全清。
         if (GrandFinaleSilentBrain.Matches(this))
         {
-            BossPiles.DiscardHandKeepingRetain(pcs, out int keptAtEnd);
+            BossPiles.DiscardHandKeepingRetain(pcs, out int keptAtEnd, this);
             if (keptAtEnd > 0)
                 Logger.Log($"[CharBoss] 华丽猎：回合结束时留下 {keptAtEnd} 张「保留」的牌（华丽收场）没弃");
         }
@@ -2465,27 +2466,19 @@ public abstract partial class CharBossMonster : MonsterModel
         //   （否则第一回合会凭空多打出「切断」+「防御」，见 `ScriptEnergySpent` 的注释）。
         try { ScriptEnergySpent += Math.Max(0, play.Cost); } catch { /* 忽略 */ }
 
-        // ★ v0.2.501（用户 2026-11-08）：「令逃脱计划一定会抽到技能牌，每次她打出它都会获得对应格挡」
-        //   原版 EscapePlan = 「抽 1 张；若是技能牌则获得格挡」⇒ 先往她抽牌堆顶放一张「防御」（技能），
-        //   于是必定抽到技能牌、必定吃满格挡；抽牌本身照常发生（速行者照旧触发）。
-        try
-        {
-            if (SafeEntryOf(play.Card) == "ESCAPE_PLAN")
-            {
-                var defCanonical = MegaCrit.Sts2.Core.Models.ModelDb.GetById<MegaCrit.Sts2.Core.Models.CardModel>(
-                    MegaCrit.Sts2.Core.Models.ModelDb.GetId(typeof(MegaCrit.Sts2.Core.Models.Cards.DefendSilent)));
-                if (defCanonical != null)
-                {
-                    var put = CombatState?.CreateCard(defCanonical, Shadow!);
-                    if (put != null)
-                    {
-                        pcs.DrawPile.AddInternal(put, 0, true);
-                        Logger.Log("[CharBoss] 逃脱计划：已把一张「防御」放到抽牌堆顶（必定抽到技能牌）");
-                    }
-                }
-            }
-        }
-        catch (Exception e) { Logger.Log("[CharBoss] 逃脱计划放牌失败（忽略）: " + e.Message); }
+        // ── ★★★ v0.2.1280（用户 2026-12-15：「？**逃脱计划是抽 1 啊**」）──────────────
+        //   这里原来是 v0.2.501 按用户 2026-11-08 口径加的「先往抽牌堆顶塞一张新『防御』」——
+        //   于是逃脱计划抽到的那 1 张就是这张刚塞进去的防御 ⇒ 对**抽牌堆张数**是 **+1 −1 = 净 0**
+        //   （`GrandFinaleSilentBrain.PileReduction` 里那张表就按 0 记的）。
+        //   用户这次点破：卡面上它就是「抽 1 张牌」⇒ 应该是**净 1**。
+        //   实测（`.tmp\sly-v1280-escape.out.txt`，rows 口径 A，200 节奏 × 14 回合 × 2 种子）：
+        //     · 塞防御（净 0）：不保留时覆盖率 **87.7%**，而且 P=1 只能靠「净 1」两张（早准/匕首）；
+        //     · **按卡面（净 1）：不保留时覆盖率 98.9%（270/273，只剩 3 个 P=6 的工况）**
+        //       ⇒ 不用保留、手牌仍是「华丽收场 + 起手 3 张」，还多出第三张「净 1」。
+        //   代价（如实记）：不再「必定抽到技能牌」⇒ 抽到非技能牌（投掷匕首 / 打击 / 反复…）时
+        //   吃不到那 3 点格挡。她抽牌堆顶上大概率是技能牌（杂技/后空翻/早有准备/防御都是技能），
+        //   所以实战里多数时候照样拿格挡，只是不再「保证」。
+        //   ⇒ 这一段（塞防御）**已删除**；逃脱计划现在就是纯纯的「抽 1 张牌」（净 −1）。
         var target = play.Target;
         if (target == null || target.IsDead || !target.IsAlive) target = BossPlanner.ChooseTarget(this, play.Card);
 
@@ -2838,6 +2831,12 @@ public abstract partial class CharBossMonster : MonsterModel
                 //   其它 Boss / 其它牌一律零开销（内部先比 entry 再比变体）。
                 try { Core.SlyBgm.OnBossCardPlayed(this, playingEntry); }
                 catch { /* 音乐出问题绝不影响出牌 */ }
+                // ★ v0.2.1264（用户：「把塔 1 打华丽收场的动画（花瓣飘落）搞过来，
+                //   当华丽猎打华丽收场时和 2 代特效一起播放」）：花瓣素材来自 1 代本体
+                //   `desktop-1.0.jar` 的 `images/vfx/petal/petal1..4.png`（已内嵌成 base64），
+                //   跟 2 代自己的 `NGrandFinaleVfx` 同时开始飘。其它牌/其它 Boss 内部先比 entry ⇒ 零开销。
+                try { Core.SlyPetalVfx.Play(this, playingEntry); }
+                catch { /* 纯表现，绝不影响出牌 */ }
             }
             catch { /* 忽略 */ }
 
@@ -3548,8 +3547,12 @@ public abstract partial class CharBossMonster : MonsterModel
     private static readonly string[][] DrainUpgradeOrderAct3 =
     {
 #if STS2_115
-        new[] { "DEFY", "SPLASH" },            // 第 1 次：违逆、飞溅
-        new[] { "PULL_AGGRO", "POKE" },        // 第 2 次：吸引仇恨、戳击
+        // ★ v0.2.1263（用户：「能量汲取不应该第一次就升级飞溅，升级顺序已经回调了」）：
+        //   115 把「恐惧」换成「飞溅 + 刺杀」只是**换了牌**，升级顺序应当回到 113 那一条
+        //   （违逆+吸引仇恨 → 恐惧位+戳击 → 根除+重压 → 出击），「飞溅」占的是原来「恐惧」的位置
+        //   ⇒ 第 1 次升级 违逆 + **吸引仇恨**，第 2 次才带 飞溅 + 戳击。
+        new[] { "DEFY", "PULL_AGGRO" },        // 第 1 次：违逆、吸引仇恨
+        new[] { "SPLASH", "POKE" },            // 第 2 次：飞溅（原「恐惧」位）、戳击
         new[] { "ERADICATE", "FLATTEN" },      // 第 3 次：根除、重压
         new[] { "UNLEASH", "CLEANSE" },        // 第 4 次：出击、洁净
 #else
@@ -3623,6 +3626,17 @@ public abstract partial class CharBossMonster : MonsterModel
     /// </summary>
     private readonly HashSet<string> _persistentlyUpgraded = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// ★ v0.2.1263：**不在她卡组里、但会被能量汲取带升级的「印刷牌」**（entry → 类型）。
+    /// 目前只有「刺杀」：它不是卡组牌，是「飞溅」印出来的（`Printed<Assassinate>()`）；
+    /// 飞溅升级时 `UpgradeDrainTargets` 会把 ASSASSINATE 记进 `_persistentlyUpgraded`，
+    /// 但 `PersistentlyUpgradedTypes()` 只按卡组遍历 ⇒ 必须在这里补一条才能真的升级。
+    /// </summary>
+    private static readonly Dictionary<string, Type> PrintedDrainUpgrades = new(StringComparer.Ordinal)
+    {
+        ["ASSASSINATE"] = typeof(MegaCrit.Sts2.Core.Models.Cards.Assassinate),
+    };
+
     /// <summary>把「已经被能量汲取升级过」的卡类型给回去（给 <see cref="Core.BossScriptRunner.BuildHand"/> 用）。</summary>
     private List<Type> PersistentlyUpgradedTypes()
     {
@@ -3638,6 +3652,22 @@ public abstract partial class CharBossMonster : MonsterModel
                 {
                     if (_persistentlyUpgraded.Contains(MegaCrit.Sts2.Core.Models.ModelDb.GetId(type).Entry))
                         result.Add(type);
+                }
+                catch { /* 忽略 */ }
+            }
+
+            // ★ v0.2.1263（用户实测截图：飞溅升级了，刺杀没有跟着升级）：
+            //   上面那段**只遍历她的卡组**，而「刺杀」（`ASSASSINATE`）**不在卡组里** ——
+            //   它是「飞溅」印出来的（剧本 `Printed<Assassinate>()` 每回合摆到手上）。
+            //   ⇒ `_persistentlyUpgraded` 里虽然有 ASSASSINATE，这里却永远拿不到它的 Type，
+            //   印刷版刺杀就一直按未升级造出来。
+            //   这里补一张「不在卡组、但也会被能量汲取带升级」的印刷牌表。
+            foreach (var kv in PrintedDrainUpgrades)
+            {
+                try
+                {
+                    if (_persistentlyUpgraded.Contains(kv.Key) && !result.Contains(kv.Value))
+                        result.Add(kv.Value);
                 }
                 catch { /* 忽略 */ }
             }

@@ -68,6 +68,32 @@ public static class BossHandAnchor
     }
 
     /// <summary>
+    /// 一个 <see cref="Control"/> 在屏幕上的**真实**尺寸（把父链上的缩放乘进去）。
+    ///
+    /// ★★ v0.2.1274（用户 2026-12-15：「给她扔**甲虫汁**会导致她的抽牌堆和弃牌堆 UI 与她的相对位置偏移、不正确」）：
+    ///   `BeetleJuice.OnUse` 施加的是 `ShrinkPower`，而 `ShrinkPower.AfterApplied` 会
+    ///   `NCombatRoom.Instance?.GetCreatureNode(owner)?.ScaleTo(0.5f, 0.75)` —— **把整只 `NCreature` 节点缩到 0.5**。
+    ///   而 `Control.Size` 是**本地值**（不随父链缩放），`GetScreenPosition()` 给的是**原点**（已含缩放）
+    ///   ⇒ 以前 `pos + Size × 0.5` 算出来的「立绘中心」在她缩小后仍按**原宽度**取中点 ⇒ 越缩越偏右，
+    ///   挂在这个锚点上的手牌栏 / 抽牌堆·弃牌堆按钮就跟着整体偏移（与她的相对位置不对了）。
+    ///   这里用 `GetGlobalTransformWithCanvas().Scale` 把缩放乘进尺寸，中心就跟着缩小后的立绘走。
+    /// </summary>
+    private static Vector2 ScreenSizeOf(Control? control, Vector2 fallback)
+    {
+        try
+        {
+            if (control == null || !GodotObject.IsInstanceValid(control)) return fallback;
+            var local = control.Size;
+            var xf = control.GetGlobalTransformWithCanvas();
+            float sx = Mathf.Abs(xf.Scale.X), sy = Mathf.Abs(xf.Scale.Y);
+            if (float.IsNaN(sx) || sx < 0.01f) sx = 1f;
+            if (float.IsNaN(sy) || sy < 0.01f) sy = 1f;
+            return new Vector2(local.X * sx, local.Y * sy);
+        }
+        catch { return fallback; }
+    }
+
+    /// <summary>
     /// 立绘包围盒（屏幕坐标）。给「以 Boss 为坐标」的东西用（状态条的横向定位就靠它）——
     /// 这样多个角色 Boss 同场时，每条状态条只跟着自己的 Boss，与手牌张数无关。
     /// </summary>
@@ -81,13 +107,13 @@ public static class BossHandAnchor
         if (bounds != null && GodotObject.IsInstanceValid(bounds))
         {
             var pos = bounds.GetScreenPosition();
-            var size = bounds.Size;
+            var size = ScreenSizeOf(bounds, bounds.Size);      // ★ 含父链缩放（甲虫汁把她缩到 0.5 时也跟着缩）
             if (size.X > 1f && size.Y > 1f) return (pos.X, pos.Y, size.X, size.Y);
         }
 
         // 兜底：NCreature 自己的矩形（只是交互框，比立绘矮）
         var fallbackPos = creatureNode.GetScreenPosition();
-        var fallbackSize = creatureNode.Size;
+        var fallbackSize = ScreenSizeOf(creatureNode, creatureNode.Size);
         return (fallbackPos.X, fallbackPos.Y, Math.Max(1f, fallbackSize.X), Math.Max(1f, fallbackSize.Y));
     }
 
@@ -109,16 +135,18 @@ public static class BossHandAnchor
         if (creatureNode == null) return (anchorX, anchorTop, debug, false);
 
         var screenPos = creatureNode.GetScreenPosition();
-        var width = creatureNode.Size.X > 1f ? creatureNode.Size.X : 0f;
+        // ★ 尺寸要乘上父链缩放（甲虫汁 `ShrinkPower` 会把整个 NCreature 缩到 0.5）—— 见 ScreenSizeOf 的说明
+        var creatureSize = ScreenSizeOf(creatureNode, creatureNode.Size);
+        var width = creatureSize.X > 1f ? creatureSize.X : 0f;
         anchorX = screenPos.X + width * 0.5f;
         anchorTop = screenPos.Y;
-        debug = $"creature={screenPos}/{creatureNode.Size}";
+        debug = $"creature={screenPos}/{creatureSize}";
 
         var bounds = creatureNode.Visuals?.Bounds;
         if (bounds != null && GodotObject.IsInstanceValid(bounds))
         {
             var boundsPos = bounds.GetScreenPosition();
-            var boundsSize = bounds.Size;
+            var boundsSize = ScreenSizeOf(bounds, bounds.Size);
             debug += $", bounds={boundsPos}/{boundsSize}";
             // 「尺寸正常」还不够：如果这个包围盒其实就是交互框（顶部和 creature 顶几乎一样），
             // 那它同样是不可信的（实测：六火亡魂当玩家时，这两者会重合到只差几像素）。

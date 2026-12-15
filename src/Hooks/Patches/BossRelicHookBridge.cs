@@ -425,6 +425,11 @@ public static class BossRelicSuppressChandelierPatch
 /// 现在这笔由 `PrepareTurn` 的预算统一给（规划期就能看到 3 费），这里把原版这条压掉以免双份。
 ///
 /// ⚠ 只压**观者**（BossDevotionPower 未安装时不生效）—— 其它 32 只 Boss 的能量账一个字节都不动。
+///
+/// ★★★ v0.2.1283（用户 2026-12-15：「把带刺手甲换成贤者之石，**在贤者之石后面加上灯笼**」）：
+///   **华丽猎也带上灯笼了**。她的能量同样是 `PrepareTurn` 里那张写死的预算（`pcs.Energy` 被直接赋值）
+///   ⇒ 和观者同一个坑：预算里 +1 之后，原版这条钩子还会在她回合开始时再加 1 ⇒ 必须先压掉，
+///   否则第 1 回合会变成 **5 费**（本该 4）。所以判据从「只有观者」扩成「观者 **或** 华丽猎」。
 /// </summary>
 [HarmonyPatch(typeof(Lantern), nameof(Lantern.AfterSideTurnStart))]
 public static class BossRelicSuppressLanternForWatcherPatch
@@ -433,10 +438,18 @@ public static class BossRelicSuppressLanternForWatcherPatch
     public static bool Prefix(Lantern __instance, ref Task __result)
     {
         if (!BossRelicHookBridge.IsOwnedByOurBoss(__instance)) return true;
-        bool watcher = false;
-        try { watcher = __instance.Owner?.Creature?.GetPower<Powers.BossDevotionPower>() != null; }
-        catch { watcher = false; }
-        if (!watcher) return true;
+        bool budgeted = false;
+        try
+        {
+            budgeted = __instance.Owner?.Creature?.GetPower<Powers.BossDevotionPower>() != null;
+            if (!budgeted)
+            {
+                budgeted = CharacterBosses.Core.GrandFinaleSilentScript.IsGrandFinale(
+                    __instance.Owner?.Creature?.Monster as Monsters.CharBossMonster);
+            }
+        }
+        catch { budgeted = false; }
+        if (!budgeted) return true;
 
         __result = Task.CompletedTask;   // ⚠ 必须给：目标返回 Task，留 null 会让调用方 await null 崩
         return false;

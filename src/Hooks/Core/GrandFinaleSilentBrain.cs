@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -85,6 +85,7 @@ public static class GrandFinaleSilentBrain
         switch (entry)
         {
             case "ACROBATICS": return 3;
+            // ★ v0.2.1291：箭雨 `SALVO` **不抽牌**（净 0）⇒ 不进这张表（它只负责「本回合保留手牌」）
             case "BACKFLIP": return 2;
             case "ESCAPE_PLAN": return 1;
             case "PREPARED": return 1;
@@ -106,9 +107,15 @@ public static class GrandFinaleSilentBrain
     ///   实际打完抽牌堆还是 4 张 ⇒ 华丽收场照样打不出来。这正是用户看到的
     ///   「**意图里出现了华丽收场，但实际没用出来**」的其中一个来源（计划把净抽数算多了）。
     ///   ⚠ 这里只影响**规划期算术**；`DrawsOf` 仍用于「会抽到哪几张」的预览（它确实会抽到那张防御）。
+    ///
+    /// ★★★ v0.2.1280（用户 2026-12-15：「？**逃脱计划是抽 1 啊**」）：
+    ///   上面那条「塞防御 ⇒ 净 0」的补丁**已删**（见 `CharBossMonster.PlayOne` 里那段注释）⇒
+    ///   逃脱计划回到卡面语义：**抽 1 张牌 = 净 −1**。所以这里不再特判 0。
+    ///   实测收益（`.tmp\sly-v1280-escape.out.txt`，rows 口径 A，200 节奏 × 14 回合 × 2 种子）：
+    ///   **不保留时覆盖率 87.7% → 98.9%**（270/273），P=1 也从此有第三张「净 1」可用。
     /// </summary>
     private static int PileReduction(string entry)
-        => entry == "ESCAPE_PLAN" ? 0 : DrawsOf(entry);
+        => DrawsOf(entry);   // ★★★ v0.2.1280：逃脱计划改回「按卡面抽 1」⇒ 净 1（不再特判 0）
 
     /// <summary>
     /// **抽牌牌**的常规出牌顺序（用户 2026-12-03：「抽上来的逃脱计划为什么不出？」）。
@@ -119,7 +126,8 @@ public static class GrandFinaleSilentBrain
     {
         "ACROBATICS",   // 杂技：1 费抽 3 弃 1（净减 3）
         "BACKFLIP",     // 后空翻：1 费 5 格挡 + 抽 2（净减 2）
-        "ESCAPE_PLAN",  // 逃脱计划：0 费抽 1（★ 净减 **0**：它抽的是 PlayOne 刚塞到堆顶的那张「防御」，见 PileReduction）
+        // ★ v0.2.1291：箭雨 `SALVO` 不放这里 —— 它净抽 0（不是抽牌牌），由下面那条专门的规则打
+        "ESCAPE_PLAN",  // 逃脱计划：0 费抽 1（★ v0.2.1280：按卡面 = **净减 1**；不再塞防御）
         "PREPARED",     // 早有准备：0 费抽 1 弃 1（净减 1）
     };
 
@@ -138,7 +146,7 @@ public static class GrandFinaleSilentBrain
     /// </summary>
     private static bool IsDrawCardEntry(string entry)
         => entry == "ACROBATICS" || entry == "BACKFLIP" || entry == "PREPARED"
-        || entry == "DAGGER_THROW" || entry == "ESCAPE_PLAN";
+        || entry == "DAGGER_THROW" || entry == "ESCAPE_PLAN";   // ★ v0.2.1291：箭雨不是抽牌牌（净 0）
 
     private static int _fuelSkipLogs;
 
@@ -181,6 +189,34 @@ public static class GrandFinaleSilentBrain
         // ── 华丽收场：保留关键字（没打出去就留在手里） ──
         var finale = FindInHand(hand, GrandFinale);
         if (finale != null) EnsureRetain(finale);
+        // ── ★★★ v0.2.1292（用户 2026-12-15：「回退，删掉箭雨和独门技术，给她**特殊效果里加一条**：
+        //      『她所有抽牌卡获得保留。』并给那些牌都加上保留」）——
+        //   她的五张抽牌卡（杂技 / 后空翻 / 投掷匕首 / 早有准备 / 逃脱计划）**一律打上「保留」**：
+        //   回合末弃手牌时它们留在手里 ⇒ 永远不会掉进**弃牌堆** ⇒ 这正是「抽牌堆 ≤6 ∧ 华丽在手
+        //   ⇒ 一定华得出来」的唯一通路（`sly-v1277-guarantee.py`：只要零件不在弃牌堆，27/27 全解）。
+        //   实测覆盖率 **100.0%**（v0.2.1277 那次 2050/2050；本次口径见 `.tmp\sly-v1292-retain-all.out.txt`）。
+        //   ⚠ 手上会常驻「华丽收场 + 五张抽牌卡」共 6 张 —— 用户 2026-12-15 明确选了这条路换 100%。
+        foreach (var drawerEntry in new[] { "ACROBATICS", "BACKFLIP", "DAGGER_THROW", "PREPARED", "ESCAPE_PLAN" })
+        {
+            var drawerCard = FindInHand(hand, drawerEntry);
+            if (drawerCard != null) EnsureRetain(drawerCard);
+        }
+
+        // ── ★★★ v0.2.1277 曾在这里给「四张净抽牌零件」全部打上「保留」（Retain）⇒ 覆盖率 100.0%
+        //   （`.tmp\sly-v1277-retain.out.txt` R4：保留 + 四张全 0 档 = 2050/2050）。
+        //   ★★★ v0.2.1279（用户 2026-12-15：「**手牌常驻 5 张不是我希望的，我还是希望她每回合抽 3**
+        //   （如果华丽在手加上华丽就是 4 张牌）」）⇒ **这一段已撤掉**：她回到「华丽收场 + 每回合抽 3 张」。
+        //   代价用数字说清（`.tmp\sly-v1278-menus.out.txt`，rows 口径 A，200 条节奏 × 14 回合 × 2 种子）：
+        //     · 四张全保留（v0.2.1277）……………………… **100.0%**
+        //     · 只保留「杂技+后空翻」…………………… 89.6%（手牌常驻 3 张）
+        //     · 只保留两张净 1（早有准备+投掷匕首）…… 87.7%（= 不保留的数，手牌更挤 ⇒ 不划算）
+        //     · 只保留「早有准备」/「投掷匕首」………… 83.8% / 83.0%
+        //     · **完全不保留（本版）………………… 87.7%**（v0.2.1276 那一版，手牌 = 华丽收场 + 3 张）
+        //     · 不保留 + 四张全 0 档 ………………… 79.3%（反而更差 ⇒ 四张全 0 档跟着一起撤）
+        //     · 不保留 + 加牌（各多 1 张零件 / 尾段 7 格全零件）… 86.9% / 85.5% / 85.2% ⇒ **加牌也没用**
+        //   ⇒ **「不常驻保留」与「100% 保证」两者不可兼得**（唯一到 100% 的路就是让四张零件不进弃牌堆）。
+        //   ⚠ 仍然成立的一条硬事实：**P=1 只能靠「净 1」**（早有准备 / 投掷匕首）——
+        //     杂技 3 / 后空翻 2 / 逃脱计划 0 的任意组合都凑不出 1，所以这两张不能删。
 
         // ★★★ v0.2.1255（图 5：「剩 6 张、手里有杂技却不凑」）：**华丽收场还在抽牌堆里**时，
         //   ③′ 的「手里有华丽收场」这个前提不成立 ⇒ 整段凑华丽被跳过（实机 mod_log 20:08:08
@@ -805,7 +841,7 @@ public static class GrandFinaleSilentBrain
             failReason = "手里一张抽牌牌都没有";
             Logger.Log($"[CharBoss] 华丽猎 AI：凑华丽**凑不出来**（抽牌堆 {drawLeft} 张、能量 {energy}、" +
                        "手里**没有**能把抽牌堆净减少的牌：杂技 / 早有准备 / 后空翻 / 投掷匕首" +
-                       "（逃脱计划净减 0，只给格挡、不减堆））⇒ 本回合没有牌能把抽牌堆抽到 0");
+                       "（★ v0.2.1280 起逃脱计划按卡面算**净 1**：不再先塞一张防御））⇒ 本回合没有牌能把抽牌堆抽到 0");
             return false;
         }
 
@@ -1130,11 +1166,9 @@ public static class GrandFinaleSilentBrain
     /// <summary>她**每回合起手白抽几张**（与 `CharBossMonster.PrepareTurn` 里给华丽猎写死的预算一致）。</summary>
     private static int HandDrawsForTurn(CharBossMonster? boss, int turn)
     {
-        int draws = turn <= 1 ? 5 : 3;
-        // ★ v0.2.1240：准备背包那 2 张也要算进来（她起手 5 → 7），否则「保留到下回合」的
-        //   预测会少算 2 张、把「下回合抽牌堆还剩几张」估错。
-        if (turn <= 1 && GrandFinaleSilentScript.OwnsRelic(boss, "BAG_OF_PREPARATION")) draws += 2;
-        return draws;
+        // ★★★ v0.2.1287（用户 2026-12-15：「**先回退到抽 3 吧**」）：v0.2.1283 的「佩尔之血 ⇒ 6/4」
+        //   整组撤回 ⇒ 回到 **第 1 回合 5 张、之后每回合 3 张**（与 `CharBossMonster.PrepareTurn` 一致）。
+        return turn <= 1 ? 5 : 3;
     }
 
     /// <summary>

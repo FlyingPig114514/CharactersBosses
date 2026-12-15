@@ -368,6 +368,14 @@ public sealed class SilentBrewerBossEncounter : SilentBossEncounter
 /// </summary>
 public sealed class SilentGrandFinaleBossEncounter : SilentBossEncounter
 {
+    /// <summary>
+    /// ★ v0.2.1264（用户 2026-12-17）：「在猎人头像（地图图标的黑白的那个）的基础上
+    /// 周围撒一些花瓣」⇒ 新图标 `silent_grand_finale`：底图是崩坠的 `avatar_silent.png`
+    /// （那颗白色猎人骷髅剪影），周围撒 1 代本体 `images/vfx/petal/petal1..4` 的花瓣。
+    /// 之前这里**不覆写** ⇒ 走基类兜底的 TheKin 剪影。
+    /// </summary>
+    public override string BossNodePath => "res://CharacterBosses/images/map/silent_grand_finale";
+
     public override int? TierAct => 2;
 }
 
