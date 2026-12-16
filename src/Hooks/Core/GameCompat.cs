@@ -202,11 +202,16 @@ internal static class GameCompat
 #endif
     }
 
-    /// <summary>伤害管道：新版多一个 `CardPlay` 参数（这里统一传 null）。</summary>
+    /// <summary>
+    /// 伤害管道：新版多一个 `CardPlay` 参数（这里统一传 null）。
+    /// ⚠ v0.2.1303：`target` / `dealer` 放宽成**可空** —— 原版 `Hook.ModifyDamage` 本来就是
+    /// `Creature?`（107 也一样），奥斯提不在场时我们要传「没有出手者」（见
+    /// `BossDamagePredictor.OstyFinalDamage`）。
+    /// </summary>
     public static decimal ModifyDamage(MegaCrit.Sts2.Core.Runs.IRunState run,
                                        MegaCrit.Sts2.Core.Combat.ICombatState combat,
-                                       MegaCrit.Sts2.Core.Entities.Creatures.Creature target,
-                                       MegaCrit.Sts2.Core.Entities.Creatures.Creature dealer,
+                                       MegaCrit.Sts2.Core.Entities.Creatures.Creature? target,
+                                       MegaCrit.Sts2.Core.Entities.Creatures.Creature? dealer,
                                        decimal baseDamage,
                                        MegaCrit.Sts2.Core.ValueProps.ValueProp props,
                                        MegaCrit.Sts2.Core.Models.CardModel? cardSource,

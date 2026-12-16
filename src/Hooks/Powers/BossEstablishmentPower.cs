@@ -16,37 +16,35 @@ using CharacterBosses.Core;
 namespace CharacterBosses.Powers;
 
 /// <summary>
-/// 二层 2 号观者 Boss「**保留观**」的特殊效果「**确立基础**」（用户 2026-11-17）：
+/// 二层 2 号观者 Boss「**保留观**」的特殊效果「**确立基础**」。
 ///
-/// > 确立基础：在你的回合结束时，若你有耗能小于2的牌被保留，其在本场战斗中的耗能增加1；
+/// ★★★ v0.2.1297（用户 2026-12-15 改成现在这一版）：
+/// > 确立基础：在你的回合结束时，你**随机一张**耗能小于 **3** 的被保留的牌在本场战斗中的耗能增加1。
 /// > 每有一张卡牌的耗能被增加，观者就失去1点力量。
+/// > 恐惧模式：在你的回合结束时，你**所有**耗能小于 3 的被保留的牌在本场战斗中的耗能增加1。
+/// 同时用户点名：「**保留手牌** buff（代码上为不丢弃卡牌）**不再**会被她的特殊效果视为保留
+/// 从而使导致耗能增加」⇒ `WillBeRetained` 里 v0.2.735 加的 `RetainHandPower` 那条判据**已删除**。
 ///
-/// 恐惧版（用户 2026-11-17）：
-/// > 确立基础：在你的回合结束时，你保留的牌在本场战斗中的耗能增加1。
-/// ⇒ 去掉「耗能小于 2」这条限制、**不再扣她力量**。
+/// 与上一版（v0.2.735，2026-11-17）的差别：
+///   · 阈值 **< 2 → < 3**（两个难度都改）；
+///   · 普通模式从「所有 <2 的保留牌都 +1 费」改成「**随机一张**（<3）+1 费」；
+///   · 恐惧模式从「所有保留牌（不限耗能）+1 费」改成「所有 **<3** 的保留牌 +1 费」；
+///   · 普通模式仍是每张 +1 费就让观者 −1 力量（现在一回合只会 +1 张 ⇒ 一次 −1）；
+///     恐惧模式照旧**不扣力量**（与上一版一致）。
 ///
 /// ## 怎么知道「哪些牌被保留了」
 ///
-/// ★ v0.2.735（用户 2026-11-17 实测报告：「保留手牌 buff 保留的卡牌不会触发她的特殊效果进行加费 /
-///   给她自己减力」）：以前只认 `CardKeyword.Retain`，而**被 buff（`RetainHandPower`）留住的牌**
-///   身上并没有这个关键字 —— 它走的是另一条路：`CardModel.GiveSingleTurnRetain()` /
-///   `CardCmd.ApplySingleTurnRetain(card)` 给卡面打一个「本回合保留」的标记
-///   （`HasSingleTurnRetain` / `ShouldRetainThisTurn`，反编译 `CardModel` 的成员）。
-///   所以现在两条路一起认：
-///
 /// · **主路** —— `AbstractModel.AfterFlush(choiceContext, player, flushedCards, retainedCards)`：
-///   反编译 `Hook.AfterFlush(...)` 的第 5 个参数就是 `IReadOnlyCollection&lt;CardModel&gt; retainedCards`
-///   （由 `CombatManager.FlushPlayerHand` 现算的 `cardsToRetain` 传出来）⇒ **这是权威名单**，
-///   关键字保留、buff 保留、单回合保留全都在里面。
+///   第 5 个参数 `retainedCards` 是 `FlushPlayerHand` 现算的 `cardsToRetain` ⇒ 权威名单。
 /// · **兜底** —— `BeforeSideTurnEnd(Player 侧)`：那时手牌还没被弃，把「关键字保留 / 本回合保留」
 ///   的牌先算一遍（万一某个版本不给我们派发 `AfterFlush`，效果仍然在）。
-///
-/// 两条都会跑 ⇒ 用 `_settled`（按「玩家 + 该玩家的 `PlayerCombatState.TurnNumber`」记账）
-/// **按卡实例去重**，同一张牌同一个回合结束只加一次费、只扣一次力量。顺序无关：
-/// `AfterFlush` 先跑就把名单记下、`BeforeSideTurnEnd` 只会补没记过的，反之亦然。
+/// 两条都会跑 ⇒ 用 `Settled`（按「玩家 + `PlayerCombatState.TurnNumber`」记账）**同一回合只结算一次**。
 ///
 /// ⚠ 只对「被这只 Boss 锁定的那位玩家」生效（`BossLockOn.SpecialEffectAppliesTo`）——
 ///   多人时其余玩家不受影响（用户明确：单体特殊效果）。
+/// ⚠ 「随机一张」**不许用 `Rng.Chaotic`**（本机随机、不联网 ⇒ 联机两端挑到不同的牌会当场分叉）：
+///   只由同步状态算（玩家 NetId + `CombatState.RoundNumber` + 候选张数），与
+///   `BossOmnisciencePower` 里同一套做法。
 /// </summary>
 public sealed class BossEstablishmentPower : PowerModel
 {
@@ -58,14 +56,24 @@ public sealed class BossEstablishmentPower : PowerModel
 
     private static int _logs;
 
-    /// <summary>「这位玩家这一回合结束已经结算过哪些牌」—— 按卡实例去重（见类注释）。</summary>
-    private static readonly Dictionary<Player, (int Turn, HashSet<CardModel> Cards)> Settled = new();
+    /// <summary>一张牌的耗能要**小于**这个数才会被加费（★ v0.2.1297：2 → 3，两个难度都用它）。</summary>
+    private const int CostBelow = 3;
 
-    private static (int Turn, HashSet<CardModel> Cards) SettledFor(Player player, int turn)
+    /// <summary>「这位玩家这一回合结束已经结算过」—— 同一回合只结算一次（见类注释）。</summary>
+    private sealed class TurnState
     {
-        if (Settled.TryGetValue(player, out var entry) && entry.Turn == turn) return entry;
+        public int Turn;
+        public bool Done;
+        public readonly HashSet<CardModel> Cards = new();
+    }
+
+    private static readonly Dictionary<Player, TurnState> Settled = new();
+
+    private static TurnState StateFor(Player player, int turn)
+    {
+        if (Settled.TryGetValue(player, out var state) && state.Turn == turn) return state;
         if (Settled.Count > 16) Settled.Clear();                    // 不该发生；防御性
-        var fresh = (Turn: turn, Cards: new HashSet<CardModel>());
+        var fresh = new TurnState { Turn = turn };
         Settled[player] = fresh;
         return fresh;
     }
@@ -167,20 +175,17 @@ public sealed class BossEstablishmentPower : PowerModel
     /// <summary>
     /// 这张牌算不算「被保留」。
     ///
-    /// ★ 三轮实测逐步收敛出来的口径（用户 2026-11-17）：
+    /// ★★★ v0.2.1297（用户 2026-12-15：「****保留手牌** buff（代码上为不丢弃卡牌）不再会被她的特殊效果
+    ///   视为保留从而使导致耗能增加**」）：v0.2.735 加的「她身上有 `RetainHandPower` ⇒ 整手都算保留」
+    ///   **已删除**。现在只认**卡面自己的保留**：
     ///
     /// | 来源 | 引擎实现 | 算不算保留 |
     /// |---|---|---|
     /// | 自带「保留」关键字（时之沙 / 旋转打击 / 坚韧…） | `CardKeyword.Retain` | **算** |
-    /// | 「保留手牌」buff（`RetainHandPower`，计数器 N 回合） | `ShouldFlush(player) =&gt; false` | **算**（用户第 3 轮：「保留手牌 buff 保留的牌又不会费用增加了」⇒ 要算） |
-    /// | 金字塔（遗物 `RunicPyramid`） | `ShouldFlush(player) =&gt; false` | **不算**（用户第 2 轮：「不丢弃不等于保留」） |
-    /// | 计划妥当（`WellLaidPlansPower`） | `ShouldFlush(player) =&gt; false` | **不算**（同上） |
+    /// | 「保留手牌」buff（`RetainHandPower`，计数器 N 回合） | `ShouldFlush(player) =&gt; false` | **不算**（v0.2.1297 起） |
+    /// | 金字塔（遗物 `RunicPyramid`） | `ShouldFlush(player) =&gt; false` | **不算** |
+    /// | 计划妥当（`WellLaidPlansPower`） | `ShouldFlush(player) =&gt; false` | **不算** |
     /// | 别的「单回合保留」效果 | `GiveSingleTurnRetain()` ⇒ `CardModel.ShouldRetainThisTurn` | **算** |
-    ///
-    /// 麻烦在于：金字塔 / 计划妥当 / 保留手牌**三者引擎层面长得一模一样**（都是「不冲洗手牌」），
-    /// 手里那些牌身上一个标记也没有 ⇒ 只能按**持有者身上有没有「保留手牌」这个 power** 来区分
-    /// （`RetainHandPower` 是 `PowerStackType.Counter`、自己回合结束 −1 层，语义就是「再保留几回合手牌」）。
-    /// 类型名用字符串比，避免版本间类名/命名空间变动把编译搞崩。
     /// </summary>
     private static bool WillBeRetained(CardModel card, Player? player)
     {
@@ -190,25 +195,7 @@ public sealed class BossEstablishmentPower : PowerModel
         }
         catch { /* 忽略 */ }
         try { if (card.ShouldRetainThisTurn) return true; } catch { /* 忽略 */ }
-        return HasRetainHandBuff(player);
-    }
-
-    /// <summary>这位玩家身上有没有「保留手牌」（`RetainHandPower`）。</summary>
-    private static bool HasRetainHandBuff(Player? player)
-    {
-        try
-        {
-            var powers = player?.Creature?.Powers;
-            if (powers == null) return false;
-            for (int i = 0; i < powers.Count; i++)
-            {
-                var p = powers[i];
-                if (p == null) continue;
-                if (string.Equals(p.GetType().Name, "RetainHandPower", StringComparison.Ordinal)) return true;
-            }
-        }
-        catch { /* 忽略 */ }
-        return false;
+        return false;      // ★ v0.2.1297：不再把「保留手牌」buff / 金字塔 / 计划妥当 当成保留
     }
 
     private bool IsMine(Player? player)
@@ -223,8 +210,14 @@ public sealed class BossEstablishmentPower : PowerModel
     }
 
     /// <summary>
-    /// 真正的结算：把这一回合「被保留」的牌按规则加费，再按张数扣她的力量。
-    /// 同一张牌同一回合结束只算一次（见 <see cref="Settled"/>）。
+    /// 真正的结算。
+    ///
+    /// ★ v0.2.1297 口径：
+    ///   · 候选 = 这一回合结束**被保留**（见 <see cref="WillBeRetained"/>）、**耗能 &lt; 3**、
+    ///     而且**不是「没有耗能」的牌**（见 <see cref="IsCostless"/>）的卡；
+    ///   · 普通版：**随机挑一张**加 1 费（本场战斗），然后观者 −1 力量；
+    ///   · 恐惧版：**所有**候选都加 1 费，**不扣**她的力量；
+    ///   · 同一回合只结算一次（`AfterFlush` 与 `BeforeSideTurnEnd` 谁先跑都算数，后来的直接退出）。
     /// </summary>
     private async Task SettleAsync(PlayerChoiceContext choiceContext, Player player,
                                    IEnumerable<CardModel>? retained, string source)
@@ -234,41 +227,65 @@ public sealed class BossEstablishmentPower : PowerModel
             var boss = Owner?.Monster as Monsters.CharBossMonster;
             bool dread = Core.DreadMode.IsActive;
             int turn = TurnOf(player);
-            var settled = SettledFor(player, turn).Cards;
+            var state = StateFor(player, turn);
+            if (state.Done) return;                                    // ★ v0.2.1297：同一回合只结算一次
 
-            int bumped = 0;
+            // ① 先整理候选（顺序 = 传入顺序，两端一致）
+            var candidates = new List<CardModel>();
             foreach (var card in retained ?? (IEnumerable<CardModel>)Array.Empty<CardModel>())
             {
                 try
                 {
                     if (card == null) continue;
-                    if (settled.Contains(card)) continue;              // 这一回合结束已经算过
+                    if (state.Cards.Contains(card)) continue;
                     // ★ v0.2.736（用户 2026-11-17）：「有一些会保留的卡牌没有耗能（不能被打出，
                     //   例如悲伤和睡眠不佳）。保证它们留在手里不会让保留观减力量（因为它们没有耗能，
                     //   所以自然也增加不了）。X 牌判定上是 10 亿-1 费，应该没有这个问题。」
-                    //   ⇒ 先摘掉「根本没法打出 / 没有耗能」的牌，再走后面的耗能判断。
                     if (IsCostless(card)) continue;
-                    if (!dread)
-                    {
-                        // 普通版：只对「耗能 < 2」的保留牌加费
-                        int cost = 99;
-                        try { cost = card.EnergyCost.GetWithModifiers(CostModifiers.All); } catch { cost = 99; }
-                        if (cost >= 2) continue;
-                    }
+                    int cost = 99;
+                    try { cost = card.EnergyCost.GetWithModifiers(CostModifiers.All); } catch { cost = 99; }
+                    if (cost >= CostBelow) continue;                   // ★ v0.2.1297：< 2 → < 3（两个难度）
+                    candidates.Add(card);
+                }
+                catch (Exception e) { Logger.Log("[CharBoss] 确立基础：挑选候选失败: " + e.Message); }
+            }
+            if (candidates.Count == 0)
+            {
+                state.Done = true;
+                return;
+            }
 
+            // ② 普通版只挑**一张**（确定性「随机」，见类注释），恐惧版全都要
+            List<CardModel> picked;
+            if (dread)
+            {
+                picked = candidates;
+            }
+            else
+            {
+                picked = new List<CardModel> { candidates[PickIndex(player, candidates.Count)] };
+            }
+
+            int bumped = 0;
+            foreach (var card in picked)
+            {
+                try
+                {
                     card.EnergyCost.AddThisCombat(1, false);
-                    settled.Add(card);
+                    state.Cards.Add(card);
                     bumped++;
                     if (_logs++ < 24)
-                        Logger.Log($"[CharBoss] 确立基础（{(dread ? "恐惧版" : "普通版")}·{source}）：{player.Character?.GetType().Name} 被保留的 " +
+                        Logger.Log($"[CharBoss] 确立基础（{(dread ? "恐惧版" : "普通版")}·{source}）" +
+                                   $"（候选 {candidates.Count} 张）：{player.Character?.GetType().Name} 被保留的 " +
                                    $"{SafeEntry(card)} 耗能 +1（本场战斗）" +
                                    (dread ? "（恐惧版不扣她的力量）" : string.Empty));
                 }
                 catch (Exception e) { Logger.Log("[CharBoss] 确立基础：加费失败: " + e.Message); }
             }
+            state.Done = true;
 
-            // 普通版：每有一张牌的耗能被增加 ⇒ 她失去 **1** 点力量（恐惧版不扣）
-            // ★ v0.2.737（用户 2026-11-17）：「把每有一张牌耗能增加观者减少的力量改回 1」。
+            // ③ 普通版：每有一张牌的耗能被增加 ⇒ 她失去 **1** 点力量（恐惧版不扣）
+            //    ★ v0.2.1297 起普通版一回合只会 +1 张 ⇒ 一次只 −1。
             if (!dread && bumped > 0 && boss?.Creature != null && boss.Creature.IsAlive)
             {
                 try
@@ -284,6 +301,22 @@ public sealed class BossEstablishmentPower : PowerModel
         {
             Logger.Log("[CharBoss] 确立基础：结算异常（不影响战斗）: " + e.Message);
         }
+    }
+
+    /// <summary>
+    /// 普通版「随机一张」的下标 —— ★ **绝不用 `Rng.Chaotic`**（本机随机、不联网 ⇒ 联机两端挑到
+    /// 不同的牌，一端 +1 费另一端没有 ⇒ 当场分叉）。只由**同步状态**算：玩家 NetId +
+    /// `CombatState.RoundNumber` + 候选张数；与 `BossOmnisciencePower` 里同一套写法。
+    /// </summary>
+    private static int PickIndex(Player player, int count)
+    {
+        int divisor = Math.Max(1, count);
+        int seedMix;
+        try { seedMix = (int)(player.NetId % 100000UL); } catch { seedMix = 0; }
+        int roundNo;
+        try { roundNo = Math.Max(1, player.Creature?.CombatState?.RoundNumber ?? 1); } catch { roundNo = 1; }
+        int index = (((seedMix % divisor) + (roundNo * 31) % divisor + (count * 17) % divisor) % divisor + divisor) % divisor;
+        return Math.Max(0, Math.Min(index, count - 1));
     }
 
     /// <summary>

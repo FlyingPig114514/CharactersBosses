@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Relics;
@@ -44,16 +44,20 @@ public static class NecrobinderScript
     {
         var turns = new List<BossTurn>
         {
-            // ★ 0.115：播种涨到 2 费 ⇒ 换成碎骨（1 费）。能量账不变：碎骨1 + 防御1 = 2。
-            //   效果从「群攻 8」变成「群攻 9 + 9 格挡，然后奥斯提死去」。
-            TurnE(2, "碎骨（群攻 9 + 9 格挡，然后奥斯提死去）；防御、防御（第二张防御没费）",
-                C<BoneShards>(), C<DefendNecrobinder>(), C<DefendNecrobinder>()),
+            // ★★ 2026-12-15（用户：「削弱 1 层 boss 的群攻：灾厄骨：碎骨换成戳击（会使第一回合的
+            //   第二张防御也能打出来）。调换 2、3 回合的顺序」）：
+            //   碎骨 `BoneShards`（1 费群攻 9 + 9 格挡，然后奥斯提死去）→ **戳击 `Poke`**（0 费，奥斯提 6 伤）
+            //   ⇒ 第 1 回合能量 2：戳击 0 + 防御 1 + 防御 1 = 2 ⇒ **两张防御都打得出来**（旧的碎骨 1 费时
+            //   第二张防御没费）。
+            TurnE(2, "戳击（0 费，奥斯提 6 伤）；防御、防御（能量 2 正好打完）",
+                C<Poke>(), C<DefendNecrobinder>(), C<DefendNecrobinder>()),
 
-            TurnE(2, "死亡使者（21 灾厄 + 1 虚弱）；打击、防御都没费",
-                C<Deathbringer>(), C<StrikeNecrobinder>(), C<DefendNecrobinder>()),
-
-            TurnE(2, "闪亮口红触发；鞭打抽上来的打击没费",
+            // ★★ 2026-12-15：**第 2、3 回合对调**（原来是「死亡使者」在第 2、「鞭打/死亡之门」在第 3）。
+            TurnE(2, "鞭打抽上来的打击没费",
                 C<Scourge>(), C<DeathsDoor>(), C<DefendNecrobinder>()),
+
+            TurnE(2, "闪亮口红触发（第 3 回合 +1 力量 / +1 敏捷）；死亡使者（21 灾厄 + 1 虚弱）；打击、防御都没费",
+                C<Deathbringer>(), C<StrikeNecrobinder>(), C<DefendNecrobinder>()),
 
             TurnE(2, "厄运之衣（成衣后每次给灾厄得 3 格挡）、荒疫打击；打击没费",
                 C<Shroud>(), C<BlightStrike>(), C<StrikeNecrobinder>()),
@@ -83,9 +87,9 @@ public static class NecrobinderScript
             TurnE(3, "",
                 C<Deathbringer>(), C<StrikeNecrobinder>(), C<DefendNecrobinder>()),
 
-            // ★ 0.115：播种 → 碎骨（同上）。能量账不变：碎骨1 + 荒疫打击1 + 防御1 = 3。
-            TurnE(3, "碎骨（群攻 9 + 9 格挡，然后奥斯提死去）、荒疫打击、防御",
-                C<BoneShards>(), C<BlightStrike>(), C<DefendNecrobinder>()),
+            // ★★ 2026-12-15：碎骨 → 戳击（0 费，不再有群攻）。能量账：戳击0 + 荒疫打击1 + 防御1 = 2 ≤ 3。
+            TurnE(3, "戳击（0 费，奥斯提 6 伤）、荒疫打击、防御",
+                C<Poke>(), C<BlightStrike>(), C<DefendNecrobinder>()),
 
             // ★ 2026-11-26（用户：**移除第 10 回合的备注**）
             TurnE(3, "",
@@ -112,7 +116,7 @@ public static class NecrobinderScript
             UpgradeByCycle = new List<Type[]>
             {
                 new[] { typeof(Unleash), typeof(Bodyguard) },
-                new[] { typeof(BoneShards), typeof(DeathsDoor) },
+                new[] { typeof(Poke), typeof(DeathsDoor) },      // ★ 2026-12-15：碎骨 → 戳击
                 new[] { typeof(StrikeNecrobinder), typeof(DefendNecrobinder) },
             },
         };
@@ -120,13 +124,13 @@ public static class NecrobinderScript
 
     /// <summary>
     /// 第一幕的卡组（剧本实际造牌，这里用于自检与展示）。
-    /// 用户 2026-10-24：**碎骨 → 播种**（削弱灾厄骨）；★ **0.115 又换回碎骨**
-    /// （播种涨到 2 费，用户 2026-12-11：「调整灾厄骨，将她的播种换成碎骨」）。
-    /// 仍是 4 张打击 + 4 张防御（共 20 张）。
+    /// ★★ 2026-12-15（用户：「削弱 1 层 boss 的群攻：灾厄骨：碎骨换成戳击」）：2 张**碎骨 → 戳击**
+    ///   （→ 她不再有任何群攻牌）。仍是 4 张打击 + 4 张防御（共 20 张）。
+    /// 历史：用户 2026-10-24 碎骨 → 播种；0.115 时播种涨到 2 费 ⇒ 2026-12-11 换回碎骨；本版再换成戳击。
     /// </summary>
     public static List<Type> Deck() => new()
     {
-        typeof(BoneShards), typeof(BoneShards),
+        typeof(Poke), typeof(Poke),
         typeof(DefendNecrobinder), typeof(DefendNecrobinder),
         typeof(DefendNecrobinder), typeof(DefendNecrobinder),
         typeof(StrikeNecrobinder), typeof(StrikeNecrobinder),

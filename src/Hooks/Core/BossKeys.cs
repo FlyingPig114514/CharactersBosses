@@ -697,10 +697,14 @@ internal static class BossKeys
 #if STS2_111
         try
         {
-            // 三层两只观者设计：1 号神格观 / 2 号 Ω观（用户 2026-11-16）。
+            // 三层三只观者设计：1 号神格观 / 2 号 Ω观（用户 2026-11-16）/ 3 号 红蓝观（用户 2026-11-18）。
             // 顺序 = 配置界面同一列里的行序（见 BossConfigModConfig 的 PickColumns）。
+            // ⚠★ v0.2.1323：红蓝观（`WATCHER_RUSHDOWN`）v0.2.757 落地时**只注册进了 `All` / 档位表，
+            //   忘了加进这张候补表** ⇒ 之前只能靠 `fight WATCHER_RUSHDOWN_BOSS_ENCOUNTER` 打，
+            //   正常抽阵容永远抽不到它。用户 2026-12-16：「两个都修了」⇒ 补回三层候补
+            //   （于是三层候补 = 14 基础 + 塔罗愚 + 3 观者 = 18，与 README / 工坊页的「一层 12 / 二层 13 / 三层 18」一致）。
             if (WatcherBossReady())
-                return new[] { "WATCHER_DIVINITY", "WATCHER_OMEGA" };
+                return new[] { "WATCHER_DIVINITY", "WATCHER_OMEGA", "WATCHER_RUSHDOWN" };
         }
         catch { /* 探测失败就当没装 */ }
 #endif

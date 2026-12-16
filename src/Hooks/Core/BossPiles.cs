@@ -148,39 +148,19 @@ public static class BossPiles
         Monsters.CharBossMonster? boss = null)
     {
         keptCount = 0;
-        // ★★★ v0.2.1289（用户 2026-12-15：「你要是用箭雨不如直接用她自己的**独门技术**得了，
-        //   不过这玩意自己也会抽牌，可能得调整」）——
-        //   独门技术 `EXPERTISE`（1 费：抽 2 + **在本回合保留你的手牌**）打出来的那一回合，
-        //   原版是挂 `RetainHandPower`、然后**原版的回合末弃手牌**会认这个 Power。
-        //   可**她的回合末弃手牌是我们自己这个函数**（只认卡面上的「保留」关键字），
-        //   不认 Power ⇒ 那张「本回合保留你的手牌」写在卡面上却一点用都没有。
-        //   这里补上：她身上有 `RetainHandPower` ⇒ **整手都不弃**（`keptCount` 报手牌张数）。
-        if (HasRetainHandPower(boss))
-        {
-            try { keptCount = pcs.Hand.Cards.Count; } catch { keptCount = 0; }
-            return;
-        }
+        // ★★★ v0.2.1295：v0.2.1289 加的「她身上有 `RetainHandPower` ⇒ 整手都不弃」**已删除**。
+        //   为什么撤：v0.2.1295 把「独门技术」放回她牌组（尾段下标 19），而它打出去会挂原版
+        //   `RetainHandPower`（本回合保留你的手牌）。整场模拟把这条照实建模后，
+        //   「0~6 一定华得出来」从 **100.00% 掉到 99.45%**（10 例失败，`.tmp\sly-v1309-diag.out.txt`）——
+        //   留着垃圾在手里会让零件挤不进手牌。而且这条本来就几乎走不到：`RetainHandPower`
+        //   在她的回合结束时就 `AfterSideTurnEnd` 到期，而丢手牌发生在她回合之后的 `PrepareTurn`。
+        //   ⇒ 现在只认卡面上的「保留」关键字（华丽收场那一条），行为与模拟一致 = 100%。
         foreach (var card in pcs.Hand.Cards.ToList())
         {
             if (HasRetain(card)) { keptCount++; continue; }
             pcs.Hand.RemoveInternal(card, true);
             pcs.DiscardPile.AddInternal(card, -1, true);
         }
-    }
-
-    /// <summary>
-    /// 她身上有没有 `RetainHandPower`（独门技术 / 箭雨那类「本回合保留你的手牌」）。
-    /// ⚠ 她的回合末弃手牌走的是上面那个自己的函数，原版的 Power 不会自动生效 ⇒ 必须自己查。
-    /// </summary>
-    private static bool HasRetainHandPower(Monsters.CharBossMonster? boss)
-    {
-        try
-        {
-            var creature = boss?.Creature;
-            if (creature == null) return false;
-            return creature.GetPower<MegaCrit.Sts2.Core.Models.Powers.RetainHandPower>() != null;
-        }
-        catch { return false; }
     }
 
     private static bool HasRetain(CardModel? card)

@@ -10,10 +10,11 @@ namespace CharacterBosses.Core;
 /// 规格与设计见 <c>docs/plans/sly-huntress-bgm.md</c>（唯一权威记录）。要点：
 ///
 ///   · **按她抽牌堆剩余张数分段**（她是真牌堆 Boss，牌堆就是玩家能点开看的那一份）：
-///       `23~16` → 第 1 段 / `15~10` → 第 2 段 / `9~7` → 第 3 段 / `6~0` → 第 4 段。
-///       ★ v0.2.1237（用户口径：「她卡组好像是 23 张。那四段改成 23～16，15～10，9～7，6～0」）：
-///         她的卡组确实是 **23 张**（`GrandFinaleSilentScript.Deck()` / `DrawOrder()` 各 23 条），
-///         所以抽牌堆满编是 23 ⇒ 第 1 段从 `>=16` 起算（旧口径 `>=14` 会让满编牌堆少一档）。
+///       `28~19` → 第 1 段 / `18~11` → 第 2 段 / `10~7` → 第 3 段 / `6~0` → 第 4 段。
+///       ★ v0.2.1296（用户 2026-12-15：「把音乐的分段改为 28~19、18~11、10~7、6~0」）：
+///         她卡组这版削弱到 **28 张**（3 固定 + 18 中间 + 7 尾段），抽牌堆满编 28
+///         ⇒ 第 1 段从 `>=19` 起算。（旧口径 v0.2.1237 的 `23~16 / 15~10 / 9~7 / 6~0`
+///         是 23 张牌组时代的；再往前是 `>=14`。）
 ///   · 前三段**共用同一个主旋律**，每段比前一段**多加一个声部**（与神格观同构）
 ///     ⇒ 段与段之间**切段不切位置**（三段等长 18 小节 = 2 381 400 帧 @80 BPM 4/4）。
 ///   · 第 4 段她**一定会打出「华丽收场」** ⇒ 前 18 小节仍是**同一副主旋律骨架**，
@@ -66,17 +67,17 @@ public static class SlyBgm
     /// <summary>每段自己的循环帧数（前三段相同，第四段更长）。</summary>
     private static readonly int[] SegLoopFrames =
     {
-        SlyBandLoopFrames,     // seg1（抽牌堆 23~16）
-        SlyBandLoopFrames,     // seg2（15~10）
-        SlyBandLoopFrames,     // seg3（9~7）
+        SlyBandLoopFrames,     // seg1（抽牌堆 28~19，★ v0.2.1296）
+        SlyBandLoopFrames,     // seg2（18~11）
+        SlyBandLoopFrames,     // seg3（10~7）
         SlyFinaleLoopFrames,   // seg4（6~0，处决段）
     };
 
     private static readonly string[] SegRes =
     {
-        "res://CharacterBosses/audio/custom/sly/seg1.pcm",   // 抽牌堆 23~16
-        "res://CharacterBosses/audio/custom/sly/seg2.pcm",   // 15~10
-        "res://CharacterBosses/audio/custom/sly/seg3.pcm",   // 9~7
+        "res://CharacterBosses/audio/custom/sly/seg1.pcm",   // 抽牌堆 28~19（★ v0.2.1296）
+        "res://CharacterBosses/audio/custom/sly/seg2.pcm",   // 18~11
+        "res://CharacterBosses/audio/custom/sly/seg3.pcm",   // 10~7
         "res://CharacterBosses/audio/custom/sly/seg4.pcm",   // 6~0（处决）
     };
 
@@ -401,7 +402,7 @@ public static class SlyBgm
 
             PlaySegment(0, 0.0);
             _lastLoggedBand = 0;
-            Logger.Log("[CharBoss] BGM(华丽猎)：《谢幕》接管成功，播第 1 段（抽牌堆 23~16）"
+            Logger.Log("[CharBoss] BGM(华丽猎)：《谢幕》接管成功，播第 1 段（抽牌堆 28~19）"
                        + (segs[3] == null ? "；⚠ 第四段素材缺失，进处决段将无声" : "")
                        + (_trans == null ? "；⚠ 3→4 衔接缺失，将直接跳第四段" : "")
                        + (_shuffle == null ? "；⚠ 洗牌过渡缺失，4→1 将直接跳回" : "")
@@ -418,17 +419,23 @@ public static class SlyBgm
     // ══════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// 抽牌堆剩余张数 → 段索引。**边界严格按用户口径（v0.2.1237）**：
-    /// `23~16 → 0`、`15~10 → 1`、`9~7 → 2`、`6~0 → 3`（越界靠钳制：负数 / 超过 23 都落到最近的段）。
+    /// 抽牌堆剩余张数 → 段索引。**边界严格按用户口径**：
+    /// `28~19 → 0`、`18~11 → 1`、`10~7 → 2`、`6~0 → 3`
+    /// （越界靠钳制：负数 / 超过 28 都落到最近的段）。
+    ///
+    /// ★★★ v0.2.1296（用户 2026-12-15）：「把音乐的分段改为 **28~19、18~11、10~7、6~0**」——
+    ///   她卡组被削弱到 **28 张**（3 + 18 + 7，见 `GrandFinaleSilentScript.Deck()`），
+    ///   抽牌堆满编就是 28 ⇒ 第 1 段从 `>= 19` 起算（旧口径 `23~16 / 15~10 / 9~7 / 6~0`
+    ///   是 23 张牌组时代的，见 v0.2.1237）。
     /// </summary>
     internal static int BandOf(int drawCount)
-        => drawCount >= 16 ? 0 : (drawCount >= 10 ? 1 : (drawCount >= 7 ? 2 : 3));
+        => drawCount >= 19 ? 0 : (drawCount >= 11 ? 1 : (drawCount >= 7 ? 2 : 3));
 
     /// <summary>段名（写日志用）。★ v0.2.1248 起带上**曲名**《谢幕》（自制曲的正式曲名）。</summary>
     private static string BandName(int band)
-        => band == 0 ? "《谢幕》第 1 段（抽牌堆 23~16）"
-         : band == 1 ? "《谢幕》第 2 段（15~10）"
-         : band == 2 ? "《谢幕》第 3 段（9~7）"
+        => band == 0 ? "《谢幕》第 1 段（抽牌堆 28~19）"
+         : band == 1 ? "《谢幕》第 2 段（18~11）"
+         : band == 2 ? "《谢幕》第 3 段（10~7）"
                      : "《谢幕》第 4 段（6~0，处决）";
 
     /// <summary>换段；<paramref name="pos"/> = 从该播放位置开始（前三段之间保持位置一致）。</summary>

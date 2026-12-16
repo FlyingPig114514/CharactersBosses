@@ -18,7 +18,8 @@ namespace CharacterBosses.Powers;
 /// 三层 1 号观者 Boss「**神格观**」的特殊效果「**虔信**」（用户 2026-11-15）。
 ///
 /// 用户原话：
-/// > 你每打出一张牌，观者就获得一层真言；在观者的回合开始时，她失去 5 层真言（最多失去全部，不会变负）。
+/// > 你每打出一张牌，观者就获得一层真言；在观者的回合开始时，她失去 **6** 层真言（恐惧 5）
+/// > （最多失去全部，不会变负）。（★ v0.2.1296：原来是 5 / 4。）
 /// > 每当她获得 10 层真言时，她会退出当前姿态、获得 3 点力量并进入神格，而且她不再会在回合开始时退出神格。
 /// > 恐惧模式：回合开始失去 3 层；满 10 层给 4 点力量。
 ///
@@ -51,14 +52,15 @@ public sealed class BossDevotionPower : PowerModel
     /// <summary>满多少层触发（用户：10 层）。</summary>
     internal const int Threshold = 10;
 
-    /// <summary>她自己的回合开始时失去多少层：普通 5 / 恐惧 4。
-    /// ★ v0.2.1014（用户 2026-11-30：「削弱神格观……恐惧增强把特殊效果改为……
-    ///   在观者的回合开始时，她失去 4 层真言……PS：即每回合开始时比之前多失去 1 真言」）
-    ///   ⇒ 恐惧从 3 提到 **4**（普通模式仍是 5）。</summary>
+    /// <summary>她自己的回合开始时失去多少层：**普通 6 / 恐惧 5**。
+    ///
+    /// ★★★ v0.2.1296（用户 2026-12-15：「削弱神格观，她特殊效果使她在回合开始时失去的真言层数
+    ///   从 5（普通）/4（恐惧）增加到 **6（普通）/5（恐惧）**」）⇒ 两个难度各 +1。
+    /// 历史：v0.2.1014 用户曾把恐惧从 3 提到 4（普通仍是 5）；本版再把两者各 +1。</summary>
     internal static int LossPerTurn()
     {
-        try { return DreadMode.IsActive ? 4 : 5; }
-        catch { return 5; }
+        try { return DreadMode.IsActive ? 5 : 6; }
+        catch { return 6; }
     }
 
     /// <summary>满 10 层时给多少力量：普通 3 / 恐惧 4。</summary>
@@ -195,7 +197,16 @@ public sealed class BossDevotionPower : PowerModel
             if (cur <= 0) return Task.CompletedTask;
             int loss = Math.Min(cur, LossPerTurn());
             WatcherCards.SetMantra(shadow, cur - loss);
-            Logger.Log($"[CharBoss] 虔信：她的回合开始，真言 {cur} → {cur - loss}（失去 {loss} 层）");
+            // ★★ v0.2.1305（用户 2026-12-16：「回合开始时她失去的真言确实应该要减少光辉的伤害啊」）：
+            //   观者模组里「光辉」吃的是 `WatcherStatePower.TotalMantraGainedThisCombat`，而那个计数器
+            //   只增不减（唯一写入点是 `WatcherCombatHelper.GainMantra` 的 `+= amount`）⇒ 原版她每回合
+            //   流失的真言对光辉毫无影响。用户要的是「失去真言 ⇒ 光辉变弱」⇒ 这一笔由**我们**扣进计数器
+            //   （钳到 0）。⚠ 满 10 层进神格时消耗的 10 层不扣（那是原版观者的设计）。
+            int beforeGained = WatcherCards.TotalMantraGained(shadow);
+            WatcherCards.SubtractTotalMantraGained(shadow, loss);
+            Logger.Log($"[CharBoss] 虔信：她的回合开始，真言 {cur} → {cur - loss}（失去 {loss} 层）" +
+                       $"｜本场累计获得真言 {beforeGained} → {WatcherCards.TotalMantraGained(shadow)}" +
+                       "（光辉的伤害跟着降，见 v0.2.1305）");
         }
         catch (Exception e) { Logger.Log("[CharBoss] 虔信：回合开始扣真言失败: " + e.Message); }
         return Task.CompletedTask;
@@ -207,19 +218,25 @@ public sealed class BossDevotionPower : PowerModel
         catch { return null; }
     }
 
-    // ── ★ v0.2.1221：给「光辉」伤害预览用的「回合开始真言净变化」预演 ────────────────
+    // ── ★ v0.2.1022（原 v0.2.1221）：给「光辉」伤害预览用的「她回合开始时**本场累计获得真言**会怎么变」──
 
     /// <summary>
-    /// 预演「她回合开始那一刻真言会怎么变」，返回**净变化量**（可为负）。
+    /// 预演「她回合开始那一刻，光辉吃的那笔『本场累计获得真言』会**净变多少**」。
     ///
-    /// 用户 2026-12-13：「光辉有时的伤害与其显示的不同，似乎是因为虔信在她回合开始时使她获得了真言，
-    /// 从而增加了伤害；让回合开始时她失去的真言会减少光辉的伤害。在计算光辉伤害预览时考虑回合开始时
-    /// 她的真言变化对她光辉伤害的影响，保证『所见即所得』」。
+    /// 链路（v0.2.1305 起与实现完全对齐）：
+    ///   ① `WatcherFaithPower`（虔信 buff）在她回合开始给 +N 真言、手摇鼓 +1 ⇒ **计数 +N**；
+    ///   ② 满 10 层进神格时消耗 10 层 —— **计数不变**（原版观者的设计，我们不动）；
+    ///   ③ 她特殊效果回合开始失去 `LossPerTurn()`（普通 6 / 恐惧 5，钳到 0）层 ⇒
+    ///      ★ 这一笔**由我们自己**从计数里减掉（见 `AfterSideTurnStart` 与
+    ///      `WatcherCards.SubtractTotalMantraGained`；观者模组自己是不减的）⇒ **计数 −loss**。
+    ///   ⇒ 返回值 = `gain − loss`。
     ///
-    /// 顺序按真实链路走：
-    ///   ① `WatcherFaithPower`（虔信 buff）在她回合开始给 +N 真言；
-    ///   ② 给完**立刻**结算「每满 10 层消耗 10 并进神格」（`GainMantraAndResolveAsync`）；
-    ///   ③ 她回合开始再失去 `LossPerTurn()`（普通 5 / 恐惧 4，钳到 0）。
+    /// 历史（别再翻车）：
+    ///   · v0.2.1221 按「真言**层数**的净变化」算（`after - loss - cur`）—— 那时模组不减计数，
+    ///     所以预览凭空少了 4~6 点（用户 2026-12-16 截图：显示 2、卡面 5）。
+    ///   · v0.2.1304 改成「只加不减」（`ProjectTurnStartGain`）—— 预览对了，但那是因为模组不减。
+    ///   · v0.2.1305 **用户拍板**：「回合开始时她失去的真言确实应该要减少光辉的伤害啊」
+    ///     ⇒ 我们让「失去真言」真的扣计数（改特殊效果），预览这边同步把这一笔减回来。
     /// </summary>
     internal static int ProjectTurnStartChange(Monsters.CharBossMonster? boss,
                                               MegaCrit.Sts2.Core.Entities.Players.Player? shadow)
@@ -231,11 +248,15 @@ public sealed class BossDevotionPower : PowerModel
             if (power == null) return 0;
 
             int cur = WatcherCards.MantraOf(shadow);
-            int after = Math.Max(0, cur + FaithMantraOnEnemies(boss));
+            int gain = Math.Max(0, FaithMantraOnEnemies(boss));
+            try { if (WatcherCards.HasDamaru(shadow)) gain += 1; } catch { /* 忽略 */ }
+
+            // 真言层数：先加，满 10 立刻被消耗（消耗不动计数，只影响「下一次扣多少」）。
+            int after = Math.Max(0, cur + gain);
             int guard = 0;
-            while (after >= Threshold && guard++ < 8) after -= Threshold;   // 满 10 立刻被消耗
+            while (after >= Threshold && guard++ < 8) after -= Threshold;
             int loss = Math.Min(after, LossPerTurn());
-            return after - loss - cur;
+            return gain - loss;
         }
         catch { return 0; }
     }

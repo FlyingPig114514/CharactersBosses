@@ -4,22 +4,33 @@ Replaces **every act boss in Slay the Spire 2 with a boss played by one of the v
 Inspired by the Slay the Spire mod *Downfall*.
 
 - Steam Workshop: **玩家角色Boss (Characters Bosses)** — item id `3830639796`
-- Requires **[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)** (used for the settings screen; hard dependency)
-- **One package supports both v0.107 (release) and v0.111 (beta)**: the game only loads an 11 KB shell DLL
+- Offline package: grab `CharacterBosses-v*.zip` from [**GitHub Releases**](https://github.com/FlyingPig114514/CharactersBosses/releases/latest)
+- Optional integration: **[BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)** — the settings screen is drawn by the mod itself (main-menu "Boss Settings" button, or F7 in game), so **it works without BaseLib**; with BaseLib installed you additionally get host-settings sync in multiplayer. ⚠ With the MLM mod launcher do **not** enable isolated mod loading — the game crashes on startup (that option is off by default; leave it that way).
+- **One package supports 0.111 (stable), 0.113 (beta) and 0.115 (mainline)**: the game only loads an 11 KB shell DLL
   that detects the running version and loads the matching implementation. You don't have to pick.
 
 ## What it is
 
-The Ironclad, Silent, Defect, Necrobinder and Regent can show up as your boss:
+The Ironclad, Silent, Defect, Necrobinder, Regent and Fool can show up as your boss (plus 7 **Watcher** bosses,
+which require a Watcher mod — see below):
 
 - they bring their **own deck and relics** and actually play cards from their own class;
 - their plays follow a **fixed script**, so intents are predictable (no random AI);
 - every boss has a **unique special effect** (e.g. "Lightning Rod", "Call to Arms", "All for One");
 - their HP scales up act by act (Neow's Blessing), so they are considerably tankier than you.
 
-There are **27 boss slots** in total, registered as "**act N + character #M**": **act 1 = 7 / act 2 = 9 / act 3 = 11**.
+There are **43 boss slots** in total, registered as "**act N + character #M**": **act 1 = 12 / act 2 = 13 / act 3 = 18**
+(Ironclad 7 / Silent 7 / Defect 7 / Necrobinder 6 / Regent 8 / Fool 1 / Watcher 7).
+**7 of them are Watcher bosses**: they only appear if this mod and a Watcher mod — either
+[Boninall's (3747526116)](https://steamcommunity.com/sharedfiles/filedetails/?id=3747526116) or
+[Lamall's (3747492505)](https://steamcommunity.com/sharedfiles/filedetails/?id=3747492505) — are both installed
+(if both are installed, the Boninall version takes priority).
 The full roster with each boss's special effect (and the console command to fight it) is in
 [`docs/bosses.md`](docs/bosses.md) (written in Chinese).
+
+There is now also an **add-on mod**: [**玩家boss：蕾忍** ("Player Bosses: Lei Ninja", 3857148371)](https://steamcommunity.com/sharedfiles/filedetails/?id=3857148371) —
+it adds 3 ninja bosses (刀忍 / 手忍 / 嘉豪) on top of this mod, and requires both this mod and the
+[蕾忍 mod (3747530622)](https://steamcommunity.com/sharedfiles/filedetails/?id=3747530622) to work.
 
 ## Install
 
@@ -32,7 +43,7 @@ The full roster with each boss's special effect (and the console command to figh
 
 ## Multiplayer
 
-- Up to **4 players**. Boss **HP does not scale** — instead the **number of bosses** equals the player count.
+- Up to **5 players** (up to **6** with a Watcher mod installed). Boss **HP does not scale** — instead the **number of bosses** equals the player count.
 - Each player is "tracking-locked" by one boss: that boss's single-target attacks, random attacks, orbs and
   single-target special effects only affect that player; AoE attacks still hit everyone.
 - Kill a boss → the player it locked is released. A player goes down → that boss re-locks the surviving
@@ -43,15 +54,17 @@ The full roster with each boss's special effect (and the console command to figh
 > settings roll different lineups ⇒ state divergence. If you do hit a desync, please send both peers'
 > `mod_log.txt` (`%APPDATA%\SlayTheSpire2\logs\`).
 
-## Settings (in-game: Mod Config → CharacterBosses)
+## Settings (in-game: Mod Config → CharacterBosses, or the main-menu "Boss Settings" button / F7)
 
 | Option | Meaning |
 |---|---|
-| A1 Maps to replace + boss selection | Every map of all 3 acts is listed (**non-vanilla maps are off by default**). Each enabled map expands a checkbox grid underneath: **one column per character**, listing that character's designs for the act. At least 1 per character must stay checked (**2 in act 3**) — the UI refuses to go below that. The main boss is drawn from your picks; in multiplayer the host's selection wins, and partner bosses (2nd/3rd) still come from the whole act roster |
-| A3 Boss music source | ① other vanilla bosses' music (default) ② Slay the Spire 1 boss music (③ custom — not available yet) |
-| A4 Share the matching pool with vanilla bosses | When on, a replaced map randomly keeps its vanilla boss or uses a character boss; a sub-option can pin act 3 of Ascension 10 to one vanilla + one character fight |
-| A5 Local fight statistics | Off by default. When on, one line per boss fight is written locally (act/fight, ascension, players, boss HP, turns, seed…) |
-| A6 Upload statistics | Only meaningful with A5; **anonymous** (no SteamID / nickname), can be turned off anytime |
+| A1 · Maps & boss selection | Every map of all 3 acts is listed (**non-vanilla maps are off by default**). Each enabled map expands a checkbox grid underneath: **one column per character** (Silent → Defect → Necrobinder → Regent → Ironclad → Fool → Watcher), listing that character's designs for the act. At least 1 per character must stay checked (**2 in act 3**) — the UI refuses to go below that. The main boss is drawn from your picks; in multiplayer the host's selection wins, and partner bosses (2nd onwards) still come from the whole act roster |
+| A2 · Share the pool with vanilla bosses / Never replace | When on, a replaced map randomly keeps its vanilla boss or uses a character boss; a sub-option can pin act 3 of Ascension 10 to one vanilla + one character fight. (If the workshop mod "BossPool" is installed, that whole section steps aside and its pool decides instead) |
+| A3 · Neow's Blessing (player version) | Lets Neow's Blessing enter the player's own Ancient option pool: main toggle = it joins the roll for Neow's third (cost) option; sub-toggle = always offered |
+| A4 · Local fight data (off by default) | When on, one line per boss fight is written locally (act/fight, ascension, players, boss HP, turns, seed…). The same section holds "export fight data" and "upload data" (**anonymous** — no SteamID / nickname, only usable while A4 is on, can be turned off anytime) |
+| A5 · Where the logs are / one-click export | Shows the local log path and packages the logs for you (attach that when reporting a bug) |
+| A6 · Boss fight BGM source | ① other vanilla bosses' music (default) ② Slay the Spire 1 boss music; plus an extra toggle "replace some boss music with this mod's own tracks" (on by default; currently Watcher Divinity / Grand Finale Silent) |
+| B1 · Cricket Fight (monster brawl) | Only appears if the monster-brawl mod is installed |
 
 ## Known issues
 
@@ -78,8 +91,8 @@ contributed content, tested and reported bugs!
 - Version control & release flow: [`docs/plans/git-github-workflow.md`](docs/plans/git-github-workflow.md)
 - Conventions: `AGENTS.md`, `rules.md`, `rules_en.md`
 - Design notes and investigations: `docs/plans/`
-- Dual-target build: `src/CharacterBosses.csproj` builds `Sts2Target=107|111` into
-  `CharacterBosses.Impl107.dll.bin` / `CharacterBosses.Impl111.dll.bin`; the shell in `loader/` loads one at runtime (the `.bin` suffix keeps scanner mods such as CVC from mistaking them for separate mods).
+- Multi-target build: `src/CharacterBosses.csproj` builds `Sts2Target=111|113|115` into
+  `CharacterBosses.Impl111.dll.bin` / `CharacterBosses.Impl113.dll.bin` / `CharacterBosses.Impl115.dll.bin`; the shell in `loader/` loads one at runtime (the `.bin` suffix keeps scanner mods such as CVC from mistaking them for separate mods).
 
 ## License
 

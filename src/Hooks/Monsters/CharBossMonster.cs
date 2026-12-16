@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -1244,6 +1244,15 @@ public abstract partial class CharBossMonster : MonsterModel
             return;
         }
 
+        // ★★★ v0.2.1324（用户 2026-12-16：「碎屑储用的墨影幻灵的音乐不对，**提前了一回合**，错位了」）：
+        //   「随回合切段」这件事从这里搬走了三种写法，现在的落点见下面「招式开始 / 回合收尾」两处：
+        //     · v0.2.1324：三个值全在**她回合开始时**发（`PrepareTurn` → 这里）；
+        //     · v0.2.1325：只把「重音 3」留在回合开始发，2 / 1 挪到回合收尾；
+        //     · v0.2.1326（用户 2026-12-16：「**肢解的重音偏早了**」）：回合开始还不够晚 ——
+        //       本方法一进门到真正打出第一张牌之间还隔着 `FireTurnStart`（回合开始钩子 / 回能 / 抽牌 /
+        //       奥斯提收尾 / 彩虹机模仿学习…）。原版 `DismemberMove` 是把 3 写在**它那一招的第一行**，
+        //       紧贴攻击动画 ⇒ 我们改到「她真要出牌」那一刻（出牌循环前面那一行）。
+
         // ★ v0.2.1138：**无条件**打出三个闸门值 —— 前面几版把日志打在 if 里面，闸门不成立时一行都看不到。
         try
         {
@@ -1427,6 +1436,15 @@ public abstract partial class CharBossMonster : MonsterModel
         // ★ 彩虹机：先把「模仿学习」攒下的复制品（以及「无尽刀刃」那张小刀）免费打出
         try { await Core.RainbowMimic.PlayPendingAsync(this, pcs, ctx); }
         catch (Exception e) { Logger.Log("[CharBoss] 彩虹机·模仿学习结算失败: " + e.Message); }
+
+        // ★★★★ v0.2.1330（用户 2026-12-16：「重音晚了 0.3s 左右」，前一版写在她命中那一刻）：
+        //   重音 3 现在是「**出牌后 0.5 秒**」发 —— 实测「开始出牌 → 掉血数字」= 800ms（1326 早 0.5s ＋
+        //   1329 晚 0.3s 两式相减），而「写下去 → 听到重音」本身还有约 300ms 固有延迟
+        //   ⇒ 写在**命中前 300ms**。这里只**排程**（`BossBgm.OnCometPlayStart`：记时 + 延迟写），
+        //   到点由 `DelayedAccentAsync` 写；命中那一刻（`VantomCometAccentPatch` ⇒ `OnCometLanded`）
+        //   负责量提前量 + 兜底补写。第 1 / 2 / 4 回合的 1 / 2 / 1 仍在**回合收尾**（`OnBossTurnEnd`）。
+        try { Core.BossBgm.OnCometPlayStart(TurnNumber); }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM 重音排程（出牌前）失败: " + e.Message); }
 
         int playedIndex = 0;   // 已打出的张数（「倒吊人的额外回合」按它触发）
         foreach (var play in Plan.ToList())
@@ -1838,6 +1856,17 @@ public abstract partial class CharBossMonster : MonsterModel
 
         // 记一个时间戳：原版派发「敌方回合结束」（炸弹/冰雹风暴等）时会打出与这里的差值，
         // 用来分辨那 2 秒的延迟是在我们这边还是在原版（见 SideTurnEndTimingPatch）。
+        // ★★★ v0.2.1325（用户 2026-12-16：「第二回合他出牌就切第三回合的音乐了，**原本应该玩家第三回合再切**」）：
+        //   「随回合切段」的曲目在这里再发一次 —— 她这一手的牌**已经全部结算完**，
+        //   而玩家的下一回合**还没开始**。
+        // ★★★★ v0.2.1326（用户打完原版墨影幻灵：「第一回合（墨点）似乎用的是 1 准备的音乐（很轻）」）：
+        //   原版循环是 **1 → 2 → 3 → 1** 四个写点，其中 **1 写两次**（`InkBlotMove` 墨点写 1、
+        //   `PrepareMove` 准备写 1）；这里对着循环内的第 **1 / 2 / 4** 回合发 1 / 2 / 1，
+        //   第 3 回合的 3 由**彗星命中那一刻**发（`Patches/VantomCometAccentPatch` ⇒ `BossBgm.OnCometLanded`），
+        //   只有「这一回合彗星一点伤害都没打出去」时这里才补一次 3。
+        //   ⇒ 写点的顺序与时刻逐格等于原版（3 从「招式第一行」改到「命中那一刻」，v0.2.1329 用户口径）。
+        try { Core.BossBgm.OnBossTurnEnd(TurnNumber); }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM 分段（她回合收尾）失败: " + e.Message); }
         CharacterBosses.Patches.SideTurnEndTimingPatch.MarkOwnTurnEnded();
         LastCompletedTurn = TurnNumber;                   // v0.2.1124：这一回合已经跑完了（同回合重复派发会被挡掉）
         InterruptRequested = false;                       // v0.2.1127：打断是一次性的，不串到下一回合

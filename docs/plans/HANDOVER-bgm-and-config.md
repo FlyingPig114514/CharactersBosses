@@ -105,3 +105,222 @@ powershell -File tools\launch_sts2.ps1 ; 看 %APPDATA%\SlayTheSpire2\logs\{mod_l
 3. **奥斯提被上毒**（崩坠召唤两个召唤物的玩家反馈）：需 `mod_log` 里有没有「奥斯提不吃毒」判断走哪条路径；
 4. **祭品抽牌**：`DrawBlockEntry` 那行为真后未见复验（若仍抽，改从手牌差集删除）；
 5. 灵魂骨的「回合开始抽牌」归类已修（v0.2.117），待玩家复验。
+
+## 7. ⚠ 段号（`<boss>_progress`）**逐曲不同，别互相照抄**（写于 v0.2.1302）
+
+事故：v0.2.1211 给轰击储换仪式兽那首时，按女王 `queen_progress` 的「1 = 一阶段 / 2 = 二阶段」
+照抄了一套段号 ⇒ 用户 2026-12-15 报「轰击储怎么一进战斗就开始放仪式兽 2 阶段的音乐了」——
+因为仪式兽的 **1 就是二阶段**。
+
+| 参数 | 语义（全部来自反编译的原版调用点） |
+|---|---|
+| `queen_progress` | **1** = 一阶段（`Queen.AfterAddedToRoom`）／**2** = 火炬头死后／**5** = 自己死亡 |
+| `vantom_progress` | **1** = 常态（`PrepareMove`）／**2** = 蓄力（`InkyLanceMove`）／**3** = 肢解重击／**5** = `AfterDeath` —— ⚠ **写点在招式的哪个时刻**也逐招不同，见 §7.1 |
+| `ceremonial_beast_progress` | **0** = 一阶段（原版**一阶段根本不下发**这个参数 ⇒ 用默认值 0）／**1** = 二阶段（`NCeremonialBeastBgVfx` 在 `IsInSecondPhase` 之后才写）／**5** = 死亡 |
+| `waterfall_giant_progress` / `kaiser_crab_progress` / `the_kin_progress` / `soulfysh_progress` | 同上风格：战斗中 1→2，死亡 5 |
+
+查证手段（以后别再猜）：
+- `.tmp/bgm-param-labels.py` —— 用游戏自带 `fmodstudio.dll` 读 `FMOD_STUDIO_PARAMETER_DESCRIPTION`：
+  这些参数都是**连续浮点 0~5、默认 0、没有 label**（不是量化参数；仪式兽那首第二个参数 `ringing` 是 0~1 的昏鸣音效开关）；
+- 反编译写这个参数的原版类（`NCeremonialBeastBgVfx` / `Queen` / `Vantom`），看它**什么时候**写**几**；
+- 实机 `mod_log.txt` 里我们的 `♪ 音乐调用 UpdateMusicParameter(...)` 那一行 ——
+  能确认整场只有我们自己发了值（原版背景特效不在场就不会写 5）。
+
+### 7.1 `vantom_progress` 的四个写点（写于 v0.2.1325，**v0.2.1326 订正**）
+
+⚠ **v0.2.1325 那张表漏了一行**：它写「`InkBlotMove` 一个字节都不写」——错的。用户打完原版
+（`act 1` + `fight VANTOM_BOSS`）后说「第一回合（墨点）似乎用的是 1 准备的音乐（很轻）」，
+我重新逐行核对 `.tmp/Vantom.cs`（新脚本 `.tmp/vantom-writes.py` 把每个写点归到所属状态机），
+原版 `InkBlotMove` **写 1**。正确的表：
+
+| 原版招式 | 写哪个值 | 写在**什么时候** |
+|---|---|---|
+| `InkBlotMove`（墨点） | **1** | 攻击结算 + `Cmd.CustomScaledWait(1,1)` **之后**（招式后半，第 385 行） |
+| `InkyLanceMove`（蓄力 / 魂之枪 ×2） | **2** | 攻击 `val3.GetResult()` **之后**（招式后半） |
+| `DismemberMove`（重击 / 肢解） | **3** | 方法**第一行**（`TriggerAnim(ATTACK_HEAVY)` 之前） |
+| `PrepareMove`（准备） | **1** | **最后一行**（`TriggerAnim(CHARGE_UP)` 之后） |
+| `AfterDeath` | **5** | 死亡那一刻 |
+
+⇒ 一个循环 = **1 → 2 → 3 → 1**（四个写点，1 写两次）。而且**开场谁都不写**：参数停在默认 **0**，
+所以玩家第 1 回合听到的是 0（用户原话「第一回合很轻」），她第 1 回合（墨点）打完才写 1。
+
+**实机日志实证**（用户 2026-12-16 那场 `fight VANTOM_BOSS`，第二场 23:06:43 起；玩家回合边界取自
+`玩家回合开始钩子：开始` 那几行）：
+
+| 时刻 | 谁写的 | 当时玩家在 |
+|---|---|---|
+| 23:06:51 | 1（她第 1 回合 墨点） | 回合 2 |
+| 23:06:54 | 2（她第 2 回合 魂之枪） | 回合 3 |
+| 23:07:07 | 3（她第 3 回合 肢解） | 回合 4 |
+| 23:07:13 | 1（她第 4 回合 准备） | 回合 5 |
+| 23:07:20 | 1（她第 5 回合 墨点，无变化） | 回合 6 |
+
+⇒ 玩家每回合听到的段：**第 1 回合 0、第 2 回合 1、第 3 回合 2、第 4 回合 3、第 5 回合 1、第 6 回合 1、
+第 7 回合 2、第 8 回合 3 …**（0 与 1 都属「很轻」那一段）。
+⚠ 用户说「后面回合的墨点改用蓄力（2）的」——代码里每次墨点写的都是 1，所以那只能是**关卡音乐自身
+切换有滞后**（FMOD 参数驱动的段落切换不是瞬时的，写 1 时若还在 2 / 3 段里，要等它自己的切点 / 淡出）；
+我们唯一能控的就是**写点与写值**，所以照原版逐格对齐即可。
+
+⇒ 碎屑储（`DebrisRegentScript`，5~8 回合循环，折返 `((turn-5)%4+4)%4+1`；**第 3 格 = 她唯一的彗星回合**）
+的落点（v0.2.1326）：
+- `BossBgm.OnBossTurnStart(turnNumber)` = **出牌循环前一行**（`PlayPlannedCardsCoreAsync` 里，
+  `RainbowMimic.PlayPendingAsync` 之后、`foreach (var play in Plan.ToList())` 之前）→ **循环内第 3 回合发 3**；
+- `BossBgm.OnBossTurnEnd(turnNumber)` = 回合收尾（`LastCompletedTurn = TurnNumber` 之前）→
+  **循环内第 1 回合发 1 / 第 2 回合发 2 / 第 4 回合发 1**；
+- 开场由 `PlayVanillaOther` 先写一次 1（原版是默认 0，同属「很轻」，但能清掉上一场残留的 3）。
+
+历史教训（同一个 bug 改了四版）：
+- v0.2.1323 写在 `PrepareTurn`（= 玩家回合开始）⇒ 提前一整回合；
+- v0.2.1324 三个值全塞在她回合开始 ⇒ 2 / 1 早了她出牌那一整段（「半个回合」）；
+- v0.2.1325 把 2 / 1 挪到回合收尾、3 留在回合开始 ⇒ 但**漏了墨点的 1**，而且 3 还是偏早
+  （`PlayPlannedCards` 入口到真正出牌之间还隔着 `FireTurnStart` / 回能 / 抽牌 / 奥斯提收尾 / 彩虹机）；
+- v0.2.1326 补上墨点的 1 ＋ 把 3 挪到出牌循环前一行 ⇒ 与原版逐格一致。
+
+### 7.2 开场值**必须写 0**，不是 1（写于 v0.2.1327）
+
+用户 2026-12-16 在 v0.2.1326 实机：「**第一回合怎么又肢解用长枪的音乐了，不应该是 1 吗**」→ 追问后
+「**战斗一开始就是 2**」。根因就是 `PlayVanillaOther` 接管墨影幻灵那一首之后**写了 1**：
+
+- 原版 `Vantom` **开场一个字节都不写**（`AfterAddedToRoom` 里没有 `UpdateMusicParameter`），
+  参数停在 FMOD 的**默认值 0**（`.tmp/bgm-param-labels.out.txt`：`0~5` 连续浮点、`default=0`、无 label）；
+- 用户听原版那场时亲口说的「第一回合很轻」⇒ **0 的听感就是「很轻」那一段**；
+- 而**写 1 会被听成「长枪 / 蓄力」那一段** ⇒ 玩家一进战斗就听到"第二段"。
+
+⚠ 这个根因同时解释了**更早**那句「似乎第一回合就开始放第二回合的音乐了」（v0.2.1324 反馈）——
+那几版一直在调「回合对齐」，但最开始那一下写的就是错的值。
+
+⇒ v0.2.1327 起：接管时写 **0**（顺带清掉上一场可能残留的值）。
+⚠ **v0.2.1328 补一道保险**：接管那一帧 `PlayCustomMusic` 与 `SetParam(0)` 是同一帧发的，新音乐实例可能还没建起来 ⇒ 写空（这也是为什么早期几版「开场值」怎么写都不对）。所以 `BossBgm.OnPlayerTurnStart` 里再加一条：**玩家第 1 回合一开始**（`Hook.AfterPlayerTurnStart` 前缀，比战斗开始晚约 2 秒，实例肯定在了）**再写一次 0** ——原版这一回合就是默认 0，所以必然是对的，也是最后一次机会（她第 1 回合收尾就写 1）。
+
+### 7.3 重音 3 的写点 = **彗星命中玩家那一刻**（v0.2.1329 定稿）
+
+用户口径一路收紧，最后一句把方向定死了（2026-12-16）：
+> 「**重音比彗星命中早一整个回合是何意味，肯定是要和彗星命中匹配啊**」
+
+⇒ 实现：`src/Hooks/Patches/VantomCometAccentPatch.cs` —— 挂在**伤害真落地**的两个原版内部入口上，
+前缀里调 `BossBgm.OnCometLanded(victim)` 写 `vantom_progress = 3`：
+- `Creature.LoseHpInternal`（掉血 = 「命中数字」那一下）；
+- `Creature.DamageBlockInternal`（伤害先吃格挡时走它 —— **全挡也算命中**，
+  不然玩家把彗星全挡住就永远听不到重音）。
+
+前置判据（缺一不可，防误触发）：
+1. 这一场放的是墨影幻灵那首且我们接管了（`Active` + `IsVantomTrack`）；
+2. `CharBossMonster.TurnExecuting != null`（**她正在执行自己这一手**）—— 玩家自己回合的自伤 / 中毒 /
+   荆棘反伤一律不算；
+3. `victim.Player != null`（打的是**真人玩家那一侧**）—— 她自己掉血 / 反伤不算；
+4. 这一手是**循环内第 3 回合**（她的彗星回合）；
+5. 同一回合只写一次（多人局彗星打多个玩家）。
+
+⚠ 命中的伤害一点都没打出去（她被打断 / 牌没打出去）⇒ 命中钩子不触发；此时由 `OnBossTurnEnd`
+（回合收尾）补一次 3（日志带 `⚠ …命中钩子没触发`），别让音乐停在 2 条。
+
+锁死的写点表（v0.2.1329）：
+
+| 值 | 什么时候写 | 在哪 |
+|---|---|---|
+| **0**（开场） | 接管那一刻 + **玩家第 1 回合**再补一次 | `PlayVanillaOther` / `BossBgm.OnPlayerTurnStart` |
+| **1**（循环内第 1 回合，↔ 墨点） | 她这一手全部结算完之后 | `BossBgm.OnBossTurnEnd` |
+| **2**（循环内第 2 回合，↔ 蓄力） | 同上 | `BossBgm.OnBossTurnEnd` |
+| **3**（循环内第 3 回合，↔ 肢解/彗星） | **命中前 500ms**（= 她开始出牌后约 360ms，自适应） | `BossBgm.OnCometPlayStart` → `DelayedAccentAsync` |
+| **1**（循环内第 4 回合，↔ 准备） | 她这一手全部结算完之后 | `OnBossTurnEnd` |
+
+历史（同一个 bug 改了七版，别再绕）：
+- v0.2.1323 写点 = `PrepareTurn`（玩家回合开始）⇒ 提前一整回合；
+- v0.2.1324 三个值全塞她回合开始 ⇒ 2 / 1 早了她出牌那一整段（「错位半个」）；
+- v0.2.1325 把 2 / 1 挪到回合收尾、3 留在她回合开始；
+- v0.2.1326 补回循环内第 1 回合的 1、3 挪到出牌循环前 ⇒ 用户量出「重音比命中早约 0.5 秒」；
+- v0.2.1327 / 1328 把 3 提前到「玩家回合开始抽牌时」（用户当时说「进肢解音乐偏晚」）⇒ 用户否掉
+  （早了一整个回合）；**同时**把开场值 1 → 0（原版开场是默认 0，写 1 会被听成「长枪/蓄力」那段）；
+- **v0.2.1329 定稿**：3 = 命中那一刻。
+
+### 7.4 重音要**提前 300ms** 写（v0.2.1330）
+
+两版实机一听就把时间轴钉死了：
+
+| 版本 | 写点 | 用户听感 |
+|---|---|---|
+| v0.2.1326 | 她**开始出牌前** | 「重音过早了（约 **0.5s**）」 |
+| v0.2.1329 | **掉血那一刻**（`LoseHpInternal` 前缀） | 「重音**晚了 0.3s 左右**」 |
+
+⇒ 联立：**「开始出牌 → 掉血数字」= 800ms**；且「`UpdateMusicParameter` → 耳朵听到重音」本身还有约
+**300ms** 的固有延迟（FMOD 段落切换）⇒ **重音要写在命中前 300ms（= 开始出牌后 500ms）**。
+
+实现：
+- `CharBossMonster` 出牌循环前调 `BossBgm.OnCometPlayStart(TurnNumber)`：记时间戳 +
+  `_ = DelayedAccentAsync(turn, delayMs)`（`Task.Delay` 到点再写 3）；
+- `delayMs = 实测提前量 − 300ms`，首次用 `CometLeadDefaultMs = 800`；
+- **自适应**：每次命中（`VantomCometAccentPatch` ⇒ `OnCometLanded`）都把「开始出牌 → 命中」的真实毫秒数
+  量下来喂给下一发（换动画速度 / 换机器自动跟上）。日志：
+  `BGM：实测「碎屑储开始出牌 → 彗星命中」= NNNms（下一发按「命中前 300ms 写」排）`；
+- 兜底不变：延迟写没赶上（这一手彗星没造成伤害 / 延迟被暂停拉长）⇒ 命中那一刻当场补写 3；
+  命中钩子也不触发 ⇒ 回合收尾再补（`⚠ …命中钩子没触发`）。
+
+**v0.2.1331 追加实测**（`CometAccentLeadMs` 300 → **500**）：
+
+| 版本 | 真实写点 | 日志实测「出牌→命中」 | 用户听感 |
+|---|---|---|---|
+| v0.2.1329 | 命中那一刻 | （未量） | 晚 0.3s |
+| v0.2.1330 | 命中前 360ms（默认 800−300，实测 860） | **860ms** | 晚约 0.2s |
+| v0.2.1331 | 命中前 500ms | 860ms（下一发 860−500 = 出牌后 360ms） | 待听 |
+
+⇒ 「`UpdateMusicParameter` → 耳朵听到重音」的固有延迟两版量出来是 **300ms / 560ms**（FMOD 段落切换
+带抖动，不是常数）⇒ 取 **500ms** 是折中：偏早一点比偏晚一点好听（音乐先到、画面随后不算错拍）。
+⚠ 这一条只能靠试听收敛；要再调只动 `BossBgm.CometAccentLeadMs` 一个常量。
+
+## 8. 战斗房背景（v0.2.1332）
+
+用户 2026-12-16：「把碎屑储的战斗房换为墨影幻灵的，把轰击储的战斗房换为仪式兽的，
+并且让轰击储进二阶段时场景会像仪式兽进 2 阶段那样变化」。
+
+### 8.1 背景怎么换（`Patches/EncounterBackgroundPatch.cs`）
+
+原版挑战斗房的路（反编译 `EncounterModel`）：
+- `GetBackgroundAssets(act, rng)`：`HasCustomBackground` 真 ⇒ `CreateBackgroundAssetsForCustom(rng)`
+  = `new BackgroundAssets(base.Id.Entry.ToLowerInvariant(), rng)`；假 ⇒ `parentAct.GenerateBackgroundAssets(rng)`；
+- `BackgroundAssets(title, rng)` 完全由 **title** 决定：
+  - 分层：`res://scenes/backgrounds/<title>/layers`（`*_bg_NN_*` / `*_fg_*`）；
+  - 场景：`res://scenes/backgrounds/<title>/<title>_background`。
+
+⇒ 打 `EncounterModel.GetBackgroundAssets`（私有）**前缀**，把我们两个遭遇的 title 换掉：
+
+| 我们的遭遇 | 借用的原版房间（title） |
+|---|---|
+| `REGENT_DEBRIS_BOSS_ENCOUNTER`（碎屑储） | `vantom_boss`（墨影幻灵） |
+| `REGENT_BOMBARD_BOSS_ENCOUNTER`（轰击储） | `ceremonial_beast_boss`（仪式兽） |
+
+- 两个目录都已在游戏 PCK 里确认存在（`res://scenes/backgrounds/vantom_boss/…`、
+  `…/ceremonial_beast_boss/…`，含 `layers/` 与 `<title>_background.tscn`）。
+- **为什么打 `GetBackgroundAssets` 而不是 `CreateBackgroundAssetsForCustom`**：它同时喂给
+  `CreateBackground`（建房间）和 `GetAssetPaths`（预载）⇒ 一处两处都对，且预载与实际用的**是同一份**
+  `BackgroundAssets`（同一组随机分层，脚本里有按 title 的静态缓存）。
+- **为什么不改 `HasCustomBackground`**：一改，万一本补丁没挂上，原版就会去读
+  `backgrounds/regent_debris_boss_encounter/…` 这个**不存在**的目录 ⇒ `BackgroundAssets` 直接抛异常、
+  房间建不出来。现在没挂上只是「没换成背景」，最坏情况可接受。
+- ⚠ 待观察：我们两个遭遇的 `GetCameraScaling()` 是 **0.80**（原版这两间是 **0.9**、offset 下 50）——
+  拉得更远，背景图有可能露边/黑边。真露了可以给这两个遭遇单独把缩放调到 0.9（改 `ArenaScale` 那条路）。
+
+### 8.2 轰击储二阶段：场景像原版仪式兽那样变（`Patches/BombardPhase2ScenePatch.cs`）
+
+原版那间房（`ceremonial_beast_boss_background.tscn`）自带 `SpineSprite` + 挂在它下面的
+`NCeremonialBeastBgVfx`（反编译 `.tmp/CeremonialBgVfx.cs`）：
+- `_Ready`：把父节点（那具 Spine）**藏起来**；
+- 每次 `CombatStateChanged` 跑 `UpdateVfxAndMusic`：
+  - 场上**没有** `CeremonialBeast` ⇒ 写 `ceremonial_beast_progress=5` + `PlayFlowers()`；
+  - 有但**没进二阶段**（`IsInSecondPhase == false`）⇒ 保持隐藏；
+  - 进了二阶段 ⇒ **显示** + 按血量播：`HP > 33%` → `PlayGlow()`（`glow_spawn` → `glow_idle`）；
+    `HP ≤ 33%` 且活着 → `PlaySkulls()`（`skulls_spawn` → `glow_and_skulls_idle`）；阵亡 → `PlayFlowers()`
+    （`plants_spawn`）。
+
+**为什么不能直接用**：它第一步 `FirstOrDefault(c => c.Monster is CeremonialBeast)` —— 轰击储是我们的储君
+（`CharBossMonster`，`SpawnVariantKey == "REGENT_BOMBARD"`），永远走「没有仪式兽」那条：不显示骨架，
+还会一直写 `ceremonial_beast_progress=5`（把音乐顶到死亡段落）。
+
+⇒ 打 `NCeremonialBeastBgVfx.UpdateVfxAndMusic`（私有）**前缀**：
+1. 场上有**原版**仪式兽 ⇒ 原样交给原版；
+2. 场上有**我们的轰击储** ⇒ 接管：
+   - 没醒（`BossOrbitalBombardPower.Awake == false`）⇒ 保持隐藏（同原版一阶段）；
+   - 醒了 ⇒ 显示，并按血量播 `PlayGlow` / `PlaySkulls` / `PlayFlowers`（私有成员走反射）；
+   - **不写** `ceremonial_beast_progress`（那个参数归 `Core.BossBgm` 独家管：接管写 0、醒来写 1、死亡写 5）；
+3. 其余情况 ⇒ 原样交给原版。
+另加 `RefreshNow()`：`BossOrbitalBombardPower` 两处唤醒点调它，在场景树里找那具
+`NCeremonialBeastBgVfx` 直接喊它跑 `UpdateState(战斗状态)` —— 不依赖 `CombatStateChanged` 那一拍。

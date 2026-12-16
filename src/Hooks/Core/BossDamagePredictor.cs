@@ -919,23 +919,15 @@ public static class BossDamagePredictor
 
             decimal calculationBase = VarValue(card, "CalculationBase", VarValue(card, "Damage", 0));
             decimal extra = VarValue(card, "ExtraDamage", 0);
-            // 钙化（CalcifyPower）挂在她自己身上：原版 <c>CalcifyPower.ModifyDamageAdditive</c> 直接返回
-            // <c>Amount</c>，也就是**奥斯提的每次攻击伤害 +N**（用户订正：给奥斯提增伤的是钙化）。
-            // 「出击」走 Raw 意图不吃 Hook.ModifyDamage ⇒ 必须自己加，否则显示的就是低估的数字（用户实测）。
-            decimal calcify = 0m;
-            try
-            {
-                calcify = card.Owner?.Creature?
-                    .GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.CalcifyPower>() ?? 0;
-            }
-            catch { calcify = 0m; }
-            int value = FloorToInt(calculationBase + extra * hp + calcify);
+            // ⚠ v0.2.1303：**钙化（CalcifyPower）不在这里加**了 —— 它由 `OstyFinalDamage` 统一加一次
+            //   （奥斯提在场时原版管道自己会加，这里以前也加 ⇒ 有钙化时「出击」的预览多算一个 +4）。
+            int value = FloorToInt(calculationBase + extra * hp);
             // 诊断：奥斯提伤害是"显示低于实际"的老问题（用户实测报过），把输入摊开记一行，
             // 下次不一致就能直接看出是 HP 取错还是公式不对。
             try
             {
                 Logger.Log($"[CharBoss] 奥斯提伤害预览 {card.Id.Entry}: base={calculationBase} extra={extra} " +
-                           $"ostyHp={hp} calcify={calcify} → {value}");
+                           $"ostyHp={hp}（钙化由 OstyFinalDamage 统一加） → {value}");
             }
             catch { /* 忽略 */ }
             if (value > 0) return value;
@@ -1619,7 +1611,7 @@ public static class BossDamagePredictor
     ///   那只是为了「无实体 = 1」）。
     ///
     /// 做法：把原版伤害管道**整条**跑一遍，但把 **dealer 换成奥斯提本人**
-    /// （<c>card.Owner.Osty</c>；没有随从就退回她自己）——
+    /// （<c>card.Owner.Osty</c>；⚠ 没有随从时现在传 **null**，绝不再退回她自己 —— 见方法里 v0.2.1303 那段）——
     ///   · 目标侧的修正（易伤、摧残、无实体上限…）照常生效；
     ///   · 她自己的力量 / 虚弱 / 致死性**不会**误加进来（那些 power 都挂在**她**身上，
     ///     而它们的 `ModifyDamageMultiplicative` 判的是 `dealer == Owner`）；
@@ -1631,24 +1623,51 @@ public static class BossDamagePredictor
         if (baseDamage <= 0) return 0;
         try
         {
-            var dealer = card.Owner?.Osty ?? card.Owner?.Creature;
+            // ★★ v0.2.1303（用户 2026-12-16 截图：「戳击的伤害预览会错误的因为亡灵契约师失去力量而降低」）：
+            //   以前这里是 `card.Owner?.Osty ?? card.Owner?.Creature` —— 奥斯提**不在场**时（她自己的
+            //   第一只奥斯提是到她第 1 个回合开始才召唤的，所以玩家回合里 `Osty` 恒为 null）就退化成
+            //   「出手者 = 她自己」⇒ 她的 **力量**（那一局是 −8）被算进奥斯提的攻击里 ⇒ 戳击 6 → **0**。
+            //   奥斯提的攻击永远不吃她的力量/虚弱（那是另一只生物，原版 `StrengthPower.ModifyDamageAdditive`
+            //   正是按 `dealer == Owner` 判的）。现在没有奥斯提就传 **null**（= 没有出手者）：
+            //     · 目标侧的易伤 / 无实体上限（`ModifyDamageHookType.All` 含 Cap）/ 别的 mod 的通用修正照样生效；
+            //     · 她自己的力量、虚弱一个都不进来。
+            //   （原版实战里 `Poke.OnPlay` 也是 `Osty.CheckMissingWithAnim` ⇒ 没有奥斯提根本不打。）
+            var dealer = card.Owner?.Osty;
             var combat = dealer?.CombatState ?? target?.CombatState ?? card.Owner?.Creature?.CombatState;
             var run = combat?.RunState;
-            if (dealer == null || combat == null || run == null) return baseDamage;
+            if (combat == null || run == null) return baseDamage;
 
             var victim = target
                          ?? MegaCrit.Sts2.Core.Context.LocalContext.GetMe(combat)?.Creature
-                         ?? dealer;
+                         ?? card.Owner?.Creature;
+            if (victim == null) return baseDamage;
 
-            decimal value = CharacterBosses.Core.GameCompat.ModifyDamage(run, combat, victim, dealer, baseDamage,
+            // ★★ v0.2.1303 **钙化（CalcifyPower）+4 只加一次**：
+            //   原版 `CalcifyPower.ModifyDamageAdditive` 的条件是「dealer 是奥斯提 **且** 那只奥斯提的主人
+            //   就是挂这层 power 的人」⇒ 奥斯提在场时**管道自己会加**；而 `BossIntentBuilder` 里那段
+            //   `+ CalcifyAdd(card)`（v0.2.362 为了「Raw 意图不吃管道」补的）就在同一条链上又加了一遍
+            //   ⇒ 她身上有钙化时，奥斯提牌的预览会**多算一个钙化**（6+4 显示成 14）。
+            //   现在：奥斯提在场 ⇒ 只信管道；奥斯提不在场（dealer 传 null，管道加不了）⇒ 这里补一次，
+            //   因为真出手时她每回合开始都会召唤一只（`BossOsty.Update`），钙化是加在奥斯提的攻击上的。
+            decimal baseWithCalcify = baseDamage;
+            int manualCalcify = 0;
+            if (dealer == null)
+            {
+                manualCalcify = CalcifyOf(card);
+                baseWithCalcify += manualCalcify;
+            }
+
+            decimal value = CharacterBosses.Core.GameCompat.ModifyDamage(run, combat, victim, dealer!, baseWithCalcify,
                 ValueProp.Move, null,
                 ModifyDamageHookType.All, CardPreviewMode.None, out _);
             int result = Math.Max(0, FloorToInt(value));
 
-            if (result != baseDamage && _ostyLogs++ < 30)
+            if ((result != baseWithCalcify || manualCalcify > 0) && _ostyLogs++ < 30)
             {
-                Logger.Log($"[CharBoss] 奥斯提牌伤害管道 {SafeEntryOf(card)}: 牌面 {baseDamage} → {result}" +
-                           $"（目标易伤={PowerOf(victim, "VULNERABLE_POWER")}，目标={SafeName(victim)}）");
+                Logger.Log($"[CharBoss] 奥斯提牌伤害管道 {SafeEntryOf(card)}: 牌面 {baseWithCalcify}" +
+                           $"（含补上的钙化 {manualCalcify}） → {result}" +
+                           $"（出手者={(dealer == null ? "无（奥斯提不在场）" : SafeName(dealer))}，" +
+                           $"目标易伤={PowerOf(victim, "VULNERABLE_POWER")}，目标={SafeName(victim)}）");
             }
             return result;
         }
@@ -1688,6 +1707,24 @@ public static class BossDamagePredictor
     private static int StrengthOf(Creature dealer)
     {
         try { return dealer.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(); }
+        catch { return 0; }
+    }
+
+    /// <summary>
+    /// 她身上的「钙化」（<c>CalcifyPower</c>：奥斯提的攻击额外造成 N 点伤害）层数。
+    /// 原版 `CalcifyPower.ModifyDamageAdditive` 只在 dealer 是奥斯提时才生效 ⇒ 奥斯提不在场时
+    /// 管道加不到，由 <see cref="OstyFinalDamage"/> 补一次（别再在调用方加，那样奥斯提在场时会算两遍）。
+    /// </summary>
+    /// <summary>钙化（<c>CalcifyPower</c>）层数 —— 给「卡面预览」那条路也要用，所以是 public。</summary>
+    public static int OstyCalcifyBonus(CardModel? card) => CalcifyOf(card);
+
+    private static int CalcifyOf(CardModel? card)
+    {
+        try
+        {
+            return card?.Owner?.Creature?
+                .GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.CalcifyPower>() ?? 0;
+        }
         catch { return 0; }
     }
 

@@ -82,6 +82,17 @@ public static class PlayerTurnStartTracePatch
             catch { who = "?"; }
             Logger.Log($"[CharBoss] 玩家回合开始钩子：开始（{who}）");
             HookWatch.MarkStart();
+
+            // ★★★ v0.2.1327（用户 2026-12-16：「**进肢解音乐的时机偏晚了（应该在玩家正在抽牌的时候就进）**」）：
+            //   碎屑储（墨影幻灵那首）循环内第 3 回合的**重音 3** 就在这里发 —— 玩家**回合一开始 /
+            //   正在抽牌**那一刻，比他看到彗星意图那一回合就先顶上（原版是等她出手时才写，用户嫌晚）。
+            //   只在「这一场放的是墨影幻灵那首」且「她这一手是循环内第 3 回合」时动手，别的一律不碰。
+            try
+            {
+                var bgmBoss = UI.BossHandUi.CurrentBoss;
+                if (bgmBoss != null) Core.BossBgm.OnPlayerTurnStart(bgmBoss.TurnNumber);
+            }
+            catch { /* 忽略 */ }
         }
         catch { /* 忽略 */ }
     }

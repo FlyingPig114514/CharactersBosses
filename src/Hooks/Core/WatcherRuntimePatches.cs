@@ -53,6 +53,7 @@ internal static class WatcherRuntimePatches
             any |= InstallFastingNoEnergyDown();
             any |= InstallFlurryNoReturn();
             any |= InstallPureWaterNoDouble();
+            any |= InstallBrillianceCardFace();
             if (any) _tried = true;      // 都装上了才不再重试
         }
         catch (Exception e) { Logger.Log("[CharBoss] 观者运行期补丁安装失败: " + e.Message); }
@@ -725,6 +726,112 @@ internal static class WatcherRuntimePatches
         }
         catch { return true; }
     }
+
+    // ── ⑦ 光辉的**卡面数字**也要带上「她回合开始会失去的真言」（用户 2026-12-16）──────────
+    /// <summary>
+    /// 用户 2026-12-16：「回合开始时她失去的真言确实应该要减少光辉的伤害啊」。
+    ///
+    /// 观者模组的 `WatcherMod.BrillianceDamageVar.UpdateCardPreview` 只算 `BaseValue + 累计获得真言`
+    /// （见 `.tmp/BrillianceDamageVar.cs`）—— 它当然不知道「她回合开始会流失真言」这回事
+    /// （那是我们给她加的特殊效果）。所以就算我们把「失去的真言」扣进 `TotalMantraGainedThisCombat`
+    /// （v0.2.1305，见 `WatcherCards.SubtractTotalMantraGained`），**卡面数字也要等到她回合开始才跟着掉**，
+    /// 而玩家是在自己回合里看的 ⇒ 卡面（旧值）会和卡下面那条意图（我们算的新值）差 loss 点。
+    ///
+    /// 这里把卡面也按同一口径预演一遍：`牌面 + (累计获得 + 她回合开始的净变化)`，再过伤害管道。
+    /// ⚠ 只对 `runGlobalHooks == true`（= 真正画卡面那一次）动手：`false` 那条路是我们自己
+    ///   `BossDamagePredictor.ReadBaseDamage` 读「基础值」用的，那里**必须**保留原版口径
+    ///   （`BossIntentBuilder` 自己会再加一次预演的净变化，不然就双份）。
+    /// ⚠ 只对我们的观者 Boss（身上挂 `BossDevotionPower` 的影子玩家）生效，真人玩家一点都不变。
+    /// </summary>
+    private static bool InstallBrillianceCardFace()
+    {
+        try
+        {
+            var type = WatcherCards.T("BrillianceDamageVar");
+            if (type == null)
+            {
+                // B 版（lamali）把真言做进了牌面的计算型伤害里，没有这个变量类 ⇒ 不需要动
+                Logger.Log("[CharBoss] 光辉卡面：这版观者没有 BrillianceDamageVar ⇒ 跳过（不影响任何东西）");
+                return true;
+            }
+            var method = type.GetMethod("UpdateCardPreview",
+                BindingFlags.Public | BindingFlags.Instance,
+                null,
+                new[]
+                {
+                    typeof(MegaCrit.Sts2.Core.Models.CardModel),
+                    typeof(MegaCrit.Sts2.Core.Entities.Cards.CardPreviewMode),
+                    typeof(Creature),
+                    typeof(bool),
+                },
+                null);
+            if (method == null)
+            {
+                Logger.Log("[CharBoss] 光辉卡面：BrillianceDamageVar.UpdateCardPreview 签名没对上 ⇒ 跳过");
+                return true;
+            }
+            var prefix = new HarmonyMethod(typeof(WatcherRuntimePatches)
+                .GetMethod(nameof(BrillianceCardFacePrefix), BindingFlags.Static | BindingFlags.NonPublic)!);
+            new Harmony("CharacterBosses.watcher.brillianceface").Patch(method, prefix: prefix);
+            Logger.Log("[CharBoss] 光辉卡面：已接上「她回合开始会失去的真言」这笔预演（只对我们的观者 Boss）");
+            return true;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 光辉卡面：挂载失败（忽略）: " + e.Message);
+            return true;
+        }
+    }
+
+    private static bool BrillianceCardFacePrefix(object __instance, CardModel card,
+                                                 MegaCrit.Sts2.Core.Entities.Cards.CardPreviewMode previewMode,
+                                                 Creature? target, bool runGlobalHooks)
+    {
+        try
+        {
+            // 我们自己读「基础值」那条路（runGlobalHooks = false）交还原版 —— 否则 BossIntentBuilder
+            // 会把预演的净变化再加一次。
+            if (!runGlobalHooks) return true;
+            if (card?.Owner?.Creature?.Monster is not Monsters.CharBossMonster boss) return true;
+            if (boss.Creature?.GetPower<BossDevotionPower>() == null) return true;
+
+            var shadow = card.Owner;
+            int delta = BossDevotionPower.ProjectTurnStartChange(boss, shadow);
+            if (delta == 0) return true;      // 没有净变化 ⇒ 原版算出来的就是对的
+
+            var dv = __instance as MegaCrit.Sts2.Core.Localization.DynamicVars.DamageVar;
+            if (dv == null) return true;
+
+            decimal num = dv.BaseValue + WatcherCards.TotalMantraGained(shadow) + delta;
+            if (num < 0m) num = 0m;
+
+            var combat = card.CombatState ?? card.Owner?.Creature?.CombatState;
+            var run = card.Owner?.RunState;
+            if (combat != null && run != null)
+            {
+                num = GameCompat.ModifyDamage(run, combat, target, card.Owner?.Creature, num, dv.Props, card,
+                    ModifyCardPreviewModeToHookType(), previewMode, out _);
+            }
+            dv.PreviewValue = Math.Max(0m, num);
+
+            if (BrillianceFaceLogs++ < 12)
+            {
+                Logger.Log($"[CharBoss] 光辉卡面：牌面 {dv.BaseValue} + 累计获得 {WatcherCards.TotalMantraGained(shadow)}" +
+                           $" + 她回合开始的净变化 {delta} ⇒ 显示 {Math.Max(0m, Math.Floor(num))}");
+            }
+            return false;
+        }
+        catch (Exception e)
+        {
+            if (BrillianceFaceLogs++ < 6) Logger.Log("[CharBoss] 光辉卡面预演失败（交还原版）: " + e.Message);
+            return true;
+        }
+    }
+
+    private static int BrillianceFaceLogs;
+
+    private static MegaCrit.Sts2.Core.Hooks.ModifyDamageHookType ModifyCardPreviewModeToHookType()
+        => MegaCrit.Sts2.Core.Hooks.ModifyDamageHookType.All;
 
     // ── 注意：进神格不压「平静退姿态」的 +2（用户 2026-11-16 傍晚订正）──────────────
     //   「哦那个第二回合我忘记算退平静了，不是bug，让那2费正常加」

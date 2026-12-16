@@ -58,14 +58,17 @@ public static class BossBgm
     {
         // ── 第一幕 ──
         ["IRONCLAD_ANGER_BOSS_ENCOUNTER"]     = new("event:/music/act1_boss_the_kin",            0, "同族小队"),
-        // 碎屑储：用户 2026-10-28 改成**瀑布巨兽**（原来是墨影幻灵，但它那套「随回合切段 / 彗星对重音」
-        // 靠的是 `<boss>_progress` 参数 —— 实测这种参数对我们播的曲目完全无效，所以换掉）。
-        ["REGENT_DEBRIS_BOSS_ENCOUNTER"]      = new("event:/music/act1_b_boss_waterfall_giant",   0, "瀑布巨兽"),   // v0.2.378 用户指定：意图循环与墨影幻灵同类（4 回合循环、第 3 回合重击），改用它这首可分段的曲子
+        // ★★★ 2026-12-15（用户：「让碎屑储会使用墨影幻灵的 bgm，且一样随回合变化
+        //   （这两个 boss 的攻击节奏很像）」）——**换回墨影幻灵**（v0.2.378 曾因为它那套
+        //   `vantom_progress` 参数在「我们自己播的曲目」上不生效而换成瀑布巨兽；
+        //   本版改用它的原曲 `act1_boss_vantom` + 它自己的参数名，见下面的 `VantomParam`）。
+        ["REGENT_DEBRIS_BOSS_ENCOUNTER"]      = new("event:/music/act1_boss_vantom",            0, "墨影幻灵"),
         ["DEFECT_DARK_BOSS_ENCOUNTER"]        = new("event:/music/act1_b_boss_waterfall_giant",   0, "瀑布巨兽"),
         // ★ 2026-12-11（用户：「让轰击储 boss 战用仪式兽的音乐，进二阶段后改用仪式兽 2 阶段的音乐」）：
         //   仪式兽是原版**第一幕** Boss，`CustomBgm = event:/music/act1_boss_ceremonial_beast`
         //   （和轰击储同属第一幕 ⇒ 同一套 bank，守卫不会拒）。二阶段用它的
-        //   `ceremonial_beast_progress` 参数切段（女王那首的 `queen_progress` 是同一套机制，1→2）。
+        //   `ceremonial_beast_progress` 参数切段 —— ⚠ 这首的段号是「一阶段 0 / 二阶段 1 / 死亡 5」，
+        //   和女王那首的 1 / 2 不一样，见 `CeremonialPhase1` 的说明（v0.2.1302 订正）。
         ["REGENT_BOMBARD_BOSS_ENCOUNTER"]     = new("event:/music/act1_boss_ceremonial_beast",    0, "仪式兽"),
         // ★★ v0.2.1260（用户 2026-12-17：「不能用乐加维林族母或者永世沙漏的音乐吗？」）：
         //   **恢复**第一幕这六只（灾厄骨 / 血肉骨 / 奇巧猎 / 蛇咬猎 / 预见观 / 疾风观）用
@@ -252,12 +255,12 @@ public static class BossBgm
     private const string QueenParam = "queen_progress";
 
     /// <summary>墨影幻灵曲目的分段参数（1 = 平静 / 2 = 蓄力 / 3 = 重音（肢解=她的彗星）/ 5 = 死亡）。</summary>
-    // ★ v0.2.379（用户 2026-11-04「BGM 不是墨影幻灵的」）：墨影幻灵那首 `act1_boss_vantom` 在
-    //   **`act1_b1.bank`** 里，而碎屑储这场加载的是另一套一代 bank（`act1_b_*`）
-    //   ⇒ `BossBgm` 的 bank 守卫直接把它换掉了（日志：`在本幕 bank 里没有（在 act1_b1.bank 里）⇒ 改用 …waterfall_giant`）。
-    //   所以分段要挂在**本幕真能播的那首**上：瀑布巨兽 `waterfall_giant_progress`
-    //   （反编译 `WaterfallGiant`：中途写过 1 / 2 / 5 ⇒ 确实有段落，不像沙虫只写死亡值）。
-    private const string VantomParam = "waterfall_giant_progress";
+    // ★★★ 2026-12-15：**改回 `vantom_progress`**（原来这里被临时写成 `waterfall_giant_progress`，
+    //   那是 v0.2.379 换成瀑布巨兽时的权宜之计）。现在碎屑储用的就是墨影幻灵的原曲
+    //   `event:/music/act1_boss_vantom`（在 `act1_a1/a2.bank`，已进 `VerifiedEvents` 与 `EventBanks`；
+    //   本幕若是 b 套 bank，`EventAvailable` 会走「额外载一份 bank」那条路），
+    //   参数自然是它自己的 `vantom_progress`（反编译 `Vantom`：1 / 2 / 3 / 5）。
+    private const string VantomParam = "vantom_progress";
 
     /// <summary>女王的「一阶段」（火炬头还活着）。</summary>
     private const float QueenPhase1 = 1f;
@@ -266,15 +269,31 @@ public static class BossBgm
     private const float QueenPhase2 = 2f;
 
     /// <summary>
-    /// 仪式兽那首的段落参数（★ 2026-12-11，轰击储用它）：和 <see cref="QueenParam"/> 同一套机制 ——
-    /// 1 = 一阶段、2 = 二阶段（女王那首的二阶段也是 2）。
-    /// 反编译里原版只在**背景特效**里写过 1 / 5（`NCeremonialBeastBgVfx.UpdateVfxAndMusic`），
-    /// 二阶段的音乐段落由 `queen_progress` 那一类参数驱动，这里按同一语义发 1 → 2。
+    /// 仪式兽那首的段落参数（★ 2026-12-11，轰击储用它）。
+    ///
+    /// ⚠⚠ **v0.2.1302 订正：这首曲子的段号和女王那首不是同一套编号，不能照抄「1 → 2」。**
+    ///   用户 2026-12-15：「轰击储怎么一进战斗就开始放仪式兽 2 阶段的音乐了」——
+    ///   根因就是 v0.2.1211 按「女王 1 → 2」的语义给这首曲子发 1，而仪式兽的 **1 恰好就是二阶段**。
+    ///
+    /// 权威依据（反编译 + 游戏自带 `fmodstudio.dll` 读参数描述，脚本 `.tmp/bgm-param-labels.py`）：
+    ///   ① FMOD 参数描述：`ceremonial_beast_progress` = **连续浮点 0~5、默认 0**（没有 label、不是量化参数；
+    ///      同一首的另一个参数 `ringing` 是 0~1 的昏鸣音效开关）。
+    ///   ② 原版 `NCeremonialBeastBgVfx.UpdateVfxAndMusic`（背景特效）**进二阶段之后才写这个参数**：
+    ///      `creature.Monster is CeremonialBeast { IsInSecondPhase: false }` ⇒ **直接 return，一个字节都不写**
+    ///      （一阶段音乐 = 参数默认值 0）；进了二阶段（`CeremonialBeast.SetStunned` 里
+    ///      `IsInSecondPhase = true`，即被犁砸晕那一刻）才写 **1**（HP > 33% 写 1、≤ 33% 也写 1）；
+    ///      倒下才写 **5**。⇒ **0 = 一阶段、1 = 二阶段、5 = 死亡**。
+    ///   ③ 对照同一套参数机制的原版 Boss：`queen_progress` 在 `AfterAddedToRoom` 写 **1**、火炬头死后 2、
+    ///      自己死 5；`vantom_progress` 写 1（常态）/ 2（`InkyLanceMove` 蓄力）/ 3（重击肢解）/
+    ///      5（`AfterDeath`）。⇒ 只有仪式兽这首是「一阶段不发（默认 0）、二阶段发 1」。
     /// </summary>
     private const string CeremonialParam = "ceremonial_beast_progress";
 
-    private const float CeremonialPhase1 = 1f;
-    private const float CeremonialPhase2 = 2f;
+    /// <summary>仪式兽的一阶段 = **0**（原版一阶段根本不下发这个值，默认就是 0）。</summary>
+    private const float CeremonialPhase1 = 0f;
+
+    /// <summary>仪式兽的二阶段（`IsInSecondPhase` 之后原版写的就是 1）。</summary>
+    private const float CeremonialPhase2 = 1f;
 
     // ── 运行期状态 ─────────────────────────────────────────
 
@@ -391,6 +410,9 @@ public static class BossBgm
             _playingEncounter = encounterEntry;
             _queenPhase2 = false;
             _ceremonialPhase2 = false;
+            // ★ v0.2.1329：新的一场 ⇒ 「这一回合的重音 3 已经写过了」的记录必须清掉，否则下一场
+            //   打到同一个回合号（第 3 / 7 / 11 … 回合）时会被当成「已经写过」而漏掉重音。
+            _vantomAccentTurn = -1;
 
             // 诊断（每场一次）：本幕用的是哪一套音乐库 —— 决定「战斗结束过渡（Progress=7）」到底存不存在。
             if (!_loggedBanks)
@@ -434,7 +456,9 @@ public static class BossBgm
             // ⚠ 2026-10-28 实测：这个参数对我们自己播的曲目听不出变化（保留只为与原版一致），
             //   但一旦哪天它真的起作用，那「一次都没发」就是「整场没声音」。
             if (IsQueenTrack()) SetParam(QueenParam, _queenPhase2 ? QueenPhase2 : QueenPhase1);
-            // ★ 2026-12-11：轰击储用的是**仪式兽**的曲子 ⇒ 按它自己的段落参数发 1 / 2
+            // ★ 2026-12-11：轰击储用的是**仪式兽**的曲子 ⇒ 按它自己的段落参数发段
+            //   ⚠ v0.2.1302 订正取值：一阶段 = **0**（原版一阶段不下发，默认 0）、二阶段 = **1**
+            //   （原版 `IsInSecondPhase` 之后写的就是 1）。千万别再照女王的 1 / 2 填。
             if (IsCeremonialTrack())
             {
                 float v = _ceremonialPhase2 ? CeremonialPhase2 : CeremonialPhase1;
@@ -443,15 +467,245 @@ public static class BossBgm
             // ★ v0.2.378（用户 2026-11-04）：「碎屑储君的意图循环和墨影幻灵同类（4 回合循环、第 3 回合重击）」
             //   ⇒ 用它的曲子，并按同一个语义切段：平静 1 / 蓄力 2 / 重音 3（肢解 ↔ 她的彗星）。
             //   她的剧本是 5～8 回合循环（`DebrisRegentScript.LoopFrom=5, LoopLength=4`）⇒ 先折回 1..4。
-            if (IsVantomTrack())
-            {
-                int rel = ((turnNumber - 5) % 4 + 4) % 4 + 1;      // 1..4
-                float v = rel == 3 ? 3f : (rel == 2 ? 2f : 1f);
-                SetParam(VantomParam, v);
-                Logger.Log($"[CharBoss] BGM：碎屑储第 {turnNumber} 回合（循环内第 {rel} 回合）⇒ waterfall_giant_progress={v}");
-            }
+            // ★★★ 2026-12-15：碎的曲子改回墨影幻灵原曲（`act1_boss_vantom`）+ 它自己的参数名
+            //   （`vantom_progress`）⇒ 这套「随回合切段」终于发在**对的曲子**上。
+            //
+            // ⚠⚠ v0.2.1324（用户 2026-12-16：「碎屑储用的墨影幻灵的音乐不对，**提前了一回合**，错位了」）：
+            //   **这一段从这里搬走了** —— 墨影幻灵那首的写点现在分三处（v0.2.1329 定稿）：
+            //     · **重音 3**：`OnCometLanded` —— 彗星**命中玩家**那一刻（`Creature.LoseHpInternal` /
+            //       `DamageBlockInternal` 前缀，见 `Patches/VantomCometAccentPatch`）；
+            //     · **1 / 2 / 1**（循环内第 1 / 2 / 4 回合）：`OnBossTurnEnd` —— 她这一手全部结算完之后；
+            //     · **开场 0**：`PlayVanillaOther` 接管那一刻（+ 玩家第 1 回合再补一次，`OnPlayerTurnStart`）。
+            //   为什么不能留在 `OnBossTurn`：它是 `PrepareTurn` 里调的，而 `PrepareTurn` 发生在
+            //   **玩家回合开始时**（原版 `RollMove` 排意图那一刻）⇒ 音乐会整整提前一个玩家回合。
+            //   ⚠ 女王（`_queenPhase2`）/ 仪式兽（`_ceremonialPhase2`）那两条是**状态型**（由瓶子精灵 /
+            //   醒来事件当场写），与回合号无关，所以照旧留在 `OnBossTurn` 里做每回合兜底。
         }
         catch (Exception e) { Logger.Log("[CharBoss] BGM 分段失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// 碎屑储的段号：她的剧本是 5～8 回合循环（`DebrisRegentScript.LoopFrom=5, LoopLength=4`）⇒ 折回 1..4。
+    /// 循环内 **3 = 她唯一的彗星回合**（剧本第 3 / 第 7 / 第 11 … 回合）= 原版墨影幻灵的**重击**（肢解）。
+    /// </summary>
+    private static int VantomCycleRel(int turnNumber) => ((turnNumber - 5) % 4 + 4) % 4 + 1;
+
+    /// <summary>
+    /// 碎屑储的**重音 3** 已经把「命中那一刻」写过了没有（存的是回合号，防同一回合多段重复写）。
+    /// </summary>
+    private static int _vantomAccentTurn;
+
+    /// <summary>她**开始出牌**那一刻的时间戳（Stopwatch），用来实测「出牌 → 命中」有多久。</summary>
+    private static long _cometPlayStartTicks;
+
+    /// <summary>
+    /// 实测「碎屑储开始出牌 → 彗星命中」的毫秒数（自适应，每次命中都重新量一次）。
+    /// 首次用 <see cref="CometLeadDefaultMs"/>（用户机器上量的：1326 早 0.5 秒 + 1329 晚 0.3 秒 = **800ms**）。
+    /// </summary>
+    private static double _cometLeadMs;
+
+    /// <summary>实测默认值：从她开始出牌到掉血数字落地 = 800ms。</summary>
+    private const double CometLeadDefaultMs = 800;
+
+    /// <summary>
+    /// 重音要**比命中早**多少毫秒。用户 2026-12-16 连着量了三版：
+    ///   · 写在命中那一刻 ⇒ 「晚了 0.3s 左右」；
+    ///   · 写在命中前 300ms（v0.2.1330，实测那次「出牌→命中」= 860ms，所以实际写点 = 命中前 360ms）
+    ///     ⇒ 「**晚了约 0.2s**」；
+    ///   ⇒ 「`UpdateMusicParameter` → 耳朵听到重音」的固有延迟约 **560ms**（FMOD 段落切换不是瞬时的，
+    ///   而且每次会有一点抖动，两版量出来的 300 / 560 并不完全一致）。
+    ///   所以这里取 **500ms**：写点 = 命中前 500ms（比上一版再提前 200ms，正是用户要的那 0.2 秒）。
+    /// </summary>
+    private const double CometAccentLeadMs = 500;
+
+    /// <summary>
+    /// **玩家回合一开始**（`Hook.AfterPlayerTurnStart` 开头，玩家正在抽牌那一刻）：
+    /// 这里现在只干一件事 —— **玩家第 1 回合再补写一次 0**（见下）。
+    ///
+    /// 历史（同一个 bug 的完整轨迹，别再绕）：
+    ///   · v0.2.1323 写点 = `PrepareTurn`（玩家回合开始）⇒ 提前一整回合；
+    ///   · v0.2.1324 三个值全塞她回合开始 ⇒ 2 / 1 早了她出牌那一整段（「错位半个」）；
+    ///   · v0.2.1325 把 2 / 1 挪到回合收尾、3 留在她回合开始；
+    ///   · v0.2.1326 补回循环内第 1 回合的 1、3 挪到出牌循环前 ⇒ 用户量出「重音比命中早了约 0.5 秒」；
+    ///   · v0.2.1327 / 1328 把 3 提前到**这里**（用户当时说「进肢解音乐偏晚，应该在玩家抽牌时就进」）
+    ///     ⇒ 用户听完纠正：「**重音比彗星命中早一整个回合是何意味，肯定是要和彗星命中匹配啊**」；
+    ///   · **v0.2.1329：重音 3 改到「彗星正中玩家」那一刻发**（<see cref="OnCometLanded"/>），这里不再写 3。
+    /// </summary>
+    internal static void OnPlayerTurnStart(int herTurnNumber)
+    {
+        if (!Active) return;
+        try
+        {
+            if (!IsVantomTrack()) return;
+            // ★ v0.2.1328 保险：**开场那一下再补写一次 0**。
+            //   战斗一开始 `PlayCustomMusic` 与我们的 `SetParam(0)` 是同一帧发的，而那一帧新的
+            //   音乐实例可能还没建起来 ⇒ 写空了。玩家**第 1 回合**的正确值就是原版那个默认 **0**
+            //   （原版开场谁都没写），所以这里补一次必然是对的、也是最后一次机会
+            //   （她的第 1 回合收尾就会写 1）。
+            if (herTurnNumber == 1)
+            {
+                SetParam(VantomParam, 0f);
+                Logger.Log("[CharBoss] BGM：玩家第 1 回合一开始 ⇒ 再补写一次 vantom_progress=0" +
+                           "（开场那一下可能落在上一首音乐的实例上；原版这一回合就是默认 0）");
+            }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM 分段（玩家回合开始）失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// **她开始打彗星那一刻**（出牌循环前一行，和 v0.2.1326 那个写点是同一处）：记时 + 排一个「延迟写」。
+    ///
+    /// ★★★★ v0.2.1330：用户 2026-12-16 量了两版 —— v0.2.1326（写在出牌前）「**重音过早了（约 0.5s）**」、
+    ///   v0.2.1329（写在掉血那一刻）「**重音晚了 0.3s 左右**」。
+    ///   两式相减 ⇒ **「开始出牌 → 掉血数字」= 0.8 秒**，而「写下去 → 耳朵听到重音」本身还有约 0.3 秒
+    ///   的固有延迟 ⇒ **重音要写在命中前 0.3 秒**，也就是「开始出牌后 0.5 秒」。
+    ///   所以这里不再当场写，而是按 **实测提前量**（<see cref="_cometLeadMs"/>，每次命中都会重新量）
+    ///   减掉 <see cref="CometAccentLeadMs"/> 之后延迟写。
+    ///
+    /// 兜底：延迟写万一没赶上（这一手彗星没造成伤害 = 钩子不触发；或者延迟被暂停拉长），
+    /// 就由 <see cref="OnCometLanded"/>（命中那一刻）当场补写，至少还有声音。
+    /// </summary>
+    internal static void OnCometPlayStart(int turnNumber)
+    {
+        if (!Active) return;
+        try
+        {
+            if (!IsVantomTrack()) return;
+            if (VantomCycleRel(turnNumber) != 3) return;
+            if (_vantomAccentTurn == turnNumber) return;      // 这一回合已经写过了
+            _cometPlayStartTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+            double lead = _cometLeadMs > 0 ? _cometLeadMs : CometLeadDefaultMs;
+            double delay = Math.Max(0, lead - CometAccentLeadMs);
+            Logger.Log($"[CharBoss] BGM：碎屑储第 {turnNumber} 回合开始出牌（彗星）⇒ 排一个 {delay:0}ms 之后的重音写入" +
+                       $"（实测「出牌→命中」{lead:0}ms − 提前量 {CometAccentLeadMs:0}ms）");
+            _ = DelayedAccentAsync(turnNumber, delay);
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM 重音排程失败: " + e.Message); }
+    }
+
+    /// <summary>延迟到「命中前 <see cref="CometAccentLeadMs"/> 毫秒」再写重音 3。</summary>
+    private static async System.Threading.Tasks.Task DelayedAccentAsync(int turnNumber, double delayMs)
+    {
+        try
+        {
+            if (delayMs > 1) await System.Threading.Tasks.Task.Delay(TimeSpan.FromMilliseconds(delayMs)).ConfigureAwait(false);
+            if (!Active || !IsVantomTrack()) return;
+            if (_vantomAccentTurn == turnNumber) return;
+            _vantomAccentTurn = turnNumber;
+            SetParam(VantomParam, 3f);
+            Logger.Log($"[CharBoss] BGM：碎屑储第 {turnNumber} 回合 ⇒ vantom_progress=3" +
+                       $"（出牌后 {delayMs:0}ms 写 = 比命中早约 {CometAccentLeadMs:0}ms；用户 2026-12-16 口径）");
+        }
+        catch { /* 绝不打断游戏 */ }
+    }
+
+    /// <summary>
+    /// **彗星的伤害真正落到玩家身上的那一刻**：量一下「出牌 → 命中」有多久（喂给下一发），
+    /// 以及**兜底** —— 延迟写没赶上时在这里当场补写重音 3。
+    ///
+    /// ★★★★ v0.2.1329（用户 2026-12-16：「**重音比彗星命中早一整个回合是何意味，肯定是要和彗星命中
+    ///   匹配啊**」）：写点挂在**伤害真落地**的那两个原版内部入口上（`Patches/VantomCometAccentPatch`）：
+    ///   · `<c>Creature.LoseHpInternal</c>` —— 掉血（含「命中数字」那一下）；
+    ///   · `<c>Creature.DamageBlockInternal</c>` —— 先吃格挡时走它（**全挡也算命中**，不然玩家把彗星全
+    ///     挡住就永远听不到重音）。
+    ///
+    /// 判据（缺一不可，避免误触发）：
+    ///   ① 这一场放的是墨影幻灵那一首、且我们接管了（`Active` + `IsVantomTrack`）；
+    ///   ② **她正在执行自己这一手**（`CharBossMonster.TurnExecuting`）—— 玩家自己回合的自伤 / 中毒 /
+    ///      荆棘反伤一律不算；
+    ///   ③ 挨打的必须是**真人玩家那一侧**（`victim.Player != null`）—— 她自己掉血 / 反伤不算命中；
+    ///   ④ 这一手是**循环内第 3 回合**（她的彗星回合）；
+    ///   ⑤ 同一回合只写一次（多人局彗星打多个玩家）。
+    ///
+    /// ⚠ 若这一回合彗星**一点伤害都没打出**（她被「时间扭曲」打断 / 牌没打出去），命中钩子不会触发 ——
+    ///   那时由 `OnBossTurnEnd`（回合收尾）补一次 3，别让音乐停在 2 条。
+    /// </summary>
+    internal static void OnCometLanded(MegaCrit.Sts2.Core.Entities.Creatures.Creature? victim)
+    {
+        if (!Active) return;
+        try
+        {
+            if (!IsVantomTrack()) return;
+            var boss = Monsters.CharBossMonster.TurnExecuting;
+            if (boss == null) return;
+            try { if (victim?.Player == null) return; } catch { return; }
+            int turn = boss.TurnNumber;
+            if (VantomCycleRel(turn) != 3) return;
+            // ★ v0.2.1330：顺手量一下「开始出牌 → 命中」的真实毫秒数（下一发按它排提前量）。
+            try
+            {
+                if (_cometPlayStartTicks != 0)
+                {
+                    double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - _cometPlayStartTicks)
+                                * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    _cometPlayStartTicks = 0;
+                    if (ms > 50 && ms < 5000)
+                    {
+                        _cometLeadMs = ms;
+                        Logger.Log($"[CharBoss] BGM：实测「碎屑储开始出牌 → 彗星命中」= {ms:0}ms" +
+                                   $"（下一发按「命中前 {CometAccentLeadMs:0}ms 写」排）");
+                    }
+                }
+            }
+            catch { /* 忽略 */ }
+            if (_vantomAccentTurn == turn) return;      // 延迟写已经发过了（正常情况走这条）
+            _vantomAccentTurn = turn;
+            SetParam(VantomParam, 3f);
+            string who = "?";
+            try { who = victim!.Name ?? "?"; } catch { /* 忽略 */ }
+            Logger.Log($"[CharBoss] BGM：⚠ 延迟写没赶上 ⇒ 碎屑储第 {turn} 回合的彗星**正中**「{who}」时才写 " +
+                       "vantom_progress=3（会比命中晚一点）");
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM 分段（彗星命中）失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// **她这一手全部结算完之后**（`CharBossMonster` 回合收尾、`LastCompletedTurn` 那一行之前 ——
+    /// 此刻她的牌已经打完、玩家的下一回合还没开始）：发原版那三个「招式后半」的写点。
+    ///
+    /// ★★★ v0.2.1325（用户 2026-12-16：「第二回合他出牌就切第三回合的音乐了，**原本应该玩家第三回合再切**」）
+    /// ★★★★ v0.2.1326：补回循环内第 1 回合的 **1**（原版 `InkBlotMove` 在攻击 + 1 秒之后写 1）。三个写点：
+    ///   · 循环内第 1 回合（↔ `InkBlotMove` 墨点）⇒ **1**
+    ///   · 循环内第 2 回合（↔ `InkyLanceMove` 蓄力）⇒ **2**
+    ///   · 循环内第 4 回合（↔ `PrepareMove` 准备）⇒ **1**
+    ///   · 循环内第 3 回合 ⇒ 平时**不写**（3 由 <see cref="OnCometLanded"/> 在彗星命中那一刻写）；
+    ///     **只有这一回合的彗星一点伤害都没打出去**（被打断 / 牌没打出去 ⇒ 命中钩子没触发）时，
+    ///     这里才补一次 3，别让音乐停在 2 条。
+    ///
+    /// ⇒ 写点顺序与时刻逐格等于原版（1 → 2 → 3 → 1），其中 3 由「招式第一行」改到「命中那一刻」
+    /// （v0.2.1329 用户口径：「重音肯定是要和彗星命中匹配」）。
+    /// </summary>
+    internal static void OnBossTurnEnd(int turnNumber)
+    {
+        if (!Active) return;
+        try
+        {
+            if (!IsVantomTrack()) return;
+            int rel = VantomCycleRel(turnNumber);
+            if (rel == 3)
+            {
+                if (_vantomAccentTurn == turnNumber)
+                {
+                    Logger.Log($"[CharBoss] BGM：碎屑储第 {turnNumber} 回合收尾（循环内第 {rel} 回合）⇒ 不写参数" +
+                               "（重音 3 已在彗星命中那一刻写过）");
+                    return;
+                }
+                SetParam(VantomParam, 3f);
+                _vantomAccentTurn = turnNumber;
+                Logger.Log($"[CharBoss] BGM：⚠ 碎屑储第 {turnNumber} 回合（循环内第 {rel} 回合）收尾时**命中钩子" +
+                           "没触发**（彗星没造成任何伤害：被打断 / 没打出去）⇒ 这里补写 vantom_progress=3");
+                return;
+            }
+            float? v = rel == 2 ? 2f : (rel == 1 || rel == 4 ? 1f : (float?)null);
+            if (v == null) return;
+            SetParam(VantomParam, v.Value);
+            string why = rel == 2
+                ? "`InkyLanceMove` 攻击结算之后写 2"
+                : (rel == 1 ? "`InkBlotMove` 攻击 + 1 秒之后写 1" : "`PrepareMove` 动画之后写 1");
+            Logger.Log($"[CharBoss] BGM：碎屑储第 {turnNumber} 回合收尾（循环内第 {rel} 回合）⇒ " +
+                       $"vantom_progress={v.Value}（照原版 {why} ⇒ 玩家下一回合一开始就听到新段）");
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM 分段（她回合收尾）失败: " + e.Message); }
     }
 
     /// <summary>
@@ -492,7 +746,7 @@ public static class BossBgm
             _ceremonialPhase2 = true;
             SetParam(CeremonialParam, CeremonialPhase2);
             Logger.Log("[CharBoss] BGM：轰击储进入二阶段（醒来）⇒ 仪式兽二阶段音乐" +
-                       "（ceremonial_beast_progress=2）");
+                       $"（ceremonial_beast_progress={CeremonialPhase2:0.#}；原版仪式兽进二阶段写的就是这个值）");
         }
         catch (Exception e) { Logger.Log("[CharBoss] BGM 轰击储二阶段切换失败: " + e.Message); }
     }
@@ -638,6 +892,12 @@ public static class BossBgm
         if (track.EndsWith("act2_boss_kaiser_crab", StringComparison.Ordinal)) return "kaiser_crab_progress";
         if (track.EndsWith("waterfall_giant", StringComparison.Ordinal)) return "waterfall_giant_progress";
         if (track.EndsWith("soul_fysh", StringComparison.Ordinal)) return "soulfysh_progress";  // 原版没有下划线
+        // ★★ v0.2.1302：补上 v0.2.1298 换回来的两首（碎屑储 = 墨影幻灵、轰击储 = 仪式兽）。
+        //   它们一直落在「没有已知的死亡段落参数 ⇒ 立刻还原」那一支 ⇒ 打死时听不到这两首的
+        //   死亡/胜利段落（原版就是靠 5f 放的：`Vantom.AfterDeath` 写 `vantom_progress = 5`、
+        //   `NCeremonialBeastBgVfx` 在仪式兽倒下时写 `ceremonial_beast_progress = 5`）。
+        if (track.EndsWith("act1_boss_vantom", StringComparison.Ordinal)) return "vantom_progress";
+        if (track.EndsWith("act1_boss_ceremonial_beast", StringComparison.Ordinal)) return "ceremonial_beast_progress";
         return null;
     }
 
@@ -794,6 +1054,17 @@ public static class BossBgm
         _deathPlaybackScheduled = false;
         _deathPendingRestore = false;
         _fallbackLogged = false;
+
+        // ★★★ v0.2.1300（用户 2026-12-15：「神格观和华丽猎的 bgm 在她们死后还在播放
+        //   （也没播放 boss 战胜利音效）」）：**两条自制曲流必须在这里显式停掉**。
+        //   它们用的是**自建的 `AudioStreamPlayer`**、不走 FMOD ⇒ 下面那句
+        //   `controller.StopCustomMusic()`（原版那只控制器）**管不到它们**，
+        //   而它们原本唯一的「退场」路径写在 `SlyBgm.Tick` / `WatcherLayersTick` 里 ——
+        //   那两条 tick 挂在 `BossFrameTick` 的 `if (boss == null) return;` **之后**
+        //   ⇒ 她死掉、面板一释放（`BossHandUi.EndFight` 把 `CurrentBoss` 置空）就再也不跑
+        //   ⇒ 自制曲一直循环，原版那记胜利段落被压在下面（听感就是「没有胜利音效」）。
+        //   放在这里 = 「只要还原原版音乐就一定先停自制曲」，死亡/退房/换遭遇三种路径全覆盖。
+        try { StopCustomLayers(reason); } catch { /* 绝不阻塞还原 */ }
 
         try
         {
@@ -1033,6 +1304,32 @@ public static class BossBgm
         if (IsQueenTrack())
         {
             try { controller.UpdateMusicParameter(QueenParam, QueenPhase1); } catch { /* 忽略 */ }
+        }
+
+        // ★★ v0.2.1302（用户 2026-12-15：「轰击储怎么一进战斗就开始放仪式兽 2 阶段的音乐了」）：
+        //   **接管的那一刻就把分段参数摆到一阶段**，不再只依赖 `OnBossTurn` 那一次（它排在
+        //   `PrepareTurn` 里，万一这次没被调到、或者晚于前几帧，前几秒就是上一场残留的段号）。
+        //   仪式兽这首的「一阶段」是 **0**（原版一阶段根本不发这个值 ⇒ 默认 0），二阶段才是 1
+        //   —— 详见 <see cref="CeremonialPhase1"/> 的说明。
+        if (IsCeremonialTrack())
+        {
+            _ceremonialPhase2 = false;
+            SetParam(CeremonialParam, CeremonialPhase1);
+            Logger.Log($"[CharBoss] BGM：仪式兽那首开场分段 = 一阶段（ceremonial_beast_progress=" +
+                       $"{CeremonialPhase1:0.#}；0 才是原版一阶段，1 是二阶段）");
+        }
+
+        // 墨影幻灵那首（碎屑储）：★ v0.2.1327 起开场摆回**默认 0**，不再是 1。
+        // 用户 2026-12-16（v0.2.1326 实机）：「**战斗一开始就是 2**（长枪/蓄力那一段）」——
+        // 根因就是我们开场写了 1。原版墨影幻灵**开场一个字节都不写**，参数停在默认值 0，
+        // 而 0 听感就是「很轻」那一段（用户在原版那场亲口说的「第一回合很轻」）；
+        // 写 1 会被听成「长枪 / 蓄力」那一段。这也解释了更早那句
+        // 「似乎第一回合就开始放第二回合的音乐了」（v0.2.1324 反馈）——同一个根因。
+        if (IsVantomTrack())
+        {
+            SetParam(VantomParam, 0f);
+            Logger.Log("[CharBoss] BGM：墨影幻灵开场分段 = 默认 0（原版开场谁都没写 ⇒ 就是 0；" +
+                       "1 会被听成「长枪/蓄力」那一段）");
         }
     }
 
@@ -1948,6 +2245,25 @@ public static class BossBgm
             _wFading.VolumeDb = -6f - (float)(74.0 * t);
         }
         catch { _wFading = null; }
+    }
+
+    /// <summary>
+    /// 把**我们自己那两条自制曲流**停掉（★ v0.2.1300）：
+    ///   · 华丽猎《谢幕》= <see cref="SlyBgm"/>（它自己的 `AudioStreamPlayer`）
+    ///   · 神格观《登神》= 本文件里的 `_wPlayer` / `_wTransPlayer` / `_wFading`
+    ///
+    /// 为什么必须单独有这么一处：这两条**不走 FMOD** ⇒ 原版 `NRunMusicController.StopCustomMusic()`
+    /// 停不掉它们；而它们原本只在自己那条「每帧 tick」里退场，那条 tick 挂在 `BossFrameTick` 的
+    /// `if (boss == null) return;` **之后** ⇒ Boss 一死、面板一释放就再也不跑 ⇒ 曲子一直循环。
+    /// 调用点：<see cref="Restore"/>（还原原版音乐那一步）＋ `BossHandUi.EndFight`（战斗结束兜底）。
+    /// 两者都是幂等的（各自开头有 `if (!_active) return;`），重复调没事。
+    /// </summary>
+    internal static void StopCustomLayers(string reason)
+    {
+        try { SlyBgm.Stop(reason + "（停《谢幕》）"); }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM：停《谢幕》失败（忽略）: " + e.Message); }
+        try { WatcherLayersStop(reason + "（停《登神》）"); }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM：停《登神》失败（忽略）: " + e.Message); }
     }
 
     /// <summary>本系统退场：停播放器、清状态（不影响原版音乐控制器）。</summary>

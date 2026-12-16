@@ -210,8 +210,8 @@
     "WATCHER_BOSS.name":  "神格観",
     "WATCHER_BOSS.title":  "神格観",
     "WATCHER_BOSS.moves.CHARBOSS_PLAY.title":  "カードプレイ",
-    "WATCHER_BOSS.devotion":  "あなたがカードをプレイするたび、観者は[gold]真言[/gold]を1獲得する。\n観者のターン開始時、彼女は[gold]真言[/gold]を5失う（最大で全て）。\n彼女が[gold]真言[/gold]を10獲得するたび、彼女は現在のスタンスを終了し、[gold]力[/gold]を2獲得してから[gold]神格[/gold]に入り、以降ターン開始時に[gold]神格[/gold]を終了しなくなる。\n[gold]神格[/gold]：このスタンスに入ると[img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img][img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img][img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img]。このスタンス中、あなたの攻撃は3倍のダメージを与える。",
-    "WATCHER_BOSS.devotion_dread":  "あなたがカードをプレイするたび、観者は[gold]真言[/gold]を1獲得する。\n観者のターン開始時、彼女は[gold]真言[/gold]を4失う（最大で全て）。\n彼女が[gold]真言[/gold]を10獲得するたび、彼女は現在のスタンスを終了し、[gold]力[/gold]を3獲得してから[gold]神格[/gold]に入り、以降ターン開始時に[gold]神格[/gold]を終了しなくなる。\n[gold]神格[/gold]：このスタンスに入ると[img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img][img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img][img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img]。このスタンス中、あなたの攻撃は3倍のダメージを与える。",
+    "WATCHER_BOSS.devotion":  "あなたがカードをプレイするたび、観者は[gold]真言[/gold]を1獲得する。\n観者のターン開始時、彼女は[gold]真言[/gold]を6失う（最大で全て）。\n彼女が[gold]真言[/gold]を10獲得するたび、彼女は現在のスタンスを終了し、[gold]力[/gold]を2獲得してから[gold]神格[/gold]に入り、以降ターン開始時に[gold]神格[/gold]を終了しなくなる。\n[gold]神格[/gold]：このスタンスに入ると[img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img][img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img][img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img]。このスタンス中、あなたの攻撃は3倍のダメージを与える。",
+    "WATCHER_BOSS.devotion_dread":  "あなたがカードをプレイするたび、観者は[gold]真言[/gold]を1獲得する。\n観者のターン開始時、彼女は[gold]真言[/gold]を5失う（最大で全て）。\n彼女が[gold]真言[/gold]を10獲得するたび、彼女は現在のスタンスを終了し、[gold]力[/gold]を3獲得してから[gold]神格[/gold]に入り、以降ターン開始時に[gold]神格[/gold]を終了しなくなる。\n[gold]神格[/gold]：このスタンスに入ると[img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img][img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img][img]res://images/packed/sprite_fonts/watcher_energy_icon.png[/img]。このスタンス中、あなたの攻撃は3倍のダメージを与える。",
     "WATCHER_OMEGA_BOSS.moves.CHARBOSS_PLAY.title":  "カードプレイ",
     "WATCHER_OMEGA_BOSS.title":  "オメガウォッチャー",
     "WATCHER_OMEGA_BOSS.name":  "オメガウォッチャー",
@@ -225,8 +225,8 @@
     "WATCHER_RETAIN_BOSS.name":  "保持ウォッチャー",
     "WATCHER_RETAIN_BOSS.title":  "保持ウォッチャー",
     "WATCHER_RETAIN_BOSS.moves.CHARBOSS_PLAY.title":  "カードプレイ",
-    "WATCHER_RETAIN_BOSS.establishment":  "あなたのターン終了時、手札のコストが2未満の保留されたカードのコストをこの戦闘中1増やす。コストが増えたカード1枚につき、ウォッチャーは筋力を1失う。",
-    "WATCHER_RETAIN_BOSS.establishment_dread":  "あなたのターン終了時、あなたが保留したカードのコストをこの戦闘中1増やす。",
+    "WATCHER_RETAIN_BOSS.establishment":  "あなたのターン終了時、手札のコストが3未満の保留されたカード1枚をランダムに選び、そのコストをこの戦闘中1増やす。コストが増えたカード1枚につき、ウォッチャーは筋力を1失う。",
+    "WATCHER_RETAIN_BOSS.establishment_dread":  "あなたのターン終了時、あなたが保留したカードのうちコストが3未満のものすべてのコストをこの戦闘中1増やす。",
     "WATCHER_FORESIGHT_BOSS.name":  "予見ウォッチャー",     "WATCHER_FORESIGHT_BOSS.title":  "予見ウォッチャー",     "WATCHER_FORESIGHT_BOSS.moves.CHARBOSS_PLAY.title":  "カードプレイ",     "WATCHER_FORESIGHT_BOSS.omniscience": "Whenever the Watcher triggers [gold]Foresight[/gold], you Scry 2.",     "WATCHER_FORESIGHT_BOSS.omniscience_dread": "Whenever the Watcher triggers [gold]Foresight[/gold], discard a random card from your draw pile.",
 "WATCHER_RUSHDOWN_BOSS.name": "Red-Blue Watcher",
 "WATCHER_RUSHDOWN_BOSS.title": "Red-Blue Watcher",
@@ -246,6 +246,6 @@
   "FOOL_TAROT_BOSS.name":  "フール",
   "FOOL_TAROT_BOSS.title":  "フール",
   "FOOL_TAROT_BOSS.moves.CHARBOSS_PLAY.title":  "プレイ",
-    "SILENT_BOSS.instinct":  "本能的反応\n戦闘開始時、[gold]無限の刃[/gold]を [blue]1[/blue] 得る。\nあなたが[gold]アタック[/gold]をプレイするたび、サイレントは1枚捨てて1枚ドローする。この方法でドローまたは破棄したカードは、彼女のターン中にドローまたは破棄したものとして扱う。\n彼女のドローカードはすべて保留される（彼女のターン終了時に捨てられない）。\nサイレントが[gold]グランドフィナーレ[/gold]をプレイするたび、すべてのプレイヤーの[gold]捨て札[/gold]に3枚のシヴを加える。",
-    "SILENT_BOSS.instinct_dread":  "本能的反応\n戦闘開始時、[gold]無限の刃[/gold]を [blue]2[/blue] 得る。\nあなたが[gold]アタック[/gold]をプレイするたび、サイレントは1枚捨てて1枚ドローする。この方法でドローまたは破棄したカードは、彼女のターン中にドローまたは破棄したものとして扱う。\n彼女のドローカードはすべて保留される（彼女のターン終了時に捨てられない）。\nサイレントが[gold]グランドフィナーレ[/gold]をプレイするたび、すべてのプレイヤーの[gold]山札[/gold]に3枚のシヴを加える。"
+    "SILENT_BOSS.instinct":  "本能的反応\n戦闘開始時、[gold]無限の刃[/gold]を [blue]1[/blue] 得る。\nあなたが[gold]アタック[/gold]をプレイするたび、サイレントは1枚捨てて1枚ドローする。この方法でドローまたは破棄したカードは、彼女のターン中にドローまたは破棄したものとして扱う。\nサイレントが[gold]グランドフィナーレ[/gold]をプレイするたび、すべてのプレイヤーの[gold]捨て札[/gold]に3枚のシヴを加える。",
+    "SILENT_BOSS.instinct_dread":  "本能的反応\n戦闘開始時、[gold]無限の刃[/gold]を [blue]2[/blue] 得る。\nあなたが[gold]アタック[/gold]をプレイするたび、サイレントは1枚捨てて1枚ドローする。この方法でドローまたは破棄したカードは、彼女のターン中にドローまたは破棄したものとして扱う。\nサイレントが[gold]グランドフィナーレ[/gold]をプレイするたび、すべてのプレイヤーの[gold]山札[/gold]に3枚のシヴを加える。"
 }

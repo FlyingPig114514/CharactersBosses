@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -24,37 +24,55 @@ namespace CharacterBosses.Core;
 public static class GrandFinaleSilentScript
 {
     /// <summary>
-    /// 卡组（用户 2026-12-03 给的 24 张，顺序照抄）。
+    /// 卡组 —— ★★★ v0.2.1296：**削弱到 28 张 = 3 固定 + 18 中间 + 7 尾段**（用户 2026-12-15 口述，
+    /// 顺序逐字照抄）。
+    ///
+    /// 为什么加牌：用户「该削弱华丽猎了……（目前华丽收场的频率太高了）」。她每回合照旧抽 3、
+    /// 但牌组从 23 → 28（中间塞了 3 张防御 + 预判 + 闪躲翻滚 这些「净 0」的牌）
+    /// ⇒ 抽牌堆要磨更久才到 0~6 ⇒ 华丽收场的**落地/场 4.43 → 3.62**（-18%），
+    /// 而「抽牌堆 ≤6 一定华得出来」**仍然是 100.00%**（`.tmp/sly-v1316-28cards.out.txt`）。
     ///
     /// ⚠ 数进来的只有「第一回合之后还在牌库里的」那些：速行者是能力牌（打完就离场）、
     ///   背刺是消耗牌 —— 它们第一回合打完就不在了，之后洗牌不会再有它们（用户明确说过）。
     ///   `Deck` 里当然还要有它们，否则第一回合根本抽不到。
+    ///
+    /// 新牌卡面（`docs/plans/cards-silent.md`）：预判 `Anticipate` 0 费「本回合 +2 敏捷」、
+    /// 闪躲翻滚 `DodgeAndRoll` 1 费「4 格挡 + 下回合 4 格挡」—— 两张都**不抽牌**（净 0）
+    /// ⇒ 不会把凑华丽的算术打乱，纯粹是「更慢磨到窗口」。
     /// </summary>
     public static List<Type> Deck() => new()
     {
+        // ── 固定 3 张（下标 0~2，用户要求不动）──
         typeof(Speedster),        // 1  速行者+（升级版，见 AscensionUpgrades/UpgradedEntries）
         typeof(Backstab),         // 2  背刺（消耗）
         typeof(GrandFinale),      // 3  华丽收场（附魔王室认证）
-        typeof(StrikeSilent),     // 4  打击
-        typeof(DefendSilent),     // 5  防御
-        typeof(FlickFlack),       // 6  翻越撑击
-        typeof(EscapePlan),       // 7  逃脱计划
-        typeof(Deflect),          // 8  偏折
-        typeof(Untouchable),      // 9  触不可及
-        typeof(LegSweep),         // 10 扫腿
-        typeof(DaggerThrow),      // 11 投掷匕首
+        // ── 中间 18 张（★ v0.2.1296 全部按用户给的顺序重排 / 补牌）──
+        typeof(FlickFlack),       // 4  翻越撑击
+        typeof(Blur),             // 5  残影
+        typeof(Deflect),          // 6  偏折
+        typeof(StrikeSilent),     // 7  打击
+        typeof(DefendSilent),     // 8  防御
+        typeof(Ricochet),         // 9  连续反弹
+        typeof(DefendSilent),     // 10 防御
+        typeof(Neutralize),       // 11 中和
         typeof(Murder),           // 12 谋杀（★ v0.2.1246：**默认未升级** = 3 费，进阶 9 才升级）
-        typeof(Blur),             // 14 残影
-        typeof(DefendSilent),     // 15 防御（★★★ v0.2.1257：**原「生存者」**。见 `DrawOrder` 下标 3 的说明）
-        typeof(MementoMori),      // 16 铭记死亡
-        typeof(Neutralize),       // 17 中和
-        typeof(Acrobatics),       // 18 杂技
-        typeof(Prepared),         // 19 早有准备
-        typeof(Backflip),         // 20 后空翻
-        typeof(Ricochet),         // 21 连续反弹
-        typeof(StrikeSilent),     // 22 打击
-        typeof(SuckerPunch),      // 23 突然一拳
-        typeof(DefendSilent),     // 24 防御
+        typeof(StrikeSilent),     // 13 打击
+        typeof(DefendSilent),     // 14 防御
+        typeof(Anticipate),       // 15 预判（★ v0.2.1296 新加：0 费，本回合 +2 敏捷，不抽牌）
+        typeof(DodgeAndRoll),     // 16 闪躲翻滚（★ v0.2.1296 新加：1 费，4 格挡 + 下回合 4 格挡）
+        typeof(MementoMori),      // 17 铭记死亡
+        typeof(Untouchable),      // 18 触不可及
+        typeof(SuckerPunch),      // 19 突然一拳
+        typeof(LegSweep),         // 20 扫腿
+        typeof(DefendSilent),     // 21 防御
+        // ── 尾段 7 张（下标 21~27，用户要求不动）──
+        typeof(Acrobatics),       // 22 杂技
+        typeof(Backflip),         // 23 后空翻
+        typeof(DaggerThrow),      // 24 投掷匕首
+        typeof(Expertise),        // 25 独门技术（v0.2.1295 起：尾段那一格，净 2）
+        typeof(DefendSilent),     // 26 防御
+        typeof(Prepared),         // 27 早有准备
+        typeof(EscapePlan),       // 28 逃脱计划
     };
 
     /// <summary>天生就是**升级版**的牌（速行者+）。</summary>
@@ -181,43 +199,45 @@ public static class GrandFinaleSilentScript
         "SPEEDSTER",      // 0  速行者+（能力牌，打完离场）
         "BACKSTAB",       // 1  背刺（消耗）
         "GRAND_FINALE",   // 2  华丽收场（附魔王室认证）
-        // ── 下标 3~13：★ v0.2.1245 用户点名的中段 11 张（顺序逐字照抄）——
-        //    第 1 回合起手 7 张 = 0~6 ⇒ 生存者 / 翻越撑击 / 残影 / 偏折 进来，压力比上一版小得多 ──
-        // ★★★ v0.2.1257（用户）：「**这个生存者很烦人，把它换成防御吧**」——
-        //   她手里只剩「中和 / 生存者 / 华丽收场」时，会先打中和、再由**生存者的『弃 1 张』**
-        //   把**华丽收场**扔掉（`GuardDiscardPick` 只在「还有别的候选」时才护着华丽收场，
-        //   候选只剩它一张时原版照样弃）。换成**防御**（`DEFEND_SILENT`，1 费 5 格挡，
-        //   **没有任何弃牌**）之后这条「自己把华丽收场弃掉」的路径**整条消失**。
-        //   ⚠ 卡组里本来就有两张防御（下标 19/20）⇒ 换完是**三张**；尾段 7 格
-        //     （16 杂技 / 17 后空翻 / 18 投掷匕首 / 19 防御 / 20 防御 / 21 早有准备 / 22 逃脱计划）
-        //     **一格没动** ⇒ P=0~6 的逐格可解性不变（模拟见 `.tmp/sly-v1257-sim.py`）。
-        "DEFEND_SILENT",  // 3  防御（★ v0.2.1257：原「生存者」；1 费 5 格挡，**不弃牌**）
-        "FLICK_FLACK",    // 4  翻越撑击（1 费 7 群伤）
-        "BLUR",           // 5  残影（1 费 5 格挡，格挡不清）
-        "DEFLECT",        // 6  偏折（0 费 4 格挡）
-        "STRIKE_SILENT",  // 7  打击
+        // ── 中间 18 张（下标 3~20）★★★ v0.2.1296：用户 2026-12-15 给的削弱版顺序（逐字照抄）──
+        //    用户：「该削弱华丽猎了。在保持前三张和后 7 张不变的情况下，改和添加中间的牌
+        //    （目前华丽收场的频率太高了）：翻越撑击、残影、偏折、打击、防御、连续反弹、防御、中和、
+        //    谋杀、打击、防御、预判、闪躲翻滚、铭记死亡、触不可及、突然一拳、扫腿、防御」
+        //    与上一版（13 张）相比：防御 1 → 4 张、新增 预判 `ANTICIPATE`、闪躲翻滚 `DODGE_AND_ROLL`
+        //    ⇒ 牌组 23 → **28 张**（3 + 18 + 7）；**这两张都不抽牌**（净 0），所以凑华丽的算术不变。
+        //    实测：落地/场 4.43 → **3.62**（-18%），而「抽牌堆 0~6 一定华」仍 **100.00%**
+        //    （`.tmp/sly-v1316-28cards.out.txt`）。
+        "FLICK_FLACK",    // 3  翻越撑击（1 费 7 群伤）
+        "BLUR",           // 4  残影（1 费 5 格挡，格挡不清）
+        "DEFLECT",        // 5  偏折（0 费 4 格挡）
+        "STRIKE_SILENT",  // 6  打击
+        "DEFEND_SILENT",  // 7  防御
         "RICOCHET",       // 8  连续反弹
-        "NEUTRALIZE",     // 9  中和
-        "MURDER",         // 10 谋杀
-        "STRIKE_SILENT",  // 11 打击 ×2（★ v0.2.1246：按「entry+第几次出现」逐张消费 ⇒ 这一格真的是
-                          //    第 2 张打击；旧写法会把它拉到第 7 格后面，导致 8 格以后整体错位）
-        "MEMENTO_MORI",   // 12 铭记死亡
-        "SUCKER_PUNCH",   // 13 突然一拳
-        // ── 下标 14~15：用户没点名的两张（触不可及 / 扫腿）——
-        //    机制上只能落这里：尾段模板 = 表里**最后 7 格**，所以尾 7 必须是 16~22 ──
-        "UNTOUCHABLE",    // 14 触不可及
-        "LEG_SWEEP",      // 15 扫腿
-        // ── ★ 下标 16~22：尾部 7 张（= `TailTemplateCount` 钉在堆底的那 7 格）──
-        "ACROBATICS",     // 16 ★ 抽 3（净 3）—— P=6 的唯一入口，也是 P=5/4 的主力
-        "BACKFLIP",       // 17 ★ 抽 2（净 2）—— 不弃牌，P=5 与 P=3 的关键
-        "DAGGER_THROW",   // 18 ★ 抽 1 弃 1（净 1）—— P=2/1 的入口（9 伤顺手）
-        "DEFEND_SILENT",  // 19 垃圾（防御 ×2，给「本能反应」当弃牌燃料 / P≤2 的垫底）
-        "DEFEND_SILENT",  // 20 ⚠ v0.2.1289：**尾段不放独门技术** —— 模拟实测把尾段一张防御换成它，
-                          //    覆盖率 98.89% → **94.20%**（尾段模板的算术被打乱，失败分布从 {3,6}
-                          //    变成 {2: 379, 3, 5, 6}）⇒ 独门技术放**前段下标 15**、尾段 7 张一个字不动。
-        "PREPARED",       // 21 ★ 抽 1 弃 1（净 1，0 费）—— P=1 的**唯一解**：
-                          //     它必须在**手里**（下标 19~21 这一格），不能沉到最底（见类型注释）
-        "ESCAPE_PLAN",    // 22 ★ v0.2.1280：按卡面**净减 1**（不再先往堆顶塞防御）——
+        "DEFEND_SILENT",  // 9  防御
+        "NEUTRALIZE",     // 10 中和
+        "MURDER",         // 11 谋杀（★ 默认未升级 = 3 费，进阶 9 才升级）
+        "STRIKE_SILENT",  // 12 打击 ×2（★ v0.2.1246：按「entry+第几次出现」逐张消费 ⇒ 这一格真的是第 2 张打击）
+        "DEFEND_SILENT",  // 13 防御
+        "ANTICIPATE",     // 14 预判（★ v0.2.1296 新加：0 费，本回合 +2 敏捷，**不抽牌**）
+        "DODGE_AND_ROLL", // 15 闪躲翻滚（★ v0.2.1296 新加：1 费，4 格挡 + 下回合 4 格挡，**不抽牌**）
+        "MEMENTO_MORI",   // 16 铭记死亡
+        "UNTOUCHABLE",    // 17 触不可及
+        "SUCKER_PUNCH",   // 18 突然一拳
+        "LEG_SWEEP",      // 19 扫腿
+        "DEFEND_SILENT",  // 20 防御
+        // ── 尾段 7 张（下标 21~27，= `TailTemplateCount` 钉在堆底的那 7 格；用户要求**不动**）──
+        "ACROBATICS",     // 21 ★ 抽 3（净 3）—— P=6 的唯一入口，也是 P=5/4 的主力
+        "BACKFLIP",       // 22 ★ 抽 2（净 2）—— 不弃牌，P=5 与 P=3 的关键
+        "DAGGER_THROW",   // 23 ★ 抽 1 弃 1（净 1）—— P=2/1 的入口（9 伤顺手）
+        // ★★★ v0.2.1295（用户：「用无保留①独门技术吧……」）：尾段这一格（原「防御」）→ **独门技术**
+        //   （净 2 / 1 费）。它把老失败的 17 例（P=6、手里只有杂技3、堆里只有匕首1+早准1 ⇒ 3+1+1=5）
+        //   填成 3+2+1=6。⚠ v0.2.1289 那次测出的「放尾段 94.20%」是模拟器的 `gf.DECK` 没改
+        //   （要加的牌根本没进牌堆）⇒ **那条旧结论作废**，v0.2.1295 才是真数（见 `.tmp/sly-v1308-final.out.txt`）。
+        "EXPERTISE",      // 24 ★ 独门技术：抽 2（净 2）+ 本回合保留你的手牌（后者对她不生效，见 BossPiles）
+        "DEFEND_SILENT",  // 25 垃圾（防御，给「本能反应」当弃牌燃料 / P≤2 的垫底）
+        "PREPARED",       // 26 ★ 抽 1 弃 1（净 1，0 费）—— P=1 的**唯一解**：
+                          //     它必须在**手里**（尾段倒数第二格），不能沉到最底（见类型注释）
+        "ESCAPE_PLAN",    // 27 ★ v0.2.1280：按卡面**净减 1**（不再先往堆顶塞防御）——
                           //     只当弃牌喂料 + 被 P=1 那张「早有准备」抽掉，所以放在**最底**
     };
 
@@ -315,15 +335,30 @@ public static class GrandFinaleSilentScript
             case "PREPARED": return 1;
             case "BACKFLIP": return 1;
             case "DAGGER_THROW": return 1;
+            // ★ v0.2.1295：独门技术（尾段下标 19）与另外四张抽牌牌同档 1 —— 手里有垃圾（≥2）时先丢垃圾，
+            //   只有「手里全是零件」时它才可能被本能反应丢掉（模拟也是按 1 档算的）。
+            case "EXPERTISE": return 1;
 
-            // ★★★ v0.2.1244：1 → **6** —— 「优先当弃牌喂料」（用户口径）。
-            //   它净减 **0**（见 `GrandFinaleSilentBrain.PileReduction`：打之前先往堆顶塞一张
-            //   「防御」再抽它）⇒ 对凑华丽毫无用处，唯一的价值就是**给「本能反应」当弃牌**。
-            //   6 的含义：比偏折(5)/生存者(4)/突然一拳(3)/中和·谋杀(2)/四张抽牌牌(1) **都先丢**，
-            //   但仍然排在打击(10)/防御(9)/扫腿(12)/名牌(97~100) 之后 ⇒ 手里有真垃圾时先丢垃圾，
-            //   没有垃圾时它就是那张「随时能丢的牌」⇒ **手里几乎永远有东西可丢**，
-            //   `SettleOne` 那条「没有可丢的牌」的兜底也就几乎走不到。
-            case "ESCAPE_PLAN": return 6;
+            // ★★★ v0.2.1320：**6 → 1**（回到 v0.2.1242 的档位）。
+            //
+            //   用户 2026-12-16 实机截图（回合 11、手牌 [华丽收场, 后空翻, 独门技术, 扫腿]、抽牌堆 1 张）：
+            //   「？？？你不是说 100% 吗」。根因就是这一行：
+            //     · v0.2.1244 把逃脱计划从 1 提到 **6**（「优先当弃牌喂料」）；
+            //     · 而 v0.2.1295~1316 那些「100%」全是**用 ESCAPE_PLAN = 1 的旧表**测的
+            //       （`.tmp/sly-v1316-28cards.py` 用 `prio_policy="cand-net1-0"`，只覆盖了
+            //        DAGGER_THROW / PREPARED 两张，ESCAPE_PLAN 还是 `PRIO` 的 1）⇒ 模拟器与实机
+            //        在这一格上不一致，100% 是**测错了**，不是实现退化。
+            //   实测（`.tmp/sly-v1318-ship.py`，28 张牌组、2 种子 × 200 节奏 × 14 回合）：
+            //     ESCAPE_PLAN = 1 ⇒ **1446/1446 = 100.00%**（大样本 17680/17680）；
+            //     ESCAPE_PLAN = 6 ⇒ 1410/1458 = **96.71%**（失败分布 {1:33, 6:15}）。
+            //   档位全扫（`.tmp/sly-v1319-prio-sweep.py`）：0（永不丢）= 90.09%、
+            //     2 = 96.57%、3/4/5/6 = 96.71% ⇒ **只有 1 能到 100%**。
+            //   机理：那一格上她手里是 `[华丽收场, 后空翻(0=这一手要用的), 独门技术(1), 逃脱计划(1~6)]`，
+            //     丢 6 档 ⇒ 丢掉的正是 P=1 唯一解（逃脱计划）；丢 1 档且平局取**手牌靠前**的那张
+            //     ⇒ 丢独门技术、留下逃脱计划 ⇒ 下一笔本能反应后依然能凑出 P=1。
+            //   ⚠ 代价：又回到「手里全是抽牌牌时会没东西可丢」那种工况 —— 那条早有兜底
+            //     （`InstinctReactionPower.SettleOne`：没有可丢的就仍然抽 1 张）。
+            case "ESCAPE_PLAN": return 1;
             case "NEUTRALIZE": return 2;
             // ★ v0.2.1237：0 → 2（可丢区间，但排在所有 >=3 的牌之后才丢）
             case "MURDER": return 2;
@@ -364,10 +399,11 @@ public static class GrandFinaleSilentScript
     /// </summary>
     private static readonly Dictionary<Monsters.CharBossMonster, HashSet<string>> FinalePieces = new();
 
-    /// <summary>这五张是「能净减少抽牌堆」的牌 = 凑华丽的零件（★ v0.2.1244 单独抽出来）。</summary>
+    /// <summary>这些是「能净减少抽牌堆」的牌 = 凑华丽的零件（★ v0.2.1244 单独抽出来）。</summary>
     public static bool IsDrawCardEntry(string entry)
         => entry == "ACROBATICS" || entry == "BACKFLIP" || entry == "PREPARED"
-        || entry == "DAGGER_THROW" || entry == "ESCAPE_PLAN";
+        || entry == "DAGGER_THROW" || entry == "ESCAPE_PLAN"
+        || entry == "EXPERTISE";   // ★ v0.2.1295：独门技术（抽 2 = 净 2）
 
     /// <summary>
     /// ★★★ v0.2.1244：**这一手真正需要的那几张抽牌牌**（`GrandFinaleSilentBrain.Plan` 算完计划后调）。

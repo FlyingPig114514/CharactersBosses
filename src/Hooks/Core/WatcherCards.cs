@@ -1000,8 +1000,12 @@ internal static class WatcherCards
     /// 而 `GetTotalMantraGained` 就是读这个属性）。用户 2026-11-16：
     /// 「光辉的伤害预览似乎没有计算虔信、手摇鼓和她特殊效果…导致的她在回合开始时的真言变化」。
     ///
-    /// ⚠ 注意它是「**累计获得**」：她特殊效果每回合扣掉的那 5 层**不会**让它变小
-    ///   （我们的 `SetMantra` 只改 `Mantra` power 自己的层数）。
+    /// ⚠ 观者模组里它是「**累计获得**」：只有 `WatcherCombatHelper.GainMantra` 里那句
+    ///   `TotalMantraGainedThisCombat += amount` 会改它 —— 所以她回合开始扣掉的 5/6 层**原本不会**
+    ///   让光辉变小（我们自己的 `SetMantra` 也只改 `Mantra` power 的层数）。
+    ///   ★ v0.2.1305：用户 2026-12-16 明确要求「回合开始时她失去的真言确实应该要减少光辉的伤害」
+    ///   ⇒ 现在**我们主动把这一笔也减进这个计数器**（见 <see cref="SubtractTotalMantraGained"/>，
+    ///   调用点在 `BossDevotionPower.AfterSideTurnStart` 的回合开始扣真言处）。
     /// ⚠ B 版（lamali）的光辉走 `WithCalculatedDamage(12, MantraGainedThisCombat, …)`，
     ///   那个数**已经在牌面的 `DynamicVars.Damage` 里**了 ⇒ 调用方不要再加一遍（见 BossIntentBuilder 的 gate）。
     /// </summary>
@@ -1009,8 +1013,47 @@ internal static class WatcherCards
     {
         try
         {
+            var prop = TotalMantraProp(owner, out var power);
+            if (prop == null || power == null) return 0;
+            var value = prop.GetValue(power);
+            if (value is int gained) return Math.Max(0, gained);
+        }
+        catch { /* 读不到当 0 */ }
+        return 0;
+    }
+
+    /// <summary>
+    /// 把「本场累计获得的真言」**减掉** amount（钳到 0）。
+    ///
+    /// ★★ v0.2.1305（用户 2026-12-16）：「回合开始时她失去的真言确实应该要减少光辉的伤害啊」
+    ///   —— 原版观者模组里 `TotalMantraGainedThisCombat` 只增不减（`GainMantra` 里 `+= amount`），
+    ///   于是她每回合流失的真言对「光辉」毫无影响。用户要的是「失去真言 ⇒ 光辉变弱」，
+    ///   所以这里由**我们**把这一笔扣进计数器（调用点只有一处：回合开始扣真言那一步）。
+    ///
+    /// ⚠ 只影响读这个计数器的牌（观者模组里就是「光辉」）；满 10 层进神格时消耗掉的 10 层**不扣**
+    ///   （那是原版观者的设计，用户这次只要求「回合开始失去的」那一笔）。
+    /// </summary>
+    internal static void SubtractTotalMantraGained(Player? owner, int amount)
+    {
+        try
+        {
+            if (amount <= 0) return;
+            var prop = TotalMantraProp(owner, out var power);
+            if (prop == null || power == null) return;
+            int cur = prop.GetValue(power) is int v ? v : 0;
+            prop.SetValue(power, Math.Max(0, cur - amount));
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 扣「本场累计真言」失败（忽略）: " + e.Message); }
+    }
+
+    /// <summary>那个「累计获得真言」的属性 + 它所在的那个 power（拿不到就 null）。</summary>
+    private static System.Reflection.PropertyInfo? TotalMantraProp(Player? owner, out object? power)
+    {
+        power = null;
+        try
+        {
             var powers = owner?.Creature?.Powers;
-            if (powers == null) return 0;
+            if (powers == null) return null;
             for (int i = 0; i < powers.Count; i++)
             {
                 var p = powers[i];
@@ -1020,12 +1063,13 @@ internal static class WatcherCards
                 if (name != "WatcherStatePower" && name != "WatcherState") continue;
                 var prop = p.GetType().GetProperty("TotalMantraGainedThisCombat",
                     BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                var value = prop?.GetValue(p);
-                if (value is int gained) return Math.Max(0, gained);
+                if (prop == null) continue;
+                power = p;
+                return prop;
             }
         }
-        catch { /* 读不到当 0 */ }
-        return 0;
+        catch { /* 忽略 */ }
+        return null;
     }
 
     /// <summary>

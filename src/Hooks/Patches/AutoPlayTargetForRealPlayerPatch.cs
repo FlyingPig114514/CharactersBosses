@@ -296,3 +296,121 @@ internal static class AutoPlayTargetForRealPlayerPatch
         try { return creature?.Name ?? "?"; } catch { return "?"; }
     }
 }
+
+/// <summary>
+/// **「轰击醒来后反噬」的落点探针**（v0.2.1333，用户 2026-12-16：
+/// 「轰击储醒后它的轰击应该转为打自己啊，怎么还打玩家？」）。
+///
+/// 日志实证（那一场 23:47:13 / 23:47:14）：
+///   · `环绕轨道·轰击目标：… 已唤醒=True … 本机目标=她自己（反噬）` —— 上面那个 `AutoPlay` 前缀
+///     **确实把 target 改成了她自己**；
+///   · 可两秒后 `效果追踪 HP  Silent −11.25` —— 掉血的还是玩家。
+/// 也就是说目标在我们**之后**某一步被换掉了（`CardCmd.AutoPlay` → `OnPlayWrapper` →
+/// `Bombardment.OnPlay` → `DamageCmd.Attack(...).Targeting(cardPlay.Target)` → `AttackCommand.Execute`
+/// → `CreatureCmd.Damage`）。
+///
+/// 这里就在每个环节各打一行，一眼看出是谁换的：
+///   ① `Hook.BeforeCardPlayed`（`cardPlay.Target` 已经定下来那一刻）；
+///   ② `AttackCommand.Execute`（攻击指令自己拿到的 `SingleTarget`）。
+/// 只在「我们的 Boss 打 BOMBARDMENT」时打，最多 24 行。
+/// </summary>
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Hooks.Hook), nameof(MegaCrit.Sts2.Core.Hooks.Hook.BeforeCardPlayed))]
+internal static class BombardTargetProbeBeforePlayPatch
+{
+    private static int _logs;
+
+    [HarmonyPostfix]
+    public static void Postfix(CardPlay? cardPlay)
+    {
+        try
+        {
+            if (_logs > 24) return;
+            var card = cardPlay?.Card;
+            if (card == null) return;
+            if (SafeEntryOf(card) != "BOMBARDMENT") return;
+            if (card.Owner?.Creature?.Monster is not Monsters.CharBossMonster boss) return;
+            _logs++;
+            Logger.Log($"[CharBoss] 轰击探针①：BeforeCardPlayed 时 cardPlay.Target=" +
+                       $"{SafeNameOf(cardPlay!.Target)}（她自己={SafeNameOf(boss.Creature)}；" +
+                       $"Awake={CharacterBosses.Powers.BossOrbitalBombardPower.Awake}）");
+        }
+        catch { /* 纯诊断 */ }
+    }
+
+    internal static string SafeEntryOf(CardModel? card)
+    {
+        try { return card?.Id.Entry ?? "?"; } catch { return "?"; }
+    }
+
+    internal static string SafeNameOf(Creature? creature)
+    {
+        try { return creature?.Monster?.Id.Entry ?? creature?.Name ?? "空"; } catch { return "?"; }
+    }
+}
+
+/// <summary>
+/// 轰击探针②：攻击指令自己拿到的是谁（`AttackCommand.Execute` 一进门就看 `SingleTarget`）。
+/// ⚠ `SingleTarget` / `IsSingleTargeted` / `IsMultiTargeted` / `IsRandomlyTargeted` 这几个成员
+///   **0.111 / 0.113 上没有**（编译实测 CS1061：`AttackCommand` 未包含 `SingleTarget`），
+///   所以这里全走反射 —— 三份实现都能编、拿不到就只打 `单目标=?`。
+/// </summary>
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Commands.Builders.AttackCommand), nameof(MegaCrit.Sts2.Core.Commands.Builders.AttackCommand.Execute))]
+internal static class BombardTargetProbeAttackPatch
+{
+    private static int _logs;
+    private static bool _resolved;
+    private static System.Reflection.PropertyInfo? _singleTargetProp;
+    private static System.Reflection.FieldInfo? _singleTargetField;
+    private static System.Reflection.PropertyInfo? _isSingleProp;
+    private static System.Reflection.PropertyInfo? _isMultiProp;
+    private static System.Reflection.PropertyInfo? _isRandomProp;
+
+    private static void Resolve()
+    {
+        if (_resolved) return;
+        _resolved = true;
+        try
+        {
+            var t = typeof(MegaCrit.Sts2.Core.Commands.Builders.AttackCommand);
+            const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            _singleTargetProp = t.GetProperty("SingleTarget", F);
+            _singleTargetField = t.GetField("_singleTarget", F);
+            _isSingleProp = t.GetProperty("IsSingleTargeted", F);
+            _isMultiProp = t.GetProperty("IsMultiTargeted", F);
+            _isRandomProp = t.GetProperty("IsRandomlyTargeted", F);
+        }
+        catch { /* 纯诊断 */ }
+    }
+
+    [HarmonyPrefix]
+    public static void Prefix(MegaCrit.Sts2.Core.Commands.Builders.AttackCommand __instance)
+    {
+        try
+        {
+            if (_logs > 24) return;
+            var attacker = __instance?.Attacker;
+            if (attacker?.Monster is not Monsters.CharBossMonster) return;
+            var source = __instance!.ModelSource as CardModel;
+            if (source == null || BombardTargetProbeBeforePlayPatch.SafeEntryOf(source) != "BOMBARDMENT") return;
+            Resolve();
+            _logs++;
+
+            Creature? single = null;
+            try { single = (_singleTargetProp?.GetValue(__instance) ?? _singleTargetField?.GetValue(__instance)) as Creature; }
+            catch { /* 忽略 */ }
+            string flags = "?";
+            try
+            {
+                flags = $"{_isSingleProp?.GetValue(__instance)}/{_isMultiProp?.GetValue(__instance)}/" +
+                        $"{_isRandomProp?.GetValue(__instance)}";
+            }
+            catch { /* 忽略 */ }
+
+            Logger.Log($"[CharBoss] 轰击探针②：AttackCommand.Execute 开始 —— SingleTarget=" +
+                       $"{BombardTargetProbeBeforePlayPatch.SafeNameOf(single)}" +
+                       $"（单目标/多目标/随机 = {flags}）");
+        }
+        catch { /* 纯诊断 */ }
+    }
+}

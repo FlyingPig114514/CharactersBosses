@@ -44,11 +44,10 @@ public static class DebrisRegentScript
                 C<DefendRegent>()),
 
             T("这张碰撞轨迹会在进阶9升级", 2,
-                // 用户 2026-10-30：**太阳打击 → 下砸（CRUSH_UNDER）**，1 费打全体 8 伤（群攻增强）
-                // ★ 2026-11-26（用户：「进阶8 的群星之子升级不应该只写在剧本里，而应该和其他的一样，
-                //   写在进阶升级那里」）⇒ 群星之子改为在 `BossDefs.Regent` 的 `AscensionUpgradesByAct`
-                //   里登记（(8, 1, ChildOfTheStars)），这里只剩进阶 9 那张碰撞轨迹按张标。
-                C<ChildOfTheStars>(), C<CrushUnder>(), At(9, typeof(CollisionCourse))),
+                // ★★ 2026-12-15（用户：「削弱 1 层 boss 的群攻：……碎屑储：……第三回合的下砸改为打击」）：
+                //   **下砸（`CrushUnder`，1 费群攻 8 伤）→ 打击**（`StrikeRegent`，单体）⇒ 她不再有群攻牌。
+                //   ⚠ 现在剧本里只剩这一格有下砸（x 回合那张随本轮改动一起没了），所以换的是这一张。
+                C<ChildOfTheStars>(), C<StrikeRegent>(), At(9, typeof(CollisionCourse))),
 
             T("彗星、笨拙、贪婪（两张都是诅咒，出不了）", 3,
                 C<Comet>(), C<Clumsy>(), C<Greed>()),
@@ -59,12 +58,15 @@ public static class DebrisRegentScript
                 // ⇒ 从那回合起攻击 −25%，比纯占位的伤口更难受。结算走 RunCurseTurnEndHooks）
                 C<DefendRegent>(), C<DefendRegent>(), C<Doubt>()),
 
-            T("洗牌。第二张碰撞轨迹会在进阶9升级", 5,
-                C<CollisionCourse>(), C<CrushUnder>(), At(9, typeof(CollisionCourse))),
+            // ★★ 2026-12-15（用户）：「第 5（x）回合改为 碰撞轨迹、隐秘藏品+、防御」——
+            //   原来是「碰撞轨迹、下砸、碰撞轨迹（进阶 9 升级）」⇒ 群攻与第二张碰撞轨迹都撤了。
+            T("洗牌。碰撞轨迹、隐秘藏品+、防御（能量 3：0 + 1 + 1 = 2，都打得出来）", 5,
+                C<CollisionCourse>(), C<HiddenCache>(true), C<DefendRegent>()),
 
-            T("隐秘藏品+、防御、防御（第三张防御 1 费，没费打不了）", 6,
-                // 用户 2026-10-30：**群星斗篷 → 防御**（同上，第 6 回合同样会有一张防御打不了）
-                C<HiddenCache>(true), C<DefendRegent>(), C<DefendRegent>()),
+            // ★★ 2026-12-15（用户）：「第 6（x+1）回合改为 碰撞轨迹（进阶 9 时升级）、打击、防御」。
+            //   ⇒ 进阶 9 的那张升级牌从 x 回合挪到 x+1 回合。
+            T("这张碰撞轨迹会在进阶9升级", 6,
+                At(9, typeof(CollisionCourse)), C<StrikeRegent>(), C<DefendRegent>()),
 
             T("彗星、防御、贪婪（诅咒，出不了）", 7,
                 C<Comet>(), C<DefendRegent>(), C<Greed>()),
@@ -85,8 +87,8 @@ public static class DebrisRegentScript
     public static List<Type> Deck() => new()
     {
         typeof(HiddenCache), typeof(ChildOfTheStars),
-        // 用户 2026-10-30：太阳打击 → 下砸（群攻）；群星斗篷 → 防御
-        typeof(CrushUnder), typeof(CollisionCourse), typeof(CollisionCourse),
+        // ★★ 2026-12-15（用户：「削弱 1 层 boss 的群攻」）：下砸（群攻）→ **打击**（单体）。
+        typeof(StrikeRegent), typeof(CollisionCourse), typeof(CollisionCourse),
         typeof(Comet),
         typeof(StrikeRegent), typeof(DefendRegent), typeof(DefendRegent),
         typeof(DefendRegent), typeof(DefendRegent),

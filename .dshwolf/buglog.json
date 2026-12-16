@@ -1916,6 +1916,68 @@
       "fix": "git checkout HEAD -- src/CharacterBosses.json 还原，再用 Python 以 utf-8-sig 改 version（.tmp/fix-manifest-version.py，保留 BOM/换行）；打包前先跑 .tmp/scan-mojibake.py 扫私有区字符。注意 edit 工具改这个文件会把 BOM 弄掉",
       "file": "src/CharacterBosses.json",
       "at": "2026-12-15T15:41:00.511Z"
+    },
+    {
+      "id": "bug-291-mxpfb9ey",
+      "error_message": "华丽猎模拟器测「加牌 / 换牌 / 换尾段」时加进去的牌根本不在抽牌堆里：脚本只改 ORDER（牌序）没改 gf.DECK（23 张牌组常量），而 pile_from_draw_order 是「把 DECK 按 rank 排序」⇒ 新牌永远不出现。结果 v0.2.1276~1291 得出一整批假结论：「加牌没用」「独门技术放前段 98.89% 持平 / 放尾段 94.20%」「尾段 7 格全换零件 85.5%」",
+      "fix": "测加牌/换牌必须同时改 gf.DECK（.tmp/sly-v1305-expertise.py 里 measure(..., deck=...) 已这么做）。改完真数：尾段下标 19 的防御换成 独门技术 / 后空翻 / 逃脱计划 = 1775/1773/1774 全 100.00%（不保留），已按「独门技术」落地 v0.2.1295",
+      "file": ".tmp/sly-v1305-expertise.py / .tmp/sly-v1308-final.py",
+      "at": "2026-12-16T01:00:01.258Z"
+    },
+    {
+      "id": "bug-292-mxpp5cj7",
+      "error_message": "神格观《登神》/ 华丽猎《谢幕》的自制 BGM 在 Boss 死后继续循环播放，且听不到 boss 战胜利音效（v0.2.1300 修）。根因：这两条自制曲用自建 AudioStreamPlayer、不走 FMOD ⇒ 原版 NRunMusicController.StopCustomMusic() 停不掉；它们唯一的退场路径写在 SlyBgm.Tick / WatcherLayersTick 里，而那两条 tick 挂在 BossFrameTick.TickInner 的 `if (boss == null) return;` 之后 ⇒ Boss 一死、BossHandUi.EndFight 把 CurrentBoss 置空后 tick 再也不跑 ⇒ 曲子一直循环，原版胜利段落被压在下面",
+      "fix": "新增 BossBgm.StopCustomLayers(reason)（显式停《谢幕》+《登神》两条自制曲流，各自 if(!_active) return 幂等；《谢幕》重音尾巴仍保留），在 BossBgm.Restore() 和 BossHandUi.EndFight() 两处调用",
+      "file": "src/Hooks/Core/BossBgm.cs / src/Hooks/UI/BossHandUi.cs",
+      "at": "2026-12-16T05:35:21.523Z"
+    },
+    {
+      "id": "bug-293-mxppqzf3",
+      "error_message": "轰击储一进战斗就放仪式兽「二阶段」音乐：v0.2.1211 照女王 queen_progress 的 1/2 给 ceremonial_beast_progress 发了 1（一阶段），而这首先天性没有「1=一阶段」。",
+      "fix": "BossBgm.CeremonialPhase1/2 改成 0f/1f（原版仪式兽一阶段根本不下发该参数 ⇒ 默认 0；进入 IsInSecondPhase 后才写 1，死亡写 5）；并在 PlayVanillaOther 接管曲目那一刻先摆一次一阶段。依据：.tmp/bgm-param-labels.py（fmodstudio.dll 读参数描述：0~5 连续、默认 0）+ .tmp/CeremonialBgVfx.cs + .tmp/QueenBg.cs + .tmp/Vantom.cs。顺带 DeathParamOf 补 act1_boss_ceremonial_beast / act1_boss_vantom（死亡段落 5）。",
+      "at": "2026-12-16T05:52:10.959Z"
+    },
+    {
+      "id": "bug-294-mxprc2zr",
+      "error_message": "戳击（奥斯提牌）的伤害预览会因亡灵契约师失去力量而降低（意图 0），且卡面显示 11（应为 6）：①OstyFinalDamage 里 dealer 用 `Osty ?? 她自己`，奥斯提不在场（她第 1 回合才召唤）时退化成她本人 ⇒ 她的 -8 力量算进奥斯提的攻击；②原版 OstyDamageVar.UpdateCardPreview 里 CreatureCmd.GetDamageResultsPreview(...).Sum(TotalDamage+OverkillDamage) 把「为你而死」承伤重定向算两遍（吃 6 掉 1 溢出 5 + 玩家 10 格挡的 5 = 11）。",
+      "fix": "v0.2.1303：①OstyFinalDamage 的 dealer 改成 `card.Owner?.Osty`（没有就 null，绝不退回她自己）；②新增 Patches/BossCardFaceDamagePatch.cs，对我们 Boss 的牌（OstyDamageVar/DamageVar/CalculatedDamageVar）在跑卡面预览时只跑 Hook.ModifyDamage(All)、跳过 GetDamageResultsPreview 求和，玩家自己的牌不动；③顺手删掉 BossIntentBuilder.CalcifyAdd 与 OstyScaledDamage 里的手工钙化（奥斯提在场时管道自己会加 ⇒ 双份 +4），改由 OstyFinalDamage 在奥斯提不在场时补一次。",
+      "at": "2026-12-16T06:36:34.983Z"
+    },
+    {
+      "id": "bug-295-mxpwiic3",
+      "error_message": "神格观「光辉」的伤害预览被低估（显示 2，应为 5）：v0.2.1221 的 ProjectTurnStartChange 按「她回合开始真言的净变化」补 delta（含 −5/−6 那一笔），但光辉伤害 = 牌面 + WatcherStatePower.TotalMantraGainedThisCombat，该计数器只增不减，扣真言/满 10 消耗都不影响它。",
+      "fix": "v0.2.1304：BossDevotionPower.ProjectTurnStartChange → ProjectTurnStartGain（只返回她回合开始会新获得的真言：虔信 buff + 手摇鼓 +1）；BossIntentBuilder 改成 if (watcherMantraDelta > 0) damage += watcherMantraDelta。依据：`.tmp/WatcherBrilliance.cs`（OnPlay = DynamicVars.Damage.BaseValue + GetTotalMantraGained）与 `.tmp/BrillianceDamageVar.cs`（牌面预览同公式）—— 卡面本来就是对的，只有我们的意图多减了 4 点。",
+      "at": "2026-12-16T09:01:32.883Z"
+    },
+    {
+      "id": "bug-296-mxpyd4pn",
+      "error_message": "观者模组的 WatcherStatePower.TotalMantraGainedThisCombat 只增不减（唯一写入点是 WatcherCombatHelper.GainMantra 的 += amount），所以「神格观回合开始失去真言」对「光辉」的伤害毫无影响（v0.2.1304 因此把预览里的减法撤掉了，但用户 2026-12-16 明确要求失去真言要减光辉）。",
+      "fix": "v0.2.1305：由我们主动扣——新增 WatcherCards.SubtractTotalMantraGained（反射改 TotalMantraGainedThisCombat，钳到 0），调用点只有 BossDevotionPower.AfterSideTurnStart 的回合开始扣真言处（满 10 层进神格那 10 层不扣）；预览恢复净变化（ProjectTurnStartChange = 虔信+手摇鼓 − min(层数,6/5)）；运行期补 WatcherMod.BrillianceDamageVar.UpdateCardPreview 前缀让卡面也预演同一笔（仅 runGlobalHooks=true 时动手，否则会与 BossIntentBuilder 双份）。",
+      "at": "2026-12-16T09:53:21.179Z"
+    },
+    {
+      "id": "bug-297-mxq0qnqf",
+      "error_message": "华丽猎「抽牌堆 ≤6 ∧ 华丽收场在手 ⇒ 一定能华出来」实机只有 96.71%（不是 100%）：实机 `DiscardPriority(\"ESCAPE_PLAN\")` = 6（v0.2.1244 的「弃牌喂料」）而 v0.2.1295~1316 的模拟器测量用的是 ESCAPE_PLAN = 1 的旧表（模拟器 PRIO 是手抄的，没跟着改）。失败样本：回合 11 手牌 [GRAND_FINALE,BACKFLIP,EXPERTISE,LEG_SWEEP]、P=1（丢掉了 P=1 唯一解逃脱计划）。",
+      "fix": "v0.2.1320：ESCAPE_PLAN 6 → 1（sly-v1319 全扫证明只有 1 档能到 100%：0=90.09%、2=96.57%、3~6=96.71%、1=100%）。防再犯：新增 .tmp/sly-v1320-verify.py —— 从 C# 源码解析 DiscardPriority/PriorityFor 两张表喂给模拟器并逐项对比 PRIO；复测 1446/1446=100.00%、大样本 17680/17680。",
+      "at": "2026-12-16T10:59:51.591Z"
+    },
+    {
+      "id": "bug-298-mxq5p4gj",
+      "error_message": "第三方附属模组 CharBossesNinja 的三只蕾忍 Boss 打「收藏家藏品」时永远拿不到牌：它们的角色下标是 7（BossKeys.CharacterOf 由附属模组的后缀给出），而 DownfallCollectibleCompat.LootTable 只按 (角色 0~6, 幕) 索引 ⇒ ResolveLootCore 落空返回 false。",
+      "fix": "v0.2.1322：在 DownfallCollectibleCompat.ResolveLootCore 里加 TryNinjaLoot（变体 key → LexNinja2 卡牌类型全名，另加遭遇名兜底），类型用「扫程序集名含 LexNinja」的运行期反射解析（不编译期引用 LexNinja2）：LEXNINJA_BLADE→ReaperFlameBlade（死神火焰刀）、LEXNINJA_HAND→PowerJesus（神力大耶稣）、LEXNINJA_JIAHAO→AlanWalker（艾伦·沃克）。",
+      "at": "2026-12-16T13:18:38.035Z"
+    },
+    {
+      "id": "bug-299-mxq71goz",
+      "error_message": "两处：①华丽猎「铭记死亡」在多人时按原版打「生命值最少的玩家」（BossLockOn.LowestHpRealPlayer），可能打到没被她锁定的别人；②红蓝观 WATCHER_RUSHDOWN（v0.2.757）只注册进 BossKeys.All/档位表，漏了 WatcherRoster() ⇒ 正常抽阵容永远抽不到它，只能 fight 点名；附带 docs/bosses.md 因 data.json 里观者第1/2幕「空占位主设计」（name='WATCHER_DIVINITY 第N幕'）被数成 45 个档位。",
+      "fix": "v0.2.1323：①MementoMoriLowestHpPatch 目标改 BossLockOn.TargetFor(boss)（取不到才回退 LowestHpRealPlayer），BossIntentBuilder.MementoMoriAimedElsewhere 同步；只拦我们 Boss 的影子玩家。②WatcherRoster() 加回 WATCHER_RUSHDOWN（三层 18）。③make-bosses-md.ps1 跳过名字以「 第N幕」结尾的占位主设计 ⇒ 43（12/13/18）；重跑整条 wiki 链；i18n-en.json 补 2 条备注英译。",
+      "at": "2026-12-16T13:56:13.379Z"
+    },
+    {
+      "id": "bug-300-mxq8xisj",
+      "error_message": "碎屑储的墨影幻灵 BGM 分段提前了一回合、与她的彗星错位：vantom_progress（平静1/蓄力2/重音3）在 BossBgm.OnBossTurn 里发，而它挂在 PrepareTurn —— 那是玩家回合开始（原版 RollMove 排意图）的时点，不是她自己出牌的时刻。日志实证：22:46:25 同时打了「剧本第 3 回合: 打 [COMET]」和「vantom_progress=3」，中间隔着玩家整个第 3 回合。",
+      "fix": "v0.2.1324：新增 BossBgm.OnBossTurnStart(turnNumber)，改在 CharBossMonster.PlayPlannedCards（她自己回合开始、真正出牌前，DeadForThisTurn 之后）调用；OnBossTurn 里的 vantom 那段删掉（女王/仪式兽是状态型、由事件当场写，仍留每回合兜底）。段号映射不变：4 回合循环第 3 格 = 重音 = 彗星回合（第 3/第 7 回合，循环 5~8）。参照原版 Vantom 的时序：INK_BLOT/PREPARE→1、INKY_LANCE→2、DISMEMBER→3，都是它自己出招时写。",
+      "at": "2026-12-16T14:49:08.707Z"
     }
   ]
 }

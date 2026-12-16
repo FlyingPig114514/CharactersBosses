@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -87,6 +87,10 @@ public static class GrandFinaleSilentBrain
             case "ACROBATICS": return 3;
             // ★ v0.2.1291：箭雨 `SALVO` **不抽牌**（净 0）⇒ 不进这张表（它只负责「本回合保留手牌」）
             case "BACKFLIP": return 2;
+            // ★★★ v0.2.1295：**独门技术**（1 费：抽 2 + 本回合保留你的手牌）⇒ 净 2。
+            //   它是 v0.2.1295「不打保留也 100%」那条路的零件：尾段下标 19（原防御）。
+            //   ⚠ 反编译 `Models/Cards/Expertise.cs`：STS2 的独门技术是 `CardsVar(2)`（升级 +1）⇒ 抽 2。
+            case "EXPERTISE": return 2;
             case "ESCAPE_PLAN": return 1;
             case "PREPARED": return 1;
             case "DAGGER_THROW": return 1;
@@ -126,6 +130,9 @@ public static class GrandFinaleSilentBrain
     {
         "ACROBATICS",   // 杂技：1 费抽 3 弃 1（净减 3）
         "BACKFLIP",     // 后空翻：1 费 5 格挡 + 抽 2（净减 2）
+        // ★ v0.2.1295：独门技术（1 费抽 2 = 净减 2）—— 与 v0.2.1289 同一个位置（后空翻之后）。
+        //   窗口外照常打（当燃料），窗口内由 `protectDrawCards` / 凑华丽判定接管。
+        "EXPERTISE",
         // ★ v0.2.1291：箭雨 `SALVO` 不放这里 —— 它净抽 0（不是抽牌牌），由下面那条专门的规则打
         "ESCAPE_PLAN",  // 逃脱计划：0 费抽 1（★ v0.2.1280：按卡面 = **净减 1**；不再塞防御）
         "PREPARED",     // 早有准备：0 费抽 1 弃 1（净减 1）
@@ -146,7 +153,8 @@ public static class GrandFinaleSilentBrain
     /// </summary>
     private static bool IsDrawCardEntry(string entry)
         => entry == "ACROBATICS" || entry == "BACKFLIP" || entry == "PREPARED"
-        || entry == "DAGGER_THROW" || entry == "ESCAPE_PLAN";   // ★ v0.2.1291：箭雨不是抽牌牌（净 0）
+        || entry == "DAGGER_THROW" || entry == "ESCAPE_PLAN"
+        || entry == "EXPERTISE";   // ★ v0.2.1295：独门技术（净 2）；v0.2.1291 起的箭雨不是抽牌牌（净 0）
 
     private static int _fuelSkipLogs;
 
@@ -189,18 +197,17 @@ public static class GrandFinaleSilentBrain
         // ── 华丽收场：保留关键字（没打出去就留在手里） ──
         var finale = FindInHand(hand, GrandFinale);
         if (finale != null) EnsureRetain(finale);
-        // ── ★★★ v0.2.1292（用户 2026-12-15：「回退，删掉箭雨和独门技术，给她**特殊效果里加一条**：
-        //      『她所有抽牌卡获得保留。』并给那些牌都加上保留」）——
-        //   她的五张抽牌卡（杂技 / 后空翻 / 投掷匕首 / 早有准备 / 逃脱计划）**一律打上「保留」**：
-        //   回合末弃手牌时它们留在手里 ⇒ 永远不会掉进**弃牌堆** ⇒ 这正是「抽牌堆 ≤6 ∧ 华丽在手
-        //   ⇒ 一定华得出来」的唯一通路（`sly-v1277-guarantee.py`：只要零件不在弃牌堆，27/27 全解）。
-        //   实测覆盖率 **100.0%**（v0.2.1277 那次 2050/2050；本次口径见 `.tmp\sly-v1292-retain-all.out.txt`）。
-        //   ⚠ 手上会常驻「华丽收场 + 五张抽牌卡」共 6 张 —— 用户 2026-12-15 明确选了这条路换 100%。
-        foreach (var drawerEntry in new[] { "ACROBATICS", "BACKFLIP", "DAGGER_THROW", "PREPARED", "ESCAPE_PLAN" })
-        {
-            var drawerCard = FindInHand(hand, drawerEntry);
-            if (drawerCard != null) EnsureRetain(drawerCard);
-        }
+        // ── ★★★ v0.2.1295（用户 2026-12-15：「用无保留①独门技术吧，感觉她的抽牌卡多样一些观感会更好」）：
+        //   **v0.2.1292/1293/1294 那五条「给抽牌卡打保留」已整段删除** —— 不再给杂技 / 后空翻 /
+        //   投掷匕首 / 早有准备 / 逃脱计划打「保留」（牌组里也没有「特殊效果：她所有抽牌卡获得保留」
+        //   那一条了，16 语言文案一并撤回）。手牌回到「华丽收场 + 每回合抽 3 张」。
+        //   100% 改由**尾段那一格**给：`DrawOrder()` 下标 19 的「防御」→ **独门技术**（净 2 / 1 费），
+        //   把老失败的那 17 例（P=6、手里只有杂技3、堆里只有匕首1+早准1 ⇒ 3+1+1=5）填成 3+2+1=6。
+        //   实测（rows 口径，200 节奏 × 14 回合 × 2 种子，`.tmp\sly-v1308-final.out.txt` /
+        //   `.tmp\sly-v1314-order.out.txt`）：**1773/1773 = 100.00%**（失败 0）；
+        //   大样本 10 种子 × 500 节奏 22505/22505 = 100.00%；落地/场 4.43（「五张保留」那版是 5.25）。
+        //   ⚠ 反过来说明为什么以前没做到：v0.2.1276–1291 那批「加牌/换尾段没用」的测量里，
+        //     模拟器从没改过 `gf.DECK`（要加的牌根本没进抽牌堆）⇒ 那些结论已作废。
 
         // ── ★★★ v0.2.1277 曾在这里给「四张净抽牌零件」全部打上「保留」（Retain）⇒ 覆盖率 100.0%
         //   （`.tmp\sly-v1277-retain.out.txt` R4：保留 + 四张全 0 档 = 2050/2050）。

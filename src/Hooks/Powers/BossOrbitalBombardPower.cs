@@ -307,6 +307,10 @@ public sealed class BossOrbitalBombardPower : PowerModel
             WakeTurn = Math.Max(1, boss.TurnNumber) + 1;
             // ★ 2026-12-11（用户）：进二阶段 ⇒ BGM 切到仪式兽二阶段（两端同一时点）
             try { Core.BossBgm.OnBombardWoke(); } catch { /* BGM 失败绝不影响战斗 */ }
+            // ★ v0.2.1332（用户 2026-12-16：「让轰击储进二阶段时场景会像仪式兽进 2 阶段那样变化」）：
+            //   战斗房背景（仪式兽那一间）里的 `NCeremonialBeastBgVfx` 显式刷一次 —— 它会按
+            //   「已进二阶段 + 血量」播泛光 / 骷髅 / 长花，和原版仪式兽一模一样。
+            try { Patches.BombardPhase2ScenePatch.RefreshNow(); } catch { /* 场景失败绝不影响战斗 */ }
             SyncAmount(boss);
             Logger.Log($"[CharBoss] 环绕轨道：{why} ⇒ **立刻进入二阶段**" +
                        $"（她的回合={boss.TurnNumber}、WakeTurn={WakeTurn}；" +
@@ -348,6 +352,8 @@ public sealed class BossOrbitalBombardPower : PowerModel
             WakeTurn = Math.Max(1, boss.TurnNumber) + 1;
             // ★ 2026-12-11（用户）：进二阶段 ⇒ BGM 切到仪式兽二阶段（两端同一时点）
             try { Core.BossBgm.OnBombardWoke(); } catch { /* BGM 失败绝不影响战斗 */ }
+            // ★ v0.2.1332：场景也一起变（战斗房里那具背景特效骨架，原版仪式兽进二阶段就是这么演的）
+            try { Patches.BombardPhase2ScenePatch.RefreshNow(); } catch { /* 场景失败绝不影响战斗 */ }
             Logger.Log($"[CharBoss] 环绕轨道：无色牌回合攒够 {TurnsToWake} 个 ⇒ **她醒了**" +
                        $"（下一份计划起用唤醒后循环；此后轰击反过来打她自己）");
             // ★ v0.2.1107：同步落盘的面包屑（玩家 2026-12-06：「轰击储联机醒来卡退」）——

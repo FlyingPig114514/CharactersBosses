@@ -245,10 +245,11 @@ public static class BossIntentBuilder
         }
         else if (fromOsty)
         {
-            // 戳击/重压这类 OstyDamageVar 牌：基础值 + 奥斯提的加伤（钙化 CalcifyPower 挂在**她**身上，
-            // 原版 ModifyDamageAdditive 直接返回它的 Amount）。**不加**她的力量 / 虚弱。
+            // 戳击/重压这类 OstyDamageVar 牌：**基础值**（不加她的力量 / 虚弱）。
+            // ⚠ v0.2.1303：钙化（CalcifyPower）改由 `BossDamagePredictor.OstyFinalDamage` 统一处理 ——
+            //   奥斯提在场时原版管道自己会加，这里以前又加了一遍 ⇒ 她身上有钙化时预览多算一个 +4。
             int baseDamage = Math.Max(0, BossDamagePredictor.HitDamage(card, target) - pendingDrop);
-            damage = baseDamage > 0 ? baseDamage + Math.Max(0, CalcifyAdd(card)) : 0;
+            damage = baseDamage;
         }
         else
         {
@@ -451,15 +452,17 @@ public static class BossIntentBuilder
         }
 #endif
 #if STS2_111
-        // ★ v0.2.1221：光辉「回合开始真言净变化」的预览补正（可为负，被扣真言就该少打）。
+        // ★ v0.2.1305：光辉「她回合开始时**本场累计获得真言**的净变化」补正（含 −loss —— 见下）。
         int watcherMantraDelta = 0;
         // ★ v0.2.681（用户 2026-11-16）：「光辉的伤害预览似乎没有计算虔信、手摇鼓和她特殊效果
         //   （回合开始时扣真言）导致的她在回合开始时的真言变化（光辉的伤害受本场战斗观者获得的真言层数影响）」。
         //
         //   反编译 `WatcherMod.WatcherBrilliance.OnPlay`：
         //     DamageCmd.Attack(DynamicVars.Damage.BaseValue + WatcherCombatHelper.GetTotalMantraGained(owner))
-        //   而 `GetTotalMantraGained` = `WatcherStatePower.TotalMantraGainedThisCombat`（**累计获得**的，
-        //   她特殊效果每回合扣的 5 层不减它）⇒ 牌面上根本没有这个数，意图必须自己加。
+        //   而 `GetTotalMantraGained` = `WatcherStatePower.TotalMantraGainedThisCombat` ⇒ 牌面上没有这个数，
+        //   意图必须自己算。观者模组里那个计数器只增不减，但**我们**从 v0.2.1305 起在「她回合开始失去真言」
+        //   那一步把它也扣掉（用户 2026-12-16 拍板：「回合开始时她失去的真言确实应该要减少光辉的伤害啊」）
+        //   ⇒ 这里就要把这一笔也减掉，和实际一致。
         //   · 「手摇鼓」是 `AfterPlayerTurnStart` 里 +1 真言，我们替她广播那条钩子的时机是**她回合开始**
         //     ⇒ 计划在玩家回合排的时候还差这一层，先当 pending 补上（否则预览永远少 1）。
         //   · 玩家本回合每打一张牌 +1（虔信）由 `TotalMantraGained` 实时读出来，配「能力变化自动重算意图」一起刷新。
@@ -471,21 +474,15 @@ public static class BossIntentBuilder
                 var watcherShadow = card.Owner;
                 var watcherBoss = watcherShadow?.Creature?.Monster as Monsters.CharBossMonster;
 
-                // ★★ v0.2.1221（用户 2026-12-13）：「光辉有时的伤害与其显示的不同，似乎是因为虔信
-                //   在她回合开始时使她获得了真言，从而增加了伤害；让回合开始时她失去的真言会减少
-                //   光辉的伤害。在计算光辉伤害预览时考虑回合开始时她的真言变化，保证『所见即所得』」。
-                //   ⇒ 卡面吃的是**当前**真言，而意图是**玩家回合**里算的（那时回合开始的增减还没发生），
-                //     所以必然差一截。这里把「她回合开始会发生什么」预演一遍，只补**净变化量**：
-                //       ① 虔信 buff（`WatcherFaithPower`）给 +N；
-                //       ② 每满 10 层立刻消耗 10 并进神格；
-                //       ③ 她回合开始再失去 `LossPerTurn()`（普通 5 / 恐惧 4，钳到 0）。
-                //   ⚠ 不再加「本场累计真言」—— 那正是 v0.2.1217 修掉的重复计算（卡面已含）。
+                // 日志：把「真言层数 / 本场累计获得」分开打，再写清楚这一笔是 +gain −loss。
                 int cur = Core.WatcherCards.MantraOf(watcherShadow);
+                int gainedNow = Core.WatcherCards.TotalMantraGained(watcherShadow);
                 watcherMantraDelta = Powers.BossDevotionPower.ProjectTurnStartChange(watcherBoss, watcherShadow);
                 if (WatcherBrillianceLogs++ < 24)
                 {
-                    Logger.Log($"[CharBoss] 光辉：现在真言 {cur}，回合开始后预计 {cur + watcherMantraDelta}" +
-                               $"（净变化 {watcherMantraDelta}）⇒ 预览补 {watcherMantraDelta}×姿态 点（所见即所得）");
+                    Logger.Log($"[CharBoss] 光辉：真言层数 {cur}、本场累计获得 {gainedNow}（光辉伤害 = 牌面 + 累计获得）；" +
+                               $"她回合开始会让这个计数净变 {watcherMantraDelta}" +
+                               $"（虔信 buff + 手摇鼓 是加，回合开始失去的真言由我们扣掉 ⇒ 预览按 {watcherMantraDelta} 算）");
                 }
             }
             catch { watcherMantraDelta = 0; }
@@ -556,7 +553,8 @@ public static class BossIntentBuilder
         {
             damage += Math.Max(0, extraDamage);
 #if STS2_111
-        // ★ v0.2.1221：光辉「回合开始真言净变化」的补正（可为负 —— 被扣真言就该少打）。
+        // ★ v0.2.1305：光辉「她回合开始累计获得真言的**净变化**」补正（**可为负** —— 她回合开始失去的真言
+        //   由我们从计数里扣掉，所以光辉会变小）。
         //   放在 `extraDamage` 之后、姿态缩放之前：它和卡面里那份真言是同一量纲，
         //   神格里后面那一下 ×3 会一起乘上（实测 336→582 的 246 = 3×82 就是这个口径）。
         if (watcherMantraDelta != 0) damage = Math.Max(0, damage + watcherMantraDelta);
@@ -2149,16 +2147,10 @@ public static class BossIntentBuilder
         "UNLEASH", "BONE_SHARDS",
     };
 
-    /// <summary>钙化的加伤（<c>CalcifyPower</c> 挂在她身上，原版是按 Additive 加到奥斯提的每次攻击上）。</summary>
-    private static int CalcifyAdd(CardModel card)
-    {
-        try
-        {
-            return card.Owner?.Creature?
-                .GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.CalcifyPower>() ?? 0;
-        }
-        catch { return 0; }
-    }
+    // ⚠ v0.2.1303：原来这里有个 `CalcifyAdd(card)`（把「钙化」的 +N 手工加到奥斯提的牌上）。
+    //   它已经**删掉**了 —— 奥斯提在场时原版 `CalcifyPower.ModifyDamageAdditive` 自己就会加，
+    //   而这条链后面还会跑 `BossDamagePredictor.OstyFinalDamage`（dealer = 奥斯提）⇒ 会加两遍。
+    //   现在钙化只在 `OstyFinalDamage` 里补一次（奥斯提不在场时），见那边的说明。
 
     private static int _superMassiveLogs;
 
@@ -2847,10 +2839,12 @@ public static class BossIntentBuilder
     /// <summary>
     /// 「铭记死亡」（0.113.0 重做版）对**本地观看者**来说是不是「打到别人身上」。
     ///
-    /// 新规则：它打的是**生命值最低的玩家**（忽略召唤物），与「被她锁定」无关。
-    ///   · 本地玩家就是那只最低血的 ⇒ false（显示伤害意图）；
+    /// ★★★ v0.2.1323（用户 2026-12-16）：「让 Boss 的铭记死亡在多人时不再攻击生命值最低的玩家，
+    ///   而是固定为其锁定的玩家」——
+    ///   · 本地玩家**就是被她锁定的那位** ⇒ false（显示伤害意图）；
     ///   · 否则 ⇒ true（显示 0）。
-    /// 判据与真正结算共用 <see cref="Core.BossLockOn.LowestHpRealPlayer"/>，所以「显示的」和「真打的」一致。
+    /// 判据与真正结算共用 <see cref="Core.BossLockOn.TargetFor"/>（拿不到锁定对象时两处都退回
+    /// <see cref="Core.BossLockOn.LowestHpRealPlayer"/>），所以「显示的」和「真打的」永远一致。
     /// </summary>
     private static bool MementoMoriAimedElsewhere(CardModel? card)
     {
@@ -2860,10 +2854,11 @@ public static class BossIntentBuilder
             var combat = boss?.CombatState;
             if (combat == null) return false;
 
-            var lowest = Core.BossLockOn.LowestHpRealPlayer(combat)?.Creature;
+            var victim = Core.BossLockOn.TargetFor(boss!)?.Creature
+                         ?? Core.BossLockOn.LowestHpRealPlayer(combat)?.Creature;
             var local = MegaCrit.Sts2.Core.Context.LocalContext.GetMe(combat)?.Creature;
-            if (lowest == null || local == null) return false;
-            return !ReferenceEquals(lowest, local);
+            if (victim == null || local == null) return false;
+            return !ReferenceEquals(victim, local);
         }
         catch { return false; }
     }

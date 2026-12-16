@@ -402,6 +402,13 @@ public static class BossHandUi
             Logger.Log($"[CharBoss] 战斗结束（{reason}）：释放 {count} 套 Boss 面板（主位 {CurrentBoss.Id}）");
         }
         CurrentBoss = null;
+        // ★★★ v0.2.1300（用户 2026-12-15：「神格观和华丽猎的 bgm 在她们死后还在播放，
+        //   也没播放 boss 战胜利音效」）：战斗一结束就把**两条自制曲流**停掉。
+        //   它们用的是自建 `AudioStreamPlayer`、不走 FMOD ⇒ 原版控制器停不掉；
+        //   而它们自己那条每帧 tick 挂在 `BossFrameTick` 的 `if (boss == null) return;` 之后
+        //   ⇒ 这里把 `CurrentBoss` 置空之后那两条 tick 就再也不跑了 ⇒ 曲子会一直循环。
+        //   `BossBgm.Restore()` 里已经有一处（还原原版音乐时停），这里是**兜底**（幂等）。
+        try { Core.BossBgm.StopCustomLayers("战斗结束"); } catch { /* 纯音频 */ }
         BossSovereignBlade.ResetDiagnostics();
         Core.BossShadowPets.ResetDiagnostics();
         Core.BossOsty.ResetForNewFight();

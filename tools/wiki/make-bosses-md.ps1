@@ -78,6 +78,24 @@ foreach ($b in $json.bosses) {
         try { $act = [int]$a.act } catch { continue }
         if ($act -lt 1 -or $act -gt 3) { continue }        # 四幕那些只是外壳，不进表
         if (-not $byAct.ContainsKey($act)) { $byAct[$act] = New-Object System.Collections.ArrayList }
+        # ★★ v0.2.1323（用户 2026-12-16：「两个都修了」—— 这张表之前数出 **45** 个档位，
+        #    而真设计只有 **43** 个）：观者那两幕（第 1 / 第 2 幕）在 data.json 里有一条**空的占位主设计**
+        #    （`name = 'WATCHER_DIVINITY 第1幕'`、`special` 为空、encounter 还是第三幕那个 `WATCHER_DIVINITY`，
+        #    当年是 wiki-dump 为了「这一幕有观者变体」才凑出来的一行）⇒ 表里被渲染成
+        #    「（本幕主设计）| WATCHER_DIVINITY | -」，看着像多出 2 只 Boss。
+        #    占位行的特征是名字以「 第N幕」结尾 ⇒ 直接跳过（变体照常列）。
+        if ([string]$a.name -match '\s第\d+幕$') {
+            foreach ($v0 in $a.variants) {
+                if ([string]::IsNullOrEmpty([string]$v0.name)) { continue }
+                [void]$byAct[$act].Add([pscustomobject]@{
+                    character = $character
+                    name      = [string]$v0.name
+                    key       = [string]$v0.key
+                    special   = First-Line ([string]$v0.special)
+                })
+            }
+            continue
+        }
         if (-not [string]::IsNullOrEmpty([string]$a.name)) {
             [void]$byAct[$act].Add([pscustomobject]@{
                 character = $character

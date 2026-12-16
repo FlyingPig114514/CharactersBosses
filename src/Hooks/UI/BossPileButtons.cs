@@ -146,6 +146,32 @@ internal static class BossPileButtons
         }
         catch { /* 忽略 */ }
     }
+
+    /// <summary>
+    /// 这一堆**是不是华丽猎的抽牌堆**（★ v0.2.1296，给 <see cref="Patches.SlyDrawPileOrderPatch"/> 用）。
+    ///
+    /// 判据 = 引用相等：`PileType.Draw.GetPile(player)` 拿到的就是 `player.PlayerCombatState.DrawPile`
+    /// （反编译 `CardPile.Get` 第 221 行），而我们的原版按钮也是 `Initialize(她的影子玩家)` ⇒
+    /// 点开她那一堆时 `NCardPileScreen.Pile` 与这里的对象是同一个。
+    ///
+    /// 为什么用 `Widgets`（而不是记一张牌堆表）：这个字典本来就是「这场战斗里她那两个按钮」的登记处，
+    /// 换局/她离场时由 `Release`/`Clear` 一起清掉 ⇒ 不会留下悬空引用，也不用另做生命周期管理。
+    /// </summary>
+    internal static bool IsHerDrawPile(MegaCrit.Sts2.Core.Entities.Cards.CardPile? pile)
+    {
+        if (pile == null) return false;
+        try
+        {
+            foreach (var boss in Widgets.Keys)
+            {
+                var pcs = boss?.Shadow?.PlayerCombatState;
+                if (pcs == null) continue;
+                if (ReferenceEquals(pcs.DrawPile, pile)) return true;
+            }
+        }
+        catch { /* 认不出来就当不是 */ }
+        return false;
+    }
 }
 
 /// <summary>

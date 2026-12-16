@@ -849,6 +849,97 @@ public static class DownfallCollectibleCompat
     };
 
     /// <summary>
+    /// ★★★ v0.2.1322（用户 2026-12-16：「给他们仨加上收藏家藏品：刀忍：死神火焰刀 / 手忍：神力大耶稣 /
+    /// 嘉豪忍：艾伦沃克」）—— **附属模组「玩家boss：蕾忍」（CharBossesNinja）那三只的藏品**。
+    ///
+    /// 为什么必须单独点名：那三只是第三方附属模组加的 Boss，`BossKeys.CharacterOf(key)` 返回 **7**
+    /// （不在我们的 `LootTable` 的 (角色, 幕) 格里）⇒ 以前一律「表里没有 ⇒ 不发牌」。
+    /// 牌子全在 **LexNinja2**（别的程序集，我们编译期不引用它，见 rules：不硬引用第三方程序集）
+    /// ⇒ 这里只存**类型全名**，运行期按程序集名扫描解析（见 <see cref="LexNinjaCard"/>）。
+    /// </summary>
+    private static readonly Dictionary<string, string> NinjaLootFullName = new(StringComparer.Ordinal)
+    {
+        ["LEXNINJA_BLADE"]  = "LexNinja2.LexNinja2Code.Cards.Rares.ReaperFlameBlade",   // 刀忍 → 死神火焰刀
+        ["LEXNINJA_HAND"]   = "LexNinja2.LexNinja2Code.Cards.Rares.PowerJesus",         // 手忍 → 神力大耶稣
+        ["LEXNINJA_JIAHAO"] = "LexNinja2.LexNinja2Code.Cards.Events.AlanWalker",        // 嘉豪 → 艾伦·沃克
+    };
+
+    /// <summary>同上，按**遭遇名**兜底（`SpawnVariantKey` 没钉上时用）。</summary>
+    private static readonly Dictionary<string, string> NinjaLootByEncounter = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["BLADE_NINJA_ENCOUNTER"]  = "LEXNINJA_BLADE",
+        ["HAND_NINJA_ENCOUNTER"]   = "LEXNINJA_HAND",
+        ["JIAHAO_NINJA_ENCOUNTER"] = "LEXNINJA_JIAHAO",
+    };
+
+    /// <summary>LexNinja2 卡牌类型缓存（**只缓存找到的** —— 那个模组可能晚加载）。</summary>
+    private static readonly Dictionary<string, Type> LexNinjaCardCache = new(StringComparer.Ordinal);
+
+    private static int _ninjaLootLogs;
+
+    /// <summary>按类型全名在 LexNinja2 那个程序集里找卡牌类型（找不到返回 null）。</summary>
+    private static Type? LexNinjaCard(string fullName)
+    {
+        try
+        {
+            if (LexNinjaCardCache.TryGetValue(fullName, out var cached)) return cached;
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                string name;
+                try { name = asm.GetName().Name ?? string.Empty; }
+                catch { continue; }
+                if (name.IndexOf("LexNinja", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                var type = asm.GetType(fullName, false);
+                if (type == null) continue;
+                LexNinjaCardCache[fullName] = type;
+                return type;
+            }
+        }
+        catch { /* 找不到就当没有 */ }
+        return null;
+    }
+
+    /// <summary>附属模组「蕾忍」三只 Boss 的藏品（档位写死，与幕无关）。</summary>
+    private static bool TryNinjaLoot(CharBossMonster boss, out Type cardType)
+    {
+        cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.Afterimage);
+        try
+        {
+            string? key = null;
+            try { key = boss?.SpawnVariantKey; } catch { key = null; }
+            if (string.IsNullOrEmpty(key) || !NinjaLootFullName.ContainsKey(key!))
+            {
+                string? entry = null;
+                try { entry = BossLineups.CurrentEncounterEntry(); } catch { entry = null; }
+                if (!string.IsNullOrEmpty(entry) && NinjaLootByEncounter.TryGetValue(entry!, out var byEntry))
+                    key = byEntry;
+            }
+            if (string.IsNullOrEmpty(key) || !NinjaLootFullName.TryGetValue(key!, out var fullName))
+                return false;
+
+            var type = LexNinjaCard(fullName);
+            if (type == null)
+            {
+                if (_ninjaLootLogs++ < 6)
+                {
+                    Logger.Log($"[CharBoss] 收藏家藏品：蕾忍 {key} 的牌子在 LexNinja2 里找不到" +
+                               $"（{fullName}）⇒ 这次不发（那个前置模组没装/没启用？）");
+                }
+                return false;
+            }
+            cardType = type;
+            if (_ninjaLootLogs++ < 12)
+                Logger.Log($"[CharBoss] 收藏家藏品：蕾忍 {key} → {type.Name}");
+            return true;
+        }
+        catch (Exception e)
+        {
+            if (_ninjaLootLogs++ < 6) Logger.Log("[CharBoss] 收藏家藏品：蕾忍判定失败（忽略）: " + e.Message);
+            return false;
+        }
+    }
+
+    /// <summary>
     /// 取这一档的掉落（**支持单人/多人不同**）。
     ///
     /// 用户 2026-10-26 的一层「奇巧猎」：**藏品 = 余像（单人）/ 鬼祟+（多人）** ——
@@ -975,6 +1066,14 @@ public static class DownfallCollectibleCompat
                     upgraded = false;
                     Logger.Log("[CharBoss] 收藏家藏品：打击战 → 地狱狂徒");
                     return true;
+                // ★★★ 2026-12-15（用户：「给添柴战添加藏品：添柴」）：
+                //   添柴战和易伤战都落在 **(铁甲战士, 三层)** 这一格 ⇒ 没有这条分支时它会掉回
+                //   `LootTable[(IRONCLAD_BOSS, 3)]` = 易伤战的「主宰」。现在点名给它自己的「添柴」。
+                case "IRONCLAD_EMBER":       // 三层 添柴战
+                    cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.Stoke);           // 添柴
+                    upgraded = false;
+                    Logger.Log("[CharBoss] 收藏家藏品：添柴战 → 添柴");
+                    return true;
                 case "REGENT_KING":          // 二层 王储
                     cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.MonarchsGaze);    // 王之凝视
                     upgraded = false;
@@ -1058,6 +1157,16 @@ public static class DownfallCollectibleCompat
                     return true;
             }
 
+            // ★★★ v0.2.1322（用户 2026-12-16）：「给他们仨加上收藏家藏品：刀忍：死神火焰刀 /
+            //   手忍：神力大耶稣 / 嘉豪忍：艾伦沃克」—— 附属模组「玩家boss：蕾忍」（CharBossesNinja）的三只。
+            //   它们的角色下标是 **7**（`LootTable` 里没有这一格）⇒ 必须在这里点名，见 NinjaLootFullName。
+            if (TryNinjaLoot(boss, out var ninjaCard))
+            {
+                cardType = ninjaCard;
+                upgraded = false;
+                return true;
+            }
+
             string? entry = null;
             try { entry = BossKeys.EncounterOf(boss.SpawnVariantKey)?.Id.Entry; } catch { entry = null; }
             if (string.IsNullOrEmpty(entry))
@@ -1117,7 +1226,12 @@ case "REGENT_STAR_BOSS_ENCOUNTER":         // 三层 辉星储
                 case "IRONCLAD_STRIKE_BOSS_ENCOUNTER": // 一层 打击战（用户 2026-11-07 指定：藏品 = 地狱狂徒）
                     cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.Hellraiser);
                     upgraded = false;
-                    return true;                case "DEFECT_RAINBOW_BOSS_ENCOUNTER":  // 二层 彩虹机（用户 2026-11-07 指定：藏品 = 陨石打击）
+                    return true;
+                case "IRONCLAD_EMBER_BOSS_ENCOUNTER":  // 三层 添柴战（★ 2026-12-15 用户指定：藏品 = 添柴）
+                    cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.Stoke);
+                    upgraded = false;
+                    return true;
+                case "DEFECT_RAINBOW_BOSS_ENCOUNTER":  // 二层 彩虹机（用户 2026-11-07 指定：藏品 = 陨石打击）
                     cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.MeteorStrike);
                     upgraded = false;
                     return true;

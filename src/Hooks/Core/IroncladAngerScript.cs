@@ -31,10 +31,11 @@ public static class IroncladAngerScript
             Turn("愤怒、打击、打击", 1,
                 C<Anger>(), C<StrikeIronclad>(), C<StrikeIronclad>()),
 
-            Turn("突破（群攻）、坚毅、打击（被坚毅烧掉）", 2,
-                // 用户 2026-10-30：第 2/5/7/9 回合里**没被烧掉的那张打击 → 突破**（`BREAKTHROUGH`，
-                //   1 费打全体、自己掉血）⇒ 增强群攻能力
-                C<Breakthrough>(), C<TrueGrit>(), Burn<StrikeIronclad>()),
+            Turn("打击、坚毅、打击（被坚毅烧掉）", 2,
+                // ★ 2026-12-15（用户：「削弱 1 层 boss 的群攻：愤怒战：那张突破换成打击」）：
+                //   原来这一格是**突破**（`BREAKTHROUGH`，1 费打全体、自己掉血 = 她唯一的群攻）
+                //   ⇒ 第 2/5/7/9 回合全部换成**打击**（不再有任何群攻牌）。
+                C<StrikeIronclad>(), C<TrueGrit>(), Burn<StrikeIronclad>()),
 
             Turn("好勇斗狠、烙印、打击（被烙印烧掉）", 3,
                 C<Aggression>(), C<Brand>(), Burn<StrikeIronclad>()),
@@ -42,20 +43,20 @@ public static class IroncladAngerScript
             Turn("洗牌。愤怒+是洗牌前好勇斗狠捞的", 4,
                 C<Brand>(), C<Anger>(true), C<StrikeIronclad>(), Burn<StrikeIronclad>()),
 
-            Turn("愤怒+（好勇斗狠捞）、坚毅、突破（群攻）、愤怒（被烧）", 5,
-                C<Anger>(true), C<TrueGrit>(), C<Breakthrough>(), Burn<Anger>()),
+            Turn("愤怒+（好勇斗狠捞）、坚毅、打击、愤怒（被烧）", 5,
+                C<Anger>(true), C<TrueGrit>(), C<StrikeIronclad>(), Burn<Anger>()),
 
             Turn("洗牌。愤怒+是洗牌前好勇斗狠捞的", 6,
                 C<Anger>(true), C<TrueGrit>(), C<Anger>(true), Burn<StrikeIronclad>()),
 
-            Turn("烙印、愤怒+（捞）、突破（群攻）、愤怒+（被烧）", 7,
-                C<Brand>(), C<Anger>(true), C<Breakthrough>(), Burn<Anger>(true)),
+            Turn("烙印、愤怒+（捞）、打击、愤怒+（被烧）", 7,
+                C<Brand>(), C<Anger>(true), C<StrikeIronclad>(), Burn<Anger>(true)),
 
             Turn("洗牌。愤怒+是洗牌前好勇斗狠捞的", 8,
                 C<Anger>(true), C<Anger>(true), C<TrueGrit>(), Burn<Anger>(true)),
 
-            Turn("烙印、愤怒+（捞）、突破（群攻）、愤怒+（被烧）", 9,
-                C<Brand>(), C<Anger>(true), C<Breakthrough>(), Burn<Anger>(true)),
+            Turn("烙印、愤怒+（捞）、打击、愤怒+（被烧）", 9,
+                C<Brand>(), C<Anger>(true), C<StrikeIronclad>(), Burn<Anger>(true)),
         };
 
         return new BossScript

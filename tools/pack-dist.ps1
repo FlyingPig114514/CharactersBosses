@@ -52,6 +52,22 @@ try {
 } catch { }
 Write-Host ('[dist] 版本 ' + $version)
 
+# ★★★ v0.2.1301 硬闸：**录宣传视频用的临时开关还没关 ⇒ 拒绝打包**。
+#   用户 2026-12-15：「把那个替换 3 层 boss 为华丽猎和神格观的测试用的先装回来，我要拍视频，**下次打包删掉**」。
+#   那个开关打开时会把玩家锁在「三层第 1 场固定华丽猎 / 第 2 场固定神格观、前两层只有战/机/骨/储、
+#   永不出原版 Boss」的录制用阵容里 ⇒ **绝不能发出去**（v0.2.1271 加、v0.2.1294 打包前关过一次）。
+#   要打包：把 `src\Hooks\Core\BossLineups.cs` 里那一行改成 false → 重编三份实现（install-mod.bat）→ 再跑本脚本。
+$pinFile = Join-Path $Root 'src\Hooks\Core\BossLineups.cs'
+if (Test-Path $pinFile) {
+    $pinText = [System.IO.File]::ReadAllText($pinFile, [System.Text.Encoding]::UTF8)
+    if ($pinText -match 'const\s+bool\s+VideoPromoPin\s*=\s*true') {
+        Write-Host '[dist] ✗ 拒绝打包：src\Hooks\Core\BossLineups.cs 里 VideoPromoPin 还是 true（录宣传视频的临时阵容）。' -ForegroundColor Red
+        Write-Host '[dist]   它会把玩家锁在「三层固定华丽猎/神格观、前两层只有战/机/骨/储、永不出原版 Boss」的录制阵容里。' -ForegroundColor Yellow
+        Write-Host '[dist]   ⇒ 改成 false → install-mod.bat（重编 111/113/115）→ 再跑 tools\pack-dist.ps1。' -ForegroundColor Yellow
+        exit 1
+    }
+}
+
 # ★ 打包护栏（2026-11-08，玩家那次不同步的**真凶不在代码里，在打包里**）：
 #   玩家（beta / 111 端）发来的日志构建横幅是 `v0.2.502`，而他装的就是「刚打包的那一版」。
 #   查下来 `.dist\CharacterBosses-v0.2.503.zip` 里 **107=0.2.503、111=0.2.502**：

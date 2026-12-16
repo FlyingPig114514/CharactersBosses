@@ -73,19 +73,25 @@ internal static class BossInfoTable
             Config.ConfigLoc.T("INFO_006"),
             Config.ConfigLoc.T("INFO_019")),
 
+        // ★ v0.2.1326（用户 2026-12-16：「能力面板中碎屑储的群攻能力改成无，愤怒战的改成弱」）：
+        //   愤怒战的群攻能力「中」→ **弱**（`INFO_003` → `INFO_025`）。她 v0.2.1296 那批削弱里
+        //   第 2/5/7/9 回合的**突破**（`BREAKTHROUGH`，唯一的群攻牌）已经换成打击 ⇒ 不能再写「中」。
         ["IRONCLAD_ANGER"] = Lines(
             Config.ConfigLoc.T("INFO_020"),
             Config.ConfigLoc.T("INFO_012"),
-            Config.ConfigLoc.T("INFO_003"),
+            Config.ConfigLoc.T("INFO_025"),
             Config.ConfigLoc.T("INFO_021"),
             Config.ConfigLoc.T("INFO_005"),
             Config.ConfigLoc.T("INFO_015"),
             Config.ConfigLoc.T("INFO_022")),
 
+        // ★ v0.2.1326（同上）：碎屑储的群攻能力「弱」→ **无**（`INFO_025` → `INFO_017`）。
+        //   她 v0.2.1296 那批削弱里第 3/6/8 回合的**下砸**（`CRUSH_UNDER`，唯一的群攻牌）已经换成打击
+        //   ⇒ 现在一张群攻牌都没有。
         ["REGENT_DEBRIS"] = Lines(
             Config.ConfigLoc.T("INFO_023"),
             Config.ConfigLoc.T("INFO_024"),
-            Config.ConfigLoc.T("INFO_025"),
+            Config.ConfigLoc.T("INFO_017"),
             Config.ConfigLoc.T("INFO_026"),
             Config.ConfigLoc.T("INFO_005"),
             Config.ConfigLoc.T("INFO_006"),
