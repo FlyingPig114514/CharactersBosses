@@ -356,8 +356,9 @@
    `SubmitItemUpdate` 在 `k_EItemUpdateStatusCommittingChanges` 报 `k_EResultInvalidParam`；
    压到 **7918 字节**后一次过（删的是那句「16 种语言逐语言枚举」，英文那行改成 all 16 languages）。
 4. ~~推 GitHub~~ → `679fed1`（88 个文件，+4110/−1061），`git push origin HEAD` → main。
-5. `.tmp/scan-mojibake.py` 只报两处**旧**注释乱码（`src/Hooks/Core/BossOsty.cs` 96 行、
-   `src/Hooks/BossHookBridge.SideTurn.cs` 1 行，都是 U+FFFD、都在注释里、不影响行为）—— 这次没动它们。
+5. `.tmp/scan-mojibake.py` 报出的两处**旧**注释乱码已清理（提交 `1e016b7`）：`src/Hooks/Core/BossOsty.cs` 96 行、
+   `src/Hooks/Core/BossHookBridge.SideTurn.cs` 1 行，U+FFFD 全部重写成可读中文（**只动注释**，三份实现重编 0 错误、已重装、版本串仍是 v0.2.1335）。
+   ⇒ `.tmp/scan-mojibake.py` 现在 **0 个文件**。
 6. `workshop/changenote.txt` 重写（顶部新增 v0.2.1295–v0.2.1335 这一轮的更新日志）。
 
 ## 近期版本一览（均未发布）
