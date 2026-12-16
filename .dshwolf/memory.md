@@ -10952,3 +10952,6 @@ Chronological action log.
 | 2026-12-16 00:18 | write | `.tmp/trim-desc2.py` | ok | 0 |
 | 2026-12-16 00:18 | write | `.tmp/trim-desc3.py` | ok | 0 |
 | 2026-12-16 00:19 | write | `.tmp/status-release.py` | ok | 0 |
+| 2026-12-16 00:23 | write | `.tmp/dump-pua.py` | ok | 0 |
+| 2026-12-16 00:24 | write | `.tmp/fix-pua.py` | ok | 0 |
+| 2026-12-16 00:24 | edit | `.tmp/fix-pua.py` | ok | 0 |

@@ -19,46 +19,46 @@ using CharacterBosses.Monsters;
 namespace CharacterBosses.Core;
 
 /// <summary>
-/// Boss 侧那�?*奥斯�?*（亡灵契约师的随从）的收尾工作�?
+/// Boss 侧那只**奥斯提**（亡灵契约师的随从）的收尾工作。
     ///
-/// 三个问题（都实测过）�?
-    ///   1. **死了就再也用不了** —�?<c>Player.Osty => PlayerCombatState.GetPet&lt;Osty&gt;()</c>�?
-    ///      �?<c>GetPet</c> 取的�?<c>Pets</c> �?*第一�?* Osty。原版碎骨会把奥斯提杀死，
+/// 三个问题（都实测过）：
+///   1. **死了就再也用不了** —— <c>Player.Osty => PlayerCombatState.GetPet&lt;Osty&gt;()</c>：
+///      <c>GetPet</c> 取的是 <c>Pets</c> 的**第一只** Osty。原版碎骨会把奥斯提杀死，
 ///      <c>OstyCmd.Summon</c> 复活时又 <c>AddPet</c> 一个新的，于是列表里躺着一死一活，
-///      `GetPet` 拿到的是**那只死的** �?之后所有奥斯提牌都判成「奥斯提已死」而空转�?
-    ///      这里把死掉的那几只从 <c>Pets</c> 里摘掉（<c>_pets</c> 是私�?List，反射操作）�?
-    ///   2. **爪牙标记** —�?用户的设定：她的奥斯提算是爪牙，补一层原�?<c>MinionPower</c>�?
-    ///   3. **朝向与站�?* —�?她在玩家侧是镜像的，随从也要翻过来并站到她的左侧�?
+///      `GetPet` 拿到的是**那只死的** ⇒ 之后所有奥斯提牌都判成「奥斯提已死」而空转。
+///      这里把死掉的那几只从 <c>Pets</c> 里摘掉（<c>_pets</c> 是私有 List，反射操作）。
+///   2. **爪牙标记** —— 用户的设定：她的奥斯提算是爪牙，补一层原版 <c>MinionPower</c>。
+///   3. **朝向与站位** —— 她在玩家侧是镜像的，随从也要翻过来并站到她的左侧。
     /// </summary>
 internal static class BossOsty
 {
     private static readonly FieldInfo? HealthBarField =
         typeof(NCreature).GetField("_healthBar", BindingFlags.Instance | BindingFlags.NonPublic);
 
-    // 血�?状态栏是靠 modulate.a 淡入淡出的（ShowNameplate/HideNameplate 就是补间这两个容器的 alpha�?
+    // 血条状态栏是靠 modulate.a 淡入淡出的（ShowNameplate/HideNameplate 就是补间这两个容器的 alpha）。
             private static readonly FieldInfo? NameplateField =
         typeof(NCreature).GetField("_nameplateContainer", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly FieldInfo? PowerContainerField =
         typeof(NCreature).GetField("_powerContainer", BindingFlags.Instance | BindingFlags.NonPublic);
 
     /// <summary>
-    /// 让她的奥斯提**血条与状态栏常显**�?
+    /// 让她的奥斯提**血条与状态栏常显**。
         ///
-    /// 原版�?不是本地玩家的随�?会把血条压�?隐藏（联机时看不到队友奥斯提的血量就是这个逻辑），
-    /// 影子玩家不算本地玩家 �?一并被压掉。和当初「充能球不常亮」是同一类问题（本地标记）�?
-        /// 这里把节点和血条强制设成可�?+ 白色（原�?<c>NCreature._healthBar</c>）�?
+    /// 原版里「不是本地玩家的随从」会把血条压掉 / 隐藏（联机时看不到队友奥斯提的血量就是这个逻辑），
+    /// 影子玩家不算本地玩家 ⇒ 一并被压掉。和当初「充能球不常亮」是同一类问题（本地标记）。
+    /// 这里把节点和血条强制设成可见 + 白色（原版 <c>NCreature._healthBar</c>）。
         /// </summary>
     /// <summary>
-    /// 让她的奥斯提**稳定朝左**�?
+    /// 让她的奥斯提**稳定朝左**。
         ///
-    /// 探针实测（关键）：`NCreature.Visuals.Scale.X` 始终�?*正数**�?.000 ~ 1.007），
-    /// 因为 `OstyScaleToSize`（血量变�?�?缩放补间）会不断把它写成正数 —�?所�?
-        /// 「翻 Visuals」必然被补间转回去（这就�?出场向左、慢慢转回右�?的真相）�?
-        /// 而底图本身就是朝右，朝向也不�?Visuals 的符号上�?
+    /// 探针实测（关键）：`NCreature.Visuals.Scale.X` 始终是**正数**（1.000 ~ 1.007），
+    /// 因为 `OstyScaleToSize`（血量变化 ⇒ 缩放补间）会不断把它写成正数 ⇒ 所以
+    /// 「翻 Visuals」必然被补间转回去（这就是「出场向左、慢慢转回右」的真相）。
+    /// 而底图本身就是朝右，朝向也不在 Visuals 的符号上。
         ///
-    /// 做法：在 `Visuals` 里插一�?`Scale=(-1,1)` 的镜像容器，把立绘子节点都搬进去�?
-        /// 补间只碰 `Visuals`，镜像容器一直在内层，因�?*一次到位、永不回�?*�?
-        /// 血�?名字牌是 `NCreature` 的直接子节点，不在这�?�?文字不会镜像�?
+    /// 做法：在 `Visuals` 里插一个 `Scale=(-1,1)` 的镜像容器，把立绘子节点都搬进去。
+    /// 补间只碰 `Visuals`，镜像容器一直在内层，因此**一次到位、永不回头**。
+    /// 血条/名字牌是 `NCreature` 的直接子节点，不在这层 ⇒ 文字不会镜像。
         /// </summary>
     private static void MirrorVisuals(Node ostyNode)
     {
@@ -79,7 +79,7 @@ internal static class BossOsty
                 Logger.Log("[CharBoss] 奥斯提镜像容器已创建（立绘朝左）");
             }
 
-            // �?Visuals 下除镜像容器以外的子节点搬进去（新加的也一并搬�?         
+            // 把 Visuals 下除镜像容器以外的子节点搬进去（新加的也一并搬走）
     foreach (var child in visuals.GetChildren())
             {
                 if (ReferenceEquals(child, mirror)) continue;
@@ -94,7 +94,7 @@ internal static class BossOsty
     private static bool _facingLoopRunning;
     private static float _lastScaleX = float.NaN;
 
-    /// <summary>探针：她的奥斯提 Visuals.Scale.X 一变就打一行（定位"谁把朝向写回�?）�?/summary>
+    /// <summary>探针：她的奥斯提 Visuals.Scale.X 一变就打一行（定位「谁把朝向写回去」）。</summary>
     private static void ProbeScale(Node ostyNode)
     {
         try
@@ -109,17 +109,17 @@ internal static class BossOsty
     }
 
     /// <summary>
-    /// 把奥斯提�?*立绘骨架节点**镜像成朝左�?
+    /// 把奥斯提的**立绘骨架节点**镜像成朝左。
         ///
-    /// 为什么是 <c>NCreature.Body</c>�?
-        ///   · <c>NCreature.Body => Visuals.GetCurrentBody()</c>，�?<c>NCreatureVisuals._Ready</c> 里是
-    ///     <c>_body = GetNode&lt;Node2D&gt;("%Visuals")</c>（用 GetNode，缺节点会抛�?&gt; **一定有**�?
+    /// 为什么是 <c>NCreature.Body</c>：
+    ///   · <c>NCreature.Body => Visuals.GetCurrentBody()</c>，而 <c>NCreatureVisuals._Ready</c> 里是
+    ///     <c>_body = GetNode&lt;Node2D&gt;("%Visuals")</c>（用 GetNode，缺节点会抛）⇒ **一定有**；
         ///   · 奥斯提的 <c>_body</c> 就是 SpineSprite（`@SpineMesh2D@*` 的父节点），所以它"不叫 Body"不代表没有；
-    ///   · 游戏自己的朝向权�?<c>SurroundedPower.FaceDirection</c> 翻的正是�?
-        ///     （对 Owner 与全�?Pets �?<c>GetCreatureNode(c).Body</c>，再 <c>Scale *= (-1,1)</c>）；
-    ///   · 血量补�?<c>OstyScaleToSize</c> 写的是父�?<c>Visuals.Scale</c>，碰不到 Body �?不会被抹掉�?
+    ///   · 游戏自己的朝向权威 <c>SurroundedPower.FaceDirection</c> 翻的正是它
+    ///     （对 Owner 与全部 Pets 取 <c>GetCreatureNode(c).Body</c>，再 <c>Scale *= (-1,1)</c>）；
+    ///   · 血量补间 <c>OstyScaleToSize</c> 写的是父级 <c>Visuals.Scale</c>，碰不到 Body ⇒ 不会被抹掉。
         ///
-    /// 幂等：已经是负的就不再翻（避免每回合翻回来）�?
+    /// 幂等：已经是负的就不再翻（避免每回合翻回来）。
         /// </summary>
     /// <summary>把立绘骨架写回朝右（不镜像）。斗蛐蛐里 Boss 站在玩家侧时用。</summary>
     internal static void UnmirrorBody(NCreature oc)
@@ -288,8 +288,8 @@ internal static class BossOsty
     private static bool _bodyDumped;
 
     /// <summary>
-    /// Body 探针：第一次打印骨架节点本身（名字/�?子节点），之后只�?<c>Scale.X</c> 变化时打一行�?
-        /// 用途：①证�?Body 存在且是 SpineSprite；②若负值被人写回正数，日志会直接暴露�?
+    /// Body 探针：第一次打印骨架节点本身（名字/层/子节点），之后只在 <c>Scale.X</c> 变化时打一行。
+    /// 用途：①证明 Body 存在且是 SpineSprite；②若负值被人写回正数，日志会直接暴露。
         /// </summary>
     private static void ProbeBody(NCreature oc)
     {
@@ -318,7 +318,7 @@ internal static class BossOsty
         catch { /* 忽略 */ }
     }
 
-    /// <summary>持续把奥斯提�?Visuals 掰成朝左（原版会一直写回朝右）�?/summary>
+    /// <summary>持续把奥斯提的 Visuals 掰成朝左（原版会一直写回朝右）。</summary>
     private static async Task FacingLoop(CharBossMonster boss)
     {
         try
@@ -352,7 +352,7 @@ internal static class BossOsty
     }
     private static bool _dumped;
 
-    /// <summary>一次性把奥斯提节点树打出来（找血�?状态栏真正挂在谁身上）�?/summary>
+    /// <summary>一次性把奥斯提节点树打出来（找血条/状态栏真正挂在谁身上）。</summary>
     private static void DumpTree(Node node, int depth)
     {
         if (depth > 3) return;
@@ -376,9 +376,9 @@ internal static class BossOsty
                 if (ctl.Modulate.A < 0.99f) ctl.Modulate = new Color(1f, 1f, 1f, 1f);
             }
 
-            // 日志实测：整�?"HealthBar (NCreatureStateDisplay)" �?visible=False / alpha=0�?
-                // 而里面的 NHealthBar / NPowerContainer / NameplateContainer 都是好的 —�?
-                // 所以要掰的�?*外层这个状态显示容�?*（非本地玩家的随从会被它整块关掉）�?         
+            // 日志实测：整个 "HealthBar (NCreatureStateDisplay)" 是 visible=False / alpha=0，
+            // 而里面的 NHealthBar / NPowerContainer / NameplateContainer 都是好的 ——
+            // 所以要掰的是**外层这个状态显示容器**（非本地玩家的随从会被它整块关掉）。
     foreach (var child in ostyNode.GetChildren())
             {
                 if (child is not CanvasItem ci || !GodotObject.IsInstanceValid(ci)) continue;
@@ -389,10 +389,10 @@ internal static class BossOsty
                 var m = ci.Modulate;
                 ci.Modulate = new Color(m.R, m.G, m.B, 1f);
 
-                // �?名字�?*不要**再强制拉满：用户要求「名字不该常显，鼠标移上去才显示�?
-                    //（所有敌人都是这�?—�?原版 ShowNameplate/HideNameplate 就是补间它的 alpha）�?
-                    // 以前这里强行 NameplateContainer.Visible=true / alpha=1，于是名字一直挂着�?
-                    // 现在只保证外层状态容器可见（血条要常显），名字牌交回原�?hover 逻辑�?
+            // 但名字牌**不要**再强制拉满：用户要求「名字不该常显，鼠标移上去才显示」。
+            //（所有敌人都是这样 —— 原版 ShowNameplate/HideNameplate 就是补间它的 alpha）。
+            // 以前这里强行 NameplateContainer.Visible=true / alpha=1，于是名字一直挂着。
+            // 现在只保证外层状态容器可见（血条要常显），名字牌交回原版 hover 逻辑。
             }
         }
         catch (Exception e)
@@ -401,13 +401,13 @@ internal static class BossOsty
         }
     }
 
-    /// <summary>把整棵子树的 Visible 打开、alpha 拉满（只用于状态显示容器，不碰意图/选择框）�?/summary>
+    /// <summary>把整棵子树的 Visible 打开、alpha 拉满（只用于状态显示容器，不碰意图/选择框）。</summary>
     private static void GrantAlpha(Node node)
     {
         try
         {
-            // 格挡条是「跟主人共用」的：原版只画蓝色覆盖、不显示数值�?
-                // 整棵子树点亮会把 BlockContainer 里的数字也放出来（用户实测），所以跳过它�?
+            // 格挡条是「跟主人共用」的：原版只画蓝色覆盖、不显示数值。
+            // 整棵子树点亮会把 BlockContainer 里的数字也放出来（用户实测），所以跳过它。
             if (node.Name.ToString() == "BlockContainer") return;
 
             if (node is CanvasItem ci)
@@ -424,8 +424,8 @@ internal static class BossOsty
         typeof(PlayerCombatState).GetField("_pets", BindingFlags.Instance | BindingFlags.NonPublic);
 
     /// <summary>
-    /// 任何一只奥斯提（她那边的、或**玩家自己**那只）�?
-        /// 用途：中毒免疫 —�?用户要求「奥斯提只负责吸收未格挡的攻击伤害」，中毒只能落在主人身上�?
+    /// 任何一只奥斯提（她那边的、或**玩家自己**那只）。
+    /// 用途：中毒免疫 —— 用户要求「奥斯提只负责吸收未格挡的攻击伤害」，中毒只能落在主人身上。
         /// </summary>
     public static bool IsAnyOsty(Creature? creature)
     {
@@ -434,9 +434,9 @@ internal static class BossOsty
     }
 
     /// <summary>
-    /// 这只生物是不是「角�?Boss 的奥斯提」（不是玩家自己那只）�?
+    /// 这只生物是不是「角色 Boss 的奥斯提」（不是玩家自己那只）。
         ///
-    /// 判定：怪物�?<c>Osty</c>，且它的 <c>PetOwner</c> �?*敌方�?*（玩家侧那只�?owner 是真人玩家）�?
+    /// 判定：怪物是 <c>Osty</c>，且它的 <c>PetOwner</c> 是**敌方**（玩家侧那只的 owner 是真人玩家）。
         /// </summary>
     public static bool IsBossOsty(Creature? creature)
     {
@@ -459,14 +459,14 @@ internal static class BossOsty
         catch { return false; }
     }
 
-    /// <summary>每个 Boss 回合开始（召唤之后）与界面刷新时调一次�?/summary>
+    /// <summary>每个 Boss 回合开始（召唤之后）与界面刷新时调一次。</summary>
     public static void Update(CharBossMonster boss, PlayerChoiceContext? context = null)
     {
         try
         {
-            // 只有亡灵契约师（缚魂命匣 + 奥斯提）需要这套收尾�?
-                // 别的角色 Boss 绝不能走到这�?—�?用户实测：静默猎手战斗里冒出了一只奥斯提
-            //（兜底召唤那段对任何 Boss 都会 Summon 一只）�?
+            // 只有亡灵契约师（缚魂命匣 + 奥斯提）需要这套收尾。
+            // 别的角色 Boss 绝不能走到这里 —— 用户实测：静默猎手战斗里冒出了一只奥斯提
+            //（兜底召唤那段对任何 Boss 都会 Summon 一只）。
             if (boss.Def.Key != "NECROBINDER_BOSS") return;
 
             var shadow = boss.Shadow;
@@ -518,8 +518,8 @@ internal static class BossOsty
             // （原来的"兜底召唤"分支已删除：它就是"每回合右边多一只手"的来源，
             //   见上面对缚魂命匣的说明。缺奥斯提只等原版召唤。）
 
-            // �?先确认这只奥斯提**确实属于�?*（影�?Player）�?
-                // 如果是玩家的奥斯提（例如两个 PlayerCombatState 串了），绝对不能摆到 Boss 身上�?
+            // 先确认这只奥斯提**确实属于她**（影子 Player）。
+            // 如果是玩家的奥斯提（例如两个 PlayerCombatState 串了），绝对不能摆到 Boss 身上。
                 bool hers = true;
             try { hers = osty.Player == null || ReferenceEquals(osty.Player, shadow); }
             catch { /* 忽略 */ }
@@ -580,12 +580,12 @@ internal static class BossOsty
     }
 
     /// <summary>
-    /// 取她那只**活着�?*奥斯提�?
+    /// 取她那只**活着的**奥斯提。
         ///
-    /// �?只用 <c>shadow.Osty</c>（影子玩家自己的 Pets），并且必须再确�?
-        /// <c>PetOwner</c> 就是她本�?—�?早先为了"找不到就扫战�?写过一个兜底，
-    /// 结果�?*玩家的奥斯提**（宠物单位的 Player 常为 null）当成她的，标记爪牙并拖到她那边�?
-        /// 原版又拖回来 �?出现"抢人、来回拉�?（用户实测）。宁可不摆，也不许抢�?
+    /// ⚠ 只用 <c>shadow.Osty</c>（影子玩家自己的 Pets），并且必须再确认
+    /// <c>PetOwner</c> 就是她本人 —— 早先为了「找不到就扫战场」写过一个兜底，
+    /// 结果把**玩家的奥斯提**（宠物单位的 Player 常为 null）当成她的，标记爪牙并拖到她那边，
+    /// 原版又拖回来 ⇒ 出现「抢人、来回拉」（用户实测）。宁可不摆，也不许抢。
         /// </summary>
     private static Creature? SafeOsty(Player shadow)
     {
@@ -618,7 +618,7 @@ internal static class BossOsty
         }
     }
 
-    /// <summary>这只宠物是不是影子玩家的（宠物可�?Player �?null，所以优先看 PetOwner）�?/summary>
+    /// <summary>这只宠物是不是影子玩家的（宠物可能 Player 为 null，所以优先看 PetOwner）。</summary>
     private static bool IsHers(Creature creature, Player shadow)
     {
         try
@@ -633,7 +633,7 @@ internal static class BossOsty
     }
     private static int _lastSummonTurn = -1;
 
-    /// <summary>召唤�?*补登�?*进影子玩家的 Pets（否则下回合 shadow.Osty 仍是 null，会重复召唤）�?/summary>
+    /// <summary>召唤后**补登记**进影子玩家的 Pets（否则下回合 shadow.Osty 仍是 null，会重复召唤）。</summary>
     private static async Task SummonAndRegister(CharBossMonster boss, Player shadow, PlayerChoiceContext? context,
                                                 decimal? forcedAmount = null, AbstractModel? forcedSource = null)
     {
@@ -817,13 +817,13 @@ internal static class BossOsty
         }
         catch { /* 忽略 */ }
     }
-    /// <summary>把死掉宠物的节点收起来（只隐藏，不销毁，避免动到原版的节点管理）�?/summary>
+    /// <summary>把死掉宠物的节点收起来（只隐藏，不销毁，避免动到原版的节点管理）。</summary>
     private static readonly FieldInfo? AlliesField =
         typeof(CombatState).GetField("_allies", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly FieldInfo? EnemiesField =
         typeof(CombatState).GetField("_enemies", BindingFlags.Instance | BindingFlags.NonPublic);
 
-    /// <summary>把死掉的奥斯提从战斗生物列表里摘掉（只影响遍历，不影响存档）�?/summary>
+    /// <summary>把死掉的奥斯提从战斗生物列表里摘掉（只影响遍历，不影响存档）。</summary>
     private static void DetachFromCombat(Creature? pet)
     {
         try
@@ -932,7 +932,7 @@ internal static class BossOsty
         try { Walk(root); } catch { /* 忽略 */ }
         return found;
     }
-    /// <summary>她的这一侧（Boss 所在阵营）是否已经有活着的奥斯提（不�?Pets 登记）�?/summary>
+    /// <summary>她的这一侧（Boss 所在阵营）是否已经有活着的奥斯提（不看 Pets 登记）。</summary>
     private static bool HasLiveOstyOnHerSide(CharBossMonster boss)
     {
         try
@@ -956,7 +956,7 @@ internal static class BossOsty
         return false;
     }
 
-    /// <summary>召唤一次（数量取缚魂命匣的 Summon 变量，读不到�?1）�?/summary>
+    /// <summary>召唤一次（数量取缚魂命匣的 Summon 变量，读不到给 1）。</summary>
     private static void SummonOnce(CharBossMonster boss, Player shadow, PlayerChoiceContext? context)
     {
         try
@@ -1034,7 +1034,7 @@ internal static class BossOsty
         }
     }
 
-    /// <summary>镜像朝向 + 站到 Boss 左侧�?/summary>
+    /// <summary>镜像朝向 + 站到 Boss 左侧。</summary>
     private static void MirrorAndPlace(CharBossMonster boss, Creature osty)
     {
         try
@@ -1044,14 +1044,14 @@ internal static class BossOsty
             var bossNode = boss.Creature != null ? room?.GetCreatureNode(boss.Creature) : null;
             if (ostyNode == null || !GodotObject.IsInstanceValid(ostyNode)) return;
 
-            // �?只翻**立绘**（NCreature.Visuals），不要翻整�?NCreature�?
-                // 连节点一起翻会把血�?名字牌的字也镜像成反的（用户实测"字都是反�?）�?
+            // 只翻**立绘**（NCreature.Visuals），不要翻整个 NCreature。
+            // 连节点一起翻会把血条/名字牌的字也镜像成反的（用户实测「字都是反的」）。
                 float dir = FacingDir(boss, bossNode);
 
-            // 朝向不再靠容器：�?*节点**移进 Boss 所在的敌方容器只是为了让层�?站位�?
-                //（容器本身不参与它的朝向判定，handover §6 #4 已证）�?
-                // 只动节点（视觉），不�?Creature.Side / 战斗列表 �?爪牙(MinionPower)�?
-                // 「不可选中、不被群攻直接命中」特性完全保留�?
+            // 朝向不再靠容器：把**节点**移进 Boss 所在的敌方容器只是为了让层/站位对。
+            //（容器本身不参与它的朝向判定，handover §6 #4 已证）。
+            // 只动节点（视觉），不动 Creature.Side / 战斗列表 / 爪牙(MinionPower)。
+            // 「不可选中、不被群攻直接命中」特性完全保留。
             var bossParent = bossNode.GetParent();
             if (bossParent != null && ostyNode.GetParent() != bossParent)
             {
@@ -1059,14 +1059,14 @@ internal static class BossOsty
                 Logger.Log($"[CharBoss] 奥斯提节点已移入 Boss 容器 {bossParent.Name}（阵营与爪牙特性不变）");
             }
 
-            // 节点本身保持不镜像（血�?名字牌是它的直接子节点，翻了字会反）
+            // 节点本身保持不镜像（血条/名字牌是它的直接子节点，翻了字会反）
             ostyNode.Scale = new Vector2(Math.Abs(ostyNode.Scale.X), ostyNode.Scale.Y);
 
-            // 朝向：镜�?**NCreature.Body**�? NCreatureVisuals 里唯一�?%Visuals 节点�?
-                // 奥斯提那里它就是 SpineSprite）。见 docs/plans/osty-facing-body.md�?
-                //   · 游戏自己的朝向权�?SurroundedPower.FaceDirection 就是�?.Body.Scale 的符号；
-            //   · �?mod �?BossVisuals.FaceThePlayer 也用它翻角色 Boss 立绘，已实机有效�?
-                //   · OstyScaleToSize 的补间写的是**父级 Visuals.Scale**，碰不到 Body �?一次到位不回头�?
+            // 朝向：镜像 **NCreature.Body**（NCreatureVisuals 里唯一的 %Visuals 节点，
+            // 奥斯提那里它就是 SpineSprite）。见 docs/plans/osty-facing-body.md：
+            //   · 游戏自己的朝向权威 SurroundedPower.FaceDirection 就是读 .Body.Scale 的符号；
+            //   · 我们的 mod 里 BossVisuals.FaceThePlayer 也用它翻角色 Boss 立绘，已实机有效；
+            //   · OstyScaleToSize 的补间写的是**父级 Visuals.Scale**，碰不到 Body ⇒ 一次到位不回头。
             if (ostyNode is NCreature ostyCreature)
             {
                 // ⚠ 只有 Boss 真的朝左（敌方侧）才镜像：斗蛐蛐里 Boss 会被塞到玩家侧（朝右），
@@ -1078,20 +1078,20 @@ internal static class BossOsty
 
             if (bossNode == null || !GodotObject.IsInstanceValid(bossNode)) return;
 
-            // 站位：用**原版公式**，只�?X 镜像到她的左手边�?
+            // 站位：用**原版公式**，只把 X 镜像到她的左手边。
                 //
-            // 原版只对「本地玩家」的奥斯提摆位（OstyScaleToSize �?
+            // 原版只对「本地玩家」的奥斯提摆位（OstyScaleToSize 里
             // 原版只对「本地玩家」的奥斯提摆位（OstyScaleToSize 里 if (LocalContext.IsMe(Entity.PetOwner)))
-            // 才动 position），影子玩家不满�?�?位置必须我们自己给，那就照抄公式�?
+            // 才动 position），影子玩家不满足 ⇒ 位置必须我们自己给，那就照抄公式：
                 //   NCreature.GetOstyOffsetFromPlayer =
-            //       Vector2.Right * 主人Hitbox�?2 + Osty.MinOffset.Lerp(Osty.MaxOffset, hp/150)
-            //   Osty.MinOffset=(150,-75)、MaxOffset=(250,-75) �?原版＝「主人右手边、比主人�?75」�?
-                // 敌方�?X 取负 �?站到�?*左手�?*、同一高度�?
-                //（旧做法是镜像「玩家那只奥斯提的屏幕坐标」再硬上�?100，偏高且不稳，已弃用。）
+            //       Vector2.Right * 主人Hitbox宽/2 + Osty.MinOffset.Lerp(Osty.MaxOffset, hp/150)
+            //   Osty.MinOffset=(150,-75)、MaxOffset=(250,-75) ⇒ 原版＝「主人右手边、比主人高 75」。
+            // 敌方侧 X 取负 ⇒ 站到她**左手边**、同一高度。
+            //（旧做法是镜像「玩家那只奥斯提的屏幕坐标」再硬加上 100，偏高且不稳，已弃用。）
             var offset = MirrorOstyOffset(bossNode, osty, dir < 0f);
             ostyNode.GlobalPosition = bossNode.GlobalPosition + offset;
             Logger.Log($"[CharBoss] 奥斯提站位: offset={offset}（原版公式 X 镜像）bossPos={bossNode.GlobalPosition}");
-            ForceVisible(ostyNode);   // 血�?状态栏：非本地玩家的随从会被压掉，强制显示
+            ForceVisible(ostyNode);   // 血条/状态栏：非本地玩家的随从会被压掉，强制显示
             ProbeScale(ostyNode);     // 朝向探针（每次摆位采样一次，值变了才打）
         }
         catch (Exception e)
@@ -1101,18 +1101,18 @@ internal static class BossOsty
     }
 
     /// <summary>
-    /// 站位微调（叠加在原版镜像公式之上）。用户要再挪位置就只改这一行�?
-        /// 例：<c>new Vector2(-40f, 20f)</c> = 再往�?40、往�?20�?
+    /// 站位微调（叠加在原版镜像公式之上）。用户要再挪位置就只改这一行。
+    /// 例：<c>new Vector2(-40f, 20f)</c> = 再往左 40、往上 20。
         /// </summary>
     private static readonly Vector2 OstyPositionNudge = new(0f, 0f);
 
     /// <summary>
-    /// 她的奥斯提相对她的偏移：<see cref="NCreature.GetOstyOffsetFromPlayer"/> �?**X 镜像**版本�?
+    /// 她的奥斯提相对她的偏移：<see cref="NCreature.GetOstyOffsetFromPlayer"/> 的**X 镜像**版本。
         ///
-    /// 原版公式（只对本地玩家的奥斯提调用）�?
-        ///   <c>Vector2.Right * 主人Hitbox�?2 + Osty.MinOffset.Lerp(Osty.MaxOffset, hp/150)</c>�?
-        /// �?<c>Osty.MinOffset=(150,-75)</c>�?c>MaxOffset=(250,-75)</c>
-    /// �?原版＝「主�?*右手**边、比主人**�?75**」。敌方侧�?X 取负 �?站她**左手**边、同一高度�?
+    /// 原版公式（只对本地玩家的奥斯提调用）：
+    ///   <c>Vector2.Right * 主人Hitbox宽/2 + Osty.MinOffset.Lerp(Osty.MaxOffset, hp/150)</c>。
+    /// 而 <c>Osty.MinOffset=(150,-75)</c>、<c>MaxOffset=(250,-75)</c>
+    /// ⇒ 原版＝「主人**右手**边、比主人**高 75**」。敌方侧把 X 取负 ⇒ 站她**左手**边、同一高度。
         /// </summary>
     private static Vector2 MirrorOstyOffset(Node bossNode, Creature osty, bool mirror = true)
     {
@@ -1150,7 +1150,7 @@ internal static class BossOsty
                 if (bounds.Size.Y > 1f) h = bounds.Size.Y;
             }
         }
-        catch { /* 默认�?*/ }
+        catch { /* 默认值 */ }
         return new Vector2(-(w * 0.85f + 60f), h * 0.25f);
     }
 
@@ -1792,7 +1792,7 @@ internal static class BossOsty
                 new BlockingPlayerChoiceContext();
             TaskHelper.RunSafely(OstyCmd.Summon(ctx, shadow, amount, source));
             Logger.Log($"[CharBoss] 奥斯提兜底召唤：amount={amount} source={SafeEntryOf(source)}");
-            return null;   // 异步召唤，下一�?Update 再取
+            return null;   // 异步召唤，下一帧 Update 再取
         }
         catch (Exception e)
         {
