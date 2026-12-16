@@ -343,10 +343,22 @@
 - 实机日志佐证（`mod_log.txt` 13:46:35 那场轰击储）：整场**只有我们自己那一次**
   `UpdateMusicParameter(ceremonial_beast_progress=1)` —— 原版背景特效当时不在场（没写 5）。
 
-## 待办（发布前）
-1. 打包 → 传工坊 → 推 GitHub（`VideoPromoPin` 已在 v0.2.1321 关掉；wiki 已在 v0.2.1323 重生成）。
-2. 重新生成 wiki（`docs/wiki/boss-table.md` / `.en.md` / `index.html` / `xlsx`）—— 从 v0.2.1296 起没再生成过。
-3. 发布前跑一遍 `.tmp/scan-mojibake.py`。
+## 本次发布（v0.2.1335，2026-12-17 完成）
+1. ~~打包~~ → `tools\pack-dist.ps1`：`.dist\CharacterBosses-v0.2.1335.zip`（103.08 MB）
+   ＋ `workshop\content\CharacterBosses`（7 个文件）＋ `.dist\CharacterBosses\`。
+   ⚠ 打包脚本 `tools\pack-dist.ps1` 当时**丢了 UTF-8 BOM**（PowerShell 5.1 按 ANSI 解析 → 满屏语法错），
+   已补回 BOM 再跑。
+2. ~~wiki~~ → `wiki-dump`（113 实现 + 观者 3747526116）→ build-site / make-markdown / make-bosses-md /
+   make-markdown-en / make-xlsx ⇒ 43 套设计、`docs/wiki/boss-table.en.md` = all strings translated、
+   `docs/bosses.md` 43 个档位（12/13/18）、xlsx 总表 43 行。
+3. ~~传工坊~~ → `tools\upload-workshop.ps1` 成功（物品 id 3830639796）。
+   ⚠ **Steam 的「物品描述」上限 = 8000 字节**：description.txt 涨到 8345 字节时
+   `SubmitItemUpdate` 在 `k_EItemUpdateStatusCommittingChanges` 报 `k_EResultInvalidParam`；
+   压到 **7918 字节**后一次过（删的是那句「16 种语言逐语言枚举」，英文那行改成 all 16 languages）。
+4. ~~推 GitHub~~ → `679fed1`（88 个文件，+4110/−1061），`git push origin HEAD` → main。
+5. `.tmp/scan-mojibake.py` 只报两处**旧**注释乱码（`src/Hooks/Core/BossOsty.cs` 96 行、
+   `src/Hooks/BossHookBridge.SideTurn.cs` 1 行，都是 U+FFFD、都在注释里、不影响行为）—— 这次没动它们。
+6. `workshop/changenote.txt` 重写（顶部新增 v0.2.1295–v0.2.1335 这一轮的更新日志）。
 
 ## 近期版本一览（均未发布）
 - v0.2.1296 华丽猎削弱 28 张（0~6 仍 100%、落地/场 4.43→3.62）+ BGM 分段 28~19/18~11/10~7/6~0 + 她抽牌堆真实牌序
