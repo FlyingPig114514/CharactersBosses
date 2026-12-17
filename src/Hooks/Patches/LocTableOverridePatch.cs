@@ -39,6 +39,24 @@ internal static class LocTableOverrideApplyPatch
     {
         try { Core.LocOverrides.Apply(__instance); }
         catch { /* 纯文案，绝不影响游戏 */ }
+        // ★ v0.2.1349：姆忍的「特殊效果」文案（用户 2026-12-17 新写的那段）合并进 monsters 表。
+        // ★ v0.2.1346：内置蕾忍附属的第二道加载时机（正常情况下 `ModManager.TryLoadMod` 的后缀早就办完了）。
+        //   `SetLanguageInternal` 是启动期「本地化表建好」那一刻，比 `ModelDb.Init` 早 ⇒ 模型扫描还赶得上。
+        // ★ v0.2.1382：厨忍（本模组自己的实现）的本地化文本 + 运行时补丁
+        try { Core.LexNinjaLoc.Apply(__instance); }
+        catch { /* 纯文案 */ }
+        try { Core.LexMuLoc.Apply(__instance); }
+        catch { /* 纯文案 */ }
+        try { Core.LexMuNinjaMechanics.Install(); }
+        catch { /* 忽略 */ }
+        try { Core.LexHandLoc.Apply(__instance); }
+        catch { /* 纯文案 */ }
+        try { Core.LexJiahaoLoc.Apply(__instance); }
+        catch { /* 纯文案 */ }
+        try { Core.ChefLoc.Apply(__instance); }
+        catch { /* 纯文案 */ }
+        try { Core.ChefMechanics.Install(); }
+        catch { /* 忽略 */ }
     }
 }
 

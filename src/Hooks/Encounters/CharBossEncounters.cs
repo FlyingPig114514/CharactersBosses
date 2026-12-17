@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Godot;
 using MegaCrit.Sts2.Core.Models;
@@ -137,6 +137,134 @@ public class WatcherDivinityBossEncounter : CharBossEncounterBase<WatcherBoss>
 public sealed class WatcherOmegaBossNormalEncounter : WatcherOmegaBossEncounter
 {
     public override RoomType RoomType => RoomType.Monster;
+}
+
+/// <summary>
+/// **姆忍**的遭遇（`LEXNINJA_MU`，第二幕）—— v0.2.1386 起本模组自己的实现（native port 阶段 B-4）。
+/// 模型 id：`ENCOUNTER.LEX_MU_NINJA_ENCOUNTER`（和附属的 `MU_NINJA_ENCOUNTER` 并存）。
+/// </summary>
+public class MuNinjaEncounter : CharBossEncounterBase<MuNinjaBoss>
+{
+    public override int? TierAct => 1;      // 第二幕
+
+#if STS2_113
+    /// <summary>恐惧模式的支配（姆忍的支配：玩家第 1、2 回合开始塞 1 张哈姆杀所有）—— 阶段 B 期间借用附属注册的那一只。</summary>
+    public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
+    {
+        try
+        {
+            var id = ModelDb.GetId(typeof(MuNinjaDominion));
+            if (id != null)
+            {
+                var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);
+                if (dom != null) return dom;
+            }
+        }
+        catch { /* 忽略，回落基类 */ }
+        return base.GetDominion();
+    }
+#endif
+}
+
+/// <summary>
+/// **手忍**的遭遇（`LEXNINJA_HAND`，第二幕）—— v0.2.1385 起本模组自己的实现（native port 阶段 B-3）。
+/// 模型 id：`ENCOUNTER.LEX_HAND_NINJA_ENCOUNTER`（和附属的 `HAND_NINJA_ENCOUNTER` 并存）。
+/// </summary>
+public class HandNinjaEncounter : CharBossEncounterBase<HandNinjaBoss>
+{
+    public override int? TierAct => 1;      // 第二幕
+
+#if STS2_113
+    /// <summary>恐惧模式的支配（手忍的支配：玩家回合开始手牌塞 1 张蚊子手）—— 阶段 B 期间借用附属注册的那一只。</summary>
+    public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
+    {
+        try
+        {
+            var id = ModelDb.GetId(typeof(HandNinjaDominion));
+            if (id != null)
+            {
+                var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);
+                if (dom != null) return dom;
+            }
+        }
+        catch { /* 忽略，回落基类 */ }
+        return base.GetDominion();
+    }
+#endif
+}
+
+/// <summary>
+/// **嘉豪**的遭遇（`LEXNINJA_JIAHAO`，第三幕）—— v0.2.1384 起本模组自己的实现（native port 阶段 B-2）。
+/// 模型 id：`ENCOUNTER.LEX_JIAHAO_NINJA_ENCOUNTER`（和附属的 `JIAHAO_NINJA_ENCOUNTER` 并存）。
+/// </summary>
+public class JiahaoNinjaEncounter : CharBossEncounterBase<JiahaoNinjaBoss>
+{
+    public override int? TierAct => 2;      // 第三幕
+
+#if STS2_113
+    /// <summary>恐惧模式的支配（嘉豪的支配：玩家回合结束获得 2 层脆弱）—— 阶段 B 期间借用附属注册的那一只。</summary>
+    public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
+    {
+        try
+        {
+            var id = ModelDb.GetId(typeof(JiahaoNinjaDominion));
+            if (id != null)
+            {
+                var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);
+                if (dom != null) return dom;
+            }
+        }
+        catch { /* 忽略，回落基类 */ }
+        return base.GetDominion();
+    }
+#endif
+}
+
+/// <summary>
+/// **刀忍**的遭遇（`LEXNINJA_BLADE`，第一幕）—— v0.2.1383 起本模组自己的实现（native port 阶段 B-1）。
+///
+/// ⚠ 模型 id 由类名推出来 ⇒ `ENCOUNTER.LEX_BLADE_NINJA_ENCOUNTER`（附属那只是 `BLADE_NINJA_ENCOUNTER`，
+///   两者并存不冲突）。阶段 C 删掉附属后可以把类名改回 `BladeNinjaEncounter`。
+/// </summary>
+public class BladeNinjaEncounter : CharBossEncounterBase<BladeNinjaBoss>
+{
+    public override int? TierAct => 0;      // 第一幕
+
+#if STS2_113
+    /// <summary>
+    /// 恐惧模式的**支配**：蕾忍的支配 =「玩家一回合打出 3 张攻击牌 ⇒ 所有敌人 +1 力量」。
+    /// 阶段 B 期间那只支配模型还是附属注册的（`CharBossesNinja.LexNinjaDominion`）⇒ 这里按名取；
+    /// 取不到就交回基类（角色默认支配）。
+    /// </summary>
+    public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
+    {
+        try
+        {
+            var id = ModelDb.GetId(typeof(LexNinjaDominion));
+            if (id != null)
+            {
+                var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);
+                if (dom != null) return dom;
+            }
+        }
+        catch { /* 忽略，回落基类 */ }
+        return base.GetDominion();
+    }
+#endif
+}
+
+/// <summary>
+/// **厨忍**的遭遇（`LEXNINJA_CHEF`，第三幕，第五只蕾忍）：v0.2.1382 起的**本模组实现**。
+///
+/// ⚠ 类名必须是 `ChefNinjaEncounter` —— 模型 id 由类名推出来（`ENCOUNTER.CHEF_NINJA_ENCOUNTER`），
+///   而本地化 / 控制台指令 / 败北彩蛋（`CHEF_NINJA_ENCOUNTER.loss_cooked`）全认这个 id。
+/// 控制台：`fight CHEF_NINJA_ENCOUNTER`。
+/// </summary>
+public class ChefNinjaEncounter : CharBossEncounterBase<ChefNinjaBoss>
+{
+    public override int? TierAct => 2;      // 第三幕
+
+    // 地图图标：作者没有给这只 Boss 单独画，走基类兜底的剪影（用户规则：一个图标只对应唯一一只 Boss）
 }
 
 /// <summary>
@@ -520,6 +648,9 @@ public abstract class CharBossEncounterBase<TMonster> : EncounterModel, Core.IBo
     {
         try
         {
+            // ★ v0.2.1389（用户）：「联机时不论哪层都让蕾忍是最右侧（最晚出手）的 boss」
+            //   ⇒ 给蕾忍系一个比任何职业都大的排位值（9）；任何一幕都先在这里返回。
+            if (Core.NinjaBossRules.IsNinjaFamilyBoss(monster)) return 9;
             if (act >= 2)
             {
                 // 3 幕：猎 → 机 → 观 → 愚 → 骨 → 储 → 战（用户 2026-11-28）
@@ -750,6 +881,10 @@ public static class CharBossEncounters
             Add(6, 1, ModelDb.Encounter<WatcherCreateBossEncounter>());           // 二层 1 号 印牌观（用户 2026-11-16）
             Add(6, 2, ModelDb.Encounter<WatcherDivinityBossEncounter>());        // 三层 1 号 神格观
 #endif
+            // ★ v0.2.1382：蕾忍（角色下标 7）—— 厨忍（本模组自己的实现，第三幕）
+            Add(7, 2, ModelDb.Encounter<ChefNinjaEncounter>());
+            // ★ v0.2.1383：刀忍（本模组自己的实现，第一幕）
+            Add(7, 0, ModelDb.Encounter<BladeNinjaEncounter>());
             return map;
         });
 

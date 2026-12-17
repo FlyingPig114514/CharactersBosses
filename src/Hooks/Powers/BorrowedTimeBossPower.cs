@@ -34,6 +34,24 @@ public sealed class BorrowedTimeBossPower : PowerModel
     /// <summary>这一模式下的实际门槛。</summary>
     private static int ThresholdNow => Core.DreadMode.IsActive ? ThresholdDread : Threshold;
 
+    // ─────────────────────────────────────────────────────────────────────
+    // 给「根除骨」的自制 BGM 用的两个只读读数（v0.2.1336）
+    //
+    // 用户 2026-12-17：音乐要按「预借时间」的**计数**叠声部（正常 10~7 / 6~4 / 3~1 / 触发，
+    // 恐惧 6~5 / 4~3 / 2~1 / 触发），触发时来一记重音并锁住「触发」声部到该玩家回合结束。
+    // ⚠ 判据必须是**我们自己的记账 / 触发事件** —— 用户明确要求**不要**去看玩家身上有没有
+    //   「预借时间」debuff（玩家可以自己打出预借时间拿到那个 debuff）。
+    //
+    // `MusicCountdown` = 状态栏图标上那个数字（**还差多少点能量**；= 离触发最近的那位玩家的余量，
+    // 与 `SyncIconAmount()` 同口径 ⇒ 两端天然一致）；`MusicThreshold` = 这一模式下的门槛（10 / 6）。
+    // ─────────────────────────────────────────────────────────────────────
+
+    /// <summary>BGM 用的计数：还差多少点能量触发（0 = 还没算过，按门槛算）。</summary>
+    internal static int MusicCountdown = 10;
+
+    /// <summary>BGM 用的门槛（正常 10 / 恐惧 6）。</summary>
+    internal static int MusicThreshold = 10;
+
     public override PowerType Type => PowerType.Buff;
 
     /// <summary>Counter：状态栏图标上会显示一个数字 —— 就是「还差多少能量她回费」。</summary>
@@ -49,6 +67,10 @@ public sealed class BorrowedTimeBossPower : PowerModel
                                       MegaCrit.Sts2.Core.Models.CardModel cardSource)
     {
         try { SetAmount(ThresholdNow, true); } catch { /* 忽略 */ }
+        // v0.2.1336：刚挂上去 = 还没人花过能量 ⇒ 给根除骨的 BGM 公布「满格」，
+        // 否则上一场留下的旧值（可能只剩 1 点 / 恐惧门槛 6）会让声部一开场就选错档。
+        MusicCountdown = ThresholdNow;
+        MusicThreshold = ThresholdNow;
         return Task.CompletedTask;
     }
 
@@ -84,6 +106,9 @@ public sealed class BorrowedTimeBossPower : PowerModel
                 if (remain < best) best = remain;
             }
             SetAmount(best, true);
+            // v0.2.1336：把「还差多少点能量 + 当前门槛」公布给根除骨的 BGM（它按这个叠声部）
+            MusicCountdown = best;
+            MusicThreshold = ThresholdNow;
         }
         catch { /* 忽略 */ }
     }
@@ -185,6 +210,10 @@ public sealed class BorrowedTimeBossPower : PowerModel
                 Flash();
                 Logger.Log($"[CharBoss] 预借时间：玩家花费满 {ThresholdNow} 点能量 ×{times} → 玩家 +{times} 层预借时间，" +
                            $"亡灵契约师 +{times} 能量（该玩家本轮已花 {spent}）");
+                // ★ v0.2.1336：根除骨的 BGM —— 触发时一记**重音**，并把这个玩家回合剩余的声部锁到「触发」。
+                //   判据就是这里的 `times > 0`（我们自己的触发事件），**不看**玩家身上的预借时间 debuff。
+                try { CharacterBosses.Core.EradicateBgm.OnBorrowedTimeTriggered(times); }
+                catch { /* BGM 失败绝不影响战斗 */ }
             }
         }
         catch (Exception e)

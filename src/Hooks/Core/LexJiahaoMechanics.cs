@@ -1,0 +1,440 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Threading.Tasks;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using CharacterBosses.Monsters;
+
+namespace CharacterBosses.Core;
+
+/// <summary>
+/// **嘉豪的机制层**（native port 阶段 B-2，v0.2.1384）。
+///
+/// <list type="number">
+///   <item><b>I SEE YOU</b>（专属特殊效果）：每当她**生成牌**（印牌 / 塞牌 / 佛和神呐给的菜），
+///         就把**同一张的复制品**塞进**所有真人玩家的抽牌堆顶**；
+///         做法照作者：出牌前先给她的全部牌拍个快照（`TakeSnapshot`），出牌后再扫一遍
+///         （`Scan`）—— 不在快照里、也不是我们复制出来的那些 = 刚生成的 ⇒ 复制给玩家；</item>
+///   <item><b>佛和神呐不随机</b>：原版那张牌会被我们的前缀整段跳过（<see cref="LexJiahaoMechanics.Install"/>），
+///         改由 <see cref="EnsureGodFood"/> 按剧本回合 + 第几张给出**固定的**食物（T2 第 1 张勒里酥、其余大香蕉、
+///         T7/T9/T11 勒里酥 —— 作者原表）；</item>
+///   <item><b>回合开始</b>（<see cref="LexJiahaoTurnPatch"/>）：状态复位、特殊效果 Power、太痛苦了、
+///         恐惧模式额外遗物（钨合金棍）；</item>
+///   <item><b>出牌后</b>（<see cref="LexJiahaoPlayPatch"/>）：拍快照 → 出牌 → 补食物 → 扫一遍并复制。</item>
+/// </list>
+/// </summary>
+internal static class LexJiahaoMechanics
+{
+    private static int _logs;
+
+    internal static bool IsJiahao(CharBossMonster? boss) => boss is JiahaoNinjaBoss;
+
+    /// <summary>「佛和神呐」那张牌的短类名（LexNinja2 的牌）。</summary>
+    internal const string GodCard = "GodAndBuddha";
+
+    // ── ① 回合开始 ──────────────────────────────────────────────────────────
+    [HarmonyPatch(typeof(CharBossMonster), "PrepareTurn")]
+    internal static class LexJiahaoTurnPatch
+    {
+        [HarmonyPostfix]
+        private static void Postfix(CharBossMonster __instance)
+        {
+            try { OnBossTurn(__instance); }
+            catch (Exception e) { Log("回合开始处理失败: " + e.GetType().Name + ": " + e.Message); }
+        }
+    }
+
+    private static void OnBossTurn(CharBossMonster? boss)
+    {
+        if (boss is not JiahaoNinjaBoss jiahao) return;
+        var self = jiahao.Creature;
+        if (self == null) return;
+
+        int turn = 0;
+        try { turn = jiahao.TurnNumber; } catch { turn = 0; }
+
+        var state = NinjaStates.Of(jiahao);
+        if (turn <= 1 && state.TurnSeen > 1)
+        {
+            state.Turns = 0;
+            state.PainApplied = false;
+            state.SpecialPowerApplied = false;
+            state.GodTurn = -1;
+            state.GodPlays = 0;
+            state.FoodSeen = 0;
+            Seen.Remove(jiahao);
+            Snapshots.Remove(jiahao);
+        }
+        if (turn == state.TurnSeen) return;
+        state.TurnSeen = turn;
+        state.Turns++;
+
+        if (!state.SpecialPowerApplied)
+        {
+            state.SpecialPowerApplied = true;
+            NinjaShared.ApplyPower(typeof(Powers.SeeYouPower), self, 1m);
+            NinjaShared.ApplyPower(typeof(Powers.KelaPower), self, 1m);
+        }
+        if (!state.PainApplied)
+        {
+            state.PainApplied = true;
+            NinjaShared.ApplyPain(self);
+        }
+        // 恐惧模式的额外遗物：钨合金棍（作者写在 BossTurnTick 里）
+        if (turn <= 1 && NinjaShared.DreadActive)
+        {
+            NinjaShared.GiveRelic(NinjaShared.ShadowOf(jiahao), NinjaTypes.Any("TungstenRod"));
+        }
+
+        state.FoodSeen = CountFoods(NinjaShared.ShadowOf(jiahao));
+        // 作者在她的回合开始也扫一遍（copy: false = 只记账，不复制）
+        _ = ScanAsync(jiahao, copy: false);
+    }
+
+    // ── ② 出牌：拍快照 → 出牌 → 补食物 → 扫一遍复制 ─────────────────────────
+    [HarmonyPatch(typeof(CharBossMonster), "PlayOne")]
+    internal static class LexJiahaoPlayPatch
+    {
+        [HarmonyPrefix]
+        private static void Prefix(CharBossMonster __instance)
+        {
+            try
+            {
+                if (__instance is JiahaoNinjaBoss boss) TakeSnapshot(boss);
+            }
+            catch { /* 忽略 */ }
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(CharBossMonster __instance, object[] __args, object? __result)
+        {
+            try
+            {
+                if (__instance is not JiahaoNinjaBoss boss) return;
+                var card = FindCard(__args);
+                if (card == null) return;
+                _ = HandleAfterPlayAsync(boss, card, __result as Task);
+            }
+            catch { /* 忽略 */ }
+        }
+    }
+
+    private static CardModel? FindCard(object[]? args)
+    {
+        if (args == null) return null;
+        foreach (var a in args)
+        {
+            if (a == null) continue;
+            if (a is CardModel c) return c;
+            try
+            {
+                var p = a.GetType().GetProperty("Card", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (p?.GetValue(a) is CardModel c2) return c2;
+            }
+            catch { /* 继续找 */ }
+        }
+        return null;
+    }
+
+    private static async Task HandleAfterPlayAsync(JiahaoNinjaBoss boss, CardModel card, Task? wait)
+    {
+        try
+        {
+            if (wait != null)
+            {
+                try { await wait; } catch { /* 出牌本身出错就别再补 */ }
+            }
+            await EnsureGodFoodAsync(boss, card);
+            await ScanAsync(boss, copy: true);
+        }
+        catch (Exception e) { Log("出牌后处理失败: " + e.Message); }
+    }
+
+    // ── ③ 佛和神呐：固定给食物（作者 JiahaoFoods）────────────────────────────
+    private static readonly string[] FoodNames =
+    {
+        "ColdCopper", "LeLiSu", "Lizhi", "MengguBanana", "PenglaiCan", "SaltyFish", "SpicyChicken", "YeSuanMilk",
+    };
+
+    private static bool IsFood(CardModel? card)
+    {
+        if (card == null) return false;
+        string name = card.GetType().Name;
+        foreach (var f in FoodNames)
+        {
+            if (string.Equals(name, f, StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
+    private static int CountFoods(Player? shadow)
+    {
+        int n = 0;
+        try
+        {
+            var cards = AllCardsOf(shadow);
+            if (cards == null) return 0;
+            foreach (var c in cards) if (IsFood(c)) n++;
+        }
+        catch { /* 忽略 */ }
+        return n;
+    }
+
+    /// <summary>她的全部牌（手牌 / 抽牌堆 / 弃牌堆 / 消耗堆）。</summary>
+    private static List<CardModel> AllCardsOf(Player? shadow)
+    {
+        var list = new List<CardModel>();
+        try
+        {
+            var pcs = shadow?.PlayerCombatState;
+            if (pcs == null) return list;
+            AddPile(list, pcs.Hand?.Cards);
+            AddPile(list, pcs.DrawPile?.Cards);
+            AddPile(list, pcs.DiscardPile?.Cards);
+            AddPile(list, pcs.ExhaustPile?.Cards);
+        }
+        catch { /* 忽略 */ }
+        return list;
+    }
+
+    private static void AddPile(List<CardModel> into, IReadOnlyList<CardModel>? pile)
+    {
+        if (pile == null) return;
+        foreach (var c in pile) if (c != null) into.Add(c);
+    }
+
+    /// <summary>剧本回合号（12 回合以后按循环 7~11 折回）。</summary>
+    private static int ScriptTurnOf(int gameTurn)
+        => gameTurn <= 11 ? gameTurn : 7 + (gameTurn - 12) % 5;
+
+    /// <summary>这一回合第几张佛和神呐该给什么（作者原表）：T2 第 1 张勒里酥、其余大香蕉；T7/T9/T11 勒里酥。</summary>
+    private static string FoodForTurn(int scriptTurn, int playIndex)
+    {
+        switch (scriptTurn)
+        {
+            case 2: return playIndex == 0 ? "LeLiSu" : "MengguBanana";
+            case 7:
+            case 9:
+            case 11: return "LeLiSu";
+            default: return "MengguBanana";
+        }
+    }
+
+    private static CardModel? NextFoodInHand(CharBossMonster boss)
+    {
+        var hand = NinjaShared.HandOf(boss);
+        if (hand == null) return null;
+        foreach (var c in hand) if (IsFood(c)) return c;
+        return null;
+    }
+
+    private static async Task EnsureGodFoodAsync(CharBossMonster boss, CardModel played)
+    {
+        try
+        {
+            if (!NinjaShared.EntryOf(played).Contains("GOD_AND_BUDDHA", StringComparison.OrdinalIgnoreCase)) return;
+            var shadow = NinjaShared.ShadowOf(boss);
+            var combat = boss.CombatState;
+            if (shadow == null || combat == null) return;
+
+            var state = NinjaStates.Of(boss);
+            if (state.GodTurn != state.Turns)
+            {
+                state.GodTurn = state.Turns;
+                state.GodPlays = 0;
+            }
+            int scriptTurn = ScriptTurnOf(state.Turns);
+            string pick = FoodForTurn(scriptTurn, state.GodPlays);
+            state.GodPlays++;
+
+            var existing = NextFoodInHand(boss);
+            if (existing != null)
+            {
+                Log($"佛和神呐（剧本T{scriptTurn} 第{state.GodPlays}张）：沿用手里已有的「{NinjaShared.EntryOf(existing)}」，不重复生成");
+                await CopyCardToPlayersAsync(boss, existing);
+                return;
+            }
+
+            var pickType = NinjaTypes.Any(pick);
+            if (pickType == null) { NinjaTypes.NoteMissing("牌 " + pick); return; }
+            var proto = ModelDb.GetById<CardModel>(ModelDb.GetId(pickType));
+            if (proto == null) return;
+            var made = combat.CreateCard(proto, shadow);
+            if (made == null) return;
+            await CardPileCmd.AddGeneratedCardToCombat(made, PileType.Hand, shadow, CardPilePosition.Top);
+            state.FoodSeen = CountFoods(shadow);
+            Log($"佛和神呐（剧本T{scriptTurn} 第{state.GodPlays}张）：生成「{NinjaShared.EntryOf(made)}」，I SEE YOU 会复制给所有玩家");
+        }
+        catch (Exception e) { Log("佛和神呐补牌失败: " + e.Message); }
+    }
+
+    // ── ④ I SEE YOU：快照 + 扫描 + 复制 ─────────────────────────────────────
+    private static readonly Dictionary<CharBossMonster, HashSet<CardModel>> Seen = new();
+    private static readonly Dictionary<CharBossMonster, Queue<HashSet<CardModel>>> Snapshots = new();
+    private static readonly HashSet<CardModel> Made = new();
+
+    private static void TakeSnapshot(CharBossMonster boss)
+    {
+        try
+        {
+            var set = new HashSet<CardModel>(AllCardsOf(NinjaShared.ShadowOf(boss)));
+            lock (Seen)
+            {
+                if (!Snapshots.TryGetValue(boss, out var q))
+                {
+                    q = new Queue<HashSet<CardModel>>();
+                    Snapshots[boss] = q;
+                }
+                q.Enqueue(set);
+                while (q.Count > 8) q.Dequeue();
+            }
+        }
+        catch { /* 忽略 */ }
+    }
+
+    private static async Task ScanAsync(CharBossMonster boss, bool copy)
+    {
+        try
+        {
+            if (boss is not JiahaoNinjaBoss) return;
+            var cards = AllCardsOf(NinjaShared.ShadowOf(boss));
+            if (cards.Count == 0) return;
+
+            HashSet<CardModel>? snap = null;
+            if (copy)
+            {
+                lock (Seen)
+                {
+                    if (Snapshots.TryGetValue(boss, out var q) && q.Count > 0) snap = q.Dequeue();
+                }
+            }
+
+            HashSet<CardModel> seen;
+            lock (Seen)
+            {
+                if (!Seen.TryGetValue(boss, out var s))
+                {
+                    s = new HashSet<CardModel>();
+                    Seen[boss] = s;
+                }
+                seen = s;
+            }
+
+            var fresh = new List<CardModel>();
+            lock (Seen)
+            {
+                foreach (var c in cards)
+                {
+                    if (c == null) continue;
+                    if (Made.Contains(c)) continue;
+                    if (snap != null && snap.Contains(c)) continue;
+                    if (seen.Add(c)) fresh.Add(c);
+                }
+            }
+            if (!copy || fresh.Count == 0) return;
+
+            foreach (var c in fresh)
+            {
+                await CopyCardToPlayersAsync(boss, c);
+            }
+        }
+        catch (Exception e) { Log("I SEE YOU 扫描失败: " + e.Message); }
+    }
+
+    /// <summary>把这张牌的复制品塞进**所有真人玩家**的抽牌堆顶（作者 `CopyCardToPlayers`）。</summary>
+    private static async Task CopyCardToPlayersAsync(CharBossMonster boss, CardModel card)
+    {
+        try
+        {
+            if (card == null) return;
+            var combat = boss.CombatState;
+            if (combat == null) return;
+            var cardType = card.GetType();
+            var proto = ModelDb.GetById<CardModel>(ModelDb.GetId(cardType));
+            if (proto == null) return;
+            bool upgraded = false;
+            try { upgraded = card.IsUpgraded; } catch { upgraded = false; }
+
+            int n = 0;
+            foreach (var target in NinjaShared.RealPlayersOf(boss))
+            {
+                try
+                {
+                    if (target?.Creature == null) continue;
+                    var clone = combat.CreateCard(proto, target);
+                    if (clone == null) continue;
+                    if (upgraded)
+                    {
+                        try { if (!clone.IsUpgraded) clone.UpgradeInternal(); } catch { /* 忽略 */ }
+                    }
+                    Made.Add(clone);
+                    await CardPileCmd.AddGeneratedCardToCombat(clone, PileType.Draw, target, CardPilePosition.Top);
+                    n++;
+                    try { CardCmd.Preview(clone, 0.75f, CardPreviewStyle.HorizontalLayout); }
+                    catch { /* 展示失败不影响塞牌 */ }
+                }
+                catch (Exception e) { Log("复制给玩家失败: " + e.Message); }
+            }
+            if (n > 0) Log($"I SEE YOU：把「{NinjaShared.EntryOf(card)}」复制给 {n} 名玩家的抽牌堆顶");
+        }
+        catch (Exception e) { Log("I SEE YOU 复制失败: " + e.Message); }
+    }
+
+    private static void Log(string message)
+    {
+        try
+        {
+            if (_logs++ > 120) return;
+            Logger.Log("[CharBoss] 嘉豪：" + message);
+        }
+        catch { /* 忽略 */ }
+    }
+}
+
+/// <summary>嘉豪（以及后续蕾忍）的本地化注入（键用我们自己的模型 id）。</summary>
+internal static class LexJiahaoLoc
+{
+    private static readonly Dictionary<string, string> MonsterEntries = new(StringComparer.Ordinal)
+    {
+        ["JIAHAO_NINJA_BOSS.name"] = "蕾忍",
+        ["JIAHAO_NINJA_BOSS.special"] =
+            "I SEE YOU：每当蕾忍生成牌（印牌/塞牌），把同一张的复制品塞到所有玩家的抽牌堆顶。",
+    };
+
+    private static readonly Dictionary<string, string> PowerEntries = new(StringComparer.Ordinal)
+    {
+        ["SEE_YOU_POWER.title"] = "I SEE YOU",
+        ["SEE_YOU_POWER.name"] = "I SEE YOU",
+        ["SEE_YOU_POWER.description"] =
+            "每当蕾忍生成牌（印牌/塞牌），把同一张的复制品塞到所有玩家的抽牌堆顶。",
+    };
+
+    private static bool _applied;
+
+    internal static void Apply(MegaCrit.Sts2.Core.Localization.LocManager? mgr)
+    {
+        if (mgr == null) return;
+        if (!NinjaTypes.Available) return;
+        try
+        {
+            mgr.GetTable("monsters").MergeWith(MonsterEntries);
+            mgr.GetTable("powers").MergeWith(PowerEntries);
+            if (!_applied)
+            {
+                _applied = true;
+                Logger.Log("[CharBoss] 嘉豪：本地化文本已注入（monsters/powers）");
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 嘉豪：本地化注入失败: " + e.GetType().Name + ": " + e.Message);
+        }
+    }
+}

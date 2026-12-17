@@ -290,6 +290,8 @@ public static partial class BossStatusRow
 
         // 辉星：**原版 <c>NStarCounter</c> 节点本身**（star_counter.tscn），贴在能量球左下角
         ShowStars(shadow, pcs, row);
+        // ★ v0.2.1351（用户 2026-12-17）：蕾忍 Boss 的**蕾克拉**徽章，贴在能量球右下角（同一套做法）。
+        ShowKela(shadow, pcs, row);
 
         PruneIfNeeded();
     }

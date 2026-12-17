@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   在**已有**的 CharacterBosses 多维表格里，再建一张「杂项记录」数据表（diag / consent）。
 

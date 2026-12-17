@@ -234,6 +234,18 @@ public abstract partial class CharBossMonster
                     }
                     catch { /* 解析不了就按占位符走 */ }
 #endif
+                    // ★ v0.2.1382（厨忍，native port 阶段 A）：同一趟 —— 蕾忍角色类型也在这里当场解析一次
+                    //   （蕾忍模组的角色模型给立绘；没装就保持占位符，而没装时这只 Boss 也根本不在候选池里）
+                    try { Core.LexBladeNinjaDef.EnsureCharacterType(); }
+                    catch { /* 解析不了就按占位符走 */ }
+                    try { Core.LexMuNinjaDef.EnsureCharacterType(); }
+                    catch { /* 解析不了就按占位符走 */ }
+                    try { Core.LexHandNinjaDef.EnsureCharacterType(); }
+                    catch { /* 解析不了就按占位符走 */ }
+                    try { Core.LexJiahaoNinjaDef.EnsureCharacterType(); }
+                    catch { /* 解析不了就按占位符走 */ }
+                    try { Core.ChefNinjaDef.EnsureCharacterType(); }
+                    catch { /* 解析不了就按占位符走 */ }
                     var character = ModelDb.GetById<CharacterModel>(ModelDb.GetId(Def.CharacterType));
                     // ⚠ `CharacterModel.VisualsPath` 是 protected，编译期读不到 ⇒ 走反射。
                     //   反射调用的是**运行时真正的 getter**，所以皮肤 mod 用 Harmony 改过它也能读到。

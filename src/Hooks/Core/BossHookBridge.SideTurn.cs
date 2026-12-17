@@ -1049,34 +1049,133 @@ public static partial class BossHookBridge
     /// （用户 2026-11-05 实测：一层「轰击储」进阶 9/10 的金刚杵没生效）。
     /// 这里在战斗开始时替她补上（和「意外光滑的石头」同一条路子）。
     /// </summary>
+    /// <summary>
+    /// 「战斗开始类」遗物（金刚杵 / 意外光滑的石头）的**已补账本**：每只 Boss 每件遗物各补一次。
+    ///
+    /// ★ v0.2.1378（用户 2026-12-17：「手忍恐惧模式加的金刚杵和意外光滑的石头没有给他力量和敏捷」）：
+    ///   这两件遗物在**恐惧模式**里是给 Boss 追加的额外遗物，而追加的时机可能晚于「战斗开始」那一轮补触发
+    ///   （战斗开始那一刻 `shadow.Relics` 里还没有它们 ⇒ 旧代码直接 return，一次都没补过）。
+    ///   所以除了战斗开始补一次，`EnsureStartRelics` 还在每帧兜底：**遗物在栏里、这一场又没补过 ⇒ 现在补**。
+    ///   账本一起用，保证不会补两次。
+    /// </summary>
+    private static readonly HashSet<(CharBossMonster, string)> StartRelicGranted = new();
+
+    /// <summary>哪些遗物是「战斗开始就该给」的，以及它们读哪个数值变量、给哪个 Power、日志里叫什么。</summary>
+    internal static readonly (string Entry, string VarKey, string Label)[] StartRelics =
+    {
+        ("VAJRA", "Strength", "金刚杵"),
+        ("ODDLY_SMOOTH_STONE", "Dexterity", "意外光滑的石头"),
+    };
+
+    /// <summary>遗物栏里有没有这件遗物（按 <c>Id.Entry</c>）。</summary>
+    internal static bool HasStartRelic(Player? shadow, string entry)
+    {
+        try
+        {
+            var relics = shadow?.Relics;
+            if (relics == null) return false;
+            for (int i = 0; i < relics.Count; i++)
+            {
+                var r = relics[i];
+                if (r == null) continue;
+                string e;
+                try { e = r.Id.Entry; } catch { continue; }
+                if (e == entry) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    /// <summary>读遗物自己的数值变量（金刚杵读 <c>Strength</c>、石头读 <c>Dexterity</c>），读不到按 1。</summary>
+    private static decimal StartRelicAmount(Player? shadow, string entry, string varKey)
+    {
+        decimal amount = 1m;
+        try
+        {
+            var relics = shadow?.Relics;
+            if (relics == null) return amount;
+            for (int i = 0; i < relics.Count; i++)
+            {
+                var r = relics[i];
+                if (r == null) continue;
+                string e;
+                try { e = r.Id.Entry; } catch { continue; }
+                if (e != entry) continue;
+                try { amount = r.DynamicVars[varKey].BaseValue; } catch { amount = 1m; }
+                break;
+            }
+        }
+        catch { /* 默认 1 */ }
+        return amount;
+    }
+
+    /// <summary>
+    /// 每帧兜底（`BossFrameTick` 里逐只 Boss 调）：遗物已经在栏里、这一场还没补过 ⇒ 立刻补。
+    /// 不带这两件遗物 / 已经补过的 Boss 只做一次集合查询就返回。
+    /// </summary>
+    internal static void EnsureStartRelics(CharBossMonster? boss)
+    {
+        try
+        {
+            var shadow = boss?.Shadow;
+            if (boss == null || shadow == null || boss.Creature == null) return;
+            for (int i = 0; i < StartRelics.Length; i++)
+            {
+                var r = StartRelics[i];
+                if (StartRelicGranted.Contains((boss, r.Entry))) continue;
+                if (!HasStartRelic(shadow, r.Entry)) continue;
+                if (!StartRelicGranted.Add((boss, r.Entry))) continue;
+                var ctx = new MegaCrit.Sts2.Core.GameActions.Multiplayer.ThrowingPlayerChoiceContext();
+                _ = ApplyStartRelic(boss, shadow, ctx, r.Entry, r.VarKey, r.Label, late: true);
+            }
+        }
+        catch { /* 绝不影响战斗 */ }
+    }
+
+    /// <summary>真正把力量/敏捷加上去。`late=true` 时日志里写明「战斗开始后才出现在遗物栏」。</summary>
+    private static async Task ApplyStartRelic(CharBossMonster boss, Player? shadow, PlayerChoiceContext ctx,
+                                             string entry, string varKey, string label, bool late)
+    {
+        try
+        {
+            var creature = boss.Creature;
+            if (creature == null) return;
+            decimal amount = StartRelicAmount(shadow, entry, varKey);
+            if (amount <= 0m) return;
+
+            if (entry == "VAJRA")
+            {
+                await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(ctx, creature, amount, creature, null);
+                int now = -1;
+                try { now = creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(); } catch { /* 忽略 */ }
+                Logger.Log($"[CharBoss] {label}：{(late ? "战斗开始后才出现在遗物栏 ⇒ 现在补" : "战斗开始给")} +{amount} 力量" +
+                           $"（原版 AfterRoomEntered 对影子玩家不触发，现有力量 {now}）");
+            }
+            else
+            {
+                await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.DexterityPower>(ctx, creature, amount, creature, null);
+                int now = -1;
+                try { now = creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.DexterityPower>(); } catch { /* 忽略 */ }
+                Logger.Log($"[CharBoss] {label}：{(late ? "战斗开始后才出现在遗物栏 ⇒ 现在补" : "战斗开始给")} +{amount} 敏捷" +
+                           $"（原版钩子对影子玩家不生效，这里补；现在 {now}）");
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log($"[CharBoss] {label}补属性失败: " + e.Message);
+        }
+    }
+
+    /// <summary>「金刚杵」（`Vajra`）：战斗开始 +力量（遗物在栏里才算；不在就留给每帧兜底）。</summary>
     private static async Task GrantVajraStrengthAtCombatStart(CharBossMonster boss, Player shadow,
                                                               PlayerChoiceContext ctx)
     {
         try
         {
-            var relics = shadow?.Relics;
-            if (relics == null) return;
-
-            decimal amount = 0m;
-            for (int i = 0; i < relics.Count; i++)
-            {
-                var relic = relics[i];
-                if (relic == null) continue;
-                string entry;
-                try { entry = relic.Id.Entry; } catch { continue; }
-                if (entry != "VAJRA") continue;
-                try { amount = relic.DynamicVars["Strength"].BaseValue; }
-                catch { amount = 1m; }
-                break;
-            }
-            if (amount <= 0m) return;
-
-            var creature = boss.Creature;
-            if (creature == null) return;
-            await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(ctx, creature, amount, creature, null);
-            int now = -1;
-            try { now = creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(); } catch { /* 忽略 */ }
-            Logger.Log($"[CharBoss] 金刚杵：战斗开始给 +{amount} 力量（原版 AfterRoomEntered 对影子玩家不触发，现有力量 {now}）");
+            if (!HasStartRelic(shadow, "VAJRA")) return;                 // 这一刻还没有 ⇒ 交给 EnsureStartRelics
+            if (!StartRelicGranted.Add((boss, "VAJRA"))) return;          // 这一场已经补过
+            await ApplyStartRelic(boss, shadow, ctx, "VAJRA", "Strength", "金刚杵", late: false);
         }
         catch (Exception e)
         {
@@ -1084,34 +1183,15 @@ public static partial class BossHookBridge
         }
     }
 
+    /// <summary>「意外光滑的石头」（`OddlySmoothStone`）：战斗开始 +敏捷（同上）。</summary>
     private static async Task GrantOddlySmoothStoneDexterityAtCombatStart(CharBossMonster boss, Player shadow,
                                                                           PlayerChoiceContext ctx)
     {
         try
         {
-            var relics = shadow.Relics;
-            if (relics == null) return;
-
-            decimal amount = 0m;
-            for (int i = 0; i < relics.Count; i++)
-            {
-                var relic = relics[i];
-                if (relic == null) continue;
-                string entry;
-                try { entry = relic.Id.Entry; } catch { continue; }
-                if (entry != "ODDLY_SMOOTH_STONE") continue;
-                try { amount = relic.DynamicVars["Dexterity"].BaseValue; }
-                catch { amount = 1m; }
-                break;
-            }
-            if (amount <= 0m) return;
-
-            var creature = boss.Creature;
-            if (creature == null) return;
-            await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.DexterityPower>(ctx, creature, amount, creature, null);
-            int now = -1;
-            try { now = creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.DexterityPower>(); } catch { /* 忽略 */ }
-            Logger.Log($"[CharBoss] 意外光滑的石头：战斗开始 +{amount} 敏捷（原版钩子对影子玩家不生效，这里补；现在 {now}）");
+            if (!HasStartRelic(shadow, "ODDLY_SMOOTH_STONE")) return;
+            if (!StartRelicGranted.Add((boss, "ODDLY_SMOOTH_STONE"))) return;
+            await ApplyStartRelic(boss, shadow, ctx, "ODDLY_SMOOTH_STONE", "Dexterity", "意外光滑的石头", late: false);
         }
         catch (Exception e)
         {

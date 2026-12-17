@@ -239,6 +239,18 @@ public static class BossPlanner
     /// <summary>优先级：Priority 表里的下标；不在表里按卡牌类型兜底。</summary>
     public static int PriorityOf(BossDefinition def, CardModel card)
     {
+        // ★ v0.2.1349（用户 2026-12-17，姆忍）：**会施加[易伤]的牌一定最后出**，
+        //   而且「攻击牌」先于「技能牌」（同时上手时先打攻击、再打技能，好让易伤加成落在后面的牌上）。
+        //   判据只按牌的类型名认（纯同步状态），其它 Boss 一个字节都不受影响。
+        try
+        {
+            if (def != null && def.Key == NinjaMuCompat.MuKey && NinjaMuCompat.IsVulnerableApplier(card.GetType().Name))
+            {
+                return 90000 + (card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack ? 0 : 1);
+            }
+        }
+        catch { /* 忽略 */ }
+
         try
         {
             // 多人换牌换上的那张**排最前**：它比原牌贵，按原牌的能量剧本会被同档更便宜的防御挤掉，

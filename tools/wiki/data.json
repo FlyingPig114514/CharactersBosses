@@ -1,7 +1,9 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-17 00:14",
-  "cardNameMisses": [],
+  "generatedAt": "2026-12-18 00:17",
+  "cardNameMisses": [
+    "Wuppy"
+  ],
   "bosses": [
     {
       "key": "DEFECT_BOSS",
@@ -12821,7 +12823,7 @@
             "贪婪",
             "防御",
             "防御",
-            "疑虑"
+            "受伤"
           ],
           "deckRegistered": [
             "隐秘藏品",
@@ -12875,7 +12877,7 @@
               "贪婪",
               "防御",
               "防御",
-              "疑虑"
+              "受伤"
             ],
             "turns": [
               {
@@ -13025,7 +13027,7 @@
                 ]
               },
               {
-                "note": "4. 防御、防御、疑虑（诅咒，打不出；回合结束还在手里 → 自己吃 1 虚弱）",
+                "note": "4. 防御、防御、受伤（诅咒，打不出）",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
@@ -13052,8 +13054,8 @@
                     "played": true
                   },
                   {
-                    "name": "疑虑",
-                    "type": "Doubt",
+                    "name": "受伤",
+                    "type": "Injury",
                     "cost": -1,
                     "cardType": "Curse",
                     "DamageOverride": 0,
@@ -13188,7 +13190,7 @@
                 ]
               },
               {
-                "note": "8. 防御、防御、疑虑（诅咒，打不出；回合结束还在手里 → 自己吃 1 虚弱）",
+                "note": "8. 防御、防御、受伤（诅咒，打不出）",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
@@ -13215,8 +13217,8 @@
                     "played": true
                   },
                   {
-                    "name": "疑虑",
-                    "type": "Doubt",
+                    "name": "受伤",
+                    "type": "Injury",
                     "cost": -1,
                     "cardType": "Curse",
                     "DamageOverride": 0,
@@ -13271,7 +13273,7 @@
                 "涅奥的祝福",
                 "吊灯",
                 "药水腰带",
-                "奥利哈钢"
+                "Wuppy"
               ],
               "ascensionUpgrades": [
                 "8: 群星斗篷",

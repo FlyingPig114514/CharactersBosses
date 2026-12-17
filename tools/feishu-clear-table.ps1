@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   清空（或按条件删除）CharacterBosses 多维表格里的记录。
 

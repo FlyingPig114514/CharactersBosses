@@ -470,7 +470,15 @@ public static class BladesGrowth
                     {
                         int liveEnergy = 0;
                         try { liveEnergy = boss.Shadow?.PlayerCombatState?.Energy ?? 0; } catch { /* 0 */ }
-                        xHits = Math.Max(0, (planTime ? Math.Max(0, play.Cost) : Math.Max(0, liveEnergy)) - 1);
+                        // ★★ v0.2.1345（用户 2026-12-17：「如果她**当回合就打根除**，伤害预览中的段数也不会
+                        //   **实时**增加」）：玩家回合里 `planTime = true`（见 `BossFrameTickPatch`），
+                        //   原来这会儿只认**规划期算死的 `play.Cost`** ⇒ 玩家回合中途她多拿到的能量
+                        //   （预借时间 / 鬼火 …）不会让预览里的段数变大。
+                        //   现在规划期取「计划成本」与「当前真实能量」的**较大者** ⇒ 中途加能量，段数当场跟着涨。
+                        int energyNow = planTime
+                            ? Math.Max(Math.Max(0, play.Cost), Math.Max(0, liveEnergy))
+                            : Math.Max(0, liveEnergy);
+                        xHits = Math.Max(0, energyNow - 1);
                     }
                     else
                         xHits = BossScriptPlanner.XHitBonus(card, play.Cost);

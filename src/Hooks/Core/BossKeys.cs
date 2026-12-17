@@ -103,6 +103,18 @@ internal static class BossKeys
         // 三层 3 号：**红蓝观**（用户 2026-11-18）—— 红蓝姿态无限流 + 特殊效果「节制」。
         new("WATCHER_RUSHDOWN",          6, 2, 3, typeof(WatcherRushdownBoss)),
 #endif
+        // ★ v0.2.1383：第一只蕾忍 —— **刀忍**（本模组自己的实现，native port 阶段 B-1；第一幕）。
+        new("LEXNINJA_BLADE",            7, 0, 1, typeof(BladeNinjaBoss)),
+        // ★ v0.2.1386：第三只蕾忍 —— **姆忍**（native port 阶段 B-4；第二幕 2 号）
+        new("LEXNINJA_MU",               7, 1, 2, typeof(MuNinjaBoss)),
+        // ★ v0.2.1385：第二只蕾忍 —— **手忍**（native port 阶段 B-3；第二幕 1 号）
+        new("LEXNINJA_HAND",             7, 1, 1, typeof(HandNinjaBoss)),
+        // ★ v0.2.1384：第四只蕾忍 —— **嘉豪**（native port 阶段 B-2；第三幕 2 号）
+        new("LEXNINJA_JIAHAO",           7, 2, 2, typeof(JiahaoNinjaBoss)),
+        // ★ v0.2.1382：第五只蕾忍 —— **厨忍**（本模组自己的实现，native port 阶段 A）。
+        //   蕾忍属于「第七个角色」（0 铁甲 / 1 静默 / 2 故障 / 3 亡灵 / 4 储君 / 5 愚者 / 6 观者 / 7 蕾忍），
+        //   只有装了 `LexNinja2` 才会进候选池（见 RosterFor 末尾的 NinjaRoster）。
+        new("LEXNINJA_CHEF",             7, 2, 1, typeof(ChefNinjaBoss)),
     };
 
     /// <summary>每一幕的候补（顺序 = 站位偏好）。</summary>
@@ -148,7 +160,7 @@ internal static class BossKeys
 #endif
                 // 观者 Boss 占位（用户 2026-11-15）：**只有装了观者 mod 才会进候选表**。
                 // ⚠ 不能用 `#if`（编译期不知道别人装没装）⇒ 在 return 之前按运行期探测结果拼。
-            }.Concat(WatcherRoster()).ToArray();
+            }.Concat(WatcherRoster()).Concat(NinjaRoster(2)).ToArray();
         }
         if (act == 1)   // 第二幕：10 个（猎 2 / 机 2 / 骨 1 / 储 3 / 战 2）
         {
@@ -166,7 +178,7 @@ internal static class BossKeys
                 "IRONCLAD_BLOOD",       // 二层 铁甲 1 号：放血战
                 "IRONCLAD_JUGGLER",     // 二层 铁甲 2 号：杂耍战
                 // ★ v0.2.712（用户 2026-11-16）：二层 3 号是**印牌观**（观者 mod）⇒ 运行期按观者闸门追加
-            }.Concat(WatcherRosterAct2()).ToArray();
+            }.Concat(WatcherRosterAct2()).Concat(NinjaRoster(1)).ToArray();
         }
         // 第一幕：7 个（猎 1 / 机 2 / 骨 1 / 储 2 / 战 1）
         return new[]
@@ -182,7 +194,7 @@ internal static class BossKeys
             "IRONCLAD_STRIKE",          // 一层 铁甲 2 号：打击战（用户 2026-11-07）
             "SILENT_SNAKEBITE",         // 一层 猎人 2 号：蛇咬猎（用户 2026-11-08）
             // ★ v0.2.746（用户 2026-11-17）：一层追加**预见观**（观者 mod，装了才进表）
-        }.Concat(WatcherRosterAct1()).ToArray();
+        }.Concat(WatcherRosterAct1()).Concat(NinjaRoster(0)).ToArray();
     }
 
     internal static bool TryGet(string? key, out BossInfo info)
@@ -213,6 +225,7 @@ internal static class BossKeys
         4 => "储君",
         5 => "愚者",
         6 => "观者",
+        7 => "蕾忍",        // ★ v0.2.1383：第五只蕾忍（厨忍）之后登记的角色下标
         _ => "?",
     };
 
@@ -423,6 +436,16 @@ internal static class BossKeys
             case "NECROBINDER_OSTY": return ModelDb.Encounter<NecrobinderOstyBossEncounter>();
             case "SILENT_SNECKO": return ModelDb.Encounter<SilentSneckoBossEncounter>();
             case "DEFECT_EVENT": return ModelDb.Encounter<DefectEventBossEncounter>();
+            // ★ v0.2.1382：厨忍（本模组自己的实现；蕾忍模组不在时它也进不了候选池）
+            case "LEXNINJA_CHEF": return ModelDb.Encounter<ChefNinjaEncounter>();
+            // ★ v0.2.1383：刀忍（本模组自己的实现，native port 阶段 B-1）
+            // ★ v0.2.1384：嘉豪（本模组自己的实现，native port 阶段 B-2）
+            // ★ v0.2.1385：手忍（本模组自己的实现，native port 阶段 B-3）
+            // ★ v0.2.1386：姆忍（本模组自己的实现，native port 阶段 B-4）
+            case "LEXNINJA_MU": return ModelDb.Encounter<MuNinjaEncounter>();
+            case "LEXNINJA_HAND": return ModelDb.Encounter<HandNinjaEncounter>();
+            case "LEXNINJA_JIAHAO": return ModelDb.Encounter<JiahaoNinjaEncounter>();
+            case "LEXNINJA_BLADE": return ModelDb.Encounter<BladeNinjaEncounter>();
 #if STS2_111
 #if STS2_113
             case "FOOL_TAROT": return ModelDb.Encounter<FoolTarotBossEncounter>();
@@ -451,6 +474,29 @@ internal static class BossKeys
     /// 和 <see cref="KeyOfEncounter"/> 同一套后缀剥离规则，只是入口是字符串
     /// （`CurrentEncounterEntry()` 给的就是字符串，见「一场战斗里是哪个变体」的判定）。
     /// </summary>
+    /// <summary>
+    /// 遭遇 entry 剥掉后缀后与 Key **不同名**的那几只（v0.2.1382，蕾忍系）：
+    /// `CHEF_NINJA_ENCOUNTER` → `CHEF_NINJA`，但它的 Key 是 `LEXNINJA_CHEF`（作者命名如此）。
+    /// 那 4 只蕾忍（`BLADE_NINJA` → `LEXNINJA_BLADE` 等）暂时不在 `ByKey` 里（它们是宿主附属的），
+    /// 这里只登记在表里的那只（厨忍）—— 其余由附属自己的后缀负责。
+    /// </summary>
+    private static readonly Dictionary<string, string> EncounterKeyAlias = new(StringComparer.Ordinal)
+    {
+        ["CHEF_NINJA"] = "LEXNINJA_CHEF",
+        // ★ v0.2.1383：刀忍（我们的实现叫 BladeNinjaEncounter ⇒ `LEX_BLADE_NINJA_ENCOUNTER`）
+        ["LEX_BLADE_NINJA"] = "LEXNINJA_BLADE",
+        // ★ v0.2.1384：嘉豪
+        ["LEX_JIAHAO_NINJA"] = "LEXNINJA_JIAHAO",
+        // ★ v0.2.1385：手忍
+        ["LEX_HAND_NINJA"] = "LEXNINJA_HAND",
+        // ★ v0.2.1386：姆忍
+        ["LEX_MU_NINJA"] = "LEXNINJA_MU",
+        ["MU_NINJA"] = "LEXNINJA_MU",
+        ["HAND_NINJA"] = "LEXNINJA_HAND",
+        ["JIAHAO_NINJA"] = "LEXNINJA_JIAHAO",
+        ["BLADE_NINJA"] = "LEXNINJA_BLADE",
+    };
+
     internal static string? KeyOfEncounterEntry(string? entry)
     {
         try
@@ -461,6 +507,7 @@ internal static class BossKeys
                 key = key.Substring(0, key.Length - "_ENCOUNTER".Length);
             if (key.EndsWith("_BOSS", StringComparison.Ordinal))
                 key = key.Substring(0, key.Length - "_BOSS".Length);
+            if (EncounterKeyAlias.TryGetValue(key, out var alias) && ByKey.ContainsKey(alias)) return alias;
             return ByKey.ContainsKey(key) ? key : null;
         }
         catch { return null; }
@@ -478,6 +525,7 @@ internal static class BossKeys
             if (key.EndsWith("_BOSS", StringComparison.Ordinal))
                 key = key.Substring(0, key.Length - "_BOSS".Length);
 
+            if (EncounterKeyAlias.TryGetValue(key, out var alias) && ByKey.ContainsKey(alias)) return alias;
             return ByKey.ContainsKey(key) ? key : null;
         }
         catch { return null; }
@@ -680,6 +728,32 @@ internal static class BossKeys
         }
         catch { /* 探测失败就当没装 */ }
 #endif
+        return Array.Empty<string>();
+    }
+
+    /// <summary>
+    /// **第三幕的蕾忍候补**（v0.2.1382 起）。
+    ///
+    /// 现在只有**厨忍**（`LEXNINJA_CHEF`）是本模组自己的实现（native port 阶段 A）；
+    /// 另外 4 只（刀忍 / 手忍 / 姆忍 / 嘉豪）仍是「宿主作者二进制」，由附属自己的后缀把 Key 补进候选表，
+    /// 阶段 B 迁完它们也会落到这张表里。
+    ///
+    /// 闸门：**装了蕾忍模组（`LexNinja2`）才进** —— 没装时这张表返回空，行为和以前一模一样。
+    /// </summary>
+    private static string[] NinjaRoster(int act)
+    {
+        try
+        {
+            if (!NinjaTypes.Available) return Array.Empty<string>();
+            switch (act)
+            {
+                case 0: return new[] { "LEXNINJA_BLADE" };     // 一层：刀忍（native，v0.2.1383）
+                case 1: return new[] { "LEXNINJA_HAND", "LEXNINJA_MU" };   // 二层：手忍（B-3）+ 姆忍（B-4）
+                case 2: return new[] { "LEXNINJA_CHEF", "LEXNINJA_JIAHAO" };   // 三层：厨忍（A）+ 嘉豪（B-2）
+                default: return Array.Empty<string>();
+            }
+        }
+        catch { /* 探测失败就当没装 */ }
         return Array.Empty<string>();
     }
 

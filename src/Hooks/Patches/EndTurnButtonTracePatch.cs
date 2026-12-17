@@ -141,3 +141,22 @@ internal static class HookWatch
         }, TaskScheduler.Default);
     }
 }
+
+/// <summary>
+/// **玩家这一回合结束了**（`CombatManager.AfterAllPlayersReadyToEndTurn` —— 所有玩家都点了结束回合、
+/// 正准备换边结算）。
+///
+/// ★ v0.2.1336（用户 2026-12-17）：根除骨的 BGM 在「预借时间」触发后会把**声部**锁到「触发」，
+/// 用户要求「**直到该玩家回合结束**」⇒ 就在这一刻解锁（`Core.EradicateBgm.OnPlayerTurnEnded`）。
+/// 只是通知一声，不碰任何战斗状态；拿不到这个方法也只是补丁类挂不上（老版本），不影响别的。
+/// </summary>
+[HarmonyPatch(typeof(CombatManager), "AfterAllPlayersReadyToEndTurn")]
+public static class PlayerTurnEndedForBgmPatch
+{
+    [HarmonyPrefix]
+    public static void Prefix()
+    {
+        try { Core.EradicateBgm.OnPlayerTurnEnded("玩家点了结束回合"); }
+        catch { /* 纯通知，绝不影响战斗 */ }
+    }
+}

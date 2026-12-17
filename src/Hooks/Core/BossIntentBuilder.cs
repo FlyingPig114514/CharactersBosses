@@ -278,7 +278,7 @@ public static class BossIntentBuilder
         // 「全身撞击的伤害没有考虑他在本回合会获得的格挡值」）。
         // 所以由调用方（`BossScriptPlanner.Plan` 按剧本顺序走一遍）把「出手时会有多少格挡」算好传进来，
         // 这里直接用它当牌面伤害，后面照常过力量/虚弱/易伤管道。
-        if (bodySlamBlock >= 0 && entry == "BODY_SLAM")
+        if (bodySlamBlock >= 0 && (entry == "BODY_SLAM" || entry == "LEX_NINJA2_CARD_MONK_HAND"))
         {
             damage = Math.Max(0, bodySlamBlock);
             // 覆盖牌面之后**不能丢掉待补的正向加成**（力量/手里剑那套 `pendingRise`，
@@ -1527,6 +1527,19 @@ public static class BossIntentBuilder
             EnsureBuffIntent(intents);
         }
 
+        // ★★ v0.2.1352（用户 2026-12-17，嘉豪「艾伦·沃克」）：
+        //   它是能力牌（本体 6 点伤害 + 7 点格挡），之后**每打出一张牌**都要再重复一次那 6 点。
+        //   用户口径：「第一回合他还没打艾伦·沃克的时候，艾伦·沃克及其后面的牌不会显示艾伦·沃克的伤害，
+        //   而且该伤害会错误地因为虚弱降低 —— **该伤害为无来源**（类似群蛇形态），不过这张牌本身也会造成 6 点伤害」。
+        //   ⇒ 那 6 点走 `RawAttackIntent`（无来源：不吃虚弱/力量/易伤），并且**提前**按剧情排在它后面的牌都补上
+        //   （她此刻还没拿到那层 power 时，靠计划里排在前面 / 就是本张牌来判断）。挂在卡自己那条意图**后面**。
+        try
+        {
+            int aw = AlanWalkerExtra(card);
+            if (aw > 0) intents.Add(new RawAttackIntent(aw));
+        }
+        catch { /* 纯预览 */ }
+
         ApplyWatcherStanceIntents(intents, card, stanceMul);
 
         // ★ v0.2.729（用户 2026-11-17）：「保证除攻势外每张卡牌的同一个意图只能有一个，
@@ -1930,6 +1943,8 @@ public static class BossIntentBuilder
         // ★ 命运同担（SharedFate）：她自己也要**失去 X 点力量** ⇒ 牺牲（蓝下箭头）。
         //   用户 2026-11-10：「命运同担的意图应该是策略和牺牲」。
         "SHARED_FATE",
+        // ★ v0.2.1352（用户 2026-12-17，蕾忍「握握手，握握双手」）：它给**自己**也上 1 层虚弱 ⇒ 牺牲（蓝色向下）。
+        "LEX_NINJA2_CARD_SHAKE_SHAKE_HANDS",
     };
 
     /// <summary>数据里看不出「强化」的牌（例如「能量汲取」升级弃牌堆里的牌）。</summary>
@@ -1941,6 +1956,10 @@ public static class BossIntentBuilder
         // 力量那份是运行时算的（`DynamicVar("StrengthPerVulnerable")`，不是 PowerVar<StrengthPower>）
         // ⇒ 自动认不出强化，只会显示策略。用户 2026-10-25：**两个都要显示**。
         "DOMINATE",
+        // ★ v0.2.1352（用户 2026-12-17，蕾忍「握握手，握握双手」）：这张牌 = 给自身与所有敌人 1 层虚弱
+        //   （虚弱 ⇒ 策略、给自己也上 ⇒ 牺牲）+ 获得 1 蕾克拉。**蕾克拉是副资源**（不是 PowerVar）
+        //   ⇒ 自动认不出「强化」，用户点名要「策略、强化、牺牲」三条 ⇒ 这里补强化。
+        "LEX_NINJA2_CARD_SHAKE_SHAKE_HANDS",
     };
 
     /// <summary>
@@ -2011,6 +2030,10 @@ public static class BossIntentBuilder
         //   见上面 `IntentsFor` 里那段按姿态二选一的处理。
         // 何人僭越（本体 `KnowThyPlace`，0 费）：给目标 易伤 + 虚弱 ⇒ 同样是策略。
         "KNOW_THY_PLACE",
+        // ★ v0.2.1352（用户 2026-12-17，蕾忍「握握手，握握双手」）：它同时给自己和所有敌人上虚弱
+        //   ⇒ `harmful && selfTargeted` 那条会把「策略」吃掉（只留牺牲）。用户点名要「策略、强化、牺牲」
+        //   三条都在 ⇒ 这里强制补一条策略。
+        "LEX_NINJA2_CARD_SHAKE_SHAKE_HANDS",
     };
 
     /// <summary>看这张牌施加的 power 是增益还是减益（数值为负的也算减益，如「下砸」减敌人力量）。</summary>
@@ -2776,6 +2799,56 @@ public static class BossIntentBuilder
     /// 群攻再 ×(护着的人数 + 1)（护 1 人 = 双倍），单体 1 倍（伤害转到他身上）。
     /// 没人在拦截时这个函数就是原样返回 `FinalDamage` 的结果（零回归）。
     /// </summary>
+    /// <summary>给别的模块用的「读牌面变量」入口（同 <see cref="Var"/>）。</summary>
+    internal static decimal VarOf(CardModel card, string key, decimal fallback) => Var(card, key, fallback);
+
+    /// <summary>
+    /// 嘉豪「艾伦·沃克」那张能力牌会给的**无来源**附加伤害（6 点）—— 本张牌是它、或计划里排在它后面时都算；
+    /// 她身上已经有那层能力（`AlanWalkerPower`）时也照算（每打一张牌重复一次）。
+    /// 不是嘉豪的牌 / 还没轮到它 ⇒ 0。
+    /// </summary>
+    private static int AlanWalkerExtra(CardModel card)
+    {
+        try
+        {
+            var boss = card?.Owner?.Creature?.Monster as Monsters.CharBossMonster;
+            if (boss == null) return 0;
+            if (boss.Def?.Key != "LEXNINJA_JIAHAO") return 0;
+
+            string entry = string.Empty;
+            try { entry = card!.Id.Entry; } catch { entry = string.Empty; }
+            const string AW = "LEX_NINJA2_CARD_ALAN_WALKER";
+
+            bool powerOn = false;
+            try
+            {
+                foreach (var p in boss.Creature?.Powers ?? (IReadOnlyList<PowerModel>)Array.Empty<PowerModel>())
+                {
+                    if (p != null && p.GetType().Name.Contains("AlanWalker", StringComparison.Ordinal)) { powerOn = true; break; }
+                }
+            }
+            catch { powerOn = false; }
+
+            if (powerOn || entry == AW) return 6;
+
+            var plan = boss.Plan;
+            if (plan != null)
+            {
+                foreach (var play in plan)
+                {
+                    var planned = play?.Card;
+                    if (planned == null) continue;
+                    if (ReferenceEquals(planned, card)) return 0;      // 走到自己 ⇒ 还没轮到
+                    string e = string.Empty;
+                    try { e = planned.Id.Entry; } catch { e = string.Empty; }
+                    if (e == AW) return 6;
+                }
+            }
+        }
+        catch { /* 忽略 */ }
+        return 0;
+    }
+
     private static int ViewDamage(CardModel? card, int baseDamage, Creature? victim)
     {
         int v = Core.InterceptPreview.ViewDamage(card, baseDamage, victim, card != null && IsAoE(card));
@@ -2807,6 +2880,13 @@ public static class BossIntentBuilder
 
         return v;
     }
+
+    /// <summary>刀系忍术（吃 `BladePowerUp` 加成的那些牌，按 entry 点名）。</summary>
+    private static bool NinjaBladeCard(string entry)
+        => entry == "LEX_NINJA2_CARD_LAN_BLADE"
+           || entry == "LEX_NINJA2_CARD_LAN_BLADE_CUTTING"
+           || entry == "LEX_NINJA2_CARD_SHARPEN_TO_KILL"
+           || entry == "LEX_NINJA2_CARD_BLADE_DEFENCE";
 
     /// <summary>
     /// 「追踪」（`Tracking` / `TrackingPower`）这一回合是不是**还没上身**、但排在 <paramref name="card"/> 前面。
@@ -3492,7 +3572,12 @@ public static class BossIntentBuilder
         bool seenBuff = false;
         for (int i = 0; i < intents.Count; i++)
         {
-            if (intents[i] is not BuffIntent) continue;
+            // ★★ v0.2.1352（用户 2026-12-17：「有一些牌的牺牲意图不见了，比如亡灵契约师的友谊」）：
+            //   **只能按「意图家族」判，不能用 `is BuffIntent`** —— `SacrificeIntent` 就是继承 `BuffIntent`
+            //   来的（共用蓝色箭头、UI 翻成朝下），所以以前 `[强化, 牺牲]` 里的**牺牲**会被这条去重
+            //   当成第二个强化删掉 ⇒ 友谊（能力牌：先加一条强化，再按 SacrificeCards 加一条牺牲）就只剩强化了。
+            //   `IntentFamily` 里已经把 牺牲 / 诱惑 / 审判 / 塞状态牌 各自单列成一家，这里照它判最稳。
+            if (IntentFamily(intents[i]) != "buff") continue;
             if (!seenBuff) { seenBuff = true; continue; }
             intents.RemoveAt(i);
             i--;

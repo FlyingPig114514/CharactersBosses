@@ -353,9 +353,19 @@ public static class BossShadowPets
                 // 而且奥斯提是**真随从**（该承伤、该有血条），用户明确说两者不是一回事。
                 if (BossOsty.IsBossOsty(pet)) continue;
 
-                // 登记成「只当形象的随从」，让 ShadowPetNotHittablePatch 把它从可命中敌人里摘掉
-                Known.Add(pet);
-                OwnedBy[pet] = boss;      // 记清是哪只 Boss 的（多人同场时死亡清理要按主人分）
+                // ★ 瓦皮同样是**真随从**（用户 2026-12-17：轰击储的瓦皮要替他扛伤、要显示血条）。
+                //   它不能登记进 `Known` —— 一登记就被 `ShadowPetNeverHittablePatch` 判成
+                //   「不可命中」，伤害归零（v0.2.1373 日志 `WUPPY −0（HP 60/60）`）⇒ Boss 打不死。
+                //   摆位也交给 `BossWuppy.Position`（照奥斯提相对亡灵契约师的位置摆），
+                //   否则两边每帧互相拽到不同坐标会抖。
+                bool realWuppy = BossWuppy.IsBossWuppy(pet);
+
+                if (!realWuppy)
+                {
+                    // 登记成「只当形象的随从」，让 ShadowPetNotHittablePatch 把它从可命中敌人里摘掉
+                    Known.Add(pet);
+                    OwnedBy[pet] = boss;  // 记清是哪只 Boss 的（多人同场时死亡清理要按主人分）
+                }
 
                 // **爪牙标记**：让战斗能正常结束。
                 // 反编译 CombatManager.IsCombatEnding：
@@ -383,6 +393,8 @@ public static class BossShadowPets
                 }
 
                 ForceFaceLeft(node, pet);
+
+                if (realWuppy) continue;   // 摆位由 BossWuppy 负责（照奥斯提的相对偏移）
 
                 var offset = MirrorPetOffset(bossNode, node, i, pets!.Count);
                 var want = bossNode.GlobalPosition + offset;

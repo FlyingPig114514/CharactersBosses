@@ -348,7 +348,10 @@ internal static class BossSpecialTip
             var power = boss.Def.SpecialPowerForAct(boss.ActIndex);
             return power == typeof(Powers.BrewModPower)          // 炼药猎「调制」——最长（最初就是为它加的偏移）
                 || power == typeof(Powers.BossDevotionPower)     // 神格观「虔信」4 行 + 空行 + 神格 2 行
-                || power == typeof(Powers.WatcherFastingPower);  // Ω观「斋戒」
+                || power == typeof(Powers.WatcherFastingPower)   // Ω观「斋戒」
+                // ★ v0.2.1389（用户）：「把他的特殊效果往上移一点，因为太长了」—— 厨忍「肯德基」
+                //   10 条增益 + 顶上那句挡失去生命，比炼药猎还长。
+                || power == typeof(Powers.ChefKfcPower);
         }
         catch { return false; }   // 量不到 = 正常位置
     }

@@ -741,15 +741,26 @@ public abstract partial class CharBossMonster : MonsterModel
         //     `Creature.IsPlayer => Player != null` 会让原版挂球位管理器、隐藏血条、把 Boss 摆到玩家侧。）
         if (Shadow != null)
         {
+            var skinNode = MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.GetCreatureNode(Creature);
             try
             {
-                Patches.SkinReadyPatchReplay.Replay(
-                    MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.GetCreatureNode(Creature),
-                    "AfterAddedToRoom");
+                Patches.SkinReadyPatchReplay.Replay(skinNode, "AfterAddedToRoom");
             }
             catch (Exception e)
             {
                 Logger.Log("[CharBoss] 皮肤补跑（立绘）失败（忽略）: " + e.Message);
+            }
+
+            // ★ v0.2.1338（第四层兼容，用户 2026-12-17：「夜隐猫忍」皮肤让静默猎手 Boss 变成空气）：
+            //   那一类 mod 的「给生物套皮肤 / 起 Idle」写在**它自己的运行时**里，判据是
+            //   `creature.Player != null && Player.Character.Id.Entry == "silent"` —— 而我们的 Boss
+            //   在 `NCreature` 建节点那一刻 `Player` 还是 null ⇒ 它一律 return ⇒ 骨架没套皮肤 ⇒ 画不出东西。
+            //   影子玩家此刻已经绑好 ⇒ 直接调它自己的入口补做一遍（反射 + 类型名，没装就什么都不做），
+            //   顺手做骨架诊断与「skin 画不出来就换一个」的自愈。
+            try { Patches.BossThirdPartySkinCompat.AfterShadowBound(this, skinNode, "AfterAddedToRoom"); }
+            catch (Exception e)
+            {
+                Logger.Log("[CharBoss] 第三方皮肤补做失败（忽略）: " + e.Message);
             }
         }
     }
@@ -3238,17 +3249,28 @@ public abstract partial class CharBossMonster : MonsterModel
         bool fromExhaust = autoPlayedFromPile;   // 变量名沿用，语义已推广
         // ★ v0.2.1195：`LoseEnergy` 自己会把负数夹成 0（见 docs/plans/boss-soul-bone.md §反编译），
         //   所以「剧本预算 > 实际能量」时她最多把这回合的能量花光，不会出现负能量。
-        if (!fromExhaust && play.Cost > 0) pcs.LoseEnergy(play.Cost);
+        // ★ v0.2.1389（用户）：「他用 X 牌消耗完冰淇淋积攒的费用后，为什么下回合还是有冰淇淋积攒的费用？」
+        //   X 费牌的**原版语义**就是「把本回合剩余能量全部花光」（`CardCmd.AutoPlay` 里 `CapturedXValue = pcs.Energy`）。
+        //    而 `play.Cost` 是**规划期**算出来的那个 X —— 中途重算过计划、或者能量被别的东西改过时，
+        //    它可能比当前真实剩余能量小 ⇒ 只按 `play.Cost` 扣的话，剩下那部分就被冰淇淋带到下回合去了。
+        //    现在对 X 费牌直接把**当前剩余能量**全部扣掉。
+        int spendEnergy = play.Cost;
+        try
+        {
+            if (Core.BossScriptPlanner.IsXCost(play.Card)) spendEnergy = Math.Max(spendEnergy, Math.Max(0, pcs.Energy));
+        }
+        catch { /* 读不到就按规划值扣 */ }
+        if (!fromExhaust && spendEnergy > 0) pcs.LoseEnergy(spendEnergy);
         // ⚠ 还要往**战斗历史**里补一条 `EnergySpentEntry`：原版是玩家真的付钱时记的，
         //   而我们走 `CardCmd.AutoPlay` 从不经过那条路径。读这条历史的牌会因此算错 ——
         //   实测：螺旋钻击（`HelixDrill`）的命中数 = 本回合已花费的能量之和 ⇒ 少了这条就恒为 0 段，
         //   打出去一点伤害都没有（用户 2026-10-24：「螺旋钻机没有正确打出，并且没有被视为多段」）。
-        if (!fromExhaust && play.Cost > 0)   // ★ 消耗牌堆免费复燃打出的牌不算「花了能量」
+        if (!fromExhaust && spendEnergy > 0)   // ★ 消耗牌堆免费复燃打出的牌不算「花了能量」；X 费按真实花掉多少记（v0.2.1391）
         {
             try
             {
                 MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.History?
-                    .EnergySpent(CombatState, play.Cost, Shadow);
+                    .EnergySpent(CombatState, spendEnergy, Shadow);
             }
             catch (Exception e) { Logger.Log("[CharBoss] 记录花费能量失败: " + e.Message); }
         }

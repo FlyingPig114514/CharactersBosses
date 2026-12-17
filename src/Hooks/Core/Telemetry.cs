@@ -93,6 +93,37 @@ public static class Telemetry
         }
     }
 
+    // ── 「这一场是控制台 fight 开的」标记（v0.2.1340）─────────────────────
+    // 用户 2026-12-17：「还是让控制台的数据不会被统计吧，避免污染数据」。
+    // `Patches/ConsoleFightTracePatch`（原版开发控制台 `fight` 命令的前缀）置位；
+    // `FinalizeFight` 里读一次就清掉（一条命令 ⇒ 只影响它开的那一场）。
+    private static bool _consoleFight;
+    private static string _consoleFightWhy = string.Empty;
+
+    /// <summary>控制台 `fight` 命令刚跑过 ⇒ 接下来的这一场算「控制台局」。</summary>
+    internal static void NoteConsoleFight(string why)
+    {
+        try
+        {
+            _consoleFight = true;
+            _consoleFightWhy = why ?? "fight";
+            Logger.Log($"[CharBoss] 数据记录：检测到控制台命令（{_consoleFightWhy}）⇒ 这一场会标 `console:`、不进统计");
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>读一次并清掉那个标记（一场只算一次）。</summary>
+    private static bool ConsumeConsoleFightFlag()
+    {
+        try
+        {
+            bool v = _consoleFight;
+            _consoleFight = false;
+            return v;
+        }
+        catch { return false; }
+    }
+
     // ── 记录入口 ──────────────────────────────────────────
 
     internal static void NoteBossEnded(Monsters.CharBossMonster? boss, bool bossDead, bool playersAlive,
@@ -256,6 +287,9 @@ public static class Telemetry
     {
         try
         {
+            // ★ v0.2.1340：控制台标记**先读走**（哪怕下面提前 return 也要清掉，
+            //   否则「这场已写过」之类的早退会把标记带到下一场，把正常局也标成 console:）。
+            bool consoleFight = ConsumeConsoleFightFlag();
             if (_fightWritten) return;                 // 幂等：同一场只写一次
             if (_fightBosses.Count == 0) return;
 
@@ -289,10 +323,24 @@ public static class Telemetry
             string lineup = SafeLineup(boss);
 
             // 控制台点名打的遭遇和「本幕本场阵容」对不上时，lineup 前面标 `console:`
+            // ★★ v0.2.1340（用户 2026-12-17 两句话：「并非误判，确实是我用控制台打的」＋
+            //   「**还是让控制台的数据不会被统计吧，避免污染数据**」）：
+            //   判据改成**直接认「这一场是不是控制台 `fight` 开的」** ——
+            //   `Patches.ConsoleFightTracePatch` 给原版开发控制台的 `fight` 命令挂前缀，跑过就置标记
+            //   （见 `NoteConsoleFight`）。旧的间接判据（遭遇 id 对不上本幕阵容）只留给我们自己的 Boss 当兜底。
+            //   为什么不能只靠间接判据：第三方附属模组的 Boss（工坊「玩家boss：蕾忍」LEXNINJA_*）
+            //   本来就不在我们的阵容里 ⇒ 间接判据对它永远成立，正常遇到的也会被标成控制台局。
             try
             {
-                if (!string.IsNullOrEmpty(lineup) && !string.IsNullOrEmpty(encounter)
-                    && !LineupCoversEncounter(lineup, encounter))
+                bool ourBoss = Core.BossKeys.TryGet(SafeKey(boss), out _);
+                if (consoleFight)
+                {
+                    Logger.Log($"[CharBoss] 数据记录：这一场是**控制台 fight 开的**（{_consoleFightWhy}）" +
+                               "⇒ 这一行照记、但标 `console:`，统计脚本不会把它算进去");
+                    lineup = "console:" + lineup;
+                }
+                else if (ourBoss && !string.IsNullOrEmpty(lineup) && !string.IsNullOrEmpty(encounter)
+                         && !LineupCoversEncounter(lineup, encounter))
                 {
                     lineup = "console:" + lineup;
                 }
@@ -339,6 +387,12 @@ public static class Telemetry
                 ["turns"] = _fightBosses.Max(p => p.Info.Turns),
                 ["seed"] = SafeSeed(),
                 ["cfg"] = SettingsSnapshot(),
+                // ★ v0.2.1341（用户 2026-12-17：「手机版玩家的数据会被上传吗？」→「做吧」）：
+                //   把**平台**记进每一行（Godot `OS.GetName()`：Windows / macOS / Linux / Android / iOS）。
+                //   以前表里认不出手机行 —— 唯一带 `platform` 的那条 `consent` 记录按隐私设计不上传。
+                //   ⚠ 要在多维表格里也加一列 `platform`（`tools\feishu-add-columns.ps1` 已带上），
+                //   否则上传端会按「表里没有这一列」跳过它（会记一行 skipped 日志）。
+                ["platform"] = SafePlatform(),
 
                 // ── v0.2.253 新增：一场战斗的汇总（多人多 Boss 时才有意义）──
                 ["bossTotal"] = _fightBosses.Count,
@@ -1456,6 +1510,7 @@ public static class Telemetry
             var mapped = new List<(string Key, string Field)>();
             foreach (var key in new[] { "at", "kind", "mod", "role", "result", "act", "encounter", "lineup", "boss",
                                         "ascension", "players", "mode", "bossMaxHp", "bossHp", "turns", "seed", "cfg", "line",
+                                        "platform",   // ★ v0.2.1341：平台（Windows / Android / iOS …）
                                         "bossTotal", "bossesKilled", "maxHpTotal", "hpTotal", "bossList", "hpList",
                                         // v0.2.264：玩家侧血量证据
                                         "pMaxHp", "pHpStart", "pHpEnd", "pDmg", "pHeal", "pList",
@@ -1649,6 +1704,20 @@ public static class Telemetry
         catch { /* 忽略 */ }
     }
 
+    /// <summary>
+    /// 本机平台（v0.2.1341）：Godot `OS.GetName()` → `Windows` / `macOS` / `Linux` / `Android` / `iOS` / `Web`。
+    /// 只用来回答「手机玩家有没有在传数据」，不含任何身份信息。取不到写 "?"。
+    /// </summary>
+    private static string SafePlatform()
+    {
+        try
+        {
+            string name = Godot.OS.GetName() ?? string.Empty;
+            return name.Length > 0 ? name : "?";
+        }
+        catch { return "?"; }
+    }
+
     private static Dictionary<string, object?> SettingsSnapshot()
     {
         var cfg = new Dictionary<string, object?>();
@@ -1688,11 +1757,24 @@ public static class Telemetry
     {
         try
         {
+            string key = SafeKey(boss);
             int act = SafeAct(boss);
             for (int fight = 0; fight < 2; fight++)
             {
                 var lineup = BossLineups.For(act, fight);
-                if (lineup.Length > 0 && lineup[0] == SafeKey(boss)) return string.Join(",", lineup);
+                if (lineup.Length > 0 && lineup[0] == key) return string.Join(",", lineup);
+            }
+            // ★ v0.2.1339：**不在我们的阵容里** ⇒ 这多半是第三方附属模组的 Boss
+            //   （工坊「玩家boss：蕾忍」= CharBossesNinja 的 LEXNINJA_BLADE / _HAND / _JIAHAO）。
+            //   以前一律硬塞「本幕默认阵容」，于是这一行的 lineup 根本不认识这只 Boss，
+            //   再被上面的 console 对账误判成「控制台局」⇒ 统计脚本里整行消失
+            //   （实测表里那唯一一行：`boss=LEXNINJA_JIAHAO / encounter=JIAHAO_NINJA_ENCOUNTER / lineup=console:NECROBINDER_DOOM`）。
+            //   现在直接把**它自己的 Key** 当 lineup ⇒ 统计脚本里自成一组（顺带记一行日志好对账）。
+            if (!Core.BossKeys.TryGet(key, out _))
+            {
+                Logger.Log($"[CharBoss] 数据记录：{key} 不是本模组的 Boss（附属模组加的）⇒ lineup 直接用它自己的 Key" +
+                           $"（遭遇 {SafeEncounter(boss)}）");
+                return key;
             }
             var first = BossLineups.For(act, 0);
             return string.Join(",", first);

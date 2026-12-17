@@ -70,6 +70,99 @@ public class WatcherBoss : CharBossMonster
 }
 #endif
 
+/// <summary>
+/// **刀忍**（`LEXNINJA_BLADE`，第一幕）—— v0.2.1383 起**本模组自己的实现**（native port 阶段 B-1）。
+///
+/// 血量走**涅奥口径**（`NinjaBossRules.HpFor` = 角色基础 68 + 涅奥的祝福 120 = 188）；
+/// 作者的 144 / 进阶 9 的 166 不再生效（用户 2026-12-17 口径）。
+///
+/// ⚠ 类名带 `Lex` 前缀：作者的附属仍占着 `MONSTER.BLADE_NINJA_BOSS`（另外 3 只蕾忍还在用它），
+///   我们这只的模型 id 是 `MONSTER.BLADE_NINJA_BOSS` ⇒ 两份不会撞车。阶段 C 删附属后可改回名字。
+/// </summary>
+public class BladeNinjaBoss : CharBossMonster
+{
+    public override BossDefinition DefSource => LexBladeNinjaDef.Def;
+
+    public override bool HasDeathSfx => false;
+
+    public override int MinInitialHp => NinjaBossRules.HpFor(this);
+
+    public override int MaxInitialHp => NinjaBossRules.HpFor(this);
+}
+
+/// <summary>
+/// **嘉豪**（`LEXNINJA_JIAHAO`，第三幕）—— v0.2.1384 起**本模组自己的实现**（native port 阶段 B-2）。
+///
+/// 血量走**涅奥口径**（68 + 120 + 180×2 = **548**）；作者的 300 / 进阶 9 的 333 不再生效。
+/// 「I SEE YOU」与「佛和神呐固定给食物」在 `Core/LexJiahaoMechanics`。
+/// 类名同样带 `Lex` 前缀（附属的 `JiahaoNinjaBoss` 还占着 `MONSTER.JIAHAO_NINJA_BOSS`）。
+/// </summary>
+public class JiahaoNinjaBoss : CharBossMonster
+{
+    public override BossDefinition DefSource => LexJiahaoNinjaDef.Def;
+
+    public override bool HasDeathSfx => false;
+
+    public override int MinInitialHp => NinjaBossRules.HpFor(this);
+
+    public override int MaxInitialHp => NinjaBossRules.HpFor(this);
+}
+
+/// <summary>
+/// **手忍**（`LEXNINJA_HAND`，第二幕）—— v0.2.1385 起**本模组自己的实现**（native port 阶段 B-3）。
+///
+/// 血量走**涅奥口径**（68 + 120 + 180 = **368**）；作者的 213 / 进阶 9 的 223 不再生效。
+/// 「得到所有手」（偷牌 / 还牌 / 说明框清单）在 `Core/LexHandNinjaMechanics`；
+/// 偷牌演出沿用 `UI/BossStealVfx`。类名同样带 `Lex` 前缀（附属的 `HandNinjaBoss` 仍占着 id）。
+/// </summary>
+public class HandNinjaBoss : CharBossMonster
+{
+    public override BossDefinition DefSource => LexHandNinjaDef.Def;
+
+    public override bool HasDeathSfx => false;
+
+    public override int MinInitialHp => NinjaBossRules.HpFor(this);
+
+    public override int MaxInitialHp => NinjaBossRules.HpFor(this);
+}
+
+/// <summary>
+/// **姆忍**（`LEXNINJA_MU`，第二幕）—— v0.2.1386 起**本模组自己的实现**（native port 阶段 B-4）。
+///
+/// 她**没有逐回合剧本**：48 张牌库 + 优先级表 ⇒ 通用 AI 贪心出牌。
+/// 血量走**涅奥口径**（68 + 120 + 180 = **368**）；作者的 300 / 进阶 9 的 350 / 恐惧 400 不再生效。
+/// 「哈姆的哈贝贝」/ 死亡轮盘 / 哈姆杀所有 999 / 蕾克拉·辉星锁 999 在 `Core/LexMuNinjaMechanics` 与 `Powers/LexMuPowers`。
+/// </summary>
+public class MuNinjaBoss : CharBossMonster
+{
+    public override BossDefinition DefSource => LexMuNinjaDef.Def;
+
+    public override bool HasDeathSfx => false;
+
+    public override int MinInitialHp => NinjaBossRules.HpFor(this);
+
+    public override int MaxInitialHp => NinjaBossRules.HpFor(this);
+}
+
+/// <summary>
+/// **厨忍**（`LEXNINJA_CHEF`，第三幕，第五只蕾忍）—— v0.2.1382 起**本模组自己的实现**
+/// （native port 阶段 A，见 `docs/plans/ninja-native-port.md`）。
+///
+/// 数值 / 剧本 / 遗物 / 机制全部照作者（雨烟）的 `CharBossesChef` v0.1.0 搬过来（原文在 `.tmp/chef-src/`），
+/// 但**不再加载他的二进制**。血量走作者那套 `ChefNinjaDef.HpFor`（500 / 进阶 9 起 550 / 恐惧 600）。
+/// 类名决定模型 id：`ChefNinjaBoss` → `MONSTER.CHEF_NINJA_BOSS`（本地化键也是这个）。
+/// </summary>
+public class ChefNinjaBoss : CharBossMonster
+{
+    public override BossDefinition DefSource => ChefNinjaDef.Def;
+
+    public override bool HasDeathSfx => false;
+
+    public override int MinInitialHp => ChefNinjaDef.HpFor(this);
+
+    public override int MaxInitialHp => ChefNinjaDef.HpFor(this);
+}
+
 #if STS2_111
 /// <summary>
 /// 三层 2 号「**Ω观**」（设计 Key <c>WATCHER_OMEGA</c>，用户 2026-11-16）。

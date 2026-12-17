@@ -10956,3 +10956,519 @@ Chronological action log.
 | 2026-12-16 00:24 | write | `.tmp/fix-pua.py` | ok | 0 |
 | 2026-12-16 00:24 | edit | `.tmp/fix-pua.py` | ok | 0 |
 | 2026-12-16 00:25 | write | `.tmp/status-chore.py` | ok | 0 |
+| 2026-12-17 09:44 | write | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 09:44 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 09:44 | write | `.tmp/acestep-ebone-render.py` | ok | 0 |
+| 2026-12-17 09:45 | edit | `.tmp/acestep-ebone-render.py` | ok | 0 |
+| 2026-12-17 09:46 | write | `.tmp/acestep-ebone-assets.py` | ok | 0 |
+| 2026-12-17 09:46 | write | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 09:46 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 09:47 | edit | `src/Hooks/Powers/BorrowedTimeBossPower.cs` | ok | 0 |
+| 2026-12-17 09:47 | edit | `src/Hooks/Powers/BorrowedTimeBossPower.cs` | error | 0 |
+| 2026-12-17 09:47 | edit | `src/Hooks/Powers/BorrowedTimeBossPower.cs` | ok | 0 |
+| 2026-12-17 09:47 | edit | `src/Hooks/Powers/BorrowedTimeBossPower.cs` | ok | 0 |
+| 2026-12-17 09:47 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-17 09:47 | edit | `src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-17 09:47 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-17 09:47 | edit | `src/Hooks/Patches/EndTurnButtonTracePatch.cs` | ok | 0 |
+| 2026-12-17 09:47 | edit | `src/Hooks/Patches/EndTurnButtonTracePatch.cs` | ok | 0 |
+| 2026-12-17 09:47 | edit | `src/Hooks/Patches/EndTurnButtonTracePatch.cs` | ok | 0 |
+| 2026-12-17 09:48 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 09:48 | write | `.tmp/bump-1336.py` | ok | 0 |
+| 2026-12-17 09:49 | write | `.tmp/acestep-ebone-verify-pck.py` | ok | 0 |
+| 2026-12-17 09:50 | edit | `src/Hooks/Powers/BorrowedTimeBossPower.cs` | ok | 0 |
+| 2026-12-17 09:50 | write | `.tmp/ebone-map-check.py` | ok | 0 |
+| 2026-12-17 09:51 | write | `.tmp/docs-1336.py` | ok | 0 |
+| 2026-12-17 09:51 | edit | `.tmp/docs-1336.py` | ok | 0 |
+| 2026-12-17 09:51 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 09:51 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 09:51 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:00 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 10:00 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 10:00 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 10:00 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 10:00 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 10:00 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 10:00 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 10:00 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 10:00 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 10:01 | write | `.tmp/ebone-clash-check.py` | ok | 0 |
+| 2026-12-17 10:01 | edit | `.tmp/ebone-clash-check.py` | ok | 0 |
+| 2026-12-17 10:01 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 10:01 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:01 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:01 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:01 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:01 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:02 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:02 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:02 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:02 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:02 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:02 | edit | `.tmp/acestep-ebone-assets.py` | ok | 0 |
+| 2026-12-17 10:03 | write | `.tmp/ebone-transition-matrix.py` | ok | 0 |
+| 2026-12-17 10:03 | edit | `.tmp/ebone-transition-matrix.py` | ok | 0 |
+| 2026-12-17 10:03 | write | `.tmp/bump-1337.py` | ok | 0 |
+| 2026-12-17 10:03 | edit | `.tmp/acestep-ebone-verify-pck.py` | ok | 0 |
+| 2026-12-17 10:03 | edit | `.tmp/acestep-ebone-verify-pck.py` | ok | 0 |
+| 2026-12-17 10:04 | write | `.tmp/docs-1337.py` | ok | 0 |
+| 2026-12-17 10:04 | write | `.tmp/ebone-crossfade-sim.py` | ok | 0 |
+| 2026-12-17 10:05 | edit | `.tmp/ebone-crossfade-sim.py` | ok | 0 |
+| 2026-12-17 10:05 | edit | `.tmp/ebone-crossfade-sim.py` | ok | 0 |
+| 2026-12-17 10:05 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:05 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:05 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:05 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:05 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:05 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:05 | edit | `.tmp/ebone-crossfade-sim.py` | ok | 0 |
+| 2026-12-17 10:05 | edit | `.tmp/ebone-crossfade-sim.py` | ok | 0 |
+| 2026-12-17 10:05 | edit | `.tmp/ebone-crossfade-sim.py` | ok | 0 |
+| 2026-12-17 10:06 | edit | `.tmp/ebone-crossfade-sim.py` | ok | 0 |
+| 2026-12-17 10:06 | edit | `.tmp/ebone-crossfade-sim.py` | ok | 0 |
+| 2026-12-17 10:06 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 10:22 | write | `.tmp/docs-1337b.py` | ok | 0 |
+| 2026-12-17 10:22 | edit | `.tmp/docs-1337b.py` | ok | 0 |
+| 2026-12-17 10:54 | write | `.tmp/ata-list.gd` | ok | 0 |
+| 2026-12-17 10:54 | write | `.tmp/ata-tree.gd` | ok | 0 |
+| 2026-12-17 10:54 | edit | `.tmp/ata-tree.gd` | ok | 0 |
+| 2026-12-17 10:54 | edit | `.tmp/ata-tree.gd` | ok | 0 |
+| 2026-12-17 10:59 | write | `src/Hooks/Patches/BossThirdPartySkinCompat.cs` | ok | 0 |
+| 2026-12-17 10:59 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-17 10:59 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-17 11:00 | edit | `src/Hooks/Patches/BossThirdPartySkinCompat.cs` | ok | 0 |
+| 2026-12-17 11:00 | write | `.tmp/bump-1338.py` | ok | 0 |
+| 2026-12-17 11:00 | edit | `.tmp/bump-1338.py` | ok | 0 |
+| 2026-12-17 11:01 | write | `docs/plans/third-party-skin-compat.md` | ok | 0 |
+| 2026-12-17 11:01 | write | `.tmp/docs-1338.py` | ok | 0 |
+| 2026-12-17 11:07 | write | `src/Hooks/Patches/RegentAnimsQuotaCompat.cs` | ok | 0 |
+| 2026-12-17 11:07 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-17 11:07 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-17 11:07 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-17 11:07 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-17 11:08 | write | `.tmp/bump-1339.py` | ok | 0 |
+| 2026-12-17 11:08 | edit | `.tmp/bump-1339.py` | ok | 0 |
+| 2026-12-17 11:08 | write | `.tmp/docs-1339.py` | ok | 0 |
+| 2026-12-17 11:28 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-17 11:28 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-17 11:28 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-17 11:28 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-17 11:28 | write | `.tmp/unbump-1339.py` | ok | 0 |
+| 2026-12-17 11:28 | edit | `.tmp/unbump-1339.py` | ok | 0 |
+| 2026-12-17 11:29 | write | `.tmp/fix-tag-1338.py` | ok | 0 |
+| 2026-12-17 11:29 | write | `.tmp/docs-unbump-1339.py` | ok | 0 |
+| 2026-12-17 12:05 | write | `.tmp/feishu-probe.py` | ok | 0 |
+| 2026-12-17 12:06 | write | `.tmp/feishu-probe2.py` | ok | 0 |
+| 2026-12-17 12:06 | write | `.tmp/feishu-probe3.py` | ok | 0 |
+| 2026-12-17 12:07 | write | `.tmp/feishu-probe4.py` | ok | 0 |
+| 2026-12-17 12:10 | write | `.tmp/fix-pull-bom.py` | ok | 0 |
+| 2026-12-17 12:10 | write | `.tmp/check-pull-parse.ps1` | ok | 0 |
+| 2026-12-17 12:10 | write | `.tmp/check-pull-parse.ps1` | ok | 0 |
+| 2026-12-17 12:14 | write | `.tmp/scan-ps1-bom.py` | ok | 0 |
+| 2026-12-17 12:14 | write | `.tmp/fix-all-ps1-bom.py` | ok | 0 |
+| 2026-12-17 12:14 | write | `.tmp/docs-telemetry-incident.py` | ok | 0 |
+| 2026-12-17 12:20 | write | `.tmp/tag-info.py` | ok | 0 |
+| 2026-12-17 12:25 | write | `.tmp/feishu-ninja.py` | ok | 0 |
+| 2026-12-17 12:27 | write | `.tmp/trim-tag-1339.py` | ok | 0 |
+| 2026-12-17 12:27 | edit | `src/Hooks/Core/Telemetry.cs` | ok | 0 |
+| 2026-12-17 12:27 | edit | `src/Hooks/Core/Telemetry.cs` | ok | 0 |
+| 2026-12-17 12:27 | write | `.tmp/docs-1339b.py` | ok | 0 |
+| 2026-12-17 12:31 | write | `.tmp/show-platform.py` | ok | 0 |
+| 2026-12-17 12:31 | write | `.tmp/feishu-mobile.py` | ok | 0 |
+| 2026-12-17 12:32 | edit | `.tmp/feishu-mobile.py` | ok | 0 |
+| 2026-12-17 12:33 | edit | `.tmp/feishu-mobile.py` | ok | 0 |
+| 2026-12-17 12:34 | write | `src/Hooks/Patches/ConsoleFightTracePatch.cs` | ok | 0 |
+| 2026-12-17 12:34 | edit | `src/Hooks/Core/Telemetry.cs` | ok | 0 |
+| 2026-12-17 12:34 | edit | `src/Hooks/Core/Telemetry.cs` | ok | 0 |
+| 2026-12-17 12:34 | edit | `src/Hooks/Core/Telemetry.cs` | ok | 0 |
+| 2026-12-17 12:35 | edit | `src/Hooks/Core/Telemetry.cs` | ok | 0 |
+| 2026-12-17 12:35 | edit | `src/Hooks/Core/Telemetry.cs` | ok | 0 |
+| 2026-12-17 12:35 | write | `.tmp/bump-1340.py` | ok | 0 |
+| 2026-12-17 12:36 | write | `.tmp/docs-1340.py` | ok | 0 |
+| 2026-12-17 12:43 | write | `.tmp/show-addcols.py` | ok | 0 |
+| 2026-12-17 12:44 | edit | `src/Hooks/Core/Telemetry.cs` | ok | 0 |
+| 2026-12-17 12:44 | edit | `src/Hooks/Core/Telemetry.cs` | ok | 0 |
+| 2026-12-17 12:44 | edit | `src/Hooks/Core/Telemetry.cs` | ok | 0 |
+| 2026-12-17 12:44 | edit | `tools/feishu-add-columns.ps1` | error | 0 |
+| 2026-12-17 12:44 | edit | `tools/feishu-add-columns.ps1` | ok | 0 |
+| 2026-12-17 12:44 | write | `.tmp/bump-1341.py` | ok | 0 |
+| 2026-12-17 12:45 | write | `.tmp/docs-1341.py` | ok | 0 |
+| 2026-12-17 15:21 | write | `.tmp/vanilla-motif.py` | ok | 0 |
+| 2026-12-17 15:21 | edit | `.tmp/vanilla-motif.py` | ok | 0 |
+| 2026-12-17 15:22 | write | `.tmp/vanilla-motif2.py` | ok | 0 |
+| 2026-12-17 15:25 | write | `.tmp/vanilla-motif3.py` | ok | 0 |
+| 2026-12-17 15:25 | edit | `.tmp/vanilla-motif3.py` | ok | 0 |
+| 2026-12-17 15:26 | write | `.tmp/vanilla-motif4.py` | ok | 0 |
+| 2026-12-17 15:26 | write | `.tmp/vanilla-motif5.py` | ok | 0 |
+| 2026-12-17 15:26 | write | `.tmp/hooktheory.py` | ok | 0 |
+| 2026-12-17 15:26 | write | `.tmp/hooktheory2.py` | ok | 0 |
+| 2026-12-17 15:26 | write | `.tmp/hooktheory3.py` | ok | 0 |
+| 2026-12-17 15:28 | write | `.tmp/vanilla-motif6.py` | ok | 0 |
+| 2026-12-17 15:28 | write | `.tmp/vanilla-notes.py` | ok | 0 |
+| 2026-12-17 15:29 | write | `.tmp/vanilla-facts.py` | ok | 0 |
+| 2026-12-17 15:32 | write | `.tmp/vanilla-crepe.py` | ok | 0 |
+| 2026-12-17 15:33 | edit | `.tmp/vanilla-crepe.py` | ok | 0 |
+| 2026-12-17 15:50 | write | `.tmp/spire-motif.py` | ok | 0 |
+| 2026-12-17 15:50 | edit | `.tmp/vanilla-motif4.py` | ok | 0 |
+| 2026-12-17 15:53 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 15:53 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 15:53 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 15:53 | write | `.tmp/add-quote-voice.py` | ok | 0 |
+| 2026-12-17 15:54 | write | `.tmp/bump-1342.py` | ok | 0 |
+| 2026-12-17 15:55 | write | `.tmp/docs-1342.py` | ok | 0 |
+| 2026-12-17 16:02 | edit | `.tmp/acestep-ebone-score.py` | error | 0 |
+| 2026-12-17 16:02 | edit | `.tmp/acestep-ebone-score.py` | ok | 0 |
+| 2026-12-17 16:03 | write | `.tmp/drop-quote-voice.py` | ok | 0 |
+| 2026-12-17 16:03 | write | `.tmp/bump-1343.py` | ok | 0 |
+| 2026-12-17 16:04 | write | `.tmp/docs-1343.py` | ok | 0 |
+| 2026-12-17 16:16 | write | `.tmp/layer-level-sweep.py` | ok | 0 |
+| 2026-12-17 16:18 | edit | `.tmp/layer-level-sweep.py` | ok | 0 |
+| 2026-12-17 16:19 | edit | `src/Hooks/Core/EradicateBgm.cs` | ok | 0 |
+| 2026-12-17 16:19 | write | `.tmp/bump-1344.py` | ok | 0 |
+| 2026-12-17 16:19 | write | `.tmp/docs-1344.py` | ok | 0 |
+| 2026-12-17 16:27 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-17 16:27 | edit | `src/Hooks/Core/BladesGrowth.cs` | error | 0 |
+| 2026-12-17 16:28 | edit | `src/Hooks/Core/BladesGrowth.cs` | ok | 0 |
+| 2026-12-17 16:29 | write | `.tmp/bump-1345.py` | ok | 0 |
+| 2026-12-17 16:30 | write | `.tmp/docs-1345.py` | ok | 0 |
+| 2026-12-17 17:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/vendor/CharBossesNinja/README.md` | ok | 0 |
+| 2026-12-17 17:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/NinjaAddonLoaderPatch.cs` | ok | 0 |
+| 2026-12-17 17:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/install-mod.bat` | ok | 0 |
+| 2026-12-17 17:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | error | 0 |
+| 2026-12-17 17:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-17 17:04 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1346.py` | ok | 0 |
+| 2026-12-17 17:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:11 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/NinjaAddonLoaderPatch.cs` | ok | 0 |
+| 2026-12-17 17:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/LocTableOverridePatch.cs` | error | 0 |
+| 2026-12-17 17:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/LocTableOverridePatch.cs` | ok | 0 |
+| 2026-12-17 17:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-17 17:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:17 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-addon-merge.md` | ok | 0 |
+| 2026-12-17 17:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/README.md` | ok | 0 |
+| 2026-12-17 17:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/README_en.md` | ok | 0 |
+| 2026-12-17 17:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-17 17:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-addon-merge.md` | ok | 0 |
+| 2026-12-17 17:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:31 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/scan-ninja-int-arrays.py` | ok | 0 |
+| 2026-12-17 17:32 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/scan-ninja-small-arrays.py` | ok | 0 |
+| 2026-12-17 17:32 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/ninja-arrays/Program.cs` | ok | 0 |
+| 2026-12-17 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/ninja-arrays/Program.cs` | ok | 0 |
+| 2026-12-17 17:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/ninja-arrays/Program.cs` | ok | 0 |
+| 2026-12-17 17:33 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/mu-deck-names.py` | ok | 0 |
+| 2026-12-17 17:34 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
+| 2026-12-17 17:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | error | 0 |
+| 2026-12-17 17:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
+| 2026-12-17 17:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-addon-intent-tables.md` | ok | 0 |
+| 2026-12-17 17:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-17 17:43 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/ninja-turns.py` | ok | 0 |
+| 2026-12-17 17:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/ninja-turns.py` | ok | 0 |
+| 2026-12-17 17:45 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/ninja-intents.py` | ok | 0 |
+| 2026-12-17 17:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/ninja-turns.py` | ok | 0 |
+| 2026-12-17 17:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/ninja-intents.py` | ok | 0 |
+| 2026-12-17 17:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/ninja-intents.py` | ok | 0 |
+| 2026-12-17 17:52 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossRules.cs` | ok | 0 |
+| 2026-12-17 17:52 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/NinjaBossNoDrawPrintPatch.cs` | ok | 0 |
+| 2026-12-17 17:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 17:53 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1347.py` | ok | 0 |
+| 2026-12-17 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | error | 0 |
+| 2026-12-17 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
+| 2026-12-17 17:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
+| 2026-12-17 17:55 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/append-1347.py` | ok | 0 |
+| 2026-12-17 17:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-17 18:31 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 18:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 18:31 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/NinjaBossPatches.cs` | ok | 0 |
+| 2026-12-17 18:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 18:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-17 18:32 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-17 18:32 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1348.py` | ok | 0 |
+| 2026-12-17 18:52 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/mu-lookup.py` | ok | 0 |
+| 2026-12-17 18:52 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/gameloc-115-relics.py` | ok | 0 |
+| 2026-12-17 18:54 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaMuCompat.cs` | ok | 0 |
+| 2026-12-17 18:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaMuCompat.cs` | ok | 0 |
+| 2026-12-17 18:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaMuCompat.cs` | ok | 0 |
+| 2026-12-17 18:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 18:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossPlanner.cs` | ok | 0 |
+| 2026-12-17 18:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/LocTableOverridePatch.cs` | ok | 0 |
+| 2026-12-17 18:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPanel.cs` | ok | 0 |
+| 2026-12-17 18:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 18:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaMuCompat.cs` | ok | 0 |
+| 2026-12-17 18:56 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1349.py` | ok | 0 |
+| 2026-12-17 18:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 19:15 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 19:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 19:16 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1350.py` | ok | 0 |
+| 2026-12-17 19:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 19:20 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Icons.cs` | error | 0 |
+| 2026-12-17 19:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.cs` | ok | 0 |
+| 2026-12-17 19:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:20 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1351.py` | ok | 0 |
+| 2026-12-17 19:21 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/status-1351.py` | ok | 0 |
+| 2026-12-17 19:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-17 19:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-17 19:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-17 19:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-17 19:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-17 19:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-17 19:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-17 19:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-17 19:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-17 19:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-17 19:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-17 19:24 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaHandStolen.cs` | ok | 0 |
+| 2026-12-17 19:24 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1352.py` | ok | 0 |
+| 2026-12-17 19:25 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/status-1352.py` | ok | 0 |
+| 2026-12-17 19:25 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStealVfx.cs` | ok | 0 |
+| 2026-12-17 19:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaAddonLoader.cs` | ok | 0 |
+| 2026-12-17 19:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStealVfx.cs` | ok | 0 |
+| 2026-12-17 19:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStealVfx.cs` | ok | 0 |
+| 2026-12-17 19:26 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1353.py` | ok | 0 |
+| 2026-12-17 19:28 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/status-1353.py` | ok | 0 |
+| 2026-12-17 19:38 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 19:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-17 19:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-17 19:39 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-17 19:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-17 19:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 19:39 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-17 19:39 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1354.py` | ok | 0 |
+| 2026-12-17 19:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 19:50 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1355.py` | ok | 0 |
+| 2026-12-17 19:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 19:55 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1356.py` | ok | 0 |
+| 2026-12-17 20:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 20:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 20:03 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1357.py` | ok | 0 |
+| 2026-12-17 20:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 20:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 20:51 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1358.py` | ok | 0 |
+| 2026-12-17 20:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 20:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 20:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaMuCompat.cs` | ok | 0 |
+| 2026-12-17 20:54 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1359.py` | ok | 0 |
+| 2026-12-17 20:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaMuCompat.cs` | ok | 0 |
+| 2026-12-17 20:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaMuCompat.cs` | ok | 0 |
+| 2026-12-17 20:56 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1360.py` | ok | 0 |
+| 2026-12-17 21:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 21:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 21:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 21:02 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1361.py` | ok | 0 |
+| 2026-12-17 21:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 21:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 21:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 21:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 21:07 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1362.py` | ok | 0 |
+| 2026-12-17 21:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 21:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 21:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 21:12 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1363.py` | ok | 0 |
+| 2026-12-17 21:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 21:17 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 21:17 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1364.py` | ok | 0 |
+| 2026-12-17 21:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 21:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 21:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 21:22 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1365.py` | ok | 0 |
+| 2026-12-17 21:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaMuCompat.cs` | ok | 0 |
+| 2026-12-17 21:29 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-intangible.py` | ok | 0 |
+| 2026-12-17 21:29 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-intangible2.py` | ok | 0 |
+| 2026-12-17 21:29 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1366.py` | ok | 0 |
+| 2026-12-17 21:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 21:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 21:36 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-t7t12.py` | ok | 0 |
+| 2026-12-17 21:36 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1367.py` | ok | 0 |
+| 2026-12-17 21:46 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-pets-bombard.py` | ok | 0 |
+| 2026-12-17 21:48 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-debris-injury.py` | ok | 0 |
+| 2026-12-17 21:48 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1368.py` | ok | 0 |
+| 2026-12-17 21:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RegentBombardScript.cs` | error | 0 |
+| 2026-12-17 21:52 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-wuppy-fallback.py` | ok | 0 |
+| 2026-12-17 21:59 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossWuppy.cs` | ok | 0 |
+| 2026-12-17 21:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossWuppy.cs` | ok | 0 |
+| 2026-12-17 21:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-17 22:00 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-wuppy-compile.py` | ok | 0 |
+| 2026-12-17 22:00 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/bump-1370.py` | ok | 0 |
+| 2026-12-17 22:08 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/fix-wuppy-hp.py` | ok | 0 |
+| 2026-12-17 22:12 | edit | `src/Hooks/Core/BossWuppy.cs` | ok | 0 |
+| 2026-12-17 22:12 | edit | `src/Hooks/Core/BossShadowPets.cs` | ok | 0 |
+| 2026-12-17 22:12 | edit | `src/Hooks/Core/BossShadowPets.cs` | ok | 0 |
+| 2026-12-17 22:12 | edit | `src/Hooks/Patches/SpireAdvisorUnselectablePetPatch.cs` | ok | 0 |
+| 2026-12-17 22:13 | write | `.tmp/bump-1374.py` | ok | 0 |
+| 2026-12-17 22:17 | edit | `src/Hooks/Core/BossWuppy.cs` | ok | 0 |
+| 2026-12-17 22:17 | edit | `src/Hooks/Core/BossWuppy.cs` | ok | 0 |
+| 2026-12-17 22:17 | edit | `src/Hooks/Core/BossWuppy.cs` | ok | 0 |
+| 2026-12-17 22:17 | edit | `src/Hooks/Core/BossWuppy.cs` | ok | 0 |
+| 2026-12-17 22:17 | edit | `src/Hooks/Core/BossWuppy.cs` | ok | 0 |
+| 2026-12-17 22:17 | edit | `src/Hooks/Core/BossWuppy.cs` | ok | 0 |
+| 2026-12-17 22:21 | edit | `src/Hooks/Core/BossWuppy.cs` | ok | 0 |
+| 2026-12-17 22:28 | edit | `src/Hooks/Patches/CombatSidePatches.cs` | ok | 0 |
+| 2026-12-17 22:28 | edit | `src/Hooks/Patches/CombatSidePatches.cs` | ok | 0 |
+| 2026-12-17 22:28 | edit | `src/Hooks/Patches/SpireAdvisorUnselectablePetPatch.cs` | ok | 0 |
+| 2026-12-17 22:39 | write | `.tmp/patch-startrelics.py` | ok | 0 |
+| 2026-12-17 22:39 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-17 22:51 | write | `.tmp/chef-vendor.ps1` | ok | 0 |
+| 2026-12-17 22:51 | write | `src/Hooks/Core/ChefAddonLoader.cs` | ok | 0 |
+| 2026-12-17 22:51 | edit | `src/Hooks/Patches/NinjaAddonLoaderPatch.cs` | ok | 0 |
+| 2026-12-17 22:51 | edit | `src/Hooks/Patches/NinjaAddonLoaderPatch.cs` | ok | 0 |
+| 2026-12-17 22:51 | edit | `src/Hooks/Patches/LocTableOverridePatch.cs` | ok | 0 |
+| 2026-12-17 22:51 | edit | `src/Hooks/Core/NinjaBossRules.cs` | ok | 0 |
+| 2026-12-17 22:52 | edit | `src/Hooks/Core/NinjaBossOverrides.cs` | ok | 0 |
+| 2026-12-17 22:52 | edit | `src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 22:52 | edit | `src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 22:52 | edit | `src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 22:52 | edit | `src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 22:52 | edit | `src/Hooks/UI/BossStatusRow.Kela.cs` | ok | 0 |
+| 2026-12-17 22:56 | edit | `src/Hooks/Core/ChefAddonLoader.cs` | ok | 0 |
+| 2026-12-17 22:56 | edit | `src/Hooks/Core/ChefAddonLoader.cs` | ok | 0 |
+| 2026-12-17 22:58 | write | `docs/plans/ninja-native-port.md` | ok | 0 |
+| 2026-12-17 23:01 | edit | `src/Hooks/Core/BossKillerTracker.cs` | ok | 0 |
+| 2026-12-17 23:01 | edit | `src/Hooks/Core/BossKillerTracker.cs` | ok | 0 |
+| 2026-12-17 23:01 | edit | `src/Hooks/Core/BossKillerTracker.cs` | ok | 0 |
+| 2026-12-17 23:01 | edit | `src/Hooks/Core/BossKillerTracker.cs` | ok | 0 |
+| 2026-12-17 23:01 | edit | `src/Hooks/Patches/BossLossMessagePatches.cs` | error | 0 |
+| 2026-12-17 23:01 | edit | `src/Hooks/Patches/BossLossMessagePatches.cs` | ok | 0 |
+| 2026-12-17 23:02 | edit | `src/Hooks/Patches/BossLossMessagePatches.cs` | error | 0 |
+| 2026-12-17 23:02 | edit | `src/Hooks/Patches/BossLossMessagePatches.cs` | ok | 0 |
+| 2026-12-17 23:02 | edit | `src/Hooks/Patches/BossLossMessagePatches.cs` | ok | 0 |
+| 2026-12-17 23:07 | write | `src/Hooks/Core/NinjaTypes.cs` | ok | 0 |
+| 2026-12-17 23:08 | write | `src/Hooks/Core/ChefNinjaDef.cs` | ok | 0 |
+| 2026-12-17 23:08 | write | `src/Hooks/Powers/ChefPowers.cs` | ok | 0 |
+| 2026-12-17 23:10 | write | `src/Hooks/Core/ChefMechanics.cs` | ok | 0 |
+| 2026-12-17 23:10 | edit | `src/Hooks/Monsters/CharacterBosses.cs` | error | 0 |
+| 2026-12-17 23:10 | edit | `src/Hooks/Monsters/CharacterBosses.cs` | ok | 0 |
+| 2026-12-17 23:10 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | error | 0 |
+| 2026-12-17 23:10 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-17 23:11 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:11 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:11 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:11 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:11 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:11 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:11 | edit | `src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 23:11 | edit | `src/Hooks/Core/BossScript.cs` | ok | 0 |
+| 2026-12-17 23:11 | edit | `src/Hooks/Core/ShadowPlayerFactory.cs` | ok | 0 |
+| 2026-12-17 23:12 | edit | `src/Hooks/Patches/NinjaAddonLoaderPatch.cs` | ok | 0 |
+| 2026-12-17 23:12 | edit | `src/Hooks/Patches/NinjaAddonLoaderPatch.cs` | ok | 0 |
+| 2026-12-17 23:12 | edit | `src/Hooks/Patches/LocTableOverridePatch.cs` | ok | 0 |
+| 2026-12-17 23:12 | edit | `src/Hooks/Core/ChefNinjaDef.cs` | error | 0 |
+| 2026-12-17 23:12 | edit | `src/Hooks/Core/ChefNinjaDef.cs` | ok | 0 |
+| 2026-12-17 23:12 | edit | `src/Hooks/Monsters/CharBossMonster.Descriptor.cs` | ok | 0 |
+| 2026-12-17 23:13 | edit | `src/Hooks/Core/ChefNinjaDef.cs` | ok | 0 |
+| 2026-12-17 23:13 | edit | `src/Hooks/Core/ChefMechanics.cs` | ok | 0 |
+| 2026-12-17 23:13 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-17 23:19 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:20 | write | `src/Hooks/Core/LexBladeNinjaDef.cs` | ok | 0 |
+| 2026-12-17 23:20 | write | `src/Hooks/Core/NinjaRuntime.cs` | ok | 0 |
+| 2026-12-17 23:20 | write | `src/Hooks/Powers/NinjaFamilyPowers.cs` | ok | 0 |
+| 2026-12-17 23:21 | write | `src/Hooks/Core/LexBladeNinjaMechanics.cs` | ok | 0 |
+| 2026-12-17 23:21 | write | `src/Hooks/Core/NinjaDominion.cs` | ok | 0 |
+| 2026-12-17 23:21 | edit | `src/Hooks/Monsters/CharacterBosses.cs` | ok | 0 |
+| 2026-12-17 23:21 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-17 23:21 | edit | `src/Hooks/Core/NinjaTypes.cs` | error | 0 |
+| 2026-12-17 23:21 | edit | `src/Hooks/Core/NinjaTypes.cs` | ok | 0 |
+| 2026-12-17 23:21 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:21 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:21 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:21 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:21 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:21 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:22 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-17 23:22 | edit | `src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 23:22 | edit | `src/Hooks/Core/NinjaKela.cs` | error | 0 |
+| 2026-12-17 23:22 | edit | `src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 23:22 | edit | `src/Hooks/Core/NinjaKela.cs` | ok | 0 |
+| 2026-12-17 23:22 | edit | `src/Hooks/Core/NinjaBossRules.cs` | ok | 0 |
+| 2026-12-17 23:22 | edit | `src/Hooks/Powers/ChefPowers.cs` | ok | 0 |
+| 2026-12-17 23:22 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-17 23:23 | edit | `src/Hooks/Core/NinjaMuCompat.cs` | error | 0 |
+| 2026-12-17 23:27 | edit | `src/Hooks/Core/NinjaRuntime.cs` | ok | 0 |
+| 2026-12-17 23:27 | write | `src/Hooks/Core/LexJiahaoNinjaDef.cs` | ok | 0 |
+| 2026-12-17 23:28 | write | `src/Hooks/Core/LexJiahaoMechanics.cs` | ok | 0 |
+| 2026-12-17 23:28 | edit | `src/Hooks/Powers/NinjaFamilyPowers.cs` | ok | 0 |
+| 2026-12-17 23:28 | edit | `src/Hooks/Monsters/CharacterBosses.cs` | ok | 0 |
+| 2026-12-17 23:28 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-17 23:29 | write | `.tmp/patch-stageB2.py` | error | 0 |
+| 2026-12-17 23:29 | write | `.tmp/patch-stageB2.py` | ok | 0 |
+| 2026-12-17 23:29 | write | `.tmp/patch-stageB2b.py` | ok | 0 |
+| 2026-12-17 23:29 | edit | `src/Hooks/Core/ChefMechanics.cs` | ok | 0 |
+| 2026-12-17 23:29 | write | `.tmp/patch-stageB2c.py` | ok | 0 |
+| 2026-12-17 23:30 | write | `.tmp/bump-1384.py` | ok | 0 |
+| 2026-12-17 23:31 | write | `.tmp/status-1384.py` | ok | 0 |
+| 2026-12-17 23:33 | write | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
+| 2026-12-17 23:33 | write | `src/Hooks/Core/LexHandNinjaMechanics.cs` | ok | 0 |
+| 2026-12-17 23:33 | edit | `src/Hooks/Core/NinjaRuntime.cs` | ok | 0 |
+| 2026-12-17 23:33 | edit | `src/Hooks/Powers/NinjaFamilyPowers.cs` | ok | 0 |
+| 2026-12-17 23:34 | edit | `src/Hooks/Monsters/CharacterBosses.cs` | ok | 0 |
+| 2026-12-17 23:34 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-17 23:34 | write | `.tmp/patch-stageB3.py` | ok | 0 |
+| 2026-12-17 23:34 | write | `.tmp/bump-1385.py` | ok | 0 |
+| 2026-12-17 23:36 | write | `.tmp/status-1385.py` | ok | 0 |
+| 2026-12-17 23:37 | write | `src/Hooks/Powers/LexMuPowers.cs` | ok | 0 |
+| 2026-12-17 23:37 | write | `src/Hooks/Core/LexMuNinjaDef.cs` | ok | 0 |
+| 2026-12-17 23:38 | write | `.tmp/patch-stageB4a.py` | ok | 0 |
+| 2026-12-17 23:38 | edit | `src/Hooks/Core/NinjaMuCompat.cs` | error | 0 |
+| 2026-12-17 23:38 | write | `src/Hooks/Core/LexMuNinjaMechanics.cs` | ok | 0 |
+| 2026-12-17 23:39 | edit | `src/Hooks/Monsters/CharacterBosses.cs` | ok | 0 |
+| 2026-12-17 23:39 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-17 23:39 | write | `.tmp/patch-stageB4b.py` | ok | 0 |
+| 2026-12-17 23:39 | edit | `src/Hooks/Core/LexMuNinjaMechanics.cs` | ok | 0 |
+| 2026-12-17 23:39 | write | `.tmp/bump-1386.py` | ok | 0 |
+| 2026-12-17 23:41 | edit | `src/Hooks/Core/LexMuNinjaMechanics.cs` | ok | 0 |
+| 2026-12-17 23:43 | write | `.tmp/status-1387.py` | ok | 0 |
+| 2026-12-17 23:45 | write | `src/Hooks/Core/NinjaDominions.cs` | ok | 0 |
+| 2026-12-17 23:45 | write | `.tmp/patch-stageC.py` | ok | 0 |
+| 2026-12-17 23:45 | write | `src/Hooks/Core/NinjaDominion.cs` | ok | 0 |
+| 2026-12-17 23:45 | write | `.tmp/patch-stageC2.py` | ok | 0 |
+| 2026-12-17 23:46 | write | `.tmp/patch-stageC2b.py` | ok | 0 |
+| 2026-12-17 23:46 | write | `.tmp/patch-stageC3.py` | ok | 0 |
+| 2026-12-17 23:48 | write | `.tmp/patch-stageC4.py` | ok | 0 |
+| 2026-12-17 23:50 | write | `.tmp/status-1388.py` | ok | 0 |
+| 2026-12-17 23:59 | write | `.tmp/patch-chef-round.py` | ok | 0 |
+| 2026-12-17 23:59 | edit | `src/Hooks/UI/BossSpecialTip.cs` | ok | 0 |
+| 2026-12-17 23:59 | edit | `src/Hooks/Patches/BrewerBossBlockableHpLossPatch.cs` | ok | 0 |
+| 2026-12-17 23:59 | edit | `src/Hooks/Core/ChefMechanics.cs` | ok | 0 |
+| 2026-12-17 23:59 | edit | `src/Hooks/Core/ChefMechanics.cs` | ok | 0 |
+| 2026-12-17 23:59 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-17 00:00 | write | `.tmp/patch-chef-round2.py` | ok | 0 |
+| 2026-12-17 00:00 | edit | `src/Hooks/Core/ChefMechanics.cs` | ok | 0 |
+| 2026-12-17 00:00 | edit | `src/Hooks/Core/ChefMechanics.cs` | ok | 0 |
+| 2026-12-17 00:01 | edit | `workshop/description.txt` | ok | 0 |
+| 2026-12-17 00:01 | edit | `workshop/description.txt` | ok | 0 |
+| 2026-12-17 00:01 | edit | `README.md` | ok | 0 |
+| 2026-12-17 00:01 | edit | `README.md` | ok | 0 |
+| 2026-12-17 00:01 | edit | `README_en.md` | ok | 0 |
+| 2026-12-17 00:01 | edit | `README_en.md` | ok | 0 |
+| 2026-12-17 00:01 | edit | `src/Hooks/Patches/NinjaBossNoDrawPrintPatch.cs` | error | 0 |
+| 2026-12-17 00:03 | edit | `src/Hooks/Patches/NinjaBossNoDrawPrintPatch.cs` | ok | 0 |
+| 2026-12-17 00:03 | edit | `src/Hooks/Patches/NinjaBossNoDrawPrintPatch.cs` | error | 0 |
+| 2026-12-17 00:03 | edit | `src/Hooks/Patches/NinjaBossNoDrawPrintPatch.cs` | ok | 0 |
+| 2026-12-17 00:03 | write | `.tmp/bump-1389.py` | ok | 0 |
+| 2026-12-17 00:03 | write | `.tmp/bump-1389.py` | ok | 0 |
+| 2026-12-17 00:03 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-17 00:04 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-17 00:07 | edit | `src/Hooks/Patches/NinjaBossNoDrawPrintPatch.cs` | ok | 0 |
+| 2026-12-17 00:07 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-17 00:07 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-17 00:11 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | error | 0 |
+| 2026-12-17 00:11 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-17 00:11 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-17 00:11 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-17 00:14 | write | `.tmp/add-changenote-1391.py` | ok | 0 |
+| 2026-12-17 00:18 | edit | `.gitignore` | ok | 0 |

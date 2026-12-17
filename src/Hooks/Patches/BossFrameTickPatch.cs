@@ -1137,6 +1137,28 @@ public static class BossFrameTick
             // `CharBossMonster.PlayOne` 的同步钩子。
             try { CharacterBosses.Core.SlyBgm.Tick(everyBoss); } catch { /* 忽略 */ }
 
+            // 根除骨《肃清》（v0.2.1336）：每帧读一次**她的回合号**（换回合段）与
+            // **「预借时间」的计数 / 触发锁定**（换声部）。映射与切换全在 `Core/EradicateBgm.Tick` 里。
+            try { CharacterBosses.Core.EradicateBgm.Tick(everyBoss); } catch { /* 忽略 */ }
+            // ★ v0.2.1354（用户 2026-12-17）：蕾忍 Boss 的**蕾克拉显示每帧对齐真实值** ——
+            //   buff 栏那个 `KelaPower` 是附属在「回合开始 / 卡牌给蕾克拉」时才同步一次的，
+            //   中途扣掉的显示不出来 ⇒ 用户看着像「忍术不扣蕾克拉 / 只少了 1」。这里只读一个数、不一样才写。
+            try { foreach (var nb in everyBoss) CharacterBosses.Core.NinjaKela.Mirror(nb); } catch { /* 纯显示 */ }
+            // ★ v0.2.1370（用户 2026-12-17）：Boss 侧的「瓦皮」补全（60 血 / 爪牙 / 无瑕 / 站位）。
+            //   不带「瓦皮」遗物的 Boss 第一行就返回。
+            try { foreach (var wb in everyBoss) CharacterBosses.Core.BossWuppy.Tick(wb); } catch { /* 忽略 */ }
+
+            // ★ v0.2.1378（用户 2026-12-17：「手忍恐惧模式加的金刚杵和意外光滑的石头没有给他力量和敏捷」）：
+            //   这两件遗物在恐惧模式里是**后加**到遗物栏的（战斗开始那一刻还没有）⇒ 战斗开始那轮补触发落空。
+            //   这里每帧兜底：遗物在栏里、这一场又没补过就立刻补（账本在 BossHookBridge.StartRelicGranted，
+            //   与战斗开始那条路共用 ⇒ 绝不补两次）。没有这两件遗物的 Boss 只做一次集合查询。
+            try { foreach (var sb in everyBoss) CharacterBosses.Core.BossHookBridge.EnsureStartRelics(sb); }
+            catch { /* 忽略 */ }
+
+            // 第三方皮肤 mod 兼容（v0.2.1338）：1.2 s 后检查一次 Boss 骨架有没有几何（画不出来就换 skin）。
+            // 队列空时只做一次 `Count == 0` 判断，开销可忽略。
+            try { CharacterBosses.Patches.BossThirdPartySkinCompat.Tick(); } catch { /* 忽略 */ }
+
             // ①a2 ★ v0.2.1065（用户 2026-12-03：「牌堆按钮的数字要实时刷新」「抽牌堆再往左一些」）：
             //   华丽猎那两个「抽牌堆 / 弃牌堆」按钮是**我们自己 `new` 的 Godot 节点** ⇒
             //   **收不到 `_Process`**（本项目老坑，见 Core/TimeWarpFx 顶部注释：实机量过

@@ -177,6 +177,7 @@ internal static class SpireAdvisorUnselectablePetPatch
         {
             if (creature.Side != CombatSide.Enemy) return false;      // 玩家侧（含玩家自己的奥斯提）不动
             if (Core.BossOsty.IsBossOsty(creature)) return true;      // 她的奥斯提（PetOwner 可能是 null ⇒ 用它的判据）
+            if (Core.BossWuppy.IsBossWuppy(creature)) return true;    // Boss 的瓦皮和奥斯提一样：只承伤、玩家点不中
             if (creature.IsPet) return true;                          // 其它敌方侧宠物同理：不可选中
         }
         catch { /* 忽略 */ }

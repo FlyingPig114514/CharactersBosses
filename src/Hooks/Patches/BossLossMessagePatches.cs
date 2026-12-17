@@ -87,6 +87,65 @@ public static class BossLossMessageKillerPatch
             // ★ v0.2.1053（用户 2026-12-04）：「回响斩击一网打尽」专属死亡提示
             try { ApplyEchoSweepMessage(__instance, character, ref __result); }
             catch (Exception e) { Logger.Log("[CharBoss] 回响斩击死亡提示失败（忽略）: " + e.Message); }
+
+            // ★ v0.2.1381（用户 2026-12-17）：厨忍的败北彩蛋 —— 被「狂宴」或「暗魂影术黑字斩」斩杀时
+            //   换成 `{character}竟成为了厨师长的食材。`（作者说「写了但是触发不了」；这里用我们自己的
+            //   凶手 / 凶器记录重做一遍，见 ApplyChefCookedMessage）。
+            try { ApplyChefCookedMessage(__instance, character, ref __result); }
+            catch (Exception e) { Logger.Log("[CharBoss] 厨忍败北彩蛋失败（忽略）: " + e.Message); }
+        }
+    }
+
+    /// <summary>
+    /// **厨忍的败北彩蛋**（用户 2026-12-17 转述作者的话：「狂宴和黑字斩彩蛋写了但是触发不了」「技术力不够」）。
+    ///
+    /// 作者自己在附属里写了两处：`ChefKillWatch`（`Hook.AfterCardPlayed` 后缀里看牌名、再看
+    /// `victim.Creature.CurrentHp > 0` 就把 `Cooked` 立起来）和 `ChefLossLine`（`EncounterModel.GetLossMessageFor`
+    /// 后缀，`Cooked` 为真就换成 `CHEF_NINJA_ENCOUNTER.loss_cooked`）。两条都在他的二进制里，我们不改他的代码 ⇒
+    /// 这里**用我们自己的**凶手 / 凶器记录（<see cref="BossKillerTracker"/>，在 `Hook.AfterDamageGiven` 里落的账）
+    /// 重做一遍：
+    ///   1. 这一格提示对应的就是死亡那一场（`IsDeathCombat`，否则结算 / 历史界面会把本局每场都改写）；
+    ///   2. 遭遇是厨忍的（`CHEF_NINJA_ENCOUNTER`）；
+    ///   3. 最后那一下来自**狂宴**（原版 `MegaCrit.Sts2.Core.Models.Cards.Feed`）或**暗魂影术黑字斩**
+    ///      （`LexNinja2…DarkSoulCut`）—— 按**类型名**认（`KillerCardTypeOf`），跨模组也不必硬编码 entry。
+    ///
+    /// 文案 `CHEF_NINJA_ENCOUNTER.loss_cooked`（`{character}竟成为了厨师长的食材。`）由内置的厨忍附属注入；
+    /// 其余遭遇一律跳过 ⇒ 别的 Boss 一个字节都不动。
+    /// </summary>
+    private static void ApplyChefCookedMessage(EncounterModel? encounter, CharacterModel? character, ref LocString result)
+    {
+        try
+        {
+            if (encounter == null || character == null) return;
+
+            string? entry = null;
+            try { entry = encounter.Id?.Entry; } catch { entry = null; }
+            if (!string.Equals(entry, "CHEF_NINJA_ENCOUNTER", StringComparison.Ordinal)) return;
+            if (!BossKillerTracker.IsDeathCombat(encounter.Id)) return;
+
+            string? cardType = BossKillerTracker.KillerCardTypeOf(character);
+            if (cardType == null)
+            {
+                Logger.Log("[CharBoss] 厨忍败北提示：最后一下没有凶手牌（灼伤/虚空这类持续伤害）⇒ 保持普通那句");
+                return;
+            }
+            if (!string.Equals(cardType, "Feed", StringComparison.Ordinal)
+                && !string.Equals(cardType, "DarkSoulCut", StringComparison.Ordinal))
+            {
+                Logger.Log($"[CharBoss] 厨忍败北提示：凶手牌 = {cardType}（不是狂宴 Feed / 黑字斩 DarkSoulCut）⇒ 保持普通那句");
+                return;
+            }
+
+            var cooked = new LocString("encounters", "CHEF_NINJA_ENCOUNTER.loss_cooked");
+            character.AddDetailsTo(cooked);
+            try { cooked.Add("encounter", encounter.Title); } catch { /* 拿不到标题就不加 */ }
+
+            result = cooked;
+            Logger.Log($"[CharBoss] 厨忍败北彩蛋：凶手牌 = {cardType} ⇒ 换成「厨师长的食材」那句");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 厨忍败北彩蛋处理失败（忽略）: " + e.Message);
         }
     }
 

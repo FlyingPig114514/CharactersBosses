@@ -1490,6 +1490,13 @@ public static class BossDamagePredictor
             try { value *= CharacterBosses.Core.VulnerableLookahead.MultiplierFor(dealer, victim, cardSource); }
             catch { /* 前瞻失败绝不影响原数字 */ }
 
+            // ★★ v0.2.1354（用户 2026-12-17，刀忍三条预览 —— 上一版加在 `BossIntentBuilder.ViewDamage` 里，
+            //   但**单段攻击意图走的是 `LiveSingleAttackIntent` → 这里**，根本不经过那里 ⇒ 岚刀/磨刀都没生效）：
+            //   ① 磨刀我杀他去 → 计划里排在前面的、会给 `BladePowerUp` 的牌，给刀系忍术加伤害；
+            //   ② 一字切（或同类）先施加的[易伤] → 目标现在没有易伤时 ×1.5。
+            try { value = CharacterBosses.Core.NinjaPreviewBonus.Apply(dealer, cardSource, value, victim); }
+            catch { /* 算不出来就按原样 */ }
+
             int result = Math.Max(0, FloorToInt(value));
 
             string entry = cardSource != null ? SafeEntryOf(cardSource) : "(无卡源)";

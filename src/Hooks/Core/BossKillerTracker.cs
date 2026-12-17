@@ -36,6 +36,16 @@ public static class BossKillerTracker
     ///   `cardSource == null`）就写 null ⇒ 死亡提示保持原本那句（不算被狩猎杀死，符合口径）。
     /// </summary>
     private static readonly Dictionary<Creature, string?> LastKillerCard = new();
+
+    /// <summary>
+    /// 同一件事的**类型名**版（★ v0.2.1381，厨忍的败北彩蛋用）。
+    ///
+    /// 为什么另存一份：`Id.Entry` 是各模组自己起的（比如黑字斩是 `LEX_NINJA2_CARD_DARK_SOUL_CUT`），
+    /// 而**原版牌**（狂宴 = `MegaCrit.Sts2.Core.Models.Cards.Feed`）的 entry 我们不想硬编码两套；
+    /// 类型名 `Feed` / `DarkSoulCut` 两边都唯一、一眼能认，判断写成白名单最省事。
+    /// </summary>
+    private static readonly Dictionary<Creature, string?> LastKillerCardType = new();
+
     private static object? _combatKey;
 
     /// <summary>记录凶手那一场战斗的**遭遇 id**（原版 `<encounter>.loss` 的键）。</summary>
@@ -62,6 +72,7 @@ public static class BossKillerTracker
                 _combatKey = key;
                 LastKiller.Clear();
                 LastKillerCard.Clear();
+                LastKillerCardType.Clear();
 
                 // ★ v0.2.788：顺手记下这一场战斗的「遭遇」与「这一局」——
                 //   死亡提示只允许在**这一场**用凶手改写（见 IsDeathCombat）。
@@ -85,6 +96,10 @@ public static class BossKillerTracker
                 string? entry = null;
                 try { entry = cardSource?.Id?.Entry; } catch { entry = null; }
                 LastKillerCard[target] = entry;
+                // 类型名版：跨模组的牌（黑字斩）与原版牌（狂宴 = Feed）都能一眼认出来
+                string? typeName = null;
+                try { typeName = cardSource?.GetType().Name; } catch { typeName = null; }
+                LastKillerCardType[target] = typeName;
             }
             catch { /* 绝不影响战斗 */ }
         }
@@ -110,6 +125,28 @@ public static class BossKillerTracker
                 bool has = LastKillerCard.TryGetValue(victim, out var card);
                 if (!victim.IsAlive) return has ? card : null;
                 if (!fallbackSet) { fallback = has ? card : null; fallbackSet = true; }
+            }
+            return fallback;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>同 <see cref="KillerCardOf"/>，但返回的是那张牌**类型名**（`Feed` / `DarkSoulCut` 这类）。</summary>
+    internal static string? KillerCardTypeOf(CharacterModel? character)
+    {
+        if (character == null) return null;
+        try
+        {
+            string? fallback = null;
+            bool fallbackSet = false;
+            foreach (var pair in LastKiller)
+            {
+                var victim = pair.Key;
+                if (victim == null || pair.Value == null) continue;
+                if (!SameCharacter(victim.Player, character)) continue;
+                bool has = LastKillerCardType.TryGetValue(victim, out var typeName);
+                if (!victim.IsAlive) return has ? typeName : null;
+                if (!fallbackSet) { fallback = has ? typeName : null; fallbackSet = true; }
             }
             return fallback;
         }

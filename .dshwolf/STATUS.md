@@ -1,6 +1,783 @@
-# 状态（2026-12-16，v0.2.1335 —— 反噬的画面也改对：`cardPlay.Target` 在 BeforeCardPlayed 时换成她自己）
+# 状态（2026-12-17，v0.2.1391 —— 厨忍专场：8 条改动）
 
-> ## ✅ 本版（v0.2.1335）
+## ✅ 本版（v0.2.1389 → 1390 → 1391）
+
+用户 8 条需求，全部是厨忍 / 蕾忍系：
+
+| # | 需求（用户原话） | 落点 |
+| --- | --- | --- |
+| 1 | 厨忍血量固定 650 | `Core/ChefNinjaDef.cs`：`FixedHp = 650`，`BaseHp/AscendedHp/DreadHp` 全 = 650，`HpFor()` 直接 `return FixedHp`（不再叠涅奥祝福 / 变体 / 进阶 / 恐惧加成）；`ChefNinjaBoss.MinInitialHp/MaxInitialHp` 都读它；`ChefMechanics.EnsureHp` 只在**第一次**校正（`LastHp >= 0` 就直接返回）⇒ 之后击杀加的血量上限不再被压回 650 |
+| 2 | 特殊效果框往上挪（太长） | `UI/BossSpecialTip.cs`：`UsesLongSpecialText` 增加 `typeof(Powers.ChefKfcPower)` ⇒ 走 `BossUiTuning.BrewSpecialY`（默认 −120） |
+| 3 | 拦掉原版抽牌 / 印牌 / 捞牌 | `Patches/NinjaBossNoDrawPrintPatch.cs`：本轮**新增** `DrawWithoutBlockingOnOtherPlayers`（不阻塞版抽牌）、`Add(card(s), PileType.Hand, …)`（捞牌，单张 + 批量）、`GiveToAnotherPlayer`（收牌人是蕾忍且进手牌 ⇒ 等同捞牌）；原有 `Draw`×2 + `AddGeneratedCard(s)ToCombat` 仍在 |
+| 4 | 多人时厨忍用「狂宴 / 暗魂影术黑字斩」斩杀**真人**（随从不算）要真加最大生命 | `Core/ChefMechanics.cs` 新 `ChefKillBonusPatch`（`PlayOne` 前缀 + 收尾）：`Feed` / `DarkSoulCut` 打出前记 `HpBefore` 与存活真人集合；打完若原版没加最大生命、且至少 1 名真人死了 ⇒ `CreatureCmd.GainMaxHp(self, 牌面增益)`（`DynamicVars` 里找 `MaxHp/MaxHpVar/HitPoint/HpGain/MaxHpGain`，兜底 3） |
+| 5 | X 费花光冰淇淋攒的能量后，下回合不该再留着 | `Monsters/CharBossMonster.cs`：出牌扣费改成 `spendEnergy = play.Cost`，X 费牌（`BossScriptPlanner.IsXCost`）取 `max(play.Cost, 当前能量)`；`History.EnergySpent` 同步用 `spendEnergy` ⇒ 冰激凌（`ShouldPlayerResetEnergy == false`）那条 `carry = Energy` 拿到的是 0 |
+| 6 | 特殊效果里加「有格挡时用格挡挡失去生命」（照炼药猎，描述顶行） | `Patches/BrewerBossBlockableHpLossPatch.cs`：`IsBrewerBoss` 增加 `creature.Monster is ChefNinjaBoss`；`ChefMechanics.ChefLoc` 的 `CHEF_NINJA_BOSS.special` 与 `CHEF_KFC_POWER.description` 都**顶上加一行**「每当蕾忍在拥有格挡时将要失去生命，改为使用等量格挡抵消伤害。」 |
+| 7 | 联机时无论哪层蕾忍都最右（最晚出手） | `Encounters/CharBossEncounters.cs`：`StationRank` 开头 `if (NinjaBossRules.IsNinjaFamilyBoss(monster)) return 9;` ⇒ 生成排序里蕾忍排最后（站位 `BossEnemySpreadPatch.PlacementRank` 随之最右） |
+| 8 | 创意工坊描述文案 | `workshop/description.txt` 第 16 / 18 行换成用户给的新中文原话 + 对应英文（48 个 Boss / 13-15-20 / 7 观者 / 5 蕾忍 / 依赖 Boninall(3747526116) 或 Lamall(3747492505)、蕾忍(3747530622)）；`README.md` / `README_en.md` 计数同步改成 48 与 13/15/20 |
+
+**踩坑（v0.2.1389 实机日志）**：还想拦 `CardPileCmd.AddToCombatAndPreview`（「印 N 张随机牌」），
+三个版本里它都是**泛型方法** `AddToCombatAndPreview<T>(…) where T : CardModel` ⇒ Harmony 只能解析到开放泛型定义，
+日志里出现 `补丁类 NinjaBossNoAddToCombatMany/SinglePatch 挂载失败 … Patching exception in method static Task …AddToCombatAndPreview(...)`。
+**v0.2.1390 已删掉这两个补丁类**（它内部仍要落到已被拦的 `AddGeneratedCard(s)ToCombat` / `Add(…, Hand)` 上）。
+> **规则备忘**：Harmony 不能给泛型方法定义打补丁 —— 目标解析成功但 `Patch()` 抛 `Patching exception`。
+
+**验证（v0.2.1391，00:12 启动）**：
+- 构建 115 / 113 / 111 均 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1391 OK`
+- `Mod loaded! Hooks active.（打上的补丁目标 374 个，失败补丁类 13 个）`（13 个＝本机一直以来的那批 `method null`，无新增）
+- v0.2.1391 只多改一处：`CharBossMonster` 里 `History.EnergySpent` 的守卫从 `play.Cost > 0` 改成 `spendEnergy > 0`（X 费牌按真实花掉多少记账）
+- godot.log 仅 2 条 `[ERROR]`，都是别的 mod（`mods\SpireAdvisor\vocab\*.json`），与本模组无关
+- `蕾忍类型解析层：已找到 LexNinja2（3.1.4.0）`、`蕾忍自检：5/5 只蕾忍 Boss 的遭遇模型已进 ModelDb`
+- 厨忍三条接管日志照旧（佛和神呐 / 肯德基 / 本地化注入）
+- 战斗级验证（650 血、特殊效果框位置、斩杀加血、X 费清零、最右站位）留给用户在游戏内 `fight CHEF_NINJA_ENCOUNTER` 实测
+
+---
+
+# 状态（2026-12-17，v0.2.1388 —— native port 阶段 C 完成：**5 只蕾忍全部本模组源码，作者二进制彻底删除**）
+
+## ✅ 本版（v0.2.1388）
+
+- **阶段 C 收尾完成**（长任务 goal 的最后一步）。
+- 类名 / 能力名改回作者那套 ⇒ 模型 id 与文案键全部回到作者那套：
+  | 我们的类 | 模型 id | 控制台 |
+  | --- | --- | --- |
+  | `BladeNinjaBoss` / `BladeNinjaEncounter` | `MONSTER.BLADE_NINJA_BOSS` / `ENCOUNTER.BLADE_NINJA_ENCOUNTER` | `fight BLADE_NINJA_ENCOUNTER` |
+  | `HandNinjaBoss` / `HandNinjaEncounter` | `..._HAND_NINJA_...` | `fight HAND_NINJA_ENCOUNTER` |
+  | `MuNinjaBoss` / `MuNinjaEncounter` | `..._MU_NINJA_...` | `fight MU_NINJA_ENCOUNTER` |
+  | `JiahaoNinjaBoss` / `JiahaoNinjaEncounter` | `..._JIAHAO_NINJA_...` | `fight JIAHAO_NINJA_ENCOUNTER` |
+  | `ChefNinjaBoss` / `ChefNinjaEncounter` | `..._CHEF_NINJA_...` | `fight CHEF_NINJA_ENCOUNTER` |
+  能力同理：`NoRetaliationPower` / `AllHandsPower` / `SeeYouPower` / `HamoodBellyPower` / `HamoodCursePower` / `HamoodStarsPower` / `KelaPower`（id 也回到作者那套，文案键跟着回来）。
+- 新 `src/Hooks/Core/NinjaDominions.cs`（`#if STS2_113`）：四个恐惧支配模型 `LexNinjaDominion`（3 张攻击牌 ⇒ 全员 +1 力量）/ `HandNinjaDominion`（回合开始塞蚊子手）/ `MuNinjaDominion` + `NinjaMuDread`（第 1、2 回合塞哈姆杀所有）/ `JiahaoNinjaDominion`（回合结束 2 层脆弱）；四个遭遇的 `GetDominion()` 直接返回它们。
+- **删掉**：`Core/NinjaAddonLoader.cs`、`Core/NinjaBossOverrides.cs`、`Patches/NinjaBossPatches.cs`、`install-mod.bat` 里蕾忍附属那一段、`vendor/CharBossesNinja`、`vendor/CharBossesChef`、装机目录的 `CharBossesNinja.dll.bin` / `CharBossesChef.dll.bin`。
+- `Patches/NinjaAddonLoaderPatch.cs` 改写：`NinjaNativeTryLoadPatch` / `NinjaNativeModelDbPatch` → `NinjaNativeInstall.InstallAll()`（只挂三个运行时补丁：厨忍的佛和神呐+肯德基、姆忍的哈姆杀所有、蕾克拉忍术扣费）+ `NinjaNativeSelfCheck.Log()`（5 只遭遇模型自检）。`NinjaKela.InstallNinjutsuPatch` 加了幂等护栏。
+- **实机验证（23:49 启动）**：
+  - `蕾忍类型解析层：已找到 LexNinja2（3.1.4.0）`
+  - `蕾克拉：忍术扣费已接管（NinjutsuCard.Ninjutsu 前缀）`
+  - `姆忍：已接管「哈姆杀所有」的回合结束爆炸（她免疫，其余单位吃 999 / 多人 9999）`
+  - `蕾忍自检：5/5 只蕾忍 Boss 的遭遇模型已进 ModelDb（…5 只全部已登记）`
+  - godot.log **零 ERROR**（没有重复模型 id、没有找不到的补丁目标）。
+- 构建 115/113/111 均 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1388 OK`；装机目录只剩三份 Impl `.dll.bin`。
+
+## 📌 长任务结论
+
+`docs/plans/ninja-native-port.md` 三个阶段（A 厨忍 / B-1~B-4 四只蕾忍 / C 收尾）全部完成：
+5 只蕾忍 Boss 的数值、剧本、遗物、机制、文案、恐惧支配**全部在本模组源码里**，只在装了 `LexNinja2` 时进候选池；
+作者的 `CharBossesNinja` / `CharBossesChef` 二进制不再需要（vendor 与装机目录都已删除）。
+
+# 状态（2026-12-17，v0.2.1386 / 1387 —— native port 阶段 B-4：姆忍；**5 只蕾忍全部迁完**）
+
+## ✅ 本版（v0.2.1386 + v0.2.1387）
+
+- **姆忍 `LEXNINJA_MU`** 变成本模组自己的实现（阶段 B-4，最后一只）。
+- 新文件：
+  | 文件 | 内容 |
+  | --- | --- |
+  | `Core/LexMuNinjaDef.cs` | **48 张牌库**（内容 40 + 4 打击 4 防御散开）、优先级（作者六组筛到牌库里还在的 + 打击/防御）、遗物 藕盒/音叉/棱彩宝石/宾邦/剃刀牙/多利之镜、进阶 8 奥利哈钢 9 水银沙漏、能量 3、手牌 5、角色基础 68 ⇒ **涅奥口径 368**；**没有逐回合剧本** |
+  | `Core/LexMuNinjaMechanics.cs` | 锁资源（辉星 999 写入 + `PlayerCombatState.Stars` getter 拦截、`LexKela.Set(999)`、三颗徽章）、多人连带（每倒一名蕾忍队友 +5 力量/+5 敏捷）、**哈姆杀所有**（`HamoodKillAll.OnTurnEndInHand` 前缀：她免疫、其余非宠物单位吃 999 / 多人 9999）、**999 致死意图**（`PublishVanillaIntents` 后缀补 `DeathBlowIntent`）、`LexMuLoc` |
+  | `Powers/LexMuPowers.cs` | `LexMuHamoodBellyPower`（挨攻击牌伤害 ⇒ `NinjaMuCompat.Wheel`）、`LexMuHamoodCursePower`、`LexMuHamoodStarsPower`（图标借好奇灯泡 / 原版辉星） |
+  | `Monsters` / `Encounters` | `LexMuNinjaBoss`、`LexMuNinjaEncounter`（`TierAct => 1`，恐惧支配按名借用附属的 `MuNinjaDominion`） |
+- `NinjaMuCompat.Wheel(boss)` 抽出成公共入口（死亡轮盘主体）；`NinjaMuCompat` 的 `IsMu`（按 `Def.Key`）照样认我们这只。
+- v0.2.1387 修：`HamoodKillAll.OnTurnEndInHand` 是 `protected Task OnTurnEndInHand(PlayerChoiceContext)`（带一个参数）⇒ 按无参找会落空（首启日志实证）。
+- **实机验证（23:42 启动）**：`姆忍：已接管「哈姆杀所有」的回合结束爆炸`、`姆忍：死亡轮盘已接管`、`姆忍：本地化文本已注入`、五只文本全注入、附属 4/4 自检仍通过、godot.log **零 ERROR**。
+- 构建 115/113/111 均 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1387 OK`。
+- 控制台打新姆忍：`fight LEX_MU_NINJA_ENCOUNTER`。
+- ★ **5 只蕾忍（刀忍 / 手忍 / 姆忍 / 嘉豪 / 厨忍）现在全是本模组自己的实现**（阶段 A + B 完成）。
+- 下一步（阶段 C）：把我们的类名改回作者那套（`BladeNinjaBoss` / `BladeNinjaEncounter` …，模型 id 也随之回到 `BLADE_NINJA_*`）、
+  删掉 `NinjaAddonLoader` 与 vendored `CharBossesNinja.dll`、自己注册四个恐惧支配模型、清掉 `NinjaBossOverrides` 里对附属的改造。
+
+# 状态（2026-12-17，v0.2.1385 —— native port 阶段 B-3：手忍）
+
+## ✅ 本版（v0.2.1385）
+
+- **手忍 `LEXNINJA_HAND`** 变成本模组自己的实现（阶段 B-3；B-1 刀忍 v0.2.1383 / B-2 嘉豪 v0.2.1384）。
+- 新文件：
+  | 文件 | 内容 |
+  | --- | --- |
+  | `Core/LexHandNinjaDef.cs` | 11 回合剧本（循环 7~11）、遗物 藕盒/毒素之蛋/冻结之蛋/熔火之蛋/佩尔之肉/闪亮口红、优先序 11 条、能量 3、手牌 5、角色基础 68 ⇒ **涅奥口径 368**；`HandUpgradeEntries`（回合开始补升级的牌名片段） |
+  | `Core/LexHandNinjaMechanics.cs` | **得到所有手**：手系忍术判定（`NinjaKeyword.Hand` 关键字运行期取）、出牌后计数、每 10 张偷 1 张（抽牌堆优先、空了看弃牌堆、下标 `(计数+已偷×3)%N` 确定）、50 伤害或 50 灾厄后还牌、`Creature.LoseHpInternal` 伤害记账（0.113 HpLossResult / 老签名各一份）、灾厄差额记账、回合开始补升级、能力条层数与被拿走清单同步、`LexHandLoc` |
+  | `Powers/LexHandAllHandsPower` | 特殊效果（层数 = 已打出张数；`StolenCards` 给说明框清单用） |
+  | `Monsters` / `Encounters` | `LexHandNinjaBoss`、`LexHandNinjaEncounter`（`TierAct => 1`，恐惧支配按名借用附属的 `HandNinjaDominion`） |
+- `UI/BossStealVfx.PlayFor(boss, card)` 新增直接入口（native 偷牌后直接调，和附属那只共用同一套演出）；`NinjaHandStolen` 现在也认 `LEX_HAND_ALL_HANDS_POWER`。
+- `BossKeys`：`LEXNINJA_HAND`（角色 7 / 第二幕 1 号）、`EncounterOf` 分支、别名 `LEX_HAND_NINJA` / `HAND_NINJA`、`NinjaRoster(1)` = 手忍。
+- **实机验证（23:35 启动）**：`手忍：本地化文本已注入（monsters/powers）`、其余三只也照常、附属 `4/4` 自检通过、godot.log **零 ERROR**。
+- 构建 115/113/111 均 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1385 OK`。
+- 控制台打新手忍：`fight LEX_HAND_NINJA_ENCOUNTER`。
+- 下一步：B-4 姆忍（最大的一只：48 张卡组 / 死亡轮盘 / 哈姆的哈贝贝 / 资源锁 999 / 恐惧塞诅咒）→ 阶段 C。
+
+# 状态（2026-12-17，v0.2.1384 —— native port 阶段 B-2：嘉豪）
+
+## ✅ 本版（v0.2.1384）
+
+- **嘉豪 `LEXNINJA_JIAHAO`** 变成本模组自己的实现（阶段 B-2；阶段 B-1 刀忍在 v0.2.1383）。
+- 新文件：
+  | 文件 | 内容 |
+  | --- | --- |
+  | `Core/LexJiahaoNinjaDef.cs` | 定义：11 回合剧本（循环 7~11）、**T1 按用户口述重写**（放血 → 双持+ → 艾伦·沃克+ → 握握手+ → 重振精神 → 艾伦·沃克+ ×2 摆手里不出）、遗物 藕盒/灯笼/棱彩宝石/骇人头盔/钗/准备背包（**准备背包挪到钗后面**）、优先序 20 条、能量 4、手牌 5、角色基础 68 ⇒ **涅奥口径 548** |
+  | `Core/LexJiahaoMechanics.cs` | 回合结算（特殊效果 Power / 太痛苦了 / 恐惧遗物 钨合金棍）、**I SEE YOU**（出牌前拍快照 → 出牌后扫描 → 新生成的牌复制给所有真人玩家抽牌堆顶 + 预览）、**佛和神呐按剧本固定给食物**（T2 第 1 张勒里酥其余大香蕉 / T7·T9·T11 勒里酥；手里已有食物就沿用）、`LexJiahaoLoc` |
+  | `Powers/LexJiahaoSeeYouPower` | 特殊效果载体（层数 1） |
+  | `Monsters` / `Encounters` | `LexJiahaoNinjaBoss`、`LexJiahaoNinjaEncounter`（`TierAct => 2`，恐惧支配按名借用附属的 `JiahaoNinjaDominion`） |
+- 佛和神呐的截断前缀（`ChefMechanics.GodAndBuddhaPrefix`，Priority.High）改成覆盖**所有蕾忍系** Boss：厨忍播语音、嘉豪静默截断（食物由我们自己补）。
+- `BossKeys`：`LEXNINJA_JIAHAO`（角色 7 / 第三幕 / 2 号）、`EncounterOf` 分支、`EncounterKeyAlias`（`LEX_JIAHAO_NINJA` / `JIAHAO_NINJA` → `LEXNINJA_JIAHAO`）、`NinjaRoster(2)` = 厨忍 + 嘉豪。
+- **实机验证（23:30 启动）**：`嘉豪：本地化文本已注入（monsters/powers）`、附属 `4/4` 自检仍通过、godot.log **零 ERROR**。
+- 构建 115/113/111 均 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1384 OK`。
+- 控制台打新嘉豪：`fight LEX_JIAHAO_NINJA_ENCOUNTER`（附属那只还占着 `JIAHAO_NINJA_ENCOUNTER`）。
+- 下一步：B-3 手忍 → B-4 姆忍 → 阶段 C（类名改回 + 删附属 + 我们自己的支配模型）。
+
+# 状态（2026-12-17，v0.2.1383 —— native port 阶段 B-1：刀忍）
+
+## ✅ 本版（v0.2.1383）
+
+- **刀忍 `LEXNINJA_BLADE` 变成本模组自己的实现**（计划 `docs/plans/ninja-native-port.md` 阶段 B-1）。
+- 新文件：
+  | 文件 | 内容 |
+  | --- | --- |
+  | `Core/NinjaRuntime.cs` | 蕾忍系公共账本：`NinjaBossState`、`NinjaStates`（Of / NoteAttack / ConsumeAttack）、`NinjaShared`（锁定玩家 / 真人玩家 / 手牌 / ApplyPower / 太痛苦了 / 恐惧判定 / 挂遗物） |
+  | `Core/LexBladeNinjaDef.cs` | 刀忍定义：12 回合剧本（循环 8~12）、遗物 藕盒+餐券+永冻冰晶、进阶 8（暗秽爬行+护喉甲）/ 9（岚刀一直切+岚刀）、优先序 10 条、角色基础 68 ⇒ **涅奥口径 188** |
+  | `Core/LexBladeNinjaMechanics.cs` | 回合结算（特殊效果 Power / 太痛苦了 / 恐惧遗物 手里剑+苦无 / 握握手·暗秽爬行·人民收米术 回合升级 / 冷却同步）、攻击牌记账、`我们谁也别还手`（敌方回合结束判定：冷却递减 → 玩家没打攻击牌 ⇒ 玩家 1 层无实体 + 蕾忍 2 层 + 3 回合冷却）、`LexNinjaLoc` |
+  | `Powers/NinjaFamilyPowers.cs` | `NinjaKelaPower`（蕾克拉展示）、`LexBladeNoRetaliationPower`（特殊效果 + 冷却数字） |
+  | `Core/NinjaDominion.cs` | 恐惧模式「蕾忍的支配」记账 —— 阶段 B 期间转发给附属那只 `LexNinjaDominion`（阶段 C 换我们自己的模型） |
+  | `Monsters/CharacterBosses.cs` | `LexBladeNinjaBoss`（`DefSource` / `HasDeathSfx=false` / HP 走 `NinjaBossRules.HpFor`） |
+  | `Encounters/CharBossEncounters.cs` | `LexBladeNinjaEncounter`（`TierAct => 0`；`#if STS2_113` 的 `GetDominion()` 按名找附属的 `LexNinjaDominion`） |
+- ⚠ **类名带 `Lex` 前缀**：作者的附属仍加载（另外 3 只蕾忍还在用它），它占着 `MONSTER.BLADE_NINJA_BOSS` /
+  `ENCOUNTER.BLADE_NINJA_ENCOUNTER` ⇒ 我们的新类只能换 id（`LEX_BLADE_NINJA_*`）才能共存。
+  **控制台打我们的新刀忍：`fight LEX_BLADE_NINJA_ENCOUNTER`**（`fight BLADE_NINJA_ENCOUNTER` 打到的还是附属那只）。
+  阶段 C 删掉附属后把类名改回 `BladeNinjaBoss` / `BladeNinjaEncounter`。
+- 判据统一：`NinjaBossRules.IsNativeNinjaBoss`（厨忍 + 刀忍）并进 `IsNinjaFamilyBoss/Player`；
+  抽牌印牌拦截、蕾克拉（忍术扣费 / 藕盒 / 回合返还 / 显示对齐 / 徽章）、`我们谁也别还手` 的 2 层无实体、磨刀/岚刀预览
+  全部跟着走「蕾忍系」。`NinjaKela.Mirror` 认 `KelaPower` / `ChefKelaPower` / `NinjaKelaPower`；
+  `NinjaKela.ResetCooldown` 对 native 蕾忍清我们自己的 `NinjaStates` 冷却。
+- 实机验证（23:24 启动）：`刀忍：本地化文本已注入（monsters/powers）`、`厨忍：…`、附属 `4/4 蕾忍 Boss 遭遇已进 ModelDb`、
+  godot.log **零 ERROR**（没有模型 id 冲突）。
+- 构建 115/113/111 均 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1383 OK`。
+- 下一步：B-2 嘉豪 → B-3 手忍 → B-4 姆忍 → 阶段 C（改名 + 删附属 + 我们自己的支配模型）。
+
+# 状态（2026-12-17，v0.2.1382 —— native port 阶段 A：厨忍变成本模组自己的代码）
+
+## ✅ 本版（v0.2.1382）
+
+- 用户：「AB 都做，立长任务，直到做完」⇒ 已立长任务（goal），计划见 `docs/plans/ninja-native-port.md`。
+- **阶段 A 完成：厨忍不再加载作者的 `CharBossesChef.dll`**，整套搬成本模组源码：
+  | 文件 | 内容 |
+  | --- | --- |
+  | `Core/NinjaTypes.cs` | 蕾忍（LexNinja2）类型的**运行期解析层**（`T("LeLiSu")` / `Any(...)`；只缓存找到的；`Available` 总闸门） |
+  | `Core/ChefNinjaDef.cs` | 定义：Key `LEXNINJA_CHEF`、血量 500 / 进阶9 550 / 恐惧 600（作者口径）、能量 3、手牌 7、涅奥的祝福、卡组 19、遗物 12、优先序 17、**剧本 11 回合（T1~T11，第 8 回合起 4 回合循环）** |
+  | `Core/ChefMechanics.cs` | 回合开始（血量收口 / 展示 buff / 太痛苦了 / 开饭登记 / 黑字斩 3 次上限）、进食增益（肯德基 10 条）、开饭播报、印牌拦截、佛和神呐不随机、肯德基遗物不发牌、克隆附魔、遗物顺序、`ChefLoc` 本地化注入 |
+  | `Powers/ChefPowers.cs` | `ChefKfcPower` / `ChefKelaPower` + 图标（蕾克拉借蕾忍那张、肯德基借「好奇」灯泡） |
+  | `Monsters/CharacterBosses.cs` | `ChefNinjaBoss : CharBossMonster`（`DefSource` / `HasDeathSfx=false` / HP 走 `HpFor`） |
+  | `Encounters/CharBossEncounters.cs` | `ChefNinjaEncounter : CharBossEncounterBase<ChefNinjaBoss>`（`TierAct => 2`；类名决定 id `CHEF_NINJA_ENCOUNTER`） |
+  | `Core/BossKeys.cs` | `All` 里登记（角色下标 **7** = 蕾忍、第三幕、1 号）；`EncounterOf` 加分支；`EncounterKeyAlias` 把 `CHEF_NINJA_ENCOUNTER` 对到 `LEXNINJA_CHEF`；`RosterFor(2)` 末尾 `NinjaRoster()`（**装了 LexNinja2 才进候选池**） |
+- 删掉的东西：`Core/ChefAddonLoader.cs`、`install-mod.bat` 里的 `CharBossesChef.dll.bin` 那一段、装机目录里遗留的 `CharBossesChef.dll.bin`。
+  （`vendor\CharBossesChef\CharBossesChef.dll` 留作备份，不再安装。）
+- **实机验证（23:15 启动，游戏现开着）**：
+  - `蕾忍类型解析层：已找到 LexNinja2（3.1.4.0）`
+  - `厨忍：已接管「佛和神呐」的随机发食物（厨忍手里不随机，只播语音）`
+  - `厨忍：肯德基遗物：厨忍身上不再自己发牌（只播语音）`
+  - `厨忍：本地化文本已注入（monsters/powers/encounters）`
+  - `内置蕾忍附属自检：4/4 只蕾忍 Boss 的遭遇模型已进 ModelDb`；godot.log **零 ERROR**。
+- 顺带发现（用户这一次的实际对局，v0.2.1381 老版本）：厨忍那场**卡在「回合收尾完成(第 5 回合)」**，
+  看门狗刷 `⚠ 战斗 72 秒没有任何推进`。高度怀疑作者用的 `CardCmd.TransformTo<YiCut>` 在 0.115 上**不是泛型**
+  （`TransformTo(CardModel, CardPreviewStyle)`，没有 `<T>` 重载）⇒ 第 4 次黑字斩那一刻抛 `MissingMethodException`。
+  我们这边改成 `CardCmd.Transform(原牌, 新造的一字切, CardPreviewStyle.HorizontalLayout)`，应该顺手修掉了 —— **待实测确认**。
+- 构建 115/113/111 均 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1382 OK`。
+- 下一步：阶段 B（4 只蕾忍：刀忍 → 嘉豪 → 手忍 → 姆忍）。厨忍血量口径还等用户一句话（保留作者 500 / 换涅奥口径 548）。
+
+# 状态（2026-12-17，v0.2.1381 —— 厨忍的败北彩蛋落地）
+
+## ✅ 本版（v0.2.1381）
+
+- 用户转述作者（雨烟）的话：「狂宴和黑字斩彩蛋写了但是触发不了」「技术力不够」，让找出来并做出来。
+- **找到了**（`.tmp/chef-src/ChefLoss.cs`，作者自己写的两段）：
+  - `ChefKillWatch`：`Hook.AfterCardPlayed` 后缀，`cardPlay.Player.Creature.Monster is ChefNinjaBoss` +
+    牌是 `Feed`（原版「狂宴」`MegaCrit.Sts2.Core.Models.Cards.Feed`）或 `DarkSoulCut`（暗魂影术黑字斩）+
+    `victim.Creature.CurrentHp <= 0` ⇒ `ChefLoss.Cooked = true`；
+  - `ChefLossLine`：`EncounterModel.GetLossMessageFor` 后缀，`__instance is ChefNinjaEncounter && Cooked`
+    ⇒ 换成 `encounters` 表的 `CHEF_NINJA_ENCOUNTER.loss_cooked`（`{character}竟成为了厨师长的食材。`）。
+  - 普通那句是 `CHEF_NINJA_ENCOUNTER.loss`（`{character}被蕾忍用食物淹没。`），两条都在附属的 `LocInject` 里。
+- **我们重做了一遍**（不改作者二进制）：`Patches/BossLossMessagePatches.ApplyChefCookedMessage`，
+  判据改用我们自己已经验证过的链子 —— `Hook.AfterDamageGiven` → `Core/BossKillerTracker`
+  （狩猎 / 回响斩击那两句死提示就是这条路）：
+  1. `IsDeathCombat(遭遇)`（不然结算 / 历史界面会把本局每场都改写）；
+  2. 遭遇 `CHEF_NINJA_ENCOUNTER`；
+  3. 新增 `BossKillerTracker.KillerCardTypeOf(character)`（凶手牌的**类型名**；`Feed` / `DarkSoulCut` 白名单，
+     跨模组不必硬编码 entry）⇒ 命中就换 `loss_cooked`。
+  - 两种落空都打日志：`最后一下没有凶手牌（灼伤/虚空…）` / `凶手牌 = XXX（不是狂宴/黑字斩）`，下次一眼定位。
+- 另：`观者 boss` 与 4 只蕾忍的做法是同一套（`BossDefinition` + 运行时按名解析 + 候选池门控），
+  差别只是工程量（见 `docs/plans/ninja-native-port.md`）。
+- 构建 115/113/111 均 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1381 OK`（已装机）。
+
+# 状态（2026-12-17，v0.2.1380 —— 并入第 5 只蕾忍「厨忍」CharBossesChef v0.1.0）
+
+## ✅ 本版（v0.2.1379 + v0.2.1380）
+
+- 用户：「那个作者又做了 1 个 boss：厨忍 CharBossesChef_v0.1.0 也加进来」→ 照 `NinjaAddonLoader` 同一套做法并入：
+  - `vendor\CharBossesChef\CharBossesChef.dll`（作者原样二进制，sha256 `E3F77412FB08623B4244C26897EA2A27CD3FE31D7D81F1E070CB5D0B3CB34990`，45 568 字节）；
+   作者的源码存到 `.tmp/chef-src/`（只作参考，不参与编译）。
+  - `install-mod.bat`：装成 `CharBossesChef.dll.bin`（和蕾忍附属同一个 `.dll.bin` 命名约定）。
+  - 新 `src/Hooks/Core/ChefAddonLoader.cs`：等 `LexNinja2` 加载完 → 载进同一个 ALC → `AssociateAssemblyWithMod` →
+    反射调 `CharBossesChef.Plugin.Initialize()`；**独立版还在 mods 目录时故意跳过内置版**（避免两份同名程序集重复注册）。
+  - 三个触发点都挂上（`ModManager.TryLoadMod` 后缀 / `SetLanguageInternal` 后缀 / `ModelDb.Init` 后缀）。
+  - `NinjaBossRules.IsNinjaFamilyBoss`（`CharBossesNinja` + `CharBossesChef`）—— 蕾克拉那几条（忍术扣费 / 藕盒 +
+    回合返还 / 显示对齐 / 徽章）改用「蕾忍系」判据；`NinjaKela.Mirror` 认 `KelaPower` 也认厨忍的 `ChefKelaPower`；
+    「清冷却」只对那 4 只蕾忍生效。`PinnedActByKey` 加 `LEXNINJA_CHEF = 2`（第三幕）。
+  - v0.2.1380 修自检：改用 `ModelDb.GetId(ChefNinjaEncounter)` 查，不再走 `BossKeys.EncounterOf`（后者被附属挂了后缀，
+    扫不到就 `new` 一个遭遇实例 ⇒ 构造即登记 ⇒ `DuplicateModelException`，v0.2.1379 实测）。
+- **实机验证（用户删掉独立版文件夹后，22:57 启动）**：
+  - `内置厨忍附属：已载入 CharBossesChef 0.0.0.0（触发点=ModManager.TryLoadMod 后缀，文件=…\CharBossesChef.dll.bin）`
+  - `内置厨忍附属：厨忍 Boss 已启用（第三幕，来自 CharBossesChef v0.1.0）`
+  - `内置厨忍附属自检：LEXNINJA_CHEF 的遭遇 CHEF_NINJA_ENCOUNTER 已进 ModelDb`
+  - godot.log：`Associated assembly CharBossesChef … with mod CharacterBosses`、`[ChefNinja] 剧本自检：11 个回合，循环从第 8 回合起`；
+    内置 4 只蕾忍仍然 4/4 登记。零 ERROR。
+- 用户随后提出：**要把 5 只蕾忍 Boss 彻底变成本模组自己的代码（像观者 Boss 那样）** ⇒ 计划与清单写进
+  `docs/plans/ninja-native-port.md`（阶段 A 厨忍有源码最好迁；阶段 B 4 只蕾忍只有反编译，按 刀→嘉豪→手→姆 一只只来）。
+- 构建 115/113/111 均 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1380 OK`。
+
+# 状态（2026-12-17，v0.2.1378 —— 恐惧模式后加的遗物也要给属性）
+
+## ✅ 本版（v0.2.1378）
+
+- 用户：「手忍恐惧模式加的金刚杵和意外光滑的石头没有给他力量和敏捷」。
+- **根因**：这两件遗物在恐惧模式里是**追加**到 `shadow.Relics` 的（时机晚于「战斗开始」那轮补触发）⇒
+  `GrantVajraStrengthAtCombatStart` / `GrantOddlySmoothStoneDexterityAtCombatStart` 当场扫不到遗物，
+  直接 `return`，整场都没补上（普通难度下遗物在建影子玩家时就有了，所以一直没暴露）。
+- **修法**（`src/Hooks/Core/BossHookBridge.SideTurn.cs`）：
+  - 新增账本 `StartRelicGranted`（`(Boss, 遗物 entry)`，每场各补一次）+ `StartRelics` 表；
+  - 新增 `EnsureStartRelics(boss)`（同步、fire-and-forget）：遗物在栏里而这一场还没补过 ⇒ 立刻补；
+  - 战斗开始那两个函数改成「先在账本里占位再调 `ApplyStartRelic`」，与每帧兜底共用账本 ⇒ 绝不补两次；
+  - 日志分两种：`战斗开始给 +1 力量` / `战斗开始后才出现在遗物栏 ⇒ 现在补 +1 力量`。
+- 挂点：`src/Hooks/Patches/BossFrameTickPatch.cs`（和 `NinjaKela.Mirror` / `BossWuppy.Tick` 同一批）。
+- 构建 115/113/111 均 **0 错误**；`install-mod.bat` 校验 `[verify] 3 份实现的版本串都是 v0.2.1378 OK`（已装机）。
+
+# 状态（2026-12-17，v0.2.1377 —— 瓦皮不吃群攻双份）
+
+## ✅ 本版（v0.2.1377）
+
+- 用户反馈：「群攻牌会错误的使瓦皮受到双倍伤害。应该像奥斯提一样不受群攻影响（不可被选中，只会承伤）」。
+- **原因**：瓦皮在 v0.2.1374 被移出 `BossShadowPets.Known` 后重新成了「可命中目标」，
+  而它同时又有《瓦皮的忠诚》把主人的伤害吸过来 ⇒ 一张群攻打两遍（一遍打主人被转嫁、一遍直接打瓦皮）。
+- **修法**（照奥斯提那一套，`src/Hooks/Patches/CombatSidePatches.cs`）：
+  - `ShadowPetNotHittablePatch`（`CombatState.HittableEnemies`）：`|| BossWuppy.IsBossWuppy(creature)` 一起摘掉；
+  - `ShadowPetNotAnOpponentPatch`（`CombatState.GetOpponentsOf`）：`&& !IsBossWuppy(each)`（随机/弹跳靶也不选它）；
+  - `SpireAdvisorUnselectablePetPatch`：改回「不可选中」（v0.2.1374 那条 false 撤回）。
+  - **不动 `Known`**（不进 `Known` 那两条「不可命中 / 伤害按 0」），所以转嫁过来的伤害照常结算 —— 只承伤、不可选中。
+- 构建 115/113/111 均 **0 错误**；`install-mod.bat` 校验 `[verify] 3 份实现的版本串都是 v0.2.1377 OK`（已装机）。
+
+# 状态（2026-12-17，v0.2.1376 —— 瓦皮血条跟到左边去了）
+
+## ✅ 本版（v0.2.1376）
+
+- 用户反馈：「瓦皮看着在左边但血条和储君的重叠了」（截图里立绘在左、血条 0/60 + 爪牙/无瑕图标压在储君血条上）。
+- **根因**：`NCreature : Control` —— **血条 / 名字牌 / 能力栏是 NCreature 这个 Control 的子节点**，
+  立绘在 `Body`（Node2D）里。v0.2.1371–1375 只挪了 `Body.GlobalPosition` ⇒ 立绘走、血条留。
+- **修法**：`BossWuppy.TryPos/TrySetPos` 改成**优先取/写 NCreature 这个 Control 自己的 GlobalPosition**
+  （和 `BossOsty.MirrorAndPlace` 摆奥斯提 `ostyNode.GlobalPosition = bossNode.GlobalPosition + offset` 同一写法），
+  Body 只作兜底。
+- 构建 115/113/111 均 **0 错误**；`install-mod.bat` 校验 `[verify] 3 份实现的版本串都是 v0.2.1376 OK`（已装机）。
+
+# 状态（2026-12-17，v0.2.1375 —— 瓦皮：血条 + 站位）
+
+## ✅ 本版（v0.2.1375）
+
+- 用户反馈（v0.2.1374 实测）：瓦皮**能正常受伤了**（遗物计数 42/60），但「瓦皮自己身下没有显示血条」，
+  另外「再把它往左挪一点」。
+- **根因**：日志 `瓦皮节点诊断: null 子节点=[]` —— `NCombatRoom.GetCreatureNode(瓦皮)` 一直返回 **null**
+  （原版只给本地玩家自己的随从挂节点）⇒ `BossWuppy.Position` 整段早退，
+  既没摆位也没点亮血条（屏幕上的位置其实是游戏给的出生点）。
+- **修法**（`src/Hooks/Core/BossWuppy.cs`）：
+  - 取节点改用 `BossOsty.NodeFor`（原版取不到 → 全树搜并校验 `Entity`）；
+  - 每帧 `BossOsty.ForceVisible(petNode)` 点亮 `HealthBar (NCreatureStateDisplay)` 外层容器（和奥斯提同一套）；
+  - 站位改用「奥斯提同款公式」：`-(主人Hitbox半宽 + Osty.MinOffset.Lerp(MaxOffset, hp/150).X)`，Y 取 `lerped.Y = -75`，
+    再叠加 `LeftNudge = (-40, 0)`（用户要求「再往左挪一点」）；
+    同一 Boss 同时有奥斯提时照奥斯提**实际**偏移再挪 `BothOffset = (-90, -40)`；
+  - 节点诊断改成「节点真的存在那一帧」才打（原来第一帧必然是 null，等于没诊断过）；
+    摆位日志带绝对坐标 `boss=/瓦皮=/→`（最多 6 条），方便下一轮微调。
+- 构建 115/113/111 均 **0 错误**；`install-mod.bat` 校验 `[verify] 3 份实现的版本串都是 v0.2.1375 OK`（已装机）。
+
+# 状态（2026-12-17，v0.2.1374 —— 轰击储的瓦皮能承伤了）
+
+## ✅ 本版（v0.2.1374）
+
+- **症状**：v0.2.1373 已让瓦皮 60/60、伤害也确实被《瓦皮的忠诚》吸过去，但掉血是 **0**：
+  - `效果追踪 HP  WUPPY -0（格挡 0 HP 60/60）`
+  - `⚠ 瓦皮 受到了伤害 0（实际掉血=0，致死=False） —— 有路径绕过了「不可命中」`
+  ⇒ Boss 依旧打不死（用户：『和刚刚没有任何区别』）。
+- **根因**：`BossShadowPets.Update` 把影子玩家的**所有**随从（除奥斯提）登记进 `Known`
+  ⇒ `ShadowPetNeverHittablePatch`（`Hook.ShouldAllowHitting`）答「不可命中」
+  ＋ `ShadowPetNoDamagePatch`（`Creature.LoseHpInternal` 前缀）把 `amount` 改成 0。
+- **修法**：新增 `BossWuppy.IsBossWuppy(Creature)`（按 `WUPPY` 条目 / 名字「瓦皮」/ `WuppysLoyaltyPower` 认）。
+  - `BossShadowPets`：瓦皮**不进 `Known`、不记 `OwnedBy`**，也不走 `MirrorPetOffset` 摆位（交给 `BossWuppy.Position`，
+    免得两边每帧互相拽）；朝向、爪牙标记照旧。
+  - `SpireAdvisorUnselectablePetPatch.UnselectableForPlayer`：瓦皮返回 false（AI 顾问可正常选它）。
+  - 玩家的瓦皮不在影子玩家的 `Pets` 里 ⇒ 完全不受影响。
+- 构建 115/113/111 全部 **0 错误**；`install-mod.bat` 校验 `[verify] 3 份实现的版本串都是 v0.2.1374 OK`（已装机）。
+
+# 状态（2026-12-17，v0.2.1353 —— 蕾忍 4 只 Boss 改造**清单全部做完**）
+
+## ✅ 本版（v0.2.1353，收尾）
+> **手忍「得到所有手」拿牌动画**（`src/Hooks/UI/BossStealVfx.cs`）：给附属的
+> `HandNinjaMechanic.StealOneAsync` 挂后置（异步方法的后置拿到的是返回的 Task ⇒ 接 continuation，
+> 等它真拿完再读 `NinjaBossState.Stolen` 最后一张），然后用原版卡面节点
+> （`BossHandCard.BuildCell`，同 `BossCardShowcase`）演一段：
+> 从**玩家抽牌堆按钮**位置飞出（找不到就退回屏幕右下角）→ 0.38 s 补间到**她立绘上方** →
+> 停 0.9 s 展示 → 淡出 + 缩小 + 往她那边收走 → 释放节点。纯展示，不碰任何牌堆数据。
+> 装机 `[verify] 3 份实现的版本串都是 v0.2.1353  OK`；启动日志
+> `手忍拿牌动画：已挂上（StealOneAsync 后置）`、`蕾克拉：忍术扣费已接管`、`姆忍 遗物 → …宾邦(BingBong)…`、
+> `姆忍 卡组重建 → 48 张`，无异常。
+> ⚠ 这段演出需要手忍实际打出 10 张手系忍术才会触发，本机没有那一场战斗日志 ⇒ **只验证了挂载与不报错，
+>   没见过它长什么样**；用户看到后可以说要调（飞多快 / 停多久 / 从哪个牌堆飞）。
+
+> ## 上一版（v0.2.1352）
+> 牺牲意图根因修复（去重把 `SacrificeIntent`（继承 `BuffIntent`）当过重复品删了）+ 握握手握握双手 = 策略/强化/牺牲
+> + 三条伤害预览（磨刀→刀系忍术 / 一字切→岚刀易伤 / 罗汉手按出牌时格挡含 6·9）+ 嘉豪艾伦·沃克 6 点无来源伤害
+> + 手忍特殊效果说明框列出被拿走的牌。详见下面 1352 那一段。
+
+# 状态（2026-12-17，v0.2.1352 —— 蕾忍改造收尾：意图修好 + 三条预览 + 艾伦沃克无来源伤害 + 手忍说明框）
+
+## ✅ 本版（v0.2.1352）
+> 1. **牺牲意图回归**（根因）：`BossIntentBuilder.DedupeBuffIntent` 用 `is BuffIntent` 去重，而
+>    `SacrificeIntent : BuffIntent` ⇒ `[强化, 牺牲]` 里的牺牲被当成第二个强化删掉（友谊这类能力牌只剩强化）。
+>    改成按 `IntentFamily(it) == "buff"` 判，牺牲/诱惑/审判/塞状态牌各自成家、不再被吞。
+> 2. **握握手，握握双手** = 策略 + 强化 + 牺牲：进 `ForceDebuffCards`（策略）、`ForceBuffCards`（蕾克拉=强化）、
+>    `SacrificeCards`（给自己也上虚弱=牺牲）。
+> 3. **三条伤害预览**（`BossIntentBuilder.ViewDamage` / `BossScriptPlanner`）：
+>    · 磨刀我杀他去 → 计划里排后面的**刀系忍术**加 `BladePowerUp`（2 / 升级 3），她已拿到那层 power 时不重复加；
+>    · 岚刀（一字切之后才生成并打出）→ 吃前面那张一字切的[易伤] ×1.5，**目标原本已有易伤就不乘**；
+>    · 罗汉手 = 出牌那一刻的格挡（`bodySlamBlock` 同一条路）+ 忍术先给的 6（升级 9）点格挡（蕾克拉≥1 才算）。
+> 4. **嘉豪·艾伦·沃克**：那 6 点**无来源**伤害（不吃虚弱/力量）用 `RawAttackIntent` 挂在卡下面；
+>    本张是艾伦沃克、或计划里排在它后面时都显示（power 已上身时也显示）。
+> 5. **手忍·得到所有手**：特殊效果说明框追加一行「已被拿走（N 张）：…」，数据读 `AllHandsPower.StolenCards`
+>    （`Core/NinjaHandStolen.cs`，`PowerModel.Description` 后置，同恐惧文案那套做法）。
+> ⏳ 仍剩：手忍拿走卡牌时的**动画**（卡从牌堆飞出展示一下再被拿走，参考塔1铜球）。goal-809320f5 继续。
+> 装机：`[verify] 3 份实现的版本串都是 v0.2.1352  OK`，三目标 0 错误。
+
+# 状态（2026-12-17，v0.2.1351 —— 蕾忍 4 只 Boss 改造进行中：蕾克拉跑起来了 + 徽章上墙 + 宾邦）
+
+## ✅ 本版（v0.2.1351）
+> 用户 2026-12-17：「把上一轮没做完的都做了」+「（那个遗物）是宾棒，就那个会让玩家加入卡组的牌被复制一份的那个」。
+>
+> ### 本轮做完（前两版 1350 / 1351 合起来）
+> 1. **蕾克拉真的跑起来了**（`src/Hooks/Core/NinjaKela.cs`，v0.2.1350）：
+>    · `NinjutsuCard.Ninjutsu(CardPlay)` 前缀 —— 只对蕾忍 Boss 影子玩家，读 `DynamicVars.Ninjutsu().IntVal`，
+>      够就 `LexKela.Spend` 并让忍术额外效果生效，不够返回 false（原来 RitsuLib 那条流水线对影子玩家一次都没扣过，
+>      用户日志实证 `LexKela=7/8/11` 只涨不落）；
+>    · **藕盒** `LotusBox` 在开战第 1 回合由我们补发（原版是 `AfterRoomEntered` 遗物钩子，影子玩家收不到）；
+>    · 「上一回合没花过蕾克拉 ⇒ +1」（官方文案是回合结束给，我们落在**她回合开始**，数值上她出手时是对的）；
+>    · 姆忍卡组补 4 打击 4 防御时只插进 7 张 → 补齐 **48 张**。
+> 2. **蕾克拉徽章**（`src/Hooks/UI/BossStatusRow.Kela.cs`，v0.2.1351）：仿 `ShowStars` 那套，挂在**能量球右下角**
+>    （左下角是原版辉星，姆忍同时有 999 辉星不能打架），图标 `res://LexNinja2/images/secondary_resource/LexKela.png`
+>    （`GD.Load` 取不到就 `FileAccess`+`Image.LoadPngFromBuffer` 自己解码），数值读 `NinjaKela.ReadKela(shadow)`。
+> 3. **宾邦 `BingBong`** 进了姆忍遗物表（用户说的「冰棒/宾棒」= 游戏里的 `BING_BONG`「宾邦」：
+>    「每当你往牌组中增添卡牌时，都将额外添加一张相同的牌」）。姆忍遗物现为：
+>    藕盒 / 音叉 / 棱彩宝石 / 宾邦 / 剃刀牙 / 多利之镜（+涅奥的祝福自动）。
+>
+> 构建 115/113/111 各 0 错误；装机 `[verify] 3 份实现的版本串都是 v0.2.1351  OK`。
+>
+> ### ⏳ 还没做（长任务 `goal-809320f5` 正在推进，按这个顺序）
+> 1. **意图**：握握手，握握双手 应是 策略/强化/牺牲；有牌的**牺牲意图**丢了（点名例子：亡灵契约师的「友谊」`FRIENDSHIP`）
+>    —— 已查：`BossIntentBuilder.SacrificeCards` 里**有** `FRIENDSHIP`（`ClassifyPowers` 会置 sacrifice=true），
+>    所以丢的那一步在别处（去重 / 能力牌摘守势 / 多意图裁剪那几段），下轮定位。
+> 2. **伤害预览**：磨刀我杀他去→本回合刀系忍术加成；岚刀吃本回合先前牌施加的易伤（目标本来有易伤不重复算）；
+>    罗汉手按出牌时的格挡算且含它先获得的 6/9 格挡。
+> 3. **嘉豪**：艾伦·沃克那段**无来源**伤害（不吃虚弱、本体另有 6 点）在 T1 未打出时就要显示在意图里。
+> 4. **手忍**：悬停特殊效果要列出被拿走的牌；被拿走时「卡从牌堆飞出展示一下再拿走」的动画（参考塔1铜球）。
+>
+> ### 相关文件
+> `src/Hooks/Core/NinjaKela.cs`（新）、`src/Hooks/UI/BossStatusRow.Kela.cs`（新）、`src/Hooks/Core/NinjaBossOverrides.cs`
+> （姆忍遗物/卡组/进阶 8+9、刀忍降级/遗物/T6/进阶 8+9、嘉豪 T1/遗物顺序、四只幕钉死）、
+> `src/Hooks/Core/NinjaMuCompat.cs`（姆忍文案、红框+确定性丢牌、剃刀牙）、
+> `docs/plans/ninja-bosses-overview.md`（4 只资料 + 意图表 + 两批改造记录）。
+
+# 状态（2026-12-17，v0.2.1347 —— 内置蕾忍 4 只 Boss：血量改走涅奥口径 + 拦掉抽牌印牌）
+
+## ✅ 本版（v0.2.1347）
+> 用户 2026-12-17：「修改：1. 将所有蕾忍 boss 的生命值都改成符合涅奥的祝福的，而不是他本来设置的
+> 2. 拦掉这些 boss 原版的抽牌、印牌，改为提前在剧本中写好（一会我告诉你怎么改）。然后告诉我他们的进阶 8 和 9 以及恐惧增强」。
+>
+> ### ① 血量改走「涅奥的祝福」口径（`src/Hooks/Core/NinjaBossRules.cs`）
+> 附属的 `*NinjaBoss` 把 `MinInitialHp`/`MaxInitialHp` 全 override 成自己的 `FixedHp`，**绕过了本模组所有 Boss 那条公式**
+> ⇒ 它们带着涅奥的祝福却没吃到 +120/+180 每幕。做法：给 4 个 `FixedHp` getter 各挂一个 Harmony 前缀
+> （在附属程序集加载之后由 `NinjaAddonLoader.LoadNow` 装），直接返回本模组标准公式
+> `Def.HpForAct(ActIndex) + BlessingHpBonus + VariantHpBonus`；`Def.HpForAct` 取**角色基础血量**
+> ⇒ `LexNinja2` 角色 `StartingHp = 68`。
+>
+> | Boss | 幕 | 公式 | **v0.2.1347** | 作者原值 |
+> |---|---|---|---|---|
+> | 刀忍 | 1 | 68+120 | **188** | 144（进阶9+ 166） |
+> | 手忍 | 2 | 68+300 | **368** | 213（223） |
+> | 姆忍 | 2 | 68+300 | **368** | 300（350，恐惧 400） |
+> | 嘉豪 | 3 | 68+480 | **548** | 300（333） |
+>
+> 对照本模组其它 Boss（一层 186~223 / 二层 366~403 / 三层 546~583）量级吻合。
+> ⚠ 副作用（口径的直接后果）：**进阶 9 的加血与恐惧模式下姆忍的 400 一起失效**。
+>
+> ### ② 拦掉抽牌 / 印牌（`src/Hooks/Patches/NinjaBossNoDrawPrintPatch.cs`）
+> 四个拦截点（111/113/115 签名一致，已核对）：`CardPileCmd.Draw(ctx, player)`、
+> `CardPileCmd.Draw(ctx, count, player, fromHandDraw)`、`CardPileCmd.AddGeneratedCardToCombat`、
+> `CardPileCmd.AddGeneratedCardsToCombat`（列表重载返回**与输入等长**的失败结果，避免调用方 `[0]` 越界 —— 同方外人那条教训）。
+> 判据只看「抽/印的人是不是蕾忍 Boss 的影子玩家」（`NinjaBossRules.IsNinjaBossPlayer`，按命名空间 `CharBossesNinja` 认，纯同步状态）
+> ⇒ 真人玩家 / 其它怪 / 本模组别的 Boss 零影响。我们自己的 `BossPiles.Draw`、剧本 `BuildHand`（`CreateCard`+`AddInternal`）、
+> 以及姆忍的「挨打丢 1 抽 1」（走 `BossPiles.DrawWithHooks`）**都不经过这四个入口** ⇒ 剧本与轮盘照旧。
+> 顺带修掉：`佛和神啊` 先问 `CardFactory.GetDistinctForCombat`（本模组早就返回空集合）再拿 null 去印牌 ⇒ 现在拦在印牌那一步。
+> **要抽/要印的牌由用户后续口述，改剧本即可。**
+>
+> ### ③ 交给用户的答案（进阶 8 / 进阶 9 / 恐惧增强 —— 现状）
+> * **进阶 8：4 只全都是「无」**（4 个 Def 的 `AscensionUpgrades` / `AscensionUpgradesByAct` 都是空的）。
+> * **进阶 9：原本只加血**（144→166 / 213→223 / 300→333 / 300→350）⇒ **本版改血量口径后这条也失效**，现在 8 与 9 没区别。
+> * **恐惧**：支配各一条（刀忍＝玩家一回合 3 张攻击牌 ⇒ 所有敌人 +1 力量；手忍＝玩家回合开始塞「蚊子手」；
+>   姆忍＝玩家第 1、2 回合开始塞「哈姆杀所有」；嘉豪＝玩家回合结束 2 层脆弱）+ 额外遗物
+>   （刀忍 手里剑/苦无；手忍 金刚杵/意外光滑的石头；嘉豪 钨合金棍；姆忍 无）+（原）姆忍血量 400。
+>   支配都带 `DreadMode.IsActive` 闸门。
+>
+> 实机：构建 115/113/111 各 0 错误；装机 `[verify] 3 份实现的版本串都是 v0.2.1347  OK`；
+> 启动日志 `内置蕾忍附属：血量改走「涅奥的祝福」口径 —— 已接管 4/4 只的 FixedHp`，自检 4/4 模型已登记，
+> 无新增异常（唯一 `ArgumentException: Property set method not found` 是 STS2_MCP 的老问题，见 1225 版记录）。
+> 文档：`docs/plans/ninja-bosses-overview.md` 新增 §六（本版改造）与 §七（进阶 8/9/恐惧现状）。
+
+> ## 上一版（v0.2.1346）
+> 用户 2026-12-17：「那个蕾忍 boss 附属的作者 steam 创意工坊因为被毒狗举报暂时封禁了，所以他委托我把这个附属模组
+> 直接融合进本模组。模组位置 `mods\CharBossesNinja`，**和观者类似，玩家不装载蕾忍 mod 时不会出现蕾忍 boss**」。
+>
+> ### 融合的是谁
+> 原模组 `CharBossesNinja`（「玩家 boss：蕾忍」，工坊 3857148371 已封禁，作者 虚空大队友，v0.10.22）——
+> 只有 `CharBossesNinja.dll`（129,536 B，sha256 `C442AD22…6B1`）+ json，**没有 pck**；
+> 4 只 Boss：刀忍 `LEXNINJA_BLADE`(1 幕) / 手忍 `LEXNINJA_HAND`(2 幕) / 姆忍 `LEXNINJA_MU`(2 幕) / 嘉豪 `LEXNINJA_JIAHAO`(3 幕)。
+> 它**反射**用我们的 API（`BossKeys` / `BossSelection.AvailableFor` / 配置面板后缀），但**硬引用 55 处蕾忍类型**。
+>
+> ### 做法：不改作者一行代码，我们只当宿主
+> 反编译 72 个文件 / 283 KB，全改反射风险太大 ⇒ **保留原样二进制**（存 `vendor\CharBossesNinja\`，附 README + sha256），
+> 运行时加载：
+> 1. `install-mod.bat` 把它装成 `mods\CharacterBosses\CharBossesNinja.dll.bin`（沿用三份实现的 `.dll.bin` 约定，
+>    外部兼容性扫描器不会把它当成一个独立模组实现）；
+> 2. **时机**：钩 `ModManager.TryLoadMod(Mod)` 的后缀 —— 轮到**蕾忍模组**那次返回时（反编译实证：`_mods` 早就探测完 +
+>    依赖排序好，`TryLoadMod` 是每个模组调一次），比附属原来作为独立模组的加载点只**早两行**
+>    （godot.log：蕾忍 673 → CharBossesNinja 675），且肯定在 `ModelDb.Init`（约 1105 行）之前；
+> 3. 载进**同一个 ALC** → `ModManager.AssociateAssemblyWithMod("CharacterBosses", asm)` 登记归属
+>    （模型扫描据此把它的怪物/遭遇/能力/牌算成本模组的；同 v0.2.819 那条教训）
+>    → 反射调 `CharBossesNinja.Plugin.Initialize()`（游戏只替清单声明的那个 dll 调 `[ModInitializer]`）；
+> 4. 另两道兜底（都在 `ModelDb.Init` 之前）：`LocManager.SetLanguageInternal` 后缀里再试一次；
+>    `ModelDb.Init` 后缀做**自检**（真到那时才加载就已经太晚，日志会明说「本局可能抽不到」）。
+> 5. **独立版还在 mods 里就跳过内置版**（`ModManager.Mods` 里认出 `CharBossesNinja` 的清单）⇒ 不会两份同名程序集重复注册。
+>
+> ⚠ 走过的岔路：**不能用清单的 `extra_dlls`** —— 它在 `TryLoadMod` 里对着**本模组的加载时刻**做
+> `LoadExtraDllTypes`→`Assembly.GetTypes()`，那时蕾忍还没加载，引用蕾忍基类的类型会抛
+> `ReflectionTypeLoadException`，而外面的 catch 会把**整个模组**判成加载失败；而且 `extra_dlls` 也不替它调初始化器。
+> ⚠ 第二岔路：**帧驱动兜底是白写的** —— 本模组的帧回调挂在 `NStarCounter._Process` / `NEnergyCounter._Process` /
+> `NSovereignBladeVfx._Process`，都是**战斗 UI 节点**，主菜单阶段根本不跑（第一版日志里一行都没出现）⇒ 已删，换上面第 4 条。
+>
+> ### 实机验证（本机 0.115，两次启动）
+> **A 装了蕾忍**：`godot.log` 616 行 `Finished mod initialization for 'LexNinja2'` →
+> 617 行 `Associated assembly CharBossesNinja … with mod CharacterBosses` →
+> 634 行 `阵容/设置面板挂钩完成（BossKeys=True, BossSelection=True, Panel=True, Widgets=True）` →
+> 692 行 `[CharBossesNinja] 载入完成 v0.10.22`；`mod_log`：
+> `内置蕾忍附属：已载入 CharBossesNinja 0.0.0.0（触发点=ModManager.TryLoadMod 后缀，文件=…\CharBossesNinja.dll.bin）`、
+> `内置蕾忍附属：蕾忍 Boss 已启用（刀忍/手忍/姆忍/嘉豪，来自 CharBossesNinja v0.10.22）`、
+> 7 秒后 **`内置蕾忍附属自检：4/4 只蕾忍 Boss 的遭遇模型已进 ModelDb（LEXNINJA_BLADE=已登记 / LEXNINJA_HAND=已登记 /
+> LEXNINJA_JIAHAO=已登记 / LEXNINJA_MU=已登记）`**。全程无 `DuplicateModel` / `not associated with any mod` / 加载异常。
+> **B 把 `LexNinja2.json` 改名（模拟没装）**：`内置蕾忍附属：未检测到蕾忍模组（LexNinja2）⇒ 内置的 4 只蕾忍 Boss 不启用
+> （本模组其余内容不受影响）`，`godot.log` 里 `LexNinja2` / `CharBossesNinja` **一次都没出现**，无致命错误，正常进主菜单（28,724 ms）。
+> ⇒ **门控成立**（跑完已把 `LexNinja2.json` 改回去，工坊目录三件套齐全）。
+>
+> ### 文件
+> 新增 `src/Hooks/Core/NinjaAddonLoader.cs`、`src/Hooks/Patches/NinjaAddonLoaderPatch.cs`（`TryLoadMod` 后缀 +
+> `ModelDb.Init` 后缀）、`vendor/CharBossesNinja/`（原样 dll + 原清单 + README）、`docs/plans/ninja-addon-merge.md`、
+> **`docs/plans/ninja-bosses-overview.md`（4 只 Boss 的完整资料：血量/能量/手牌/遗物/机制/遭遇 id/控制台指令，
+> 含没有剧本的第 4 只「姆忍」的 42 张牌库与「哈姆杀所有 × 死亡轮盘」玩法 —— 数据来自反编译 + 读 IL 拿到的 int[4] 字面量）**；
+> 改 `install-mod.bat`（加一步拷 `CharBossesNinja.dll.bin`）、`LocTableOverridePatch.cs`（第二道加载时机）、
+> `README.md` / `README_en.md`（附属模组那段改成「已内置、装了蕾忍 mod 才出现、记得删 `mods\CharBossesNinja`」）。
+> 本机已把独立版文件夹挪出 mods（备份 `.tmp/CharBossesNinja-standalone-backup/`）。
+>
+> 构建 115/113/111 各 0 错误；装机 `[verify] 3 份实现的版本串都是 v0.2.1346  OK` +
+> `- Ninja addon copied: CharBossesNinja.dll.bin [needs LexNinja2 to activate]`；没打包、没上传、没推送。
+
+> ## 上一版（v0.2.1345）
+> 用户 2026-12-17：「我触发她的特殊效果**预借时间**之后她**下次根除的段数**怎么不增加？
+> **她通过特殊效果获得的能量没有被冰激凌成功保留**？如果她**当回合就打根除**，**伤害预览中的段数也不会实时增加**」。
+> （v0.2.1344 的声部音量改动这次也一起进游戏了 —— 上一版 115 那份 dll 因为游戏开着没拷进去。）
+>
+> ### ① 能量没被冰淇淋保留（根因：我们每回合**硬覆盖** `pcs.Energy`）
+> 反编译：`Eradicate.OnPlay` = `WithHitCount(ResolveEnergyXValue())` ⇒ **根除的段数 = 打出那一刻的剩余能量**（X 费牌）；
+> `IceCream.ShouldPlayerResetEnergy(player)` 对它自己人返回 **false**（第 1 回合除外）⇒ 原版**不清零**、能量留到下回合。
+> 可 `CharBossMonster.Turn.cs` 一直是 `pcs.Energy = Math.Max(0, energy) + plasma + charged + delayed;`
+> —— 上回合剩下的（含预借时间多给的那几点）走进 `PrepareTurn` 就被抹掉 ⇒ 下一发根除还是 3 段。
+> **修法**：照原版那道闸门办 —— `Hook.ShouldPlayerResetEnergy(CombatState, Shadow)` 说「不用清」时把
+> `pcs.Energy` 接着往下加（`carry = Math.Max(0, pcs.Energy)`），并记一行
+> `能量保留（冰淇淋/同类遗物）：上回合剩 N 点 ⇒ 本回合 …`。
+> 带冰淇淋的只有**根除骨**与**塔罗愚**（两处 `typeof(IceCream)`），别的一只都不变。
+>
+> ### ② 玩家回合里「根除」的预览段数不实时
+> `BossFrameTickPatch` 在玩家回合里是 `BladesGrowth.RecomputeAll(boss, Plan, planTime: playerTurn)`，
+> 而 `BladesGrowth` 里 X 费牌那一支以前是
+> `xHits = (planTime ? play.Cost : liveEnergy) - 1` ⇒ **玩家回合里只认规划期算死的成本**，
+> 中途拿到的能量（预借时间 / 鬼火…）不会让段数变大。
+> **修法**：`planTime` 时取 `max(计划成本, 当前真实能量)`（出牌期照旧只认真实能量）
+> ⇒ 预借时间一触发（`BorrowedTimeBossPower` 里本来就有 `RefreshXCostIntents()`），段数当场跟着涨。
+>
+> 构建 115/113/111 各 0 错误；装机 `[verify] 3 份实现的版本串都是 v0.2.1345  OK`（这次游戏没开着，115 也拷进去了）。
+
+
+> ## 上一版（v0.2.1344）
+> 用户 2026-12-17：「目前音乐有根据预借时间的计数加伴奏之类的变化吗？（我没太听出来，只有预借时间触发的时候
+> 因为有明显的重音能听出来）」→ 我把现状摆出来（层轨 L1~L4 各档内容 + 响度）→ 用户：「**我调到没什么音乐的那回合
+> 都听不太出来，先调高一些音量试试**」。
+>
+> **原因（纯混音）**：层轨素材是 L1 −31.7 / L2 −29.2 / L3 −26.7 / L4 −23.7 dB，而回合轨 −21.9 … −16.4 dB，
+> 再加上 `TurnDb −1 / LayerDb −3` ⇒ 声部相对回合轨是 **L1 −14.8 / L2 −12.3 / L3 −9.8 / L4 −6.8 dB**，
+> 而 L1 又只有「木琴 A5 每拍滴答 + 极弱合唱 D6」⇒ 听不出来很正常。
+>
+> **本版只动音量**（用户要求先试音量，没动素材）：
+> `EradicateBgm.TurnDb −1 → **−3**`、`LayerDb −3 → **+1**` ⇒ 声部净抬 **+6 dB**，改完：
+>
+> | | L1（10~7 / 6~5） | L2（6~4 / 4~3） | L3（3~1 / 2~1） | L4（触发） |
+> |---|---|---|---|---|
+> | 改前（相对回合轨） | −14.8 dB | −12.3 dB | −9.8 dB | −6.8 dB |
+> | **改后** | **−8.8 dB** | **−6.3 dB** | **−3.8 dB** | **−0.8 dB** |
+>
+> 断点用 `.tmp/layer-level-sweep.py` 扫的（48 组来回）：`(TurnDb −3, LayerDb +1)` 下「两条轨同时响」的
+> **最坏峰值 +0.35 dBFS**（改前 −0.47，只高 0.8 dB，不削波）；代价是回合轨本身轻了 2 dB。
+>
+> ⚠ **装机被挡**：`install-mod.bat` 那一步 `CharacterBosses.Impl115.dll.bin` copy 失败（游戏正开着 ⇒ 文件被占用），
+> verify 报 `期望 v0.2.1344：Impl115=v0.2.1343`。**关掉游戏重跑 `install-mod.bat` 即可**（111/113 已经拷进去了）。
+>
+> 如果还是不够明显，下一步（等用户发话）：把 L1 的内容加厚 —— 现在 L1 只有高音滴答，可以在 L1 就加一层
+> 很轻的中低音（例如每拍拨弦 D3 或每两拍低音提琴），让「10~7 档」本身就有东西在动。
+
+
+> ## 上一版（v0.2.1343）
+> 用户 2026-12-17 听了 v0.2.1342：「**你这加的很不自然，单独让一个新声部演奏，像是生拼硬凑上去的。
+> 不需要加新声部，稍微融一点在原本的旋律中就行（甚至伴奏中都行）**」。
+>
+> 改法：**把 `quote`（Glockenspiel 钟琴）声部整个删掉**（`_quote()` 函数、`VOICES_ORDER` / `TARGET_DB`、
+> `.tmp/acestep-ebone-render.py` 的 `VOICES` 一起摘），两条动机改写进**原本的主旋律 `lead`（大提琴）那条线**：
+>
+> | 段 | 原来（v0.2.1342 外挂钟琴） | 现在（写进 `lead`） |
+> |---|---|---|
+> | **t3** 第 7-8 小节 | 钟琴单放 E–F–C♯–E–A–F | **主旋律接着唱** E5(1.5) F5(1) C♯5(0.5) E5(1) A5(2)，管风琴照主旋律那样叠 v−18；C♯ 正好是第 8 小节 A 大三和弦的三音，收在 A |
+> | **t4** 第 7 小节 | 钟琴单放 E–F–G–F–E | **把原来那句「上行应答」改写成尖塔动机**：E5 F5 G5 F5 E5 → F5 → 照旧落第 8 小节的 A5（所以它是原句的改写，不是外挂的新句子） |
+> | **t5** 第 5 小节 + 第 7-8 小节 | 钟琴两段 | 第 5 小节（B♭ 和弦上，do = B♭）**A4–B♭4–C5–B♭4–A4** + F4 收进和弦，管风琴叠 v−12；第 7-8 小节三层 Boss 动机同 t3（v−12） |
+> | 顺手 | t4 里原来那句「主题尾巴回声」（src[10:12] 挪到 26.0/27.5 的 D4/C4） | 为给应答让位**去掉**了 |
+>
+> 复核：撞音检查里只剩 ♭2（E♭）的本色 + t3/t5 第 7 小节那个 C♯（权重 0.44→0.79，因为它现在是主旋律的正式音，
+> 落在 D 和弦上作导音、第 8 小节解到 A）；响度阶梯 T1 −22.0 / T2 −29.0 / T3 −19.0 / T4 −18.0 / T5 −16.6 成立、峰值 ≤ −1 dBFS；
+> 10 份 PCM 重新导出、装机 pck 逐字节对账通过。构建 115/113/111 各 0 错误；`[verify] … v0.2.1343  OK`。
+
+
+> ## 上一版（v0.2.1342）
+> 用户 2026-12-17：「3回合的音乐加上3层boss的动机，4回合音乐加上尖塔动机，7回合音乐二者都有。
+> **不用加特别多，每部分有个1~3小节就行**」，并给了关键线索：
+> 「**女王曲子一开始就是3层boss动机**」「**尖塔动机很简单，就是 xi do re do xi~，主界面的音乐里就有**」。
+>
+> ### 动机怎么来的（都是**从原版音频里扒的**）
+> 原版曲是 FMOD bank，没有 MIDI/谱；用 `.tmp/acestep-fmod-extract.py`（借游戏 `fmod.dll`）把
+> `res://banks/desktop/act3_a1.bank` / `act3_a2.bank`（从当前游戏 pck 里另抽了一份到 `.recon2/`）解成 wav：
+>   · `STS2_A3_Boss_TheQueen_A1_v1.wav`（131 s）→ `.tmp\vanilla-music\`
+>   · `STS2_Glory_AeonGlass_v1_Loop.wav`（196.6 s，永世沙漏）→ `.tmp\vanilla-a3\`（`.recon` 那批老 bank 里没有它）
+>   · `STS2_Menu_v3_Body.wav`（41 s，主界面主题）→ `.tmp\vanilla-menu\`
+> 扒谱试了 6 种：pyin / piptrack / CQT 逐拍取峰 / loop 折叠 / 起音对齐 / **torchcrepe**（新装 0.0.24）——
+> 前五种全是噪声；**能用的组合 = 「CQT 文本钢琴卷（`.tmp/vanilla-motif4.py`）+ torchcrepe 带通 500~1500Hz（`.tmp/vanilla-crepe.py`）」**，
+> 两法在女王曲 0~5 s 上互相印证。basic-pitch（多音转录）**装不上**：它要 tensorflow<2.15，只有 cp39~cp311 轮子，venv 是 cp312。
+>
+> ### 引用的两条动机
+> | 动机 | 音 | 放在 | 为什么这么放 |
+> |---|---|---|---|
+> | **三层 Boss 动机**（女王曲 0~5 s 上声部，A 小调血统） | **E5 – F5 – C♯5 – E5 – A5 – F5** | **t3 第 7-8 小节**（骨架 Dm → A） | C♯ 正好落在第 8 小节的 **A 大三和弦**（三音）上；t3 = 出根除那一回合 |
+> | **尖塔动机**（用户给的「xi do re do xi」= 7-1-2-1-7） | 取 **do = F**（D 小调的关系大调）⇒ **E5 – F5 – G5 – F5 – E5** | **t4 第 7 小节**（Dm） | E/F/G 全在 D 小调音阶里，零撞音 |
+> | t5（两者都要） | 尖塔动机挪到 ♭VI：**do = B♭** ⇒ **A5 – B♭5 – C6 – B♭5 – A5**（高八度更亮）＋ 三层 Boss 动机照 t3 | t5 **第 5 小节**（B♭ 和弦上）＋ **第 7-8 小节** | 同样是 7-1-2-1-7 的形状，只是「do」跟着和弦走 |
+>
+> 声部：新增 **`quote` = GM 9 Glockenspiel（钟琴）**（冷、切、跟「肃杀」对得上），
+> 混音里 T3/T4 −3.0 dB、T5 −2.5 dB（相对 lead）；`VOICES_ORDER`、`TARGET_DB`、
+> `.tmp/acestep-ebone-render.py` 的 `VOICES` 都登记了。
+>
+> ### 复核
+> · `.tmp/ebone-clash-check.py`：新加的 C♯ 只在 t3/t5 第 7 小节（D 和弦）出现，权重 0.44~0.46（半拍经过音）——
+>   是**引用本身**带的导音，不是错音；其余调外音仍然只有 ♭2（E♭）。
+> · 重渲染：T1 −22.0 / T2 −29.0（最静）/ T3 −19.0 / T4 −18.1 / T5 −16.5（最响），阶梯成立、峰值 ≤ −1 dBFS；
+>   10 份 PCM 重新导出（27.4 MB，帧数不变 1 008 000 / 504 000 / 132 300），装机 pck **逐字节对账通过**。
+> · 构建 115/113/111 各 0 错误；装机 `[verify] 3 份实现的版本串都是 v0.2.1342  OK`。
+> ⚠ 没实机听过；如果钟琴太亮 / 太暗，改 `TARGET_DB` 里 `quote` 的那三个数即可（改完跑三连脚本 + 装机）。
+
+
+> ## 上一版（v0.2.1341）
+> 用户 2026-12-17：「手机版玩家的数据会被上传吗？」→ 我答「链路上会，但表里认不出手机行；建议加一列 platform」→ 用户：「**做吧**」。
+>
+> - `Core/Telemetry.cs`：`boss_fight` 行新增 `["platform"] = SafePlatform()`（= Godot `OS.GetName()`：
+>   `Windows` / `macOS` / `Linux` / `Android` / `iOS` / `Web`；取不到写 `?`），并把 `platform`
+>   加进上传白名单（`TryUploadToFeishuBitable` 那个列名数组 —— 表里没有的列会被跳过并记一行日志）；
+> - `tools/feishu-add-columns.ps1`：`$want` 里加 `@{ name = 'platform'; type = 1 }` 并**已跑过** ——
+>   多维表格**新增 1 列 `platform`**（那 6621 行老数据这一列为空）；
+> - 群拉取脚本 `feishu-group-pull.ps1` 是按表里的字段类型动态映射的 ⇒ 不用改，新列自动跟着进（手机玩家的行也一样）。
+> - ⚠ 顺手又踩了一次老坑：`edit` 工具改 `.ps1` 会**丢 BOM**（改完 `feishu-add-columns.ps1` 一跑就满屏
+>   `Unexpected token '鏂板 {0} 鍒椼€`）。已用 python 补回 BOM，`tools\check-ps1-bom.py` 复查 0 个问题。
+> - 现在能回答的问题：等下一批数据进来，`platform` 一列直接能看出有没有 `Android` / `iOS` 的行。
+>   （已知：手机包是单独构建的，`bin\Release-111-phone` 最后构建 **12-09 20:40** ≈ v0.2.1168，
+>   所以手机玩家就算在传，版本号也是那个旧版；要让他们用上新版得重出手机包。）
+>
+> 构建 115/113/111 各 0 错误；装机 `[verify] 3 份实现的版本串都是 v0.2.1341  OK`。
+
+
+> ## 上一版（v0.2.1340）
+> 用户 2026-12-17：「**并非误判，确实是我用控制台打的。还是让控制台的数据不会被统计吧，避免污染数据**」。
+> （我上一版把「蕾忍那场被标成 console:」说成误判 —— 那是错的：那场确实是他自己 `fight` 出来的，本来就该排除。
+> 上一版真正该保留的只有 `lineup` 用 Boss 自己的 Key 那条。）
+>
+> **改法**：控制台判定不再靠「遭遇 id 对不上本幕阵容」这条**间接**判据（对第三方附属模组的 Boss 永远成立、
+> 会把正常遇到的蕾忍也误标成控制台局），改成**直接认「这一场是不是控制台 fight 开的」**：
+> - 新增 `Patches/ConsoleFightTracePatch`：给原版开发控制台的 `FightConsoleCmd.Process(Player, string[])`
+>   挂**前缀**（`[HarmonyTargetMethod]` + `AccessTools.TypeByName`，旧版没有控制台就整个补丁不挂），
+>   命令跑过就调 `Telemetry.NoteConsoleFight("fight …")` 记一笔并打一行日志；
+> - `Telemetry.FinalizeFight`：**进门先把标记读走**（`ConsumeConsoleFightFlag()`，哪怕下面提前 return 也清掉，
+>   免得把标记带到下一场）⇒ 有标记就 `lineup = "console:" + lineup`（统计脚本默认丢掉 `console:` 行）；
+> - 旧的间接判据**只留给我们自己的 Boss 当兜底**（`BossKeys.TryGet(key)` 认得的那 43 套）；
+> - 结果：控制台 `fight` 开的局一定不统计；正常流程遇到的局（含附属模组的蕾忍）照常统计，
+>   `lineup` 写它自己的 Key（`LEXNINJA_JIAHAO`）。
+> - ⚠ 表里 12-16 那行历史数据仍是 `console:`（本来就该排除，不用改）。
+>
+> **顺带回答用户的问题「手机版玩家的数据会被上传吗？」**（查过代码，没改东西）：
+> · **链路上会**：手机包只是把 TFM 换成 net9.0（`-p:PhoneBuild=1` → `bin\Release-111-phone`），
+>   同一份源码、同一条 `Telemetry` + 飞书群机器人 + 每小时拉取，**没有任何平台判断**
+>   （`LogLoudness.IsMobile` 只减少诊断日志行、导出改走公开下载目录，与上传无关）；
+>   同意弹窗选「是」时 `SetTelemetry(true)` + `SetTelemetryUpload(true)`，`feishuBotUrl` 由内置地址回填 —— PC/手机一样。
+> · **但表格里认不出手机行**：`SettingsSnapshot` 只带 4 个开关，`consent` 那条虽然写 `platform` 但按隐私设计**不上传**；
+>   我全表扫过（6614 行）没有任何 android/iOS 痕迹 ⇒ 无法确认有多少手机玩家在传。
+> · 另外手机包是**单独构建**的：`bin\Release-111-phone` 最后构建时间 **12-09 20:40**（≈ v0.2.1168），
+>   手机玩家跑的就是那个版本（版本号也会是旧的）。
+> · 想确认的话最省事：给记录加一列 `platform`（`OS.GetName()`：Windows / Android / iOS），
+>   表里加同名列后上传会自动带上（`Telemetry` 会按表里真有的列过滤）。
+>
+> 构建 115/113/111 各 0 错误；装机 `[verify] 3 份实现的版本串都是 v0.2.1340  OK`。
+
+
+> ## 上一版（v0.2.1339）
+> 用户 2026-12-17 两个要求：
+> ① 问「`BuildInfo.Tag` 是什么东西？」→ 听完解释后选**第一种修法**：**Tag 只留本版一句话**；
+> ② 问「附属模组的蕾忍 boss 的数据会被统计吗？为什么我在这个表格里看不到？」。
+>
+> ### ① Tag 瘦身（153,184 字 → 一句话）
+> - 把 v0.2.1338 那一刻的 Tag 原文**逐字归档**到 `docs/plans/buildinfo-tag-archive.md`（153,184 字，一个字没丢）；
+> - `src/Hooks/Core/BuildInfo.cs` **162,536 → 9,886 字符**；`Tag` 现在是
+>   `v0.2.1339 / 2026-12-17（Tag 瘦身：只留本版一句话；…）`；
+> - 源码里写了新口径：**以后每版只写本版那一句**，历史写 `workshop\changenote.txt` +
+>   `docs/plans/changelog-history.md`（别再往 Tag 里接「上一版 …」）；
+> - 好处：启动横幅不再往 `mod_log.txt` 灌几十万字节；本机 telemetry `mod` 字段不再 153 KB
+>   （之前一行 511 KB、5 MB 只够 10 行就轮转；写表那边有 `ShrinkCell` 截到 1000 字所以表里看不出来）。
+>
+> ### ② 蕾忍（工坊「玩家boss：蕾忍」= CharBossesNinja）的数据：**有记，但被误判成控制台局**
+> 实测多维表格（6614 行）里 `boss` 字段只有 8 种取值：
+> `REGENT_BOSS 1322 / SILENT_BOSS 1262 / NECROBINDER_BOSS 1229 / IRONCLAD_BOSS 1186 / DEFECT_BOSS 1161 /
+> WATCHER_DIVINITY 173 / FOOL_BOSS 171 / **LEXNINJA_JIAHAO 1**` —— 也就是**只有 1 行**，
+> 而且长这样（用户 12-16 13:20 自己控制台打的那场）：
+> `boss=LEXNINJA_JIAHAO | encounter=JIAHAO_NINJA_ENCOUNTER | lineup=console:NECROBINDER_DOOM | 1人 | lose`。
+> - **看不到的原因**：`Telemetry.SafeLineup` 只认我们自己的 43 套设计，附属模组的 Boss 不在任何阵容里
+>   ⇒ 以前一律硬塞「本幕默认阵容」（`NECROBINDER_DOOM`）⇒ 紧接着那道
+>   「遭遇 id 里含不含 lineup 的 Key」对账必然失败（`JIAHAO_NINJA_ENCOUNTER` 不含 `NECROBINDER_DOOM`）
+>   ⇒ 这一行被标成 **`console:`** ⇒ `tools/feishu-stats.ps1` 默认**丢掉** `console:`/`aborted:` 行 ⇒ 表里没有它。
+> - **本版修法**（`Core/Telemetry.cs`）：
+>   · `SafeLineup`：Key 不在 `BossKeys`（= 不是我们的 Boss）时，**lineup 直接写它自己的 Key**
+>     （`LEXNINJA_JIAHAO`）并记一行日志 ⇒ 统计脚本里自成一组；
+>   · `console:` 对账：只对**我们自己的** Boss 做（附属模组本来就没有「本幕阵容」可言）。
+> - ⚠ 已经写进去的那 1 行仍是 `console:`（历史数据），要改得单独改表；以后新打的自动就对了。
+> - ⚠ 数量少是因为**只有 1 场**：装了那个附属模组的人本来就极少（而且那 1 行还是你自己的控制台局）。
+>
+> 构建 115/113/111 各 0 错误；装机 `[verify] 3 份实现的版本串都是 v0.2.1339  OK`。
+
+
+> ## 上一版（v0.2.1338）
+> 用户 2026-12-17：「与这两个皮肤和动画模组进行兼容。**前者（储君传奇动画 RegentAnims）的演出有点问题，特效只加载部分；
+> 后者（夜隐猫忍 静默猎手皮肤）会导致静默猎手 boss 的模型变成空气**」。
+> 两个 mod 都在工坊目录里：`…\workshop\content\2868840\3841846202`（RegentAnims 1.1.1）、
+> `…\3759576970`（忍者阿塔 / 夜隐猫忍 `ATA_Silent.dll` 0.1.6）。
+>
+> ### ① 夜隐猫忍 → 静默猎手 Boss「空气」（**本版修了**）
+> 反编译 `ATA_Silent.dll`：它把 `CharacterModel.VisualsPath` 指到自己的场景（⇒ 我们第①②层兼容**已经生效**，
+> 所以是「没模型」而不是「原版模型」），但「套皮肤 / 起 Idle」写在它自己的运行时
+> `SilentSpineRuntime.TryInitCombat(NCreature)` 与 `Main.TryAttachSilentCombatSkinController(NCreature)` 里，
+> **两个入口第一道判据都是 `creature.Player != null && Player.Character.Id.Entry == 「silent」`** ——
+> 我们的 Boss 是怪物，`NCreature` 建节点那一刻 `Player` 还是 null（影子玩家进房后才绑）⇒ 它一律 return；
+> 它场景自带的 `SilentCreatureVisuals._Ready` 又只在 `NCreatureVisuals.SpineBody != null` 时才套 skin1，
+> 而原版 `NCreatureVisuals._Ready` 只在 `%Visuals` 本身是 SpineSprite 时才给 `SpineBody` 赋值
+> ⇒ **骨架没套皮肤 ⇒ 一个附件都画不出来 ⇒ 空气**。`SkinReadyPatchReplay` 也救不了它（它是 `PatchAll` + 自己的运行时）。
+> **新增 `Patches/BossThirdPartySkinCompat.cs`（第四层）**：影子玩家绑好后
+> ① **直接调它自己的两个入口**（反射 + 类型名，没装就一个字节都不动）；
+> ② **通用自愈**（1.2 s 后检查一次，`BossFrameTickPatch` 驱动）：按类名 `SpineSprite` 找骨架 →
+>    `MegaSkeleton.GetBounds()` 若 0 面积 ⇒ 把它自己的 skin 逐个试（`SetSkinByName` + `SetSlotsToSetupPose`），
+>    第一个画得出来的留下；
+> ③ **骨架诊断**一行（视觉脚本类名 / spine 节点名+类 / `SpineBody` 空否 / 动画数 / bounds 面积 / 当前 skin）。
+> ⚠ 编译坑：`MegaSpineBinding.Call` 是 protected ⇒ 走 `BoundObject.Call("get_skin")`。
+>
+> ### ② 储君传奇动画 RegentAnims（**本版只定位、没改**）
+> 反编译结论：它按**每张储君牌的 `OnPlay` 前缀**接管（命中就 `return false` 自己放整套效果+演出），
+> 判据含 `cardPlay.Target == null ⇒ 退回原版`、同场次数上限、联机里别人的牌不演；
+> 它的天幕系统 `Sky.Find()` 用 `LocalContext.GetMe(...)` **锚定本地玩家**、星数取
+> `_player.PlayerCombatState.Stars`、HUD 找 `NStarCounter`。实机 `godot.log` 里确实有
+> `[RegentAnims] Bombardment: arrival from the hand, full version, enemy at (483.2, 545.6) …`
+> —— 那正是**我们的轰击储**出的牌 ⇒ 演出**确实被触发了**，只是「只出一部分」。
+> 它的每一处失败都会在 `godot.log` 里自己写清楚（`no stage (him …)` / `the show could not start` /
+> `could not be found` / `sky could not start`）；**接下来要用户复现一次并把这批行贴出来**再改。
+> 详见新文档 `docs/plans/third-party-skin-compat.md`（四层兼容 + 这两个 mod 的反编译要点 + 待办）。
+>
+> 构建 115/113/111 各 0 错误；装机 `[verify] 3 份实现的版本串都是 v0.2.1338  OK`。
+> ⚠ 没实机验证（需要打一场静默猎手 Boss）。
+> ★ 追加（同日）：用户报的另一半「轰击只有第一次触发那个 mod 的动画」查清了 —— **那是 RegentAnims 自己的「每场战斗的动画次数」设置（默认 1 次）**，不是 bug、也不需要我们兼容；曾写过 `Patches/RegentAnimsQuotaCompat.cs` 给 Boss「借名额」绕过，**用户确认后要求撤回，已删**（版本号回到 v0.2.1338）。
+
+
+> ## 上一版（v0.2.1337）
+> 用户 2026-12-17：「**感觉回合间的衔接不够流畅。你要不去参考一下墨影幻灵的做法？**」
+> 「把各个部分音乐前后可能衔接其它的哪些部分都列出来，然后保证它们都可以自然衔接」。
+> **原版墨影幻灵怎么做**（`.recon/music-catalogue.txt`）：`Vantom_A2/A3/A4` 是**同一首曲子的几个段**，
+> 段间切换是 `Transit_A3-A4_Bar1 … Bar32` —— **每个小节都有一个切点** ⇒ 音乐不停、不重头放，
+> 在**当前这个小节线上就地变形**。我们 v0.2.1336 那套「停播 → 单独放 2 秒衔接 → 新段从第 1 小节重起」
+> 就是切歌 ⇒ **整个推翻**，改成：
+> 1. **五段共用同一个 8 小节和声骨架**（原来各段一套：T1 的 D-D-B♭-B♭-G-G-A-A / T3 的 E♭·C / T4 的 F / T5 的 E♭）
+>    ⇒ 现在统一 `_FRAME` = **Dm Dm Dm Dm ｜ B♭ B♭ Dm A**；♭2 的刀口感改由十六分固定音型 D–D–E♭–D、
+>    震音 B♭4、奥斯提低音 E♭2 提供 ⇒ **不管在哪一小节切，旧段此刻的和弦 == 新段此刻的和弦**
+>    （`.tmp/ebone-clash-check.py` 实测：五段和弦/低音逐小节相同；调外撞音只有 ♭2 E♭，是本曲故意要的颜色）。
+> 2. **相位对齐**：新段从**旧段此刻的播放位置**起播（`CrossFadeTurnTo` 里 `Play(pos mod 8 小节)`）⇒ 小节线一格不错。
+> 3. **真交叉淡入淡出（等功率）**：旧 0.60 s 按 `cos(t·π/2)` 压下、新 0.60 s 按 `sin(t·π/2)` 推上（`StepFadeOut`/`StepFadeIn`）；
+>    ⚠ 第一版写成 dB 线性（0→−80 / −20→0），`.tmp/ebone-crossfade-sim.py` 离线仿真实测**过渡段会掉到两段之下最多 −13.76 dB**
+>    （就是「音乐瘪一下」）；改等功率后 6 组 × 8 相位最低凹坑 **+0.00 dB**、峰值 −0.88 dBFS。
+>    同一张表还量出「两条轨同时在放」相加到 **+0.49 dBFS** ⇒ `TurnDb 0→−1`、`LayerDb −2→−3`（相对不变），降到 **−0.51 dBFS**；
+>    **`tr_rise / tr_step / tr_settle` 三条衔接素材整个删掉**（PCK 里也删了：13 份 PCM → **10 份**，27.4 MB，
+>    `pck_extras` 201 → 198 行，装机对账多了一句「三条衔接素材已从 pck 删除：是 ✔」）。
+> 4. **换回合段时不动声部轨**（它本来就在同一条小节网格上）⇒ 少一次重启、少一个接缝；换声部 0.45 s 同样相位对齐。
+> 5. **声部轨 L3 的「上行不协和簇」**原来是半音阶往上爬（第 3 小节爬到 F♯，压在主和弦三音 F 上，而声部是循环的
+>    ⇒ 每 4 小节固定撞一次）；改成只在 {D, E♭, A} 里上行 ⇒ 现在四条声部轨只用 **D / E♭ / A** 三个音级。
+> 6. **衔接矩阵**（`.tmp/ebone-transition-matrix.py`）：回合轨实际 6 组（t1→t2 / t2→t3 / t3→t4 / t4→t1 / t2→t5 / t5→t1）
+>    ＋ 其余 14 组任意→任意 ＋ 声部轨 12 组有序组合（含跨档跳跃）＋ **交叉 72 种** ＋ 开场/退场/重音；
+>    每组都靠同一套机关（G1 同拍速 84 BPM / G2 同和声骨架 / G3 相位对齐 / G4 交叉淡入淡出 /
+>    G5 声部只用 D·E♭·A / G6 换段不动声部），**没有特例组合**。
+> 构建 115/113/111 各 0 错误；装机 `[verify] 3 份实现的版本串都是 v0.2.1337  OK`；
+> 装机 pck 里 10 份 PCM 逐字节等于本地源文件、帧数 == C# 常量。
+> ⚠ 还没实机听过这一版。详细落点见 `docs/plans/HANDOVER-bgm-and-config.md` **§9.3 / §9.4**。
+
+
+> ## 上一版（v0.2.1336）
+> 用户 2026-12-17：「**帮我做一下根除骨的音乐**」⇒ 第三幕根除骨（`NECROBINDER_ERADICATE`，
+> 遭遇 `NECROBINDER_ERADICATE_BOSS_ENCOUNTER`）有了自制 BGM **《肃清》**。
+> 与神格观 / 华丽猎并列的**第三套**：单独文件 `src/Hooks/Core/EradicateBgm.cs`，**两张轨叠着放**。
+> 1. **回合轨** `t1`~`t5`（各 8 小节 = **1 008 000 帧** = 22.857 s，84 BPM），**玩家回合开始时**
+>    按 `CharBossMonster.TurnNumber` 切（该回合号在玩家回合 N 里 = N）：
+>    1、5、8… → `t1`（克制）、2、6、9… → `t2`（**最小声**）、3 → `t3`（根除 / 激昂）、
+>    4 → `t4`（奥斯提牌 / 承接 3 更进一层）、7 → `t5`（奥斯提+根除 / **3+4 融合再进一步**）。
+>    ≥5 取 `(turn-5)%3`（0→t1 / 1→t2 / 2→t5），与 `NecrobinderAct3Script` 的 `LoopFrom=5, LoopLength=3` 对齐。
+> 2. **声部轨** `l1`~`l4`（各 4 小节 = **504 000 帧**）由**「预借时间」计数**驱动：
+>    普通 10~7 / 6~4 / 3~1 / 触发，恐惧 6~5 / 4~3 / 2~1 / 触发（`LayerIndexOf` 用「占门槛比例」0.7 / 0.4）。
+>    **判据不是玩家身上的 debuff**（用户要求）—— 取 `BorrowedTimeBossPower` 自己新增的两个静态量
+>    `MusicCountdown` / `MusicThreshold`（`SyncIconAmount` + `AfterApplied` 里写，= 图标上那个数）。
+>    触发走 `AfterCardPlayed` 的 `times > 0` 那支 ⇒ `OnBorrowedTimeTriggered`：弹 `acc.pcm` 一记重音 +
+>    **本回合锁在 l4**（再触发只补重音、不换曲），`CombatManager.AfterAllPlayersReadyToEndTurn` 前缀解锁。
+> 3. **衔接**（用户：回合之间衔接好）：`→t3/t5` 用 `tr_rise`、`t3→t4` 用 `tr_step`、`t4/t5→t1` 用
+>    `tr_settle`（衔接前 0.25 s 快淡出，衔接播完剩 0.05 s 时新段+声部一起从 0 起），其余 0.80 s 交叉淡出。
+>    两条轨同 84 BPM ⇒ 换声部时按「回合轨位置 mod 4 小节」起播 ⇒ **永远落在小节线上**。
+> 4. 素材：13 份 PCM / 28.6 MB（`tools\art\audio\custom\eradicate\`，已进 `pck_extras.txt` 到 201 行）。
+>    响度实测：t1 −21.9 / **t2 −28.9（最轻）** / t3 −18.9 / t4 −17.9 / **t5 −16.4（最响）**；
+>    l1 −31.7 → l4 −23.7 逐层加厚；峰值全 ≤ −1 dBFS。
+>    `.tmp/acestep-ebone-{score,render,assets,verify-pck}.py` + `.tmp/ebone-map-check.py`（映射表自查）。
+> 5. 构建 115/113/111 各 0 错误、装机 `[verify] 3 份实现的版本串都是 v0.2.1336 OK`；
+>    pck 里 13 份 PCM **逐字节等于**本地源文件、帧数等于 C# 常量。
+> ⚠ **还没实机听过**（这版只做构建 + 装机 + 对账）。实机验：`act 3` → `fight NECROBINDER_ERADICATE_BOSS_ENCOUNTER`，
+>    日志认 `BGM(根除骨)：《肃清》接管成功` /
+>    `她第 N 回合 ⇒ 起 tX` / `声部 → lX（计数 a/b…）` / `预借时间**触发**×N ⇒ 重音`。
+> 详细落点见 `docs/plans/HANDOVER-bgm-and-config.md` **§9**。
+
+
+> ## 上一版（v0.2.1335）
 > 用户：「怎么 2 阶段轰击的**动画**还是打玩家（虽然伤害确实打在储君自己身上）」。
 > 原因（反编译 `Bombardment.OnPlay`）：**落点 VFX 是从 `cardPlay.Target` 算的** ——
 > `NCombatRoom.Instance.GetCreatureNode(cardPlay.Target)` → `NLargeMagicMissileVfx.Create(node.GetBottomOfHitbox(), …)`；
@@ -261,7 +1038,49 @@
 > + 预览/卡面同步预演。v0.2.1303 = 奥斯提牌（戳击）伤害预览（意图 0 / 卡面 11 + 钙化双份），
 > v0.2.1302 = 轰击储开场二阶段音乐（`ceremonial_beast_progress` 段号 0/1 订正）。
 
-## 当前版本：v0.2.1321（已构建 111/113/115 通过；**已装机**）
+## 🔧 2026-12-17 排查：玩家数据收集「变少了、只剩我自己的」= 定时拉取脚本瘫了 12 天（**已修，未动模组版本**）
+
+用户：「怎么感觉最近数据收集的变少了，大部分是我自己的，你看看是不是出了问题」。
+
+**链路**（别忘）：玩家端只有飞书**群机器人** webhook（`BossConfig.BuiltInRelayUrl`，零鉴权）⇒ 每条记录作为
+群消息发进那个群；**作者本机**另有一套飞书应用凭据（`feishuAppId/Secret/BitableAppToken/TableId`）⇒ 定时任务
+`\CharacterBosses-FeishuPull`（每小时 :40）跑 `tools\feishu-group-pull.ps1` 把群消息捞回来写成多维表格行。
+⇒ **作者自己的行是本机直连写表的，其他玩家的行全靠那个每小时任务。**
+
+**根因**：12-05 那次「计划任务改走 wscript 隐藏入口」重写 `tools\feishu-group-pull.ps1` 时**把 UTF-8 BOM 弄丢了**。
+Windows PowerShell 5.1 按 ANSI 读带中文的脚本 ⇒ 满屏 `Unexpected token`（`.tmp\feishu-pull.log` 里 12-05 17:42 起
+**1032 行**解析错误）⇒ 每小时一次、**从 2026-12-05 16:45 起再没成功过一次**。
+（`.cmd` / `.vbs` 都是纯 ASCII，没问题；状态文件 `.feishu-group-state.json` 的 `last_ts` 停在 12-05 16:45:25。）
+
+**证据链**（都是实测）：
+- `.tmp\feishu-pull.log`：`===== start 周六 2026/12/05 16:45:24 =====` 那次成功（群消息 0 条），
+  下一次 `17:42` 就是 `feishu-group-pull.ps1:74 … Unexpected token '閰嶇疆缂哄皯'`（=「配置缺少」的乱码）⇒ 之后每小时间隔一条同样的报错；
+- 多维表格：12-05 之后**只有**作者本机开发版本的行（v0.2.1111/1170/1195/1258-1273/1299-1322），
+  已发布的 v0.2.1105/1106/1107 一条都没有 ⇒ 「大部分是我自己的」；
+- 用修复后的脚本 `-DryRun`：拉取窗口 `2026-12-05 08:43 ~ 2026-12-17 04:11（UTC）`、群消息 **2364 条**、
+  **新记录 1124 条**（就是被卡住的 12 天）。
+
+**修法**：
+1. 给 `tools\feishu-group-pull.ps1` **补回 UTF-8 BOM**（`.tmp/fix-pull-bom.py`），用 Windows PowerShell 5.1 的
+   `[Parser]::ParseFile` 验过 0 错（2262 tok）；
+2. 真跑一次补数据：**多维表格新增 1124 条**（状态文件指纹 2199 → 3323，`last_ts` 跟到今天）；
+3. 顺手把 `tools/` 里**所有**「含非 ASCII 却没 BOM」的 `.ps1` 都补上（19 个，含 `feishu-export.ps1` /
+   `feishu-clear-table.ps1` / `feishu-add-diag-table.ps1`），复查 0 个；
+4. 留住一个扫描器：**`tools/check-ps1-bom.py`**（只报不改；`python tools/check-ps1-bom.py`）——
+   同一个坑已经踩过三次（`pack-dist.ps1`、`make-bosses-md.ps1`、`feishu-group-pull.ps1`）；
+5. 端到端验过隐藏入口：`wscript.exe //B //Nologo tools\feishu-group-pull-hidden.vbs` 跑通（群消息 0 条、新记录 0 条，状态已是最新）。
+
+**补完后的日行数**（boss_fight，按 `at` 的 UTC 日期）：12-05 **271** / 12-06 **232** / 12-07 **246** / 12-08 **165** /
+12-09 **170** / 12-10 **44** / 12-11 **26** / 12-12 **37** / 12-13 **6** / 12-14 **7** / 12-15 **22** / 12-16 **30**。
+⚠ 12-13 之后确实也少（发布版停在 v0.2.1107，新的 v0.2.1235/1260/1262/1294/1335 是 12-14 之后才陆续发的）。
+
+**顺带发现（没改，等用户定夺）**：`BuildInfo.Tag` 已经涨到 **153,119 字**（把历代版本说明全累加在字符串里），
+而它被塞进**每一条** telemetry 记录（`mod` 字段）⇒ 本机 `charbosses-telemetry.jsonl` 一行 **511 KB**、
+5 MB 只够放 10 行就轮转；启动那句 `[CharBoss] ===== CharacterBosses 构建：…` 也把整段 Tag 打进 `mod_log.txt`。
+写表那侧有 `ShrinkCell` 截到 1000 字（所以表里没事），但**本机文件与日志被撑爆**。
+要修的话：telemetry 的 `mod` 只放版本号（`Tag` 第一段），启动横幅只打前 ~200 字。
+
+## 当前版本：v0.2.1345（已构建 111/113/115 通过；**已装机**；未打包/未发布）
 - 改动：`src/Hooks/Core/BossLineups.cs` 的 `VideoPromoPin` true → false（撤掉三层 Boss 锁定）。
 - 版本号 v0.2.1321（`BuildInfo.cs` + `CharacterBosses.json`）。
 
@@ -362,6 +1181,16 @@
 6. `workshop/changenote.txt` 重写（顶部新增 v0.2.1295–v0.2.1335 这一轮的更新日志）。
 
 ## 近期版本一览（均未发布）
+- v0.2.1345 根除骨：冰淇淋能量保留生效（照 ShouldPlayerResetEnergy）+ X 费牌预览段数实时
+- v0.2.1344 预借时间声部轨抬高 6 dB（TurnDb −3 / LayerDb +1）
+- v0.2.1343 引用重做：撤掉钟琴 quote 声部，把三层 Boss 动机 / 尖塔动机写进主旋律 `lead` 本身
+- v0.2.1342 《肃清》引原版动机：t3 三层 Boss（E-F-C#-E-A-F）、t4 尖塔（E-F-G-F-E）、t5 两者（钟琴声部）
+- v0.2.1341 遥测加 `platform` 列（OS.GetName）+ 多维表格已加同名列
+- v0.2.1340 控制台 `fight` 开的局一律不进统计（`ConsoleFightTracePatch` 打标记；不再靠 lineup 猜）
+- v0.2.1339 `BuildInfo.Tag` 瘦身（153 KB → 一句话，原文归档到 docs/plans/buildinfo-tag-archive.md） + 附属模组（蕾忍）Boss 的 lineup / console 判定修好，能被统计
+- v0.2.1338 第三方皮肤 mod 兼容第四层（`BossThirdPartySkinCompat`：调 ATA_Silent 自己的入口 + 骨架 skin 自愈 + 诊断）
+- v0.2.1337 根除骨衔接重做（照墨影幻灵：共用和声骨架 + 相位对齐 + 交叉淡入淡出；删掉三条衔接素材）
+- v0.2.1336 根除骨自制 BGM《肃清》（回合轨 5 段 + 预借时间计数声部 4 段 + 触发重音）
 - v0.2.1296 华丽猎削弱 28 张（0~6 仍 100%、落地/场 4.43→3.62）+ BGM 分段 28~19/18~11/10~7/6~0 + 她抽牌堆真实牌序
 - v0.2.1297 神格观真言流失 5/4→6/5；保留观「确立基础」重做
 - v0.2.1298 一层群攻削弱 + 碎屑储改回墨影幻灵 BGM（vantom_progress）＋彗星重音

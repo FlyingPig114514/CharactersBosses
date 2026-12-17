@@ -136,7 +136,12 @@ $want = @(
     # 游戏模式，取值 = `RunState.GameMode` 的小写枚举名：
     #   standard（标准）/ daily（每日挑战）/ dread（恐惧）/ blitz（极速·即快速模式）/ custom（自定义）
     # 补上这一列之后 `tools\feishu-stats.ps1 -Mode dread` 才筛得出来；旧行这一列为空。
-    @{ name = 'mode';          type = 1 }
+    @{ name = 'mode';          type = 1 },
+    # v0.2.1341（用户 2026-12-17：「手机版玩家的数据会被上传吗？」→「做吧」）：
+    #   平台（Godot OS.GetName()：Windows / macOS / Linux / Android / iOS）——
+    #   以前表里认不出手机行：唯一带 platform 的那条 consent 记录按隐私设计不上传，
+    #   所以「有没有手机玩家在传」一直没法回答。补上这一列之后新行就有平台了。
+    @{ name = 'platform';      type = 1 }
     # 注：v0.2.277 曾加过 `mode`（值 solo/mp），用户 2026-10-31 说「直接看玩家人数就行」⇒ v0.2.278 起不写；
     #     v0.2.960 起这一列复用成「游戏模式」（不再是 solo/mp），含义完全不同，别混。
 )

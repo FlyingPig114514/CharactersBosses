@@ -194,15 +194,50 @@ public static class RegentBombardScript
         return relics;
     }
 
-    private static List<Type> RelicsNormal() => new()
+    private static List<Type> RelicsNormal()
     {
-        typeof(DivineRight),         // 天赋君权（起始）：战斗开始获得辉星
-        typeof(NeowBlessing),        // 涅奥的祝福（第 2 件，所有 Boss 都一样）
-        // 红面具（战斗开始给对手 1 层虚弱）—— ★ v0.2.1196 用户 2026-12-10：「削弱轰击储，全难度移除红面具」
-        typeof(Chandelier),          // 烛台：第 3 回合开始 +3 能量
-        typeof(PotionBelt),          // 药水腰带：2 个药水栏位（用户 2026-12-09，全难度）
-        typeof(Orichalcum),          // 奥利哈钢：回合结束时若没有格挡则获得格挡（用户 2026-12-10，全难度）
-    };
+        var relics = new List<Type>
+        {
+            typeof(DivineRight),         // 天赋君权（起始）：战斗开始获得辉星
+            typeof(NeowBlessing),        // 涅奥的祝福（第 2 件，所有 Boss 都一样）
+            // 红面具（战斗开始给对手 1 层虚弱）—— ★ v0.2.1196 用户 2026-12-10：「削弱轰击储，全难度移除红面具」
+            typeof(Chandelier),          // 烛台：第 3 回合开始 +3 能量
+            typeof(PotionBelt),          // 药水腰带：2 个药水栏位（用户 2026-12-09，全难度）
+            // ★ v0.2.1368（用户 2026-12-17）：「移除他的奥利哈刚」⇒ 这一行删掉
+        };
+
+        // ★ v0.2.1368（用户 2026-12-17）：「让轰击储获得『强壮的瓦皮』遗物，战斗开始时他有一只 60 血瓦皮
+        //   （带瓦皮的忠诚 + 无瑕）帮他扛伤」。`WuppyStrong` 是原版 0.113 才有的遗物，
+        //   0.111 的编译引用里没有这个类型 ⇒ 运行期按名字找（找不到就只记一行日志）。
+        // ⚠⚠ v0.2.1372（用户 2026-12-17）：暂时**不给他挂瓦皮遗物**——
+        //   挂上之后「用攻击牌打储君他们俩都不掉血」（瓦皮的忠诚把伤害吸走了，
+        //   但它自己又没有正常掉血 ⇒ Boss 变成打不死）。先撤回这一步，
+        //   等“敌方侧宠物血条 + 吸伤流程”搞定了再加回来。
+        var wuppy = ResolveRelicType("WuppyStrong") ?? ResolveRelicType("Wuppy");   // 0.115 只有 Wuppy
+        if (wuppy != null) relics.Add(wuppy);
+        else Logger.Log("[CharBoss] 轰击储：找不到遗物 WuppyStrong（强壮的瓦皮）⇒ 这一版先不给他挂（版本不支持？）");
+
+        return relics;
+    }
+
+    /// <summary>按简单类名在已加载程序集里找原版遗物类型（跨版本安全，找不到返回 null）。</summary>
+    private static Type? ResolveRelicType(string simpleName)
+    {
+        try
+        {
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                try
+                {
+                    var t = asm.GetType("MegaCrit.Sts2.Core.Models.Relics." + simpleName, throwOnError: false);
+                    if (t != null) return t;
+                }
+                catch { /* 忽略 */ }
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
 
     /// <summary>
     /// 开场带着的药水（用户 2026-12-09：「战斗开始时带有 2 瓶马萨雷斯的赠礼」）。

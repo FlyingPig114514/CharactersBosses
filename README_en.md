@@ -19,7 +19,7 @@ which require a Watcher mod — see below):
 - every boss has a **unique special effect** (e.g. "Lightning Rod", "Call to Arms", "All for One");
 - their HP scales up act by act (Neow's Blessing), so they are considerably tankier than you.
 
-There are **43 boss slots** in total, registered as "**act N + character #M**": **act 1 = 12 / act 2 = 13 / act 3 = 18**
+There are **48 boss slots** in total, registered as "**act N + character #M**": **act 1 = 13 / act 2 = 15 / act 3 = 20**
 (Ironclad 7 / Silent 7 / Defect 7 / Necrobinder 6 / Regent 8 / Fool 1 / Watcher 7).
 **7 of them are Watcher bosses**: they only appear if this mod and a Watcher mod — either
 [Boninall's (3747526116)](https://steamcommunity.com/sharedfiles/filedetails/?id=3747526116) or
@@ -28,9 +28,14 @@ There are **43 boss slots** in total, registered as "**act N + character #M**": 
 The full roster with each boss's special effect (and the console command to fight it) is in
 [`docs/bosses.md`](docs/bosses.md) (written in Chinese).
 
-There is now also an **add-on mod**: [**玩家boss：蕾忍** ("Player Bosses: Lei Ninja", 3857148371)](https://steamcommunity.com/sharedfiles/filedetails/?id=3857148371) —
-it adds 3 ninja bosses (刀忍 / 手忍 / 嘉豪) on top of this mod, and requires both this mod and the
-[蕾忍 mod (3747530622)](https://steamcommunity.com/sharedfiles/filedetails/?id=3747530622) to work.
+**5 ninja bosses are now built into this mod** (four of them used to be a separate add-on, "玩家boss：蕾忍",
+workshop 3857148371, which got banned; the fifth is 厨忍, from the author's `CharBossesChef`):
+刀忍 (act 1) / 手忍 (act 2) / 姆忍 (act 2) / 嘉豪 (act 3) / 厨忍 (act 3). Like the Watcher bosses above they are
+**conditional**: they only appear if you also have the
+[蕾忍 mod (3747530622)](https://steamcommunity.com/sharedfiles/filedetails/?id=3747530622) installed —
+without it, not a single one of them shows up.
+⚠ If you previously installed either of those separate add-ons (`CharBossesNinja` / `CharBossesChef`), delete its
+folder under `mods` — the five bosses are part of this mod's own code now and need no add-on at all.
 
 ## Install
 

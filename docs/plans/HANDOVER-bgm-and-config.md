@@ -324,3 +324,175 @@ powershell -File tools\launch_sts2.ps1 ; 看 %APPDATA%\SlayTheSpire2\logs\{mod_l
 3. 其余情况 ⇒ 原样交给原版。
 另加 `RefreshNow()`：`BossOrbitalBombardPower` 两处唤醒点调它，在场景树里找那具
 `NCeremonialBeastBgVfx` 直接喊它跑 `UpdateState(战斗状态)` —— 不依赖 `CombatStateChanged` 那一拍。
+
+## 9. 根除骨《肃清》—— 我们的第二套自制 BGM（v0.2.1336 落地 / **v0.2.1337 衔接重做**）
+
+用户 2026-12-17：「帮我做一下根除骨的音乐」。对象 = **第三幕 根除骨**
+（`NECROBINDER_ERADICATE`，遭遇 `NECROBINDER_ERADICATE_BOSS_ENCOUNTER`）。
+与神格观（`WatcherLayers*` in `BossBgm.cs`）、华丽猎（`Core/SlyBgm.cs`）**并列的第三套**：
+单独一个文件 **`src/Hooks/Core/EradicateBgm.cs`**，两张轨叠着放。
+
+### 9.1 两张轨的分工（用户口径）
+
+| 轨 | 段数 | 每段长度 | 什么时候换 |
+|---|---|---|---|
+| **回合轨** `t1`~`t5` | 5 | 8 小节 = **1 008 000 帧** = 22.857 s | **玩家回合开始时**按 `CharBossMonster.TurnNumber` 换（该回合号在玩家回合 N 里 = N，`PrepareTurn` 里 `++`） |
+| **声部轨** `l1`~`l4` | 4 | 4 小节 = **504 000 帧** = 11.429 s | **「预借时间」计数**变化时换（10~7 / 6~4 / 3~1 / 触发） |
+
+两条轨都是 **84 BPM**（1 小节 = 126 000 帧 = 2.857 s），回合轨 8 小节正好 = 声部轨 4 小节的整数倍
+⇒ 两条轨永远落在同一条小节网格上。
+
+### 9.2 回合 → 段（与 `Core/NecrobinderAct3Script.cs` 的 `LoopFrom=5, LoopLength=3` 对齐）
+
+| 她的回合 | 段 | 她这一手 | 音乐（用户口径） |
+|---|---|---|---|
+| 1、5、8、11…（`x`） | `t1` | 出手 + 易伤，伤害不高 | **克制**（大提琴「剔骨」主题） |
+| 2、6、9、12…（`x+1`） | `t2` | 不打人 | **最小声**（像墨影幻灵第 4 回合） |
+| 3 | `t3` | 出**根除** | **激昂、压迫**（十六分固定音型 D-D-E♭-D + 定音鼓 + 铜管） |
+| 4 | `t4` | 紧接 3；**奥斯提牌** | 承接 3 并**更进一步**（同音型续走 + 奥斯提重脚步） |
+| 7 | `t5` | 奥斯提 + 根除 | **3 + 4 融合再进一步**（最高音区 + 连击定音鼓） |
+
+`TurnIndexOf`：`1→t1、2→t2、3→t3、4→t4、≥5` 取 `(turn-5)%3` ⇒ `0→t1、1→t2、2→t5`。
+回合 1..12 的段序列：`t1 t2 t3 t4 t1 t2 t5 t1 t2 t5 t1 t2`。
+
+### 9.3 ★★ 衔接（**v0.2.1337 照墨影幻灵重做**）
+
+用户 2026-12-17：「**感觉回合间的衔接不够流畅。你要不去参考一下墨影幻灵的做法？**」
+
+**原版怎么做**（`.recon/music-catalogue.txt`）：
+
+```
+STS2_A1_Boss_Vantom_A2_v4 / _A3_v4 / _A4_v5      ← 同一首曲子的几个「段」
+STS2_A1_Boss_Vantom_Transit_A3-A4_Bar1_v5        ← 段间切换是**按小节**做的 transition：
+… Transit_A3-A4_Bar3 / Bar4-6 / Bar7 / Bar8 / …      **Bar1 … Bar32 每个小节都有一个切点**
+STS2_A1_Boss_Vantom_Transit_A3-A4_Bar32_v5
+```
+
+⇒ 原版**从头到尾不停、不重头放**：A2/A3/A4 是同一首曲子的不同编配（同拍速、同和声），
+切段就是在**当前这个小节线上就地变形**。我们 v0.2.1336 那套是「停掉两条轨 → 单独放 2 秒
+衔接 stinger → 新段从第 1 小节重起」，听着就是切歌 —— 已**整个推翻**。
+
+现在的做法（六条保证，全部可验证）：
+
+| # | 保证 | 落点 / 验证 |
+|---|---|---|
+| G1 | 同拍速、同小节 | 84 BPM、1 小节 = 126 000 帧 = 2.857 s（谱子 `BEAT`/`BAR`） |
+| G2 | **五段共用同一个 8 小节和声骨架** | `_FRAME` = `Dm Dm Dm Dm ｜ B♭ B♭ Dm A`（原来各段一套，**全部作废**）；♭2 的刀口感改由十六分固定音型 D–D–E♭–D / 震音 B♭4 / 奥斯提低音 E♭2 提供 ⇒ `.tmp/ebone-clash-check.py` 实验证「五段逐小节相同」 |
+| G3 | **相位对齐** | 新段从**旧段此刻的播放位置**起播（`CrossFadeTurnTo` 里的 `Play(pos mod 8 小节)`）⇒ 小节线一格不错、绝不重头开始 |
+| G4 | **真交叉淡入淡出（等功率）** | 旧的 `TurnCrossSec = 0.60 s` 按 `cos(t·π/2)` 压下去再回收（`StepFadeOut`），新的同 0.60 s 按 `sin(t·π/2)` 推上来（`StepFadeIn`）⇒ **`g_out²+g_in² = 1`**，过渡段响度始终落在两段之间；声部 `LayerCrossSec = 0.45 s`、开场 `OpenFadeSec = 0.40 s` |
+| G5 | **声部轨只用 D / E♭ / A 三个音级** | L1 `D A`、L2 `D A`、L3 `D E♭ A`、L4 `D E♭ A`（L3 原来那条**半音阶**上行的簇会爬到 F♯、压在主和弦的三音 F 上 ⇒ 已改成只在 {D,E♭,A} 里上行）⇒ 盖在骨架**每一小节**上都成立 |
+| G6 | 换回合段时**不动声部轨** | 它本来就在同一条小节网格上 ⇒ 少一次重启、少一个接缝（v0.2.1336 是跟着一起从 0 起） |
+
+**⚠ 交叉淡变必须是「等功率」不是「dB 线性」**（`.tmp/ebone-crossfade-sim.py` 离线仿真量出来的）：
+第一版写的是 dB 线性（旧 0 dB → −80 dB、新 −20 dB → 0 dB），仿真实测过渡段中段会**掉到两段之下最多
+−13.76 dB**（旧的已经压到 −40 dB、新的还只在 −10 dB）—— 耳朵听着就是「音乐忽然瘪一下」。
+改成等功率曲线（`EqualPowerDb`，`cos`/`sin`）后同一张仿真表里 6 组 × 8 相位的最低凹坑 **+0.00 dB**
+（响度始终落在两段之间）、峰值最高 −0.88 dBFS。同一张表还量出「两条轨同时在放」相加会到 **+0.49 dBFS**
+⇒ `TurnDb 0 → −1`、`LayerDb −2 → −3`（相对关系不变，声部仍比回合轨低 2 dB），相加峰值降到 **−0.51 dBFS**。
+
+**衔接素材 `tr_rise / tr_step / tr_settle` 整个删掉**（PCK 里也删了：13 份 PCM → **10 份**，27.4 MB）。
+`EradicateBgm` 里被删掉的成员：`_rise/_step/_settle`、`TransitionFor`、`TransitionName`、
+`_pendingTurn/_pendingStartUsec/_pendingLog`、`_inTransition`、`BeginTurnChange`、`StartTurnAtZero`、
+`StartLayerAtZero`；新增 `CrossFadeTurnTo` / `StartTurn` / `StartLayer` / `StepFadeIn` / `BarOf` 与
+按轨分开的淡入淡出字段（v0.2.1336 两条轨共用一个 `_fadeLenSec`）。
+
+### 9.4 **衔接矩阵**（`.tmp/ebone-transition-matrix.py` 生成，逐条对账）
+
+**A. 回合轨 —— 剧本里真正会发生的 6 组**
+
+| 前 → 后 | 时机 |
+|---|---|
+| （静音）→ `t1` | 开场（0.40 s 淡入，声部 `l1` 同帧从第 1 小节起） |
+| `t1` → `t2` | 第 2 回合（以及 6→7 之外的每一次 x → x+1） |
+| `t2` → `t3` | 第 3 回合（进根除） |
+| `t3` → `t4` | 第 4 回合（奥斯提牌，承接 3） |
+| `t4` → `t1` | 第 5 回合（回 x） |
+| `t2` → `t5` | 第 7 回合（根除 + 奥斯提） |
+| `t5` → `t1` | 第 8 回合（回 x） |
+
+其余 14 组「任意→任意」走的是**同一套机关** ⇒ 一样成立（万一剧本改了不用再动代码）。
+
+**B. 声部轨 —— 12 组有序组合**（含跨档跳跃：一回合里花掉很多能量就会 `l1 → l3`）：
+`l1→l2 / l1→l3 / l1→l4 / l2→l1 / l2→l3 / l2→l4 / l3→l1 / l3→l2 / l3→l4 / l4→l1 / l4→l2 / l4→l3`；
+**同段 `l4→l4` = 再次触发「预借时间」⇒ 不换曲，只补一声 `acc.pcm` 重音**。
+
+**C. 交叉**：回合轨 6 组 × 声部轨 12 组 = **72 种**；两条轨各有自己的 `AudioStreamPlayer`
+与淡入淡出字段 ⇒ 同一帧撞上也互不干扰。
+
+**D. 入场 / 退场**：静音→`t1`+`l1`（开场淡入）｜任意→静音（她死 / 战斗结束 / 遭遇变化 ⇒ `Stop`）｜
+任意→重音（触发 ⇒ `acc.pcm` 叠在正在放的音乐之上，**音乐不动**）。
+
+**E. 结论**：A/B/C/D 里每一组都靠 G1~G6 成立，**没有特例组合**。
+
+### 9.5 声部由「预借时间」计数驱动 —— **不读玩家身上的 debuff**
+
+用户明确要求：**不能靠玩家身上的「预借时间」debuff 判**（玩家自己也可能贴一层）。
+判据取 `Powers/BorrowedTimeBossPower` 自己维护的两个静态量（v0.2.1336 新增）：
+
+```csharp
+internal static int MusicCountdown = 10;   // 状态栏图标上那个数（离触发最近的玩家的余量）
+internal static int MusicThreshold = 10;   // 本局门槛（普通 10 / 恐惧 6）
+```
+
+`SyncIconAmount()`（图标数字的唯一写入点）与 `AfterApplied()` 里写这两个。映射按「占门槛的比例」：
+
+```csharp
+LayerIndexOf(countdown, threshold, triggered)
+    triggered            → l4
+    ≥ ceil(0.7 × 门槛)    → l1     // 普通 10~7 ／ 恐惧 6~5
+    ≥ ceil(0.4 × 门槛)    → l2     // 普通 6~4  ／ 恐惧 4~3
+    其余                  → l3     // 普通 3~1  ／ 恐惧 2~1
+```
+
+**触发**（`AfterCardPlayed` 的 `times > 0` 那支 ⇒ `EradicateBgm.OnBorrowedTimeTriggered`）：
+① 弹 `acc.pcm` 一记重音；② 本回合**锁在 `l4`**（再触发只补一声重音、不换曲）；
+③ 玩家回合结束（`CombatManager.AfterAllPlayersReadyToEndTurn` 前缀 ⇒ `OnPlayerTurnEnded`）**解锁**。
+
+### 9.6 接线点（五处，缺一不可）
+
+| 位置 | 干什么 |
+|---|---|
+| `Core/BossBgm.cs` `OnCombatStart`（华丽猎那段之后） | `EradicateBgm.Begin(encounterEntry)`：载 5+4+重音、`StopMusic()`、`PublishCustomClaim` |
+| `Core/BossBgm.cs` `StopCustomLayers` | `EradicateBgm.Stop(reason + "（停《肃清》）")` |
+| `Patches/BossFrameTickPatch.cs`（`SlyBgm.Tick` 后面） | `EradicateBgm.Tick(everyBoss)`：换段 / 换声部 / 淡入淡出 |
+| `Patches/EndTurnButtonTracePatch.cs` | `PlayerTurnEndedForBgmPatch`（`AfterAllPlayersReadyToEndTurn` 前缀）→ 解锁触发声部 |
+| `Powers/BorrowedTimeBossPower.cs` | `SyncIconAmount` / `AfterApplied` 写静态量；`AfterCardPlayed` 的 `times > 0` 那支调 `OnBorrowedTimeTriggered` |
+
+### 9.7 素材（**10 份** PCM，共 27.4 MB，已进 `tools/art/pck_extras.txt`）
+
+生成链（全部可重跑，`$env:PYTHONIOENCODING="utf-8"`）：
+
+```
+.tmp/acestep-ebone-score.py       # 谱子（84 BPM，D 小调 + ♭2；共用 _FRAME；5 回合段 + 4 声部段 + 重音）
+  ↓  D:\AI\acestep\.venv\Scripts\python.exe
+.tmp/acestep-ebone-render.py      # sf2 渲染 + 混音 + 每段响度阶梯（写到 D:\AI\acestep\out\ebone_sf2\）
+  ↓
+.tmp/acestep-ebone-assets.py      # 裁到精确帧数 + 5 ms 淡出 + 峰值 ≤ −1 dBFS → tools\art\audio\custom\eradicate\*.pcm
+  ↓
+.tmp/acestep-ebone-verify-pck.py     # 装机后逐字节对账（10 份 + 「三条衔接素材已从 pck 删除」）
+.tmp/ebone-map-check.py              # 映射表自查（回合→段、计数→声部）
+.tmp/ebone-clash-check.py            # 和声对账：五段骨架是否逐小节相同 + 撞音扫描
+.tmp/ebone-transition-matrix.py      # 衔接矩阵（§9.4 那张表就是它打的）
+.tmp/ebone-crossfade-sim.py          # 交叉淡变离线仿真：6 组 × 8 相位有没有凹坑 / 鼓包 / 削波
+```
+
+实测响度（RMS dB，v0.2.1337 重渲染后）：
+
+| 段 | t1 | t2 | t3 | t4 | t5 | l1 | l2 | l3 | l4 | acc |
+|---|---|---|---|---|---|---|---|---|---|---|
+| RMS | −21.9 | **−28.9**（最轻） | −18.9 | −17.9 | **−16.4**（最响） | −31.7 | −29.2 | −26.7 | −23.7 | −18.1 |
+
+峰值全部 ≤ −1 dBFS；`t1→t5`、`l1→l4` 都是单调加厚（用户要的「越来越有压迫感」）。
+
+### 9.8 还差什么
+
+1. **还没实机听过 v0.2.1337**（只做了构建 + 装机 + 素材/和声对账）。实机验：
+   `act 3` → `fight NECROBINDER_ERADICATE_BOSS_ENCOUNTER`；日志认这几行：
+   `BGM(根除骨)：《肃清》接管成功`、`她第 N 回合 ⇒ tX…（相位对齐的交叉淡入淡出 0.60 s：从第 K 小节就地过去；声部保持 lX 不重启）`、
+   `声部 → lX（计数 a/b…；与回合轨对齐到 … s，交叉 0.45 s）`、`预借时间**触发**×N ⇒ 重音`。
+2. 音量常量在 `EradicateBgm` 顶部：**`TurnDb = −1f` / `LayerDb = −3f`**（两条轨同时在放，各留 1 dB 余量）；
+   交叉时长 `TurnCrossSec 0.60` / `LayerCrossSec 0.45` / `OpenFadeSec 0.40`；淡变曲线 `EqualPowerDb`
+   （`cos`/`sin`，等功率）。改音量/时长之后跑一遍 `.tmp/ebone-crossfade-sim.py` 看还有没有凹坑与削波。
+3. 要换旋律只改 `.tmp/acestep-ebone-score.py` 再跑三连脚本；要改**段长**得同时改
+   `EradicateBgm.TurnLoopFrames` / `LayerLoopFrames` 与 `BEATS_BY`（保持 2:1 与同一 BPM）；
+   **改和声骨架要五段一起改**（`_FRAME` 一处），否则 G2 不成立。

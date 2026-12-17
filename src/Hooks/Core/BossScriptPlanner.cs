@@ -646,7 +646,11 @@ public static class BossScriptPlanner
                 //   则由 `BossIntentBuilder.PlannedEtherealBefore` 按 `Plan` 自己数。两边取较大值，不会双算。
                 xHits: xHits,
                 // 全身撞击：用「出手时会有多少格挡」覆盖牌面（见上面 simBlock 注释）
-                bodySlamBlock: SafeEntry(card) == "BODY_SLAM" ? simBlock : -1,
+                // ★ v0.2.1352（用户 2026-12-17）：「罗汉手」（`LEX_NINJA2_CARD_MONK_HAND`）跟全身撞击同一个语义 ——
+                //   伤害 = **出手那一刻**的格挡；而且它自己的忍术还会**先**给 6（升级 9）点格挡 ⇒ 一并算进去。
+                bodySlamBlock: SafeEntry(card) == "BODY_SLAM"
+                    ? simBlock
+                    : (SafeEntry(card) == "LEX_NINJA2_CARD_MONK_HAND" ? simBlock + MonkHandNinjutsuBlock(card) : -1),
                 // 她自己的力量（奥斯提的牌不吃，见 IntentsFor 里的说明）
                 strengthBonus: inTurnStrength + pendingBruise,   // 后者 = 瘀伤（每段固定加值）
                 // ★ 2026-11-05：烟囱 / 开信刀的伤害挂在**触发它的这张牌**底下（不再进左侧独立列）；
@@ -1361,6 +1365,25 @@ public static class BossScriptPlanner
 
     private static bool IsBlade(CardModel card)
         => SafeEntry(card) == "SOVEREIGN_BLADE";
+
+    /// <summary>
+    /// 「罗汉手」（`LEX_NINJA2_CARD_MONK_HAND`）的忍术会**先**给一笔格挡（6 点，升级 9），
+    /// 而它的伤害 = 出牌时的格挡 ⇒ 这笔格挡要算进伤害预览（用户 2026-12-17）。
+    /// 只在「这次忍术付得起」时算：蕾克拉 &gt;= 1（它的忍术费用是 1）。
+    /// </summary>
+    private static int MonkHandNinjutsuBlock(CardModel card)
+    {
+        try
+        {
+            var shadow = (card?.Owner) ?? null;
+            if (shadow == null) return 0;
+            int kela = Core.NinjaKela.ReadKela(shadow);
+            if (kela < 1) return 0;              // 付不起忍术 ⇒ 没有那笔格挡
+            int block = (int)System.Math.Floor(Core.BossIntentBuilder.VarOf(card!, "Block", 6m));
+            return block > 0 ? block : 6;
+        }
+        catch { return 0; }
+    }
 
     /// <summary>这张牌是不是 X 费牌（根除）：X 的值 = 打出时花掉的全部剩余能量。</summary>
     internal static int XHitBonus(CardModel card, int cost)

@@ -351,6 +351,16 @@ public static class BossBgm
             //   「遭遇自带专属 BGM ⇒ 不接管」闸门**之前** —— 神格观自己是有 CustomBgm 的，
             //   不抢在前面就会被那道闸门放过去，四段曲一次都不会响。
             _playingEncounter = encounterEntry;
+
+            // ★ v0.2.1348（用户 2026-12-17）：「嘉豪（三层蕾忍）这场战斗不播放 BGM」——
+            //   他打出「艾伦·沃克」时那张牌自己会放音乐，我们再来一首就是二重奏 ⇒ 本场整段不接管。
+            //   必须放在最前面（下面全是「接管哪一首」的分支，进来就 return 才干净）。
+            if (string.Equals(encounterEntry, JiahaoNinjaEncounter, StringComparison.Ordinal))
+            {
+                Logger.Log("[CharBoss] BGM：嘉豪（LEXNINJA_JIAHAO）本场**不接管** —— 交给「艾伦·沃克」自己那张牌的音乐");
+                return;
+            }
+
             // A6 的附加开关（用户 2026-12-13，默认开）：关掉就完全按 ①② 走 ——
             // 不接管，落到下面正常的「① 原版其他 Boss / ② 一代曲」分支。
             if (BossConfig.CustomBgm
@@ -369,6 +379,18 @@ public static class BossBgm
                 && string.Equals(encounterEntry, SlyBgm.EncounterEntry, StringComparison.Ordinal))
             {
                 SlyBgm.Begin(encounterEntry);
+                return;
+            }
+
+            // ★ 根除骨（三层亡灵契约师 3 号，`NECROBINDER_ERADICATE`）：自制音乐《肃清》（v0.2.1336）。
+            //   与上面两条**并列**，实现在 `EradicateBgm.cs`：按**回合**切五段（1/5、2/6、3、4、7），
+            //   再按「预借时间」的**计数**叠一条同步循环的声部（10~7 / 6~4 / 3~1 / 触发），
+            //   触发时一记重音并锁住「触发」声部到该玩家回合结束。
+            //   同样必须放在下面那道「遭遇自带专属 BGM ⇒ 不接管」闸门**之前**。
+            if (BossConfig.CustomBgm
+                && string.Equals(encounterEntry, EradicateBgm.EncounterEntry, StringComparison.Ordinal))
+            {
+                EradicateBgm.Begin(encounterEntry);
                 return;
             }
 
@@ -1769,6 +1791,9 @@ public static class BossBgm
     /// <summary>四段自制曲目只给这一场用（神格观）。</summary>
     private const string WatcherEncounter = "WATCHER_DIVINITY_BOSS_ENCOUNTER";
 
+    /// <summary>嘉豪（三层蕾忍 `LEXNINJA_JIAHAO`）的遭遇 —— 本场**不接管** BGM（见 <see cref="OnCombatStart"/>）。</summary>
+    private const string JiahaoNinjaEncounter = "JIAHAO_NINJA_ENCOUNTER";
+
     private const int WatcherRate = 44100;
 
     /// <summary>
@@ -2264,6 +2289,8 @@ public static class BossBgm
         catch (Exception e) { Logger.Log("[CharBoss] BGM：停《谢幕》失败（忽略）: " + e.Message); }
         try { WatcherLayersStop(reason + "（停《登神》）"); }
         catch (Exception e) { Logger.Log("[CharBoss] BGM：停《登神》失败（忽略）: " + e.Message); }
+        try { EradicateBgm.Stop(reason + "（停《肃清》）"); }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM：停《肃清》失败（忽略）: " + e.Message); }
     }
 
     /// <summary>本系统退场：停播放器、清状态（不影响原版音乐控制器）。</summary>

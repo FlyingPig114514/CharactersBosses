@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
@@ -580,7 +580,30 @@ public abstract partial class CharBossMonster
             NextTurnEnergyBonus = 0;
             // 「拖延 / 汇流」这类牌的「下回合 +N 能量」：只对定义里声明要兑现的幕生效
             int delayed = PendingNextTurnEnergyCredit();
-            pcs.Energy = Math.Max(0, energy) + plasma + charged + delayed;
+            // ★★ v0.2.1345（用户 2026-12-17：「我触发她的特殊效果**预借时间**之后她下次**根除的段数**怎么不增加？
+            //   **她通过特殊效果获得的能量没有被冰激凌成功保留**？」）：
+            //   根除（`Eradicate`）是 X 费牌 → 段数 = `ResolveEnergyXValue()` = 打出那一刻的**剩余能量**
+            //   （反编译 `Eradicate.OnPlay`：`WithHitCount(ResolveEnergyXValue())`）；
+            //   根除骨带**冰淇淋**（`IceCream`，`ShouldPlayerResetEnergy(player) => false` ⇒ 原版**不清零**、留到下回合）。
+            //   可我们这一行一直**硬覆盖** `pcs.Energy = 本回合预算` ⇒ 上回合剩下的能量（含预借时间多给的那几点）
+            //   一到她回合开始就被抹掉 ⇒ 下一发根除自然还是 3 段。
+            //   现在照原版那道闸门办：`Hook.ShouldPlayerResetEnergy(combat, Shadow)` 说「不用清」时**接着往下加**。
+            int carry = 0;
+            try
+            {
+                bool resetEnergy = MegaCrit.Sts2.Core.Hooks.Hook.ShouldPlayerResetEnergy(CombatState, Shadow!);
+                if (!resetEnergy) carry = Math.Max(0, pcs.Energy);
+            }
+            catch { carry = 0; }
+            pcs.Energy = carry + Math.Max(0, energy) + plasma + charged + delayed;
+            if (carry > 0)
+            {
+                Logger.Log($"[CharBoss] 能量保留（冰淇淋/同类遗物）：上回合剩 {carry} 点 ⇒ " +
+                           $"本回合 {carry} + {Math.Max(0, energy)}" +
+                           $"{(plasma > 0 ? $" + 等离子 {plasma}" : string.Empty)}" +
+                           $"{(charged > 0 ? $" + 充电 {charged}" : string.Empty)}" +
+                           $"{(delayed > 0 ? $" + 拖延/汇流 {delayed}" : string.Empty)} = {pcs.Energy} 点");
+            }
             if (plasma > 0) Logger.Log($"[CharBoss] 等离子球 +{plasma} 能量");
             if (charged > 0) Logger.Log($"[CharBoss] 充电 +{charged} 能量");
             if (delayed > 0) Logger.Log($"[CharBoss] 「下回合 +{delayed} 能量」到账（EnergyNextTurnPower）→ 本回合 {pcs.Energy} 点");

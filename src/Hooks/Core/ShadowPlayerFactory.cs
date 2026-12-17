@@ -194,6 +194,13 @@ public static class ShadowPlayerFactory
 
         shadow.ActivateHooks();
 
+        // ★ v0.2.1382（厨忍 native port）：作者要求的状态栏遗物顺序 ——
+        //   藕盒、涅奥的祝福、火龙果、草莓、梨子、芒果、佩尔的增生组织、肯德基、芒果？？？、
+        //   李家华夫饼、布质果实、芳香蘑菇、冰淇淋。
+        //   （涅奥的祝福由框架挂在末尾，所以这里统一排序一次；作者原版也是挂了个 Attach 后缀干这件事）
+        try { Core.ChefMechanics.ReorderRelics(boss, shadow); }
+        catch { /* 纯显示顺序 */ }
+
         // ★ v0.2.906（用户 2026-11-23「她的泪滴吊坠盒呢」）：把她**真正上身**的遗物打一行日志。
         //   以前只记「加了几件」，看不出来是哪一件掉了（这次是观者 mod 的遗物在静态初始化时
         //   `WatcherCards.T(...)` 返回 null ⇒ 泪滴吊坠盒静默消失）。有这一行下次一眼定位。

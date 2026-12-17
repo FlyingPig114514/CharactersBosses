@@ -1027,9 +1027,16 @@ public static class ShadowPetNotHittablePatch
                 // 奥斯提（她真正的随从）也不能被点到/被群攻波及 ——
                 // 用户设计：只有「替亡灵契约师挡下未被格挡的攻击伤害」时它才掉血。
                 bool isOsty = CharacterBosses.Core.BossOsty.IsBossOsty(creature);
+                // ★ v0.2.1377（用户 2026-12-17：「群攻牌会错误的使瓦皮受到双倍伤害。
+                //   应该像奥斯提一样不受群攻影响（不可被选中，只会承伤）」）：
+                //   瓦皮被《瓦皮的忠诚》吸伤 ⇒ 它**不能再自己出现在群攻目标表里**，
+                //   否则同一张群攻牌打两遍（一遍打主人被转嫁过来、一遍直接打它）。
+                //   和奥斯提同一处理：从 `HittableEnemies` 里摘掉（伤害照旧由转嫁入口结算）。
+                bool isWuppy = CharacterBosses.Core.BossWuppy.IsBossWuppy(creature);
                 bool drop = creature == null || !creature.IsAlive
                             || CharacterBosses.Core.BossShadowPets.IsShadowPet(creature)
-                            || isOsty;
+                            || isOsty
+                            || isWuppy;
                 if (isOsty && NoteOstyDropped())
                 {
                     Logger.Log("[CharBoss] 奥斯提已从「可命中敌人」里摘掉" +
@@ -1208,7 +1215,8 @@ public static class ShadowPetNotAnOpponentPatch
                     var each = __result[i];
                     if (each != null && each.IsAlive
                         && !CharacterBosses.Core.BossShadowPets.IsShadowPet(each)
-                        && !CharacterBosses.Core.BossOsty.IsBossOsty(each))   // 奥斯提同样不算「可打的对手」
+                        && !CharacterBosses.Core.BossOsty.IsBossOsty(each)    // 奥斯提同样不算「可打的对手」
+                        && !CharacterBosses.Core.BossWuppy.IsBossWuppy(each)) // 瓦皮同理：只承伤、不可被选中
                     {
                         kept?.Add(each);
                         continue;

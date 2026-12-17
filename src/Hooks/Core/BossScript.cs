@@ -1518,6 +1518,10 @@ public static class BossScriptRunner
             }
             catch (Exception e) { Logger.Log("[CharBoss] 手牌排序（保留牌挪到最右）失败: " + e.Message); }
         }
+        // ★ v0.2.1382（厨忍 native port）：手牌建完之后补一次「克隆」附魔 —— 佛和神呐本场带克隆
+        //   （作者原版是挂在 `BuildHand` 后缀上的，现在这段代码就在我们手里，直接调）。
+        try { Core.ChefMechanics.PrepareHand(cardBoss, pcs); }
+        catch { /* 纯增强，失败不影响战斗 */ }
         // ★ v0.2.346（用户 2026-11-03 再确认）：「谋杀」是**同一张牌**（她一直把它保留在手里），
         //   ⇒ 加伤**只增不减**：起点只在它**第一次进她手牌**时钉一次，之后整场都不再重置，
         //   每多抽一张就 +1（打出后再进手也接着之前的累计走）。

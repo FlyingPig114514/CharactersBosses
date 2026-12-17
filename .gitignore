@@ -56,6 +56,8 @@ opencode.jsonc
 # 反编译 / 侦察 / 游戏本体引用（体积大、可重新生成、有版权）
 /.recon/
 /.refs/
+# 第二轮反编/取证产物（63 MB 音频 bank 等，纯本机）
+/.recon2/
 
 # 第三方上传器仓库（独立仓库，随用随 clone）
 /sts2-mod-uploader-main/

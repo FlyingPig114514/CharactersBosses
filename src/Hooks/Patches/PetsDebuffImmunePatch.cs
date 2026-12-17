@@ -135,7 +135,10 @@ internal static class PetsDebuffGuard
 
             // ① 玩家侧生物本身（有些版本里宠物就在 PlayerCreatures 里）
             List<Creature> owners = new();
-            try { foreach (var c in combat.PlayerCreatures) if (c != null) owners.Add(c); }
+            // ★ v0.2.1368（用户 2026-12-17：「让所有敌方奥斯提和瓦皮也都获得无瑕」）：
+            //   以前只扫 `combat.PlayerCreatures`（玩家侧）⇒ Boss 自己那侧的奥斯提 / 瓦皮拿不到。
+            //   现在把**全场生物**都算进来（下面还有 `IsSummonerPet` 过滤，非宠物不会中）。
+            try { foreach (var c in combat.Creatures) if (c != null) owners.Add(c); }
             catch { /* 忽略 */ }
             foreach (var owner in owners)
             {
@@ -151,13 +154,8 @@ internal static class PetsDebuffGuard
                 if (!pet.IsAlive) continue;
                 if (!IsSummonerPet(pet)) continue;
                 if (HasOurBuff(pet)) continue;
-                // 她的召唤物（Boss 自己那侧）不发：这层 buff 是给玩家看的
-                try
-                {
-                    var po = pet.PetOwner;
-                    if (po?.Creature?.Monster is Monsters.CharBossMonster) continue;
-                }
-                catch { /* 忽略 */ }
+                // ★ v0.2.1368：原来这里**跳过 Boss 自己那一侧的召唤物**（「这层 buff 是给玩家看的」）——
+                //   用户要求敌方奥斯提 / 瓦皮也要有无瑕 ⇒ 这个跳过删掉。
 
                 Creature applier = pet.PetOwner?.Creature ?? pet;
                 await PowerCmd.Apply<Powers.PetDebuffImmunityPower>(ctx, pet, 1m, applier, null, false);
