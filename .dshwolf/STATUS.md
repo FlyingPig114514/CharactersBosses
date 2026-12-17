@@ -26,7 +26,11 @@
 生成器改了 6 个文件（都保持 UTF-8 **BOM**）：hp 表加 5 行（前四只 68；**厨忍填 170** ⇒ 公式 170+120+180×2 = 650）；`make-bosses-md` 加「蕾忍」到 `$charOrder`/`$charShort` + `Fight-Cmd`（`*_ENCOUNTER` 不再拼一次）+ Key 列对蕾忍显示 `LEXNINJA_*`（新增 `rosterKey`）；`build-site` / `make-markdown` / `make-markdown-en` 三处 `-match '_ENCOUNTER$'` + `runtimeLoc` 并进死亡提示表 + `$encSet` 白名单；支配表加一行蕾忍；`全部 42 只 Boss` 改成 `$designs.Count`；`i18n-en.json` 加 `chars/designs` 蕾忍 + **41 条回合备注英译** + `no_energy`。
 
 **验证**：
-- 三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1392  OK`；已装机（未重启游戏复验，用户上次是自己测的）
+- 三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1392  OK`；已装机
+- 重启复验（00:43 启动，PID 46020，游戏留着给用户测）：
+  `Mod loaded!（补丁目标 374 个，失败补丁类 13 个）`、`构建：v0.2.1392 / …`、
+  **`蕾忍 4 只：遭遇文案 + 支配文案已注入（encounters/ascension）`**（＝新补的 loc 在游戏里真的挂上了）、
+  4 只各自的 `本地化文本已注入（monsters/powers）` + 厨忍的 `（monsters/powers/encounters）`、godot `[ERROR]` 只有 2 条（SpireAdvisor）
 - dump：`OK: 12 个角色定义`（7 + 5）、`雷忍 LEXNINJA_BLADE → 刀忍（第 1 幕）` …5 条全在、`注意：有 N 个类型没查到中文名` 归零
 - `build-site`: `bosses=12 acts=24 designs=48 (main 22 + variant 26)`、`death messages: 54 encounters`、无 WARN
 - `make-markdown`: `设计 48 套`；`make-bosses-md`: `档位 48 个（一层 13 / 二层 15 / 三层 20）`；`make-markdown-en`: `designs 48` + `all strings translated`；`make-xlsx`: `总表 48 行`
