@@ -12,6 +12,7 @@
 
 using System.Collections;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -23,6 +24,8 @@ internal static class WikiDump
     private static readonly Dictionary<string, string> Relics = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> Powers = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> Monsters = new(StringComparer.Ordinal);
+    /// <summary>运行期注入的文案（5 只蕾忍的 loc 静态字典），见 <see cref="LoadRuntimeLoc"/>。</summary>
+    private static readonly Dictionary<string, string> RuntimeLoc = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> TypeToEntry = new(StringComparer.Ordinal);
     private static readonly List<string> Missed = new();
 
@@ -37,6 +40,9 @@ internal static class WikiDump
         ["TheDevil"] = "恶魔", ["TheTower"] = "高塔", ["TheStar"] = "星星",
         ["TheMoon"] = "月亮", ["TheSun"] = "太阳", ["Judgement"] = "审判", ["TheWorld"] = "世界",
         ["MythicForm"] = "神话形态", ["SongBow"] = "歌曲之弓",
+        // ★ 2026-12-17（v0.2.1391）：游戏本体还没给这两件写中文（`WUPPY` 是原版遗物「瓦皮」，
+        //   `KFC` 是蕾忍模组的「肯德基」，它的 key 是全大写不带分隔符，`Snake()` 会拼成 `K_F_C`）。
+        ["Wuppy"] = "瓦皮", ["KFC"] = "肯德基",
     };
 
     // 设计名与遭遇 id：主设计的 key（IRONCLAD_BOSS）**不是**遭遇 id（IRONCLAD_ANGER），
@@ -60,6 +66,31 @@ internal static class WikiDump
         ["REGENT_BOSS|3"] = ("无色储", "REGENT_COLORLESS"),
         ["FOOL_BOSS|3"] = ("塔罗愚", "FOOL_TAROT"),
         ["WATCHER_DIVINITY|3"] = ("神格观", "WATCHER_DIVINITY"),
+        // ★ 2026-12-17（v0.2.1391）：5 只蕾忍 Boss 本模组自带之后也进百科。
+        //   它们**一只就是一只**（不像原版角色那样「一幕一个主设计」）⇒ 每个 key 只在它真正
+        //   出场的那一幕登记一行；`fight` 指令用的是遭遇模型 id（`CHEF_NINJA_ENCOUNTER` 等，
+        //   和 `fight CHEF_NINJA_ENCOUNTER` 完全一致）。
+        ["LEXNINJA_BLADE|1"] = ("刀忍", "BLADE_NINJA_ENCOUNTER"),
+        ["LEXNINJA_HAND|2"] = ("手忍", "HAND_NINJA_ENCOUNTER"),
+        ["LEXNINJA_MU|2"] = ("姆忍", "MU_NINJA_ENCOUNTER"),
+        ["LEXNINJA_JIAHAO|3"] = ("嘉豪", "JIAHAO_NINJA_ENCOUNTER"),
+        ["LEXNINJA_CHEF|3"] = ("厨忍", "CHEF_NINJA_ENCOUNTER"),
+    };
+
+    /// <summary>
+    /// 蕾忍 5 只的导出表：`(定义类全名, 设计 Key, 出场幕 0 基)`。
+    /// 它们不在 `BossDefs.All` 那张「7 个原版角色」字典里（那是原版角色的分幕表），
+    /// 而是各自一个静态 `Def` —— 所以要单独遍历（v0.2.1391）。
+    /// ⚠ 需要**预加载蕾忍模组**（`LexNinja2.dll`）才导得出卡组/剧本：`NinjaTypes.Available` 为 false 时
+    ///   定义是空的（没装就干脆不导出，百科里也不会多出 5 只空壳）。
+    /// </summary>
+    private static readonly (string TypeName, string Key, int ActIndex)[] NinjaDefs =
+    {
+        ("CharacterBosses.Core.LexBladeNinjaDef", "LEXNINJA_BLADE", 0),
+        ("CharacterBosses.Core.LexHandNinjaDef", "LEXNINJA_HAND", 1),
+        ("CharacterBosses.Core.LexMuNinjaDef", "LEXNINJA_MU", 1),
+        ("CharacterBosses.Core.LexJiahaoNinjaDef", "LEXNINJA_JIAHAO", 2),
+        ("CharacterBosses.Core.ChefNinjaDef", "LEXNINJA_CHEF", 2),
     };
 
     private static readonly Dictionary<string, string> VariantName = new(StringComparer.Ordinal)
@@ -104,23 +135,41 @@ internal static class WikiDump
         //   不传这个参数时行为与以前完全一致。
         //   用法：在 4 个位置参数之后再跟一个目录（例如观者 mod 的工坊目录），不是 `--` 开头的都算候选。
         string? preloadDir = null;
+        // ★ 2026-12-17（v0.2.1391）：以前只认**最后一个**目录参数 ⇒ 想同时预加载
+        //   「观者 mod」和「蕾忍 mod」就做不到。现在把所有存在的目录参数都预加载（顺序照命令行）。
+        var preloadDirs = new List<string>();
         for (int i = 4; i < args.Length; i++)
         {
             if (args[i].StartsWith("--", StringComparison.Ordinal)) continue;
-            if (Directory.Exists(args[i])) preloadDir = args[i];
+            if (Directory.Exists(args[i])) preloadDirs.Add(args[i]);
         }
-        if (preloadDir != null)
+        preloadDir = preloadDirs.Count > 0 ? preloadDirs[preloadDirs.Count - 1] : null;
+        // ★ 2026-12-17（v0.2.1391）：**预加载目录也要进 `_probeDirs`**——
+        //   蕾忍的牌继承 `LexNinja2BaseCard`，而那个基类用到了 `STS2-RitsuLib.Runtime`（RitsuLib 那个 mod）。
+        //   只在同一个目录里找依赖的话会抛 `FileNotFoundException: Could not load file or assembly
+        //   'STS2-RitsuLib.Runtime'` ⇒ `asm.GetType(...)` 全部失败 ⇒ 蕾忍每张牌都解析不出来
+        //   （实测：百科里只剩原版牌「狂宴 / 腐朽」）。把预加载目录也交给 AssemblyResolve 就能跨目录找到。
+        if (preloadDirs.Count > 0)
         {
-            foreach (var dll in Directory.GetFiles(preloadDir, "*.dll"))
+            var probe = new List<string>(_probeDirs ?? Array.Empty<string>());
+            probe.AddRange(preloadDirs);
+            _probeDirs = probe.ToArray();
+        }
+        var preloadSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dir in preloadDirs)
+        {
+            foreach (var dll in Directory.GetFiles(dir, "*.dll"))
             {
+                string name = Path.GetFileName(dll);
+                if (!preloadSeen.Add(name)) continue;   // 同名只加载一次（观者那两个 mod 都有 Watcher.dll）
                 try
                 {
                     Assembly.LoadFrom(dll);
-                    Console.WriteLine("[INFO] 预加载 " + Path.GetFileName(dll));
+                    Console.WriteLine("[INFO] 预加载 " + name + "（" + Path.GetFileName(dir) + "）");
                 }
                 catch (Exception e)
                 {
-                    Console.Error.WriteLine("[WARN] 预加载失败 " + Path.GetFileName(dll) + ": " + e.GetBaseException().Message);
+                    Console.Error.WriteLine("[WARN] 预加载失败 " + name + ": " + e.GetBaseException().Message);
                 }
             }
         }
@@ -130,6 +179,51 @@ internal static class WikiDump
         Assembly impl;
         try { impl = Assembly.LoadFrom(implPath); }
         catch (Exception e) { Console.Error.WriteLine("load impl failed: " + e); return 3; }
+        LoadRuntimeLoc(impl);
+
+        // ★ 2026-12-17（v0.2.1391）：`--probe-ninja` —— 诊断「蕾忍模组类型到底解析出来没有」。
+        //   用法：wiki-dump <impl.dll> <gameDir> <out.json> <root> --probe-ninja <蕾忍mod目录>
+        if (args.Length > 4 && args[4] == "--probe-ninja")
+        {
+            try
+            {
+                var nt = impl.GetType("CharacterBosses.Core.NinjaTypes", false);
+                if (nt == null) { Console.WriteLine("找不到 NinjaTypes"); return 0; }
+                var asmMethod = nt.GetMethod("Asm", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+                var anyMethod = nt.GetMethod("Any", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
+                                             null, new[] { typeof(string) }, null);
+                var asm = asmMethod?.Invoke(null, null) as Assembly;
+                Console.WriteLine("NinjaTypes.Asm() = " + (asm == null ? "<null>" : asm.FullName));
+                foreach (var nm in new[] { "LeLiSu", "ShakeShakeHands", "DragonFruit" })
+                {
+                    if (asm == null) continue;
+                    foreach (var ns in new[] { "LexNinja2.LexNinja2Code.Cards.Tokens", "LexNinja2.LexNinja2Code.Cards.Basics", "LexNinja2.LexNinja2Code.Relics" })
+                    {
+                        string full = ns + "." + nm;
+                        try
+                        {
+                            var t2 = asm.GetType(full, throwOnError: true);
+                            Console.WriteLine($"  GetType({full}) = {(t2 == null ? "<null>" : t2.FullName)}");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"  GetType({full}) 抛 {ex.GetBaseException().GetType().Name}: {ex.GetBaseException().Message}");
+                        }
+                    }
+                }
+                foreach (var nm in new[] { "LeLiSu", "ShakeShakeHands", "DragonFruit", "DarkSoulCut", "HamoodKillAll", "StrikeNinja", "IceCream", "Feed" })
+                {
+                    object? t = null;
+                    string err = "";
+                    try { t = anyMethod?.Invoke(null, new object[] { nm }); }
+                    catch (Exception ex) { err = " ← " + ex.GetBaseException().GetType().Name + ": " + ex.GetBaseException().Message; }
+                    var ty = t as Type;
+                    Console.WriteLine($"  Any({nm}) = {(ty == null ? "<null>" : ty.FullName)}{err}");
+                }
+            }
+            catch (Exception e) { Console.WriteLine("probe-ninja failed: " + e.GetBaseException()); }
+            return 0;
+        }
 
         if (args.Length > 4 && args[4] == "--probe")
         {
@@ -221,6 +315,37 @@ internal static class WikiDump
             try { bosses.Add(DumpDefinition(kv.Key, kv.Value, infoTable)); }
             catch (Exception e) { Console.Error.WriteLine($"dump {kv.Key} 失败: {e.GetBaseException().Message}"); }
         }
+
+        // ★ 2026-12-17（v0.2.1391）：**5 只蕾忍 Boss**（`LEXNINJA_*`）—— 它们不在 `BossDefs.All` 里，
+        //   各自有一个静态 `Def`。没预加载蕾忍模组时定义是空的（卡组/剧本都空）⇒ 整只跳过，
+        //   不往百科里塞空壳。
+        foreach (var (typeName, key, actIndex) in NinjaDefs)
+        {
+            try
+            {
+                var defType = FindType(impl, typeName);
+                if (defType == null) { Console.Error.WriteLine($"蕾忍 {key}: 找不到定义类 {typeName}（跳过）"); continue; }
+                var def = defType.GetProperty("Def", BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+                if (def == null) { Console.Error.WriteLine($"蕾忍 {key}: Def 为 null（跳过）"); continue; }
+
+                var deckByAct = GetField(def, "DeckByAct") as Array;
+                var scriptByAct = GetField(def, "ScriptByAct") as Array;
+                // 蕾忍 5 只把卡组登记在**散装**的 `Deck` 上（`DeckByAct` 是空的），
+                // 姆忍更是**没有逐回合剧本**（`ScriptByAct` 也是空的）⇒ 空不空要三个都看。
+                bool empty = ArrayAt(deckByAct, actIndex) == null
+                             && ArrayAt(scriptByAct, actIndex) == null
+                             && TypeNames(GetField(def, "Deck")).Count == 0;
+                if (empty)
+                {
+                    Console.Error.WriteLine($"蕾忍 {key}: 卡组与剧本都空 ⇒ 跳过（蕾忍模组没预加载？）");
+                    continue;
+                }
+                bosses.Add(DumpDefinition(key, def, infoTable, actIndex));
+                Console.WriteLine($"[INFO] 蕾忍 {key} → {DesignName(key, actIndex + 1)}（第 {actIndex + 1} 幕）");
+            }
+            catch (Exception e) { Console.Error.WriteLine($"dump 蕾忍 {key} 失败: {e.GetBaseException().Message}"); }
+        }
+
         bosses.Sort((a, b) => string.CompareOrdinal((string)a["key"], (string)b["key"]));
 
         var rootObj = new Dictionary<string, object>
@@ -228,6 +353,11 @@ internal static class WikiDump
             ["generatedFrom"] = Path.GetFileName(implPath),
             ["generatedAt"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
             ["cardNameMisses"] = Missed,
+            // ★ 2026-12-17（v0.2.1391）：**运行期注入的本地化**（5 只蕾忍那套 `CHEF_NINJA_BOSS.special`
+            //   之类 —— 它们不在任何 json 里，而是 C# 静态字典，由 `ChefLoc` / `LexNinjaLoc` / `LexHandLoc` /
+            //   `LexJiahaoLoc` / `LexMuLoc` 在游戏里塞进 LocManager）。这里把那些字典读出来给生成器用，
+            //   否则百科里特殊效果 / 死亡提示只会显示裸 key。
+            ["runtimeLoc"] = RuntimeLoc,
             ["bosses"] = bosses,
         };
 
@@ -274,6 +404,8 @@ internal static class WikiDump
             Load(Path.Combine(watcherLoc, "zhs_powers.json"), Powers);
         }
 
+        // ★ 2026-12-17（v0.2.1391）：**蕾忍模组**（3747530622）的 zhs 表也读进来 —— 见本函数末尾。
+
         // 先读**游戏本体**的中文表（tools\tmp\zhs_*.json 是从游戏 pck 里 dump 出来的全量表），
         // 再用本模组自己的 content\localization\zhs\* 覆盖/补充（本模组的牌、遗物、能力只在后者里）。
         string gameLoc = Path.Combine(root, "tools", "tmp");
@@ -287,6 +419,80 @@ internal static class WikiDump
         Load(Path.Combine(ours, "relics.json"), Relics);
         Load(Path.Combine(ours, "powers.json"), Powers);
         Load(Path.Combine(ours, "monsters.json"), Monsters);
+
+        // ★ 2026-12-17（v0.2.1391）：**蕾忍模组**（3747530622）的 zhs 表 —— 5 只蕾忍 Boss 的
+        //   卡 / 遗物 / 能力全是它那边定义的（`tools\tmp\loc-all\LexNinja2_zhs_*.json` 是从它的
+        //   pck 里 dump 出来的），不读的话百科里全是裸类名（`LeeLiSu` 这种）。
+        //   放在**最后**读：同名 key 以蕾忍模组的为准（它的牌名本来就是我们照抄的源）。
+        //   文件不存在就安静跳过（没装蕾忍 mod 时那些 key 也用不上）。
+        string ninjaLoc = Path.Combine(root, "tools", "tmp", "loc-all");
+        if (File.Exists(Path.Combine(ninjaLoc, "LexNinja2_zhs_cards.json")))
+        {
+            // ⚠ 蕾忍的 key 带自己的前缀（`LEX_NINJA2_CARD_LE_LI_SU.title`），而本工具查名用的是
+            //   `Snake(类名)`（`LE_LI_SU`）⇒ 载入时把前缀剥掉，两边才对得上。
+            LoadStrip(Path.Combine(ninjaLoc, "LexNinja2_zhs_cards.json"), Cards, "LEX_NINJA2_CARD_");
+            LoadStrip(Path.Combine(ninjaLoc, "LexNinja2_zhs_relics.json"), Relics, "LEX_NINJA2_RELIC_");
+            LoadStrip(Path.Combine(ninjaLoc, "LexNinja2_zhs_powers.json"), Powers, "LEX_NINJA2_POWER_");
+        }
+    }
+
+    /// <summary>
+    /// 把**运行期注入的本地化**也读进来（v0.2.1391）。
+    ///
+    /// 5 只蕾忍的 Boss 名 / 特殊效果 / 败北台词不在任何 json 里 —— 它们是 C# 静态字典
+    /// （`ChefLoc` / `LexNinjaLoc` / `LexHandLoc` / `LexJiahaoLoc` / `LexMuLoc`），游戏里由
+    /// `LocTableOverrideApplyPatch` 塞进 LocManager。副本地化工具不跑游戏，所以直接反射那些字典。
+    /// 读到的键同时并进 Monsters/Powers（让 `LocText` 能解析 `*_BOSS.special`），
+    /// 并原样写进 data.json 的 `runtimeLoc`（生成器拿它补死亡提示）。
+    /// </summary>
+    private static void LoadRuntimeLoc(Assembly impl)
+    {
+        foreach (var typeName in new[]
+                 {
+                     "CharacterBosses.Core.ChefLoc", "CharacterBosses.Core.LexNinjaLoc",
+                     "CharacterBosses.Core.LexHandLoc", "CharacterBosses.Core.LexJiahaoLoc",
+                     "CharacterBosses.Core.LexMuLoc",
+                     // 4 只蕾忍的遭遇文案 + 恐惧支配文案（v0.2.1392 补搬的那两张表）
+                     "CharacterBosses.Core.LexNinjaEncounters",
+                 })
+        {
+            try
+            {
+                var t = FindType(impl, typeName);
+                if (t == null) { Console.Error.WriteLine("[WARN] 找不到本地化注入类: " + typeName); continue; }
+                int n = 0;
+                foreach (var f in t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
+                {
+                    if (f.GetValue(null) is not IDictionary dict) continue;
+                    foreach (DictionaryEntry e in dict)
+                    {
+                        string key = Convert.ToString(e.Key) ?? "";
+                        string val = Convert.ToString(e.Value) ?? "";
+                        if (key.Length == 0 || val.Length == 0) continue;
+                        RuntimeLoc[key] = val;
+                        // `.special` / `.title` / `.description` 全部并进 Monsters：`LocText` 就是按
+                        // Monsters → Powers → Cards 的顺序找的，Boss 特殊效果那种 `XXX_BOSS.special` 只有它收。
+                        Monsters[key] = val;
+                        Powers[key] = val;
+                        n++;
+                    }
+                }
+                Console.WriteLine($"[INFO] 运行期文案 {typeName.Split('.').Last()}：{n} 条");
+            }
+            catch (Exception e) { Console.Error.WriteLine($"[WARN] 读 {typeName} 失败: {e.GetBaseException().Message}"); }
+        }
+    }
+
+    /// <summary>读一份本地化表，并把 key 的固定前缀剥掉（蕾忍那套 `LEX_NINJA2_CARD_` 之类）。</summary>
+    private static void LoadStrip(string path, Dictionary<string, string> dict, string prefix)
+    {
+        if (!File.Exists(path)) { Console.Error.WriteLine("缺本地化文件: " + path); return; }
+        using var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+        foreach (var p in doc.RootElement.EnumerateObject())
+        {
+            string key = p.Name.StartsWith(prefix, StringComparison.Ordinal) ? p.Name.Substring(prefix.Length) : p.Name;
+            dict[key] = p.Value.GetString() ?? "";
+        }
     }
 
     private static void Load(string path, Dictionary<string, string> dict)
@@ -319,6 +525,7 @@ internal static class WikiDump
         string entry = TypeToEntry.TryGetValue(typeName, out var mapped) ? mapped : Snake(typeName);
         if (Cards.TryGetValue(entry + ".title", out var name) && name.Length > 0) return name;
         if (!Missed.Contains(typeName)) Missed.Add(typeName);
+        try { Console.Error.WriteLine($"[WARN] 查不到中文牌名: {typeName}（试了 {entry}.title）"); } catch { }
         return typeName;
     }
 
@@ -329,6 +536,7 @@ internal static class WikiDump
         string entry = TypeToEntry.TryGetValue(typeName, out var mapped) ? mapped : Snake(typeName);
         if (Relics.TryGetValue(entry + ".title", out var name) && name.Length > 0) return name;
         if (!Missed.Contains(typeName)) Missed.Add(typeName);
+        try { Console.Error.WriteLine($"[WARN] 查不到中文遗物名: {typeName}（试了 {entry}.title）"); } catch { }
         return typeName;
     }
 
@@ -498,7 +706,7 @@ internal static class WikiDump
     }
 
     // ── 定义 ───────────────────────────────────────────────
-    private static Dictionary<string, object> DumpDefinition(string key, object def, Dictionary<string, string> infoTable)
+    private static Dictionary<string, object> DumpDefinition(string key, object def, Dictionary<string, string> infoTable, int onlyAct = -1)
     {
         var hp = GetField(def, "Hp") as Array;
         var energy = GetField(def, "Energy") as Array;
@@ -516,11 +724,20 @@ internal static class WikiDump
 
         for (int act = 0; act < acts; act++)
         {
+            // ★ 2026-12-17（v0.2.1391）：蕾忍 5 只是「一只就是一只」，定义里四幕挂的是同一份剧本
+            //   （为了控制台 `fight` 在任意一幕都能开房）⇒ 只导出它真正出场的那一幕，
+            //   否则同一只 Boss 会在百科里出现 3～4 遍。
+            if (onlyAct >= 0 && act != onlyAct) continue;
+
             // 先算出代码登记的卡组：剧本没标洗牌时要用「卡组张数 ÷ 每回合抽牌」推算首次洗牌回合
             var deck = TypeNames(ArrayAt(deckByAct, act));
+            // ★ 2026-12-17（v0.2.1391）：蕾忍 5 只（`onlyAct >= 0`）的卡组登记在散装的 `Deck` 上
+            //   ⇒ 这一幕没有按幕卡组时退回它。**只对蕾忍生效**：原版角色那几处「空壳幕」
+            //   （愚者第 1/2 幕之类）靠的就是「这一幕没卡组」才被认出来，不能被这里的兜底填上。
+            if (onlyAct >= 0 && deck.Count == 0) deck = TypeNames(GetField(def, "Deck"));
             // ★ v0.2.939：塔罗愚的遗物登记在 `RelicsByAct[2]`（不是 `Relics`）⇒ 两处都要看
             bool hasIceCream = false;
-            foreach (var rn in TypeNames(Prop<object>(def, "Relics"))) if (rn.IndexOf("IceCream", StringComparison.Ordinal) >= 0) hasIceCream = true;
+            foreach (var rn in TypeNames(GetField(def, "Relics"))) if (rn.IndexOf("IceCream", StringComparison.Ordinal) >= 0) hasIceCream = true;
             foreach (var rn in TypeNames(ArrayAt(relicsByAct, act))) if (rn.IndexOf("IceCream", StringComparison.Ordinal) >= 0) hasIceCream = true;
             var script = DumpScript(ArrayAt(scriptByAct, act), IntAt(energy, act), IntAt(handSize, act), deck.Count, hasIceCream);
 
@@ -563,7 +780,11 @@ internal static class WikiDump
                 ["deck"] = DeckFromScriptOrRegistered(script, deck),
                 ["deckRegistered"] = deck.Select(CardName).Where(s => s.Length > 0).ToList(),
                 ["deckNote"] = DeckNote(script),
-                ["relics"] = TypeNames(ArrayAt(relicsByAct, act)).Select(RelicName).ToList(),
+                ["relics"] = (TypeNames(ArrayAt(relicsByAct, act)).Count > 0
+                        ? TypeNames(ArrayAt(relicsByAct, act))
+                        // ★ 2026-12-17（v0.2.1391）：蕾忍 5 只是把遗物登记在**散装**的 `Relics` 上
+                        //   （`RelicsByAct` 是空的）⇒ 没有按幕那一条时退回它，否则百科里遗物一栏是空的。
+                        : TypeNames(GetField(def, "Relics"))).Select(RelicName).ToList(),
                 ["potions"] = TypeNames(ArrayAt(potionsByAct, act)).Select(RelicName).ToList(),
                 ["dreadUpgrades"] = TypeNames(ArrayAt(dreadUpByAct, act)).Select(CardName).ToList(),
                 // ★ v0.2.874（用户 2026-11-22：「github 的 wiki 上好像没有写进阶增强」）：
@@ -799,10 +1020,21 @@ internal static class WikiDump
             if (xCost) card["xCost"] = true;
             try
             {
-                var inst = Activator.CreateInstance(cardType);
-                var mType = cardType.GetMethod("get_Type", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                var vType = mType?.Invoke(inst, null);
-                if (vType != null) card["cardType"] = vType.ToString();
+                // ★ 2026-12-17（v0.2.1391）：蕾忍的牌实例化会崩（见 CardCost / UnsafeToInstantiate）⇒
+                //   牌型改从 IL 的 `base(<cost>, (CardType)<n>, …)` 读。
+                if (UnsafeToInstantiate(cardType))
+                {
+                    var meta = CardMetaFromIl(cardType);
+                    if (meta != null && meta.Value.CardType.Length > 0) card["cardType"] = meta.Value.CardType;
+                    if (meta != null && meta.Value.XCost) card["xCost"] = true;
+                }
+                else
+                {
+                    var inst = Activator.CreateInstance(cardType);
+                    var mType = cardType.GetMethod("get_Type", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                    var vType = mType?.Invoke(inst, null);
+                    if (vType != null) card["cardType"] = vType.ToString();
+                }
             }
             catch { /* 取不到就算了 */ }
         }
@@ -1157,6 +1389,23 @@ internal static class WikiDump
         if (t == null) return (0, false);
         if (CostCache.TryGetValue((t, upgraded), out var hit)) return hit;
         var result = (0, false);
+        // ★ 2026-12-17（v0.2.1391）：**蕾忍的牌不能实例化** —— 有些牌（人民收米术 …）的 `CanonicalVars`
+        //   会走 `NinjaHelper.GetValueByChallengeMode` → RitsuLib 配置 → `Godot.OS.GetCmdlineArgs()`，
+        //   而本工具没加载 Godot 原生库 ⇒ **访问违例 0xC0000005 直接杀掉进程**（catch 不住）。
+        //   ⇒ 这类牌的费用 / 牌型改从 IL 里读（`base(<cost>, (CardType)<n>, …)` 的字面常量）。
+        if (UnsafeToInstantiate(t))
+        {
+            var meta = CardMetaFromIl(t);
+            if (meta != null)
+            {
+                int c0 = meta.Value.Cost;
+                if (upgraded && !meta.Value.XCost && c0 > 0 && OnUpgradeLowersCost(t)) c0 = Math.Max(0, c0 - 1);
+                CostCache[(t, upgraded)] = (c0, meta.Value.XCost);
+                return (c0, meta.Value.XCost);
+            }
+            CostCache[(t, upgraded)] = (0, false);
+            return (0, false);
+        }
         try
         {
             var inst = Activator.CreateInstance(t);
@@ -1180,6 +1429,186 @@ internal static class WikiDump
         catch { /* 造不出来就按 0 费算 */ }
         CostCache[(t, upgraded)] = result;
         return result;
+    }
+
+    /// <summary>
+    /// 这个牌的类型**能不能安全地 `Activator.CreateInstance`**（v0.2.1391）。
+    ///
+    /// 原版牌与观者牌随便造；**蕾忍（`LexNinja2`）的牌不行** —— 它们的 `CanonicalVars` 会读
+    /// RitsuLib 的配置，那条路走到 `Godot.OS.GetCmdlineArgs()`，本工具没加载 Godot 原生库 ⇒
+    /// 访问违例 0xC0000005，**整个进程直接死**（托管 try/catch 拦不住）。
+    /// </summary>
+    private static bool UnsafeToInstantiate(Type t)
+    {
+        if (t == null) return false;
+        try
+        {
+            var asm = t.Assembly.GetName().Name ?? "";
+            if (asm == "LexNinja2") return true;
+            // 同作者那一套（RitsuLib 系）的牌同样可能碰 Godot：一并保守处理。
+            if (asm.StartsWith("STS2-RitsuLib", StringComparison.Ordinal)) return true;
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    /// <summary>
+    /// 从 IL 里读「费用 / 牌型 / 是不是 X 费」（不实例化）。
+    ///
+    /// 依据：StS2 的牌都是在自己的无参构造里调基类 `base(cost, (CardType)n, (CardRarity)n, (TargetType)n)`
+    /// —— 那几个都是**编译期常量**（实测 `LeLiSu : base(0, (CardType)2, …)`）。
+    /// X 费则是重写 `HasEnergyCostX => true`（getter 里就一条 `ldc.i4.1; ret`）。
+    /// </summary>
+    private static (int Cost, string CardType, bool XCost)? CardMetaFromIl(Type t)
+    {
+        try
+        {
+            var ctor = t.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                                        null, Type.EmptyTypes, null);
+            var il = ctor?.GetMethodBody()?.GetILAsByteArray();
+            if (ctor == null || il == null) return null;
+
+            var consts = new List<int>();
+            foreach (var (op, token, operandInt) in WalkIl(il))
+            {
+                if (op == OpCodes.Ldc_I4_M1) { consts.Add(-1); continue; }
+                if (op == OpCodes.Ldc_I4_0) { consts.Add(0); continue; }
+                if (op == OpCodes.Ldc_I4_1) { consts.Add(1); continue; }
+                if (op == OpCodes.Ldc_I4_2) { consts.Add(2); continue; }
+                if (op == OpCodes.Ldc_I4_3) { consts.Add(3); continue; }
+                if (op == OpCodes.Ldc_I4_4) { consts.Add(4); continue; }
+                if (op == OpCodes.Ldc_I4_5) { consts.Add(5); continue; }
+                if (op == OpCodes.Ldc_I4_6) { consts.Add(6); continue; }
+                if (op == OpCodes.Ldc_I4_7) { consts.Add(7); continue; }
+                if (op == OpCodes.Ldc_I4_8) { consts.Add(8); continue; }
+                if (op == OpCodes.Ldc_I4_S || op == OpCodes.Ldc_I4) { consts.Add(operandInt); continue; }
+
+                if (op == OpCodes.Call || op == OpCodes.Callvirt)
+                {
+                    MethodBase? m = null;
+                    try { m = ctor.Module.ResolveMethod(token, t.GetGenericArguments(), null); } catch { m = null; }
+                    var ps = m?.GetParameters();
+                    if (m != null && m.Name == ".ctor" && ps != null && ps.Length >= 1 && ps[0].ParameterType == typeof(int))
+                    {
+                        int cost = consts.Count >= 1 ? consts[0] : 0;
+                        string cardType = "";
+                        if (consts.Count >= 2 && ps.Length >= 2 && ps[1].ParameterType.IsEnum)
+                        {
+                            try { cardType = Enum.ToObject(ps[1].ParameterType, consts[1]).ToString() ?? ""; }
+                            catch { cardType = ""; }
+                        }
+                        return (cost, cardType, OverridesHasEnergyCostX(t));
+                    }
+                    consts.Clear();
+                    continue;
+                }
+                consts.Clear();
+            }
+            return null;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>`HasEnergyCostX` 是不是被这张牌重写成 `true`（`ldc.i4.1; ret`）。</summary>
+    private static bool OverridesHasEnergyCostX(Type t)
+    {
+        try
+        {
+            var m = t.GetProperty("HasEnergyCostX", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetMethod;
+            if (m == null || (m.DeclaringType?.FullName ?? "") == "MegaCrit.Sts2.Core.Models.CardModel") return false;
+            var il = m.GetMethodBody()?.GetILAsByteArray();
+            if (il == null) return false;
+            foreach (var (op, _, operandInt) in WalkIl(il))
+            {
+                if (op == OpCodes.Ldc_I4_1) return true;
+                if (op == OpCodes.Ldc_I4_0) return false;
+                if (op == OpCodes.Ldc_I4_S || op == OpCodes.Ldc_I4) return operandInt != 0;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    private static readonly Dictionary<short, OpCode> OneByteOpCodes = BuildOpCodeTable(two: false);
+    private static readonly Dictionary<short, OpCode> TwoByteOpCodes = BuildOpCodeTable(two: true);
+
+    private static Dictionary<short, OpCode> BuildOpCodeTable(bool two)
+    {
+        var table = new Dictionary<short, OpCode>();
+        foreach (var f in typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static))
+        {
+            if (f.GetValue(null) is not OpCode op) continue;
+            bool isTwo = (op.Value & 0xFF00) != 0;
+            if (isTwo != two) continue;
+            table[unchecked((short)(op.Value & 0xFF))] = op;
+        }
+        return table;
+    }
+
+    /// <summary>按 OpCode 的操作数长度线性走一遍 IL（返回 `(指令, 元数据 token, 立即数)`）。</summary>
+    private static IEnumerable<(OpCode Op, int Token, int OperandInt)> WalkIl(byte[] il)
+    {
+        int i = 0;
+        while (i < il.Length)
+        {
+            OpCode op;
+            if (il[i] == 0xFE)
+            {
+                if (i + 1 >= il.Length) yield break;
+                if (!TwoByteOpCodes.TryGetValue(il[i + 1], out op)) yield break;
+                i += 2;
+            }
+            else
+            {
+                if (!OneByteOpCodes.TryGetValue(il[i], out op)) yield break;
+                i += 1;
+            }
+
+            int token = 0, imm = 0;
+            switch (op.OperandType)
+            {
+                case OperandType.InlineNone:
+                    break;
+                case OperandType.ShortInlineBrTarget:
+                case OperandType.ShortInlineI:
+                case OperandType.ShortInlineVar:
+                    if (i >= il.Length) yield break;
+                    imm = (sbyte)il[i];
+                    i += 1;
+                    break;
+                case OperandType.InlineVar:
+                    i += 2;
+                    break;
+                case OperandType.InlineBrTarget:
+                case OperandType.InlineField:
+                case OperandType.InlineMethod:
+                case OperandType.InlineSig:
+                case OperandType.InlineString:
+                case OperandType.InlineTok:
+                case OperandType.InlineType:
+                case OperandType.InlineI:
+                case OperandType.ShortInlineR:
+                    if (i + 4 > il.Length) yield break;
+                    token = BitConverter.ToInt32(il, i);
+                    imm = token;
+                    i += 4;
+                    break;
+                case OperandType.InlineI8:
+                case OperandType.InlineR:
+                    if (i + 8 > il.Length) yield break;
+                    i += 8;
+                    break;
+                case OperandType.InlineSwitch:
+                    if (i + 4 > il.Length) yield break;
+                    int n = BitConverter.ToInt32(il, i);
+                    i += 4 + 4 * n;
+                    break;
+                default:
+                    i += 4;
+                    break;
+            }
+            yield return (op, token, imm);
+        }
     }
 
     /// <summary>这张牌的 `OnUpgrade()` 里有没有 `EnergyCost.UpgradeBy(...)`（= 升级会改费用）。</summary>
@@ -1222,6 +1651,9 @@ internal static class WikiDump
     private static string CharacterName(Type t, string defKey)
     {
         if (defKey.StartsWith("WATCHER", StringComparison.Ordinal)) return "观者";
+        // ★ 2026-12-17（v0.2.1391）：蕾忍 5 只 —— 它们的 `CharacterType` 是蕾忍模组的角色类型
+        //   （`LexNinja2Code.Character.LexNinja2` 之类），没装/没预加载时是占位符 ⇒ 一律按 key 认。
+        if (defKey.StartsWith("LEXNINJA", StringComparison.Ordinal)) return "蕾忍";
         string n = t?.Name ?? "";
         switch (n)
         {

@@ -24,6 +24,9 @@ $data = ConvertFrom-Json ([System.IO.File]::ReadAllText($dataPath, [System.Text.
 $StartHp = @{
     'IRONCLAD_BOSS' = 80; 'SILENT_BOSS' = 70; 'DEFECT_BOSS' = 75; 'NECROBINDER_BOSS' = 66
     'REGENT_BOSS' = 75; 'FOOL_BOSS' = 75; 'WATCHER_DIVINITY' = 72
+    # ★ 2026-12-17（v0.2.1391）：5 只蕾忍 Boss（前四只基础血 68 走涅奥口径；厨忍血量固定 650 ⇒ 填 170 让公式算出 650）
+    'LEXNINJA_BLADE' = 68; 'LEXNINJA_HAND' = 68; 'LEXNINJA_MU' = 68; 'LEXNINJA_JIAHAO' = 68
+    'LEXNINJA_CHEF' = 170
 }
 
 # ── 工具函数（必须在使用前定义）──────────────────────────

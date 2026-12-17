@@ -31,6 +31,13 @@ if (Test-Path $LossPath) {
     $locDoc = ConvertFrom-Json ([System.IO.File]::ReadAllText($LossPath, [System.Text.Encoding]::UTF8))
     foreach ($p in $locDoc.PSObject.Properties) { $Loss[$p.Name] = [string]$p.Value }
 }
+# ★ 2026-12-17（v0.2.1391）：5 只蕾忍的败北台词 / 特殊效果不在 json 里 —— 它们是 C# 静态字典
+#   （ChefLoc / LexNinjaLoc / LexHandLoc / LexJiahaoLoc / LexMuLoc），由 wiki-dump 反射读出放进 data.json 的 runtimeLoc。
+if ($data.runtimeLoc) {
+    foreach ($p in $data.runtimeLoc.PSObject.Properties) {
+        if (-not $Loss.ContainsKey($p.Name)) { $Loss[$p.Name] = [string]$p.Value }
+    }
+}
 $LossLabels = @{
     'loss_tarot'    = '死于塔罗愚、且死者角色对应某张塔罗牌时'
     'loss_pressure' = '被「点穴」打死时'
@@ -40,7 +47,8 @@ $LossLabels = @{
 function Loss-Of([string]$encounter) {
     $out = @()
     if (-not $encounter) { return $out }
-    $entry = $encounter + '_BOSS_ENCOUNTER'
+    # ★ v0.2.1391：5 只蕾忍的遭遇 id 就是 `*_ENCOUNTER`（`CHEF_NINJA_ENCOUNTER`），别再拼一次
+    $entry = if ($encounter -match '_ENCOUNTER$') { $encounter } else { $encounter + '_BOSS_ENCOUNTER' }
     $k = $entry + '.loss'
     if ($Loss.ContainsKey($k)) { $out += [pscustomobject]@{ Label = ''; Text = $Loss[$k] } }
     foreach ($name in @($Loss.Keys | Sort-Object)) {
@@ -78,6 +86,9 @@ try {
 $StartHp = @{
     'IRONCLAD_BOSS' = 80; 'SILENT_BOSS' = 70; 'DEFECT_BOSS' = 75; 'NECROBINDER_BOSS' = 66
     'REGENT_BOSS' = 75; 'FOOL_BOSS' = 75; 'WATCHER_DIVINITY' = 72
+    # ★ 2026-12-17（v0.2.1391）：5 只蕾忍 Boss（前四只 68 走涅奥口径；厨忍血量固定 650 ⇒ 填 170 让公式算出 650）
+    'LEXNINJA_BLADE' = 68; 'LEXNINJA_HAND' = 68; 'LEXNINJA_MU' = 68; 'LEXNINJA_JIAHAO' = 68
+    'LEXNINJA_CHEF' = 170
 }
 
 function Get-Hp([string]$defKey, [int]$actNo, [int]$actBaseHp, [int]$firstBaseHp, [int]$variantBonus) {
@@ -363,7 +374,8 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('> 和游戏里实际跑的那一份完全同源，不存在手抄过期。导出时间：**' + $data.generatedAt + '**（' + $data.generatedFrom + '）。')
 [void]$sb.AppendLine('>')
 [void]$sb.AppendLine('> **血量** = 角色基础血量 + 该幕额外 + 涅奥的祝福 120 + 每进一幕 180×(幕−1) + 变体额外')
-[void]$sb.AppendLine('> （铁甲战士 80 / 静默猎手 70 / 故障机器人 75 / 亡灵契约师 66 / 储君 75 / 愚者 75 / 观者 72）')
+[void]$sb.AppendLine('> （铁甲战士 80 / 静默猎手 70 / 故障机器人 75 / 亡灵契约师 66 / 储君 75 / 愚者 75 / 观者 72 / 蕾忍 68）
+> ⚠ **厨忍（第三幕）血量固定 650**（不吃涅奥的祝福加成）—— 他身上一堆加血上限的遗物 + 「狂宴」。')
 [void]$sb.AppendLine('>')
 [void]$sb.AppendLine('> **读法**：「打出」= 剧本排队要打的牌（顺序即真实出牌顺序）；「不出」= 被她自己烧掉 / 丢弃 / 保留没打 / 只显示意图的牌。')
 [void]$sb.AppendLine('> 牌打到最后没费的那几张仍列在「打出」里，每回合的**备注**会写明是哪几张没费。')
@@ -542,7 +554,9 @@ foreach ($a in @(1, 2, 3)) {
         [void]$sb.AppendLine('### ' + $d.Name + '　`' + $d.Key + '`')
         [void]$sb.AppendLine('')
         [void]$sb.AppendLine('- **角色 / 幕**：' + $d.Char + ' · 第 ' + $d.Act + ' 幕 · ' + $d.NumberLabel)
-        [void]$sb.AppendLine('- **控制台**：`fight ' + $d.Encounter + '_BOSS_ENCOUNTER`')
+        # ★ v0.2.1392：蕾忍那 5 只的遭遇 id 已经是 `*_ENCOUNTER`，别再拼一次
+    $fightCmd = if ($d.Encounter -match '_ENCOUNTER$') { $d.Encounter } else { $d.Encounter + '_BOSS_ENCOUNTER' }
+    [void]$sb.AppendLine('- **控制台**：`fight ' + $fightCmd + '`')
         foreach ($lm in @($d.LossMessages)) {
             if ($lm.Label) { [void]$sb.AppendLine('- **死亡提示**（' + $lm.Label + '）：' + (MdText $lm.Text)) }
             else { [void]$sb.AppendLine('- **死亡提示**：' + (MdText $lm.Text)) }
@@ -666,6 +680,8 @@ foreach ($a in @(1, 2, 3)) {
 [void]$sb.AppendLine('| 亡灵契约师 | 你的回合开始时，随机 1 张手牌在本回合费用 **+1** | 不分层 |')
 [void]$sb.AppendLine('| 愚者 | 每场战斗开始时，将 **2 / 3 / 4** 张「悲伤」加入你的抽牌堆 | **分 1/2/3 层** |')
 [void]$sb.AppendLine('| 观者 | 每场战斗开始时，所有敌人获得 **2 层**「虔信」；你的回合开始时，每个敌人获得 **2 层**「真言」；真言满 10 层时消耗 10 层进入「神格」，那一回合它的攻击造成三倍伤害 | 不分层 |')
+# ★ v0.2.1391：蕾忍的四条撑配（分人，不是分幕）
+[void]$sb.AppendLine('| 蕾忍 | **分人**（按本幕主 Boss 是哪一只）：刀忍 = 你一回合打出 3 张攻击牌 ⇒ 所有敌人 +1 力量；手忍 = 你的回合开始时往你手牌塞 1 张「蚊子手」；姆忍 = 第 1、2 回合开始时塞 1 张「哈姆杀所有」；嘉豪 = 你的回合结束时获得 2 层脆弱 | 不分层（按人变） |')
 [void]$sb.AppendLine('')
 [void]$sb.AppendLine('> 支配不是 Boss 的「特殊效果」—— 特殊效果只在该 Boss 的 Boss 战里生效，支配只在本幕的普通战斗里生效，两者互不重叠。')
 [void]$sb.AppendLine('')
@@ -675,7 +691,8 @@ foreach ($a in @(1, 2, 3)) {
 [void]$sb.AppendLine('')
 [void]$sb.AppendLine('## 死亡提示的特殊情况')
 [void]$sb.AppendLine('')
-[void]$sb.AppendLine('全部 42 只 Boss 都是**一句**死亡提示（写在各自那一节里）。下面这几只有**条件分支**（含两只低概率彩蛋），其余情况一律用那一句：')
+# ★ v0.2.1391：以前写死成 42（当时 43 套里少一只）⇒ 现在跟 $designs.Count 走（蕾忍 5 只进来后是 48）
+[void]$sb.AppendLine('全部 ' + $designs.Count + ' 只 Boss 都是**一句**死亡提示（写在各自那一节里）。下面这几只有**条件分支**（含两只低概率彩蛋），其余情况一律用那一句：')
 [void]$sb.AppendLine('')
 [void]$sb.AppendLine('> 多人同场有多只 Boss 时，死亡提示按**打死你的那一只**的文案显示（不是这一场的主 Boss）—— 每句文案里写的本来就是那只 Boss 的名字。')
 [void]$sb.AppendLine('')

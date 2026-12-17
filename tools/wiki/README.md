@@ -34,12 +34,26 @@ tools\dotnet\dotnet.exe build src\CharacterBosses.csproj -c Release -p:Sts2Targe
 
 # 2) 导出数据（需要游戏本体目录里的托管 DLL 来解析 sts2 类型）
 $game = "D:\SteamLibrary\steamapps\common\Slay the Spire 2\data_sts2_windows_x86_64"
-# ⚠ 观者那几套 Boss 要把观者模组一起预加载（第 5 个位置参数 = 那个 mod 的工坊目录）。
-#   不传的话 `WatcherCards`（运行期反射）取不到牌，导出脚本会退化成「从回合备注文字里反解卡牌」
-#   （data.json 里会看到 "fromNote": true）—— 备注一改短，那一回合的卡牌列就空了。
-$watcher = "D:\SteamLibrary\steamapps\workshop\content\2868840\3747526116"   # Boninall 版（优先）
+$ws   = "D:\SteamLibrary\steamapps\workshop\content\2868840"
+# ⚠ 模组目录要**一起预加载**（位置参数 5 起，可以给多个目录，全部会 LoadFrom）：
+#   · 观者（3747526116 Boninall 版优先）—— 不传的话 `WatcherCards`（运行期反射）取不到牌，
+#     导出会退化成「从回合备注文字里反解卡牌」（data.json 里出现 "fromNote": true）；
+#   · 蕾忍（3747530622）—— 5 只蕾忍 Boss 的卡 / 遗物 / 剧本全靠它解析，
+#     不传的话这 5 只直接**不进百科**（console 会打「卡组与剧本都空 ⇒ 跳过」）；
+#   · RitsuLib（3747602295 的 compat\<版本> + shared）—— 蕾忍的牌继承 `LexNinja2BaseCard`，
+#     那个基类用到 `STS2-RitsuLib.Runtime`；不传会 `FileNotFoundException` ⇒ 蕾忍每张牌都解析不出来。
+#   （v0.2.1391 起预加载目录也会进 AssemblyResolve 的探针目录，所以跨目录依赖能自动找到。）
+$watcher = "$ws\3747526116"
+$ninja   = "$ws\3747530622"
+$ritsulib = "$ws\3747602295\compat\0.114.0"; $ritsushared = "$ws\3747602295\shared"
 tools\dotnet\dotnet.exe run --project tools\wiki-dump -c Release -- `
-    src\bin\Release-113\CharacterBosses.Impl113.dll $game tools\wiki\data.json $PWD $watcher
+    src\bin\Release-113\CharacterBosses.Impl113.dll $game tools\wiki\data.json $PWD `
+    $watcher $ninja $ritsulib $ritsushared
+
+# 2b) 诊断：蕾忍类型到底解析出来没有（`Any(LeLiSu)` 应是 `LexNinja2...LeLiSu` 而不是 <null>）
+tools\dotnet\dotnet.exe run --project tools\wiki-dump -c Release -- `
+    src\bin\Release-113\CharacterBosses.Impl113.dll $game tools\wiki\data.json $PWD `
+    --probe-ninja $ritsulib $ritsushared $ninja
 
 # 3) 生成页面 + Excel
 powershell -ExecutionPolicy Bypass -File tools\wiki\build-site.ps1
@@ -51,6 +65,23 @@ powershell -ExecutionPolicy Bypass -File tools\wiki\make-xlsx.ps1
 ```
 
 > `make-xlsx.ps1` / `build-site.ps1` 都是 **Windows PowerShell 5.1** 脚本，文件必须存成 **UTF-8 with BOM**（否则中文会乱码）。
+
+## 三之二、蕾忍那 5 只（2026-12-17 / v0.2.1392 追加）
+
+5 只蕾忍 Boss（刀忍 `LEXNINJA_BLADE` / 手忍 `LEXNINJA_HAND` / 姆忍 `LEXNINJA_MU` /
+嘉豪 `LEXNINJA_JIAHAO` / 厨忍 `LEXNINJA_CHEF`）现在也在百科里（一层 1 只、二层 2 只、三层 2 只 ⇒ 全表 48 套）。
+它们和原版角色有几处**不一样**，改导出时注意：
+
+| 差异 | 说明 |
+|---|---|
+| 定义在哪 | 不在 `BossDefs.All`（那张是 7 个原版角色的分幕表），而是 `ChefNinjaDef.Def` / `Lex*NinjaDef.Def` 各一个静态 `Def` ⇒ `wiki-dump` 的 `NinjaDefs` 表单独遍历 |
+| 只导出一幕 | 它们的定义四幕挂同一份剧本（为了控制台 `fight` 在任意幕都能开房）⇒ `DumpDefinition(key, def, info, onlyAct)` 只导它真正出场的那一幕，否则一只会在表里出现 3~4 遍 |
+| 卡组 / 遗物登记在**散装**字段 | `def.Deck` / `def.Relics`（不是按幕的 `DeckByAct` / `RelicsByAct`）；姆忍**没有逐回合剧本** |
+| 遭遇 id == Key | `$act.encounter` 就是 `BLADE_NINJA_ENCOUNTER` 这种（原版角色是 `DEFECT_DARK` + `_BOSS_ENCOUNTER`）⇒ 三处生成器都判过 `-match '_ENCOUNTER$'` |
+| 血量 | 前四只走涅奥口径（基础 68 ⇒ 188 / 368 / 548）；**厨忍固定 650**（不吃祝福加成 ⇒ hp 表里填 170，公式算出来正好 650） |
+| 文案 | 特殊效果 / 遭遇 / 败北台词都不在任何 json 里 —— 是 C# 静态字典（`ChefLoc` / `LexNinjaLoc` / `LexHandLoc` / `LexJiahaoLoc` / `LexMuLoc` / `LexNinjaEncounters`）⇒ `wiki-dump` 反射它们写进 data.json 的 **`runtimeLoc`**，生成器优先取它 |
+| 卡牌费用 | 蕾忍的牌**不能实例化**（`CanonicalVars` 会读 RitsuLib 配置 → 碰到 Godot 原生 ⇒ 进程 0xC0000005 直接死）⇒ 费用 / 牌型从构造函数的 IL 里读（`base(cost, (CardType)n, …)` 的常量） |
+| 卡名 | 蕾忍的 loc key 带前缀（`LEX_NINJA2_CARD_LE_LI_SU.title`）⇒ 载入时剥前缀；`KFC` 这种全大写会被 `Snake()` 拼成 `K_F_C` ⇒ 进了 `NameOverride` |
 
 ## 四、数据里都有什么（`data.json`）
 

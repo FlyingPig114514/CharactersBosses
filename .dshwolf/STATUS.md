@@ -1,3 +1,39 @@
+# 状态（2026-12-17，v0.2.1392 —— 已打包/已传工坊/已推 GitHub + 百科页新增「蕾忍」那一栏）
+
+## ✅ 本版（v0.2.1392）
+
+**发布**（用户 2026-12-18 0:xx：「打包，上传创意工坊和github，更新wiki」）：
+
+| 事 | 结果 |
+| --- | --- |
+| 打包 | `tools\pack-dist.ps1` → `workshop\content\CharacterBosses\` + `.dist\CharacterBosses\` 各 7 个文件 + `.dist\CharacterBosses-v0.2.1392.zip`（126.17 MB） |
+| 创意工坊 | `tools\upload-workshop.ps1` 两次（第一次 changeNote 还是 v0.2.1335 ⇒ `mk-workshop-json.ps1` 重建后重传）→ item **3830639796**，`Successfully uploaded` |
+| GitHub | commit `release: v0.2.1391 — …`（89 files）+ push `9296a42..29cabb1 main`；wiki 那一批再单独一个 commit |
+| 新增源 | `src/Hooks/Core/NinjaFamilyLoc.cs`（`LexNinjaEncounters`）—— 补回 4 只蕾忍**漏搬**的 encounters 表（标题 / 描述 / 败北台词）与 ascension 表（4 个恐惧支配描述），文案逐字照作者 `LocInject`。挂点 `LocTableOverrideApplyPatch` 后置。**这是真 bug 修复**：之前这 4 只的败北提示在游戏里显示成裸 key |
+
+**百科页（`docs/wiki/` + `docs/bosses.md` + xlsx）新增「蕾忍」那一栏 —— 48 套（一层 13 / 二层 15 / 三层 20）**：
+
+`tools\wiki-dump\WikiDump.cs` 改了 8 处：
+1. `NinjaDefs` 表（5 个 `*NinjaDef.Def`）+ `DumpDefinition(…, onlyAct)` 只导它真正出场的那一幕（它们的定义四幕挂同一份剧本，不限制会重复 3~4 遍）；
+2. 多目录预加载（以前只认**最后一个**目录参数）+ **预加载目录也进 `_probeDirs`** —— 蕾忍的牌继承 `LexNinja2BaseCard`，那个基类要 `STS2-RitsuLib.Runtime`，不跨目录找就是 `FileNotFoundException` ⇒ 蕾忍每张牌 `Any()` 全是 null；
+3. `LoadStrip()`：蕾忍 loc 的 key 带前缀（`LEX_NINJA2_CARD_LE_LI_SU.title`）⇒ 载入时剥掉，才和 `Snake(类名)` 对得上；`KFC`（→`K_F_C`）与 `Wuppy` 进 `NameOverride`；
+4. **`UnsafeToInstantiate` + `CardMetaFromIl`**：蕾忍的牌**不能实例化**（`CanonicalVars` → RitsuLib 配置 → `Godot.OS.GetCmdlineArgs()` → 没加载 Godot 原生 ⇒ **0xC0000005 直接把 wiki-dump 进程打死**，托管 catch 拦不住）⇒ 费用 / 牌型 / X 费从构造函数 IL 里读（`base(cost, (CardType)n, …)` 的常量 + `HasEnergyCostX` 的 `ldc.i4.1; ret`）。附了一个正经的 OpCode 表 IL 走查器 `WalkIl`；
+5. `LoadRuntimeLoc`：反射 6 个 loc 注入类（`ChefLoc` / `LexNinjaLoc` / `LexHandLoc` / `LexJiahaoLoc` / `LexMuLoc` / `LexNinjaEncounters`）的静态字典 → 写进 data.json 的 **`runtimeLoc`**（41+20 条）并并进 Monsters/Powers（`*_BOSS.special` 才解析得出来）；
+6. 蕾忍的卡组 / 遗物登记在**散装** `Deck` / `Relics` 上（`DeckByAct` / `RelicsByAct` 是空的）⇒ 仅对 `onlyAct >= 0` 的蕾忍做兜底（原版角色那几处「空壳幕」靠的就是空卡组，不能被填上）；姆忍没有剧本 ⇒ 空判断看三个字段；
+7. `CharacterName` → `LEXNINJA*` = 蕾忍；`MainDesign` 加 5 行（名字 + 遭遇 id）；
+8. `--probe-ninja` 诊断开关（打印 `Any(LeLiSu)` 这类解析结果）。
+
+生成器改了 6 个文件（都保持 UTF-8 **BOM**）：hp 表加 5 行（前四只 68；**厨忍填 170** ⇒ 公式 170+120+180×2 = 650）；`make-bosses-md` 加「蕾忍」到 `$charOrder`/`$charShort` + `Fight-Cmd`（`*_ENCOUNTER` 不再拼一次）+ Key 列对蕾忍显示 `LEXNINJA_*`（新增 `rosterKey`）；`build-site` / `make-markdown` / `make-markdown-en` 三处 `-match '_ENCOUNTER$'` + `runtimeLoc` 并进死亡提示表 + `$encSet` 白名单；支配表加一行蕾忍；`全部 42 只 Boss` 改成 `$designs.Count`；`i18n-en.json` 加 `chars/designs` 蕾忍 + **41 条回合备注英译** + `no_energy`。
+
+**验证**：
+- 三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1392  OK`；已装机（未重启游戏复验，用户上次是自己测的）
+- dump：`OK: 12 个角色定义`（7 + 5）、`雷忍 LEXNINJA_BLADE → 刀忍（第 1 幕）` …5 条全在、`注意：有 N 个类型没查到中文名` 归零
+- `build-site`: `bosses=12 acts=24 designs=48 (main 22 + variant 26)`、`death messages: 54 encounters`、无 WARN
+- `make-markdown`: `设计 48 套`；`make-bosses-md`: `档位 48 个（一层 13 / 二层 15 / 三层 20）`；`make-markdown-en`: `designs 48` + `all strings translated`；`make-xlsx`: `总表 48 行`
+- 抽查 `docs/wiki/boss-table.md` 刀忍那节：`fight BLADE_NINJA_ENCOUNTER`、死亡提示「{character}被**{encounter}**握了握手…」、血量 **188**、卡组 4 张、特殊效果正文都对
+
+---
+
 # 状态（2026-12-17，v0.2.1391 —— 厨忍专场：8 条改动）
 
 ## ✅ 本版（v0.2.1389 → 1390 → 1391）

@@ -73,6 +73,8 @@ if (-not (Test-Path -LiteralPath $outDir)) {
 # own localization table is present every derived key is cross-checked and misses are warned.
 
 function FightKeyOf([string]$Encounter, [string]$Key) {
+    # ★ 2026-12-17（v0.2.1391）：5 只蕾忍的遭遇 id 本身就是 `*_ENCOUNTER`（`CHEF_NINJA_ENCOUNTER`）
+    if ($Encounter -match '_ENCOUNTER$') { return $Encounter }
     if (-not [string]::IsNullOrEmpty($Encounter)) { return $Encounter + '_BOSS_ENCOUNTER' }
     if ($Key.EndsWith('_BOSS')) { return $Key + '_ENCOUNTER' }
     return $Key + '_BOSS_ENCOUNTER'
@@ -110,6 +112,17 @@ try {
 
 if ($null -eq $doc -or $null -eq $doc.bosses) { Fail 'data.json has no "bosses" array' }
 
+# ★ 2026-12-17（v0.2.1391）：5 只蕾忍的遭遇文案（标题 / 歇息 / 败北台词）是 C# 里注入的，
+#   不在 encounters.json 里 ⇒ 从 data.json 的 runtimeLoc 把 `*_ENCOUNTER` 加进白名单，否则会误报「查不到遭遇文案」。
+if ($null -ne $doc.runtimeLoc) {
+    foreach ($p in $doc.runtimeLoc.PSObject.Properties) {
+        $n = [string]$p.Name
+        # 只要出现 `<X>_ENCOUNTER.任意键`（只有厨忍写了 .title，其余 4 只只有 .loss）就算这个遭遇有文案
+        $mm2 = [regex]::Match($n, '^(.+?_ENCOUNTER)\.')
+        if ($mm2.Success) { $encSet.Add($mm2.Groups[1].Value) | Out-Null }
+    }
+}
+
 $template = [System.IO.File]::ReadAllText($TemplatePath, [System.Text.Encoding]::UTF8)
 if ([string]::IsNullOrWhiteSpace($template)) { Fail ('template is empty: ' + $TemplatePath) }
 
@@ -140,6 +153,13 @@ $hpTable = @{
     'REGENT_BOSS'      = 75
     'FOOL_BOSS'        = 75
     'WATCHER_DIVINITY' = 72
+    # ★ 2026-12-17（v0.2.1391）：5 只蕾忍 Boss。前四只的基础血量是 68（和兰尔‘涅奥的祝福’口径：68+120+180×(幕−1)）；
+    # 厨忍血量是**固定 650**（不吃祝福加成）⇒ 这里填 650-120-180×2=170，算出来正好 650。
+    'LEXNINJA_BLADE'   = 68
+    'LEXNINJA_HAND'    = 68
+    'LEXNINJA_MU'      = 68
+    'LEXNINJA_JIAHAO'  = 68
+    'LEXNINJA_CHEF'    = 170
 }
 
 $blessingPickup = 120
@@ -295,6 +315,29 @@ if ($null -ne $encObj) {
         }
     }
 }
+# ★ 2026-12-17（v0.2.1391）：**5 只蕾忍的败北台词不在 encounters.json 里** ——
+#   它们是 C# 静态字典（ChefLoc / LexNinjaLoc / …），由 wiki-dump 反射写进 data.json 的 runtimeLoc。
+#   键名形如 `CHEF_NINJA_ENCOUNTER.loss` / `.loss_cooked`（没有 `_BOSS_` 那一段）⇒ 直接用遭遇 id 做 key。
+if ($null -ne $doc.runtimeLoc) {
+    foreach ($p in $doc.runtimeLoc.PSObject.Properties) {
+        $mm = [regex]::Match([string]$p.Name, '^(.+?_ENCOUNTER)\.(loss(?:_([a-z_]+))?)$')
+        if (-not $mm.Success) { continue }
+        $encId = $mm.Groups[1].Value
+        $suffix = $mm.Groups[2].Value
+        $text = [string]$p.Value
+        if (-not $lossMap.Contains($encId)) { $lossMap[$encId] = [ordered]@{ loss = ''; extra = @() } }
+        if ($suffix -eq 'loss') {
+            $lossMap[$encId].loss = $text
+        } else {
+            $label = switch -Regex ($suffix) {
+                'loss_cooked'   { '彩蛋：你被他的「狂宴 / 黑字斩」斩杀时'; break }
+                default         { $suffix }
+            }
+            $lossMap[$encId].extra = @($lossMap[$encId].extra) + @([ordered]@{ label = $label; text = $text })
+        }
+    }
+}
+
 $lossJson = (ConvertTo-Json -InputObject $lossMap -Depth 6 -Compress)
 if ([string]::IsNullOrWhiteSpace($lossJson)) { $lossJson = '{}' }
 $lossJson = $lossJson.Replace('<', '\u003c')

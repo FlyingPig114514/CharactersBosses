@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1391 / 2026-12-17（厨忍专场：血量固定 650；特殊效果框往上挪；拦掉蕾忍抽牌·印牌·捞牌（补 DrawWithoutBlockingOnOtherPlayers 与 GiveToAnotherPlayer；AddToCombatAndPreview 是三版皆泛型、Harmony 挂不上 ⇒ 已删掉那两个补丁类，它内部仍落到已拦的 AddGeneratedCard(s)ToCombat）；狂宴与暗魂影术黑字斩斩杀真人时真加最大生命；X 费牌按真实剩余能量扣光并把真实花费写进战斗历史；厨忍带格挡时用格挡抵消失去生命（描述顶行）；联机时蕾忍恒为最右（最晚出手））";
+    public const string Tag = "v0.2.1392 / 2026-12-17（5 只蕾忍 Boss 本模组自带 + 厨忍专场 8 条；补回 4 只蕾忍漏搬的遭遇文案（title/description/loss）与四个恐惧支配描述；百科页 / 意图表重新生成并新增「蕾忍」那一栏（48 套：13/15/20））";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

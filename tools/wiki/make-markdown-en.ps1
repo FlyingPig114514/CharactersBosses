@@ -40,6 +40,13 @@ if (Test-Path $LossPath) {
     $locDoc = ConvertFrom-Json ([System.IO.File]::ReadAllText($LossPath, [System.Text.Encoding]::UTF8))
     foreach ($p in $locDoc.PSObject.Properties) { $LossMsg[$p.Name] = [string]$p.Value }
 }
+# ★ 2026-12-17（v0.2.1392）：5 只蕾忍的败北台词 / 遭遇文案只在 C# 静态字典里（wiki-dump 反射写进 data.json 的 runtimeLoc）。
+#   没有官方英文 ⇒ 直接用中文原文（宁可中文也不能空着）。
+if ($data.runtimeLoc) {
+    foreach ($p in $data.runtimeLoc.PSObject.Properties) {
+        if (-not $LossMsg.ContainsKey($p.Name)) { $LossMsg[$p.Name] = [string]$p.Value }
+    }
+}
 $LossLabels = @{
     'loss_tarot'    = 'died to the Fool, and that character maps to a tarot card'
     'loss_pressure' = 'killed by her Pressure Points'
@@ -49,7 +56,8 @@ $LossLabels = @{
 function Loss-Of([string]$encounter) {
     $out = @()
     if (-not $encounter) { return $out }
-    $entry = $encounter + '_BOSS_ENCOUNTER'
+    # ★ v0.2.1392：5 只蕾忍的遭遇 id 就是 `*_ENCOUNTER`
+    $entry = if ($encounter -match '_ENCOUNTER$') { $encounter } else { $encounter + '_BOSS_ENCOUNTER' }
     $k = $entry + '.loss'
     if ($LossMsg.ContainsKey($k)) { $out += [pscustomobject]@{ Label = ''; Text = $LossMsg[$k] } }
     foreach ($name in @($LossMsg.Keys | Sort-Object)) {
@@ -243,6 +251,9 @@ function Extra-Text([string]$zh) {
 $StartHp = @{
     'IRONCLAD_BOSS' = 80; 'SILENT_BOSS' = 70; 'DEFECT_BOSS' = 75; 'NECROBINDER_BOSS' = 66
     'REGENT_BOSS' = 75; 'FOOL_BOSS' = 75; 'WATCHER_DIVINITY' = 72
+    # ★ 2026-12-17（v0.2.1391）：5 只蕾忍 Boss（前四只基础血 68 走涅奥口径；厨忍血量固定 650 ⇒ 填 170 让公式算出 650）
+    'LEXNINJA_BLADE' = 68; 'LEXNINJA_HAND' = 68; 'LEXNINJA_MU' = 68; 'LEXNINJA_JIAHAO' = 68
+    'LEXNINJA_CHEF' = 170
 }
 function Get-Hp([string]$defKey, [int]$actNo, [int]$actBaseHp, [int]$firstBaseHp, [int]$variantBonus) {
     $start = 80
@@ -702,7 +713,8 @@ foreach ($a in @(1, 2, 3)) {
         [void]$sb.AppendLine('### ' + $d.Encounter)
         [void]$sb.AppendLine('')
         [void]$sb.AppendLine('- **Character / Act**: ' + (T $d.Char 'chars') + ' · Act ' + $d.Act)
-        [void]$sb.AppendLine('- **Console**: `fight ' + $d.Encounter + '_BOSS_ENCOUNTER`')
+        $fightCmd = if ($d.Encounter -match '_ENCOUNTER$') { $d.Encounter } else { $d.Encounter + '_BOSS_ENCOUNTER' }
+    [void]$sb.AppendLine('- **Console**: `fight ' + $fightCmd + '`')
         foreach ($lm in @($d.LossMessages)) {
             if ($lm.Label) { [void]$sb.AppendLine('- **Death message** (' + $lm.Label + '): ' + (MdText $lm.Text)) }
             else { [void]$sb.AppendLine('- **Death message**: ' + (MdText $lm.Text)) }
