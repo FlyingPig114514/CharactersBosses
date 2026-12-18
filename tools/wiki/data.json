@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-18 12:25",
+  "generatedAt": "2026-12-18 12:40",
   "cardNameMisses": [],
   "runtimeLoc": {
     "CHEF_NINJA_BOSS.name": "蕾忍",
@@ -11491,8 +11491,12 @@
           ],
           "potions": [],
           "dreadUpgrades": [],
-          "ascensionUpgrades": [],
-          "ascensionRelics": [],
+          "ascensionUpgrades": [
+            "8: 啊木乃伊啊木乃伊"
+          ],
+          "ascensionRelics": [
+            "8: 永冻冰晶"
+          ],
           "ascensionDisplay": [],
           "multiplayerSwaps": [],
           "dreadSwaps": [],
@@ -11843,62 +11847,10 @@
                 ]
               },
               {
-                "note": "T8 一字切+伽马+防御",
+                "note": "T8 打击+一字切+防御",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
-                  {
-                    "name": "一字切",
-                    "type": "YiCut",
-                    "cost": 0,
-                    "cardType": "Attack",
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  },
-                  {
-                    "name": "伽马伽马刀",
-                    "type": "GammaBlade",
-                    "cost": 6,
-                    "cardType": "Attack",
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": false,
-                    "reason": "没费"
-                  },
-                  {
-                    "name": "防御",
-                    "type": "DefendNinja",
-                    "cost": 1,
-                    "cardType": "Skill",
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  }
-                ]
-              },
-              {
-                "note": "T9 防御打击",
-                "energy": 3,
-                "shuffle": false,
-                "cards": [
-                  {
-                    "name": "防御",
-                    "type": "DefendNinja",
-                    "cost": 1,
-                    "cardType": "Skill",
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  },
                   {
                     "name": "打击",
                     "type": "StrikeNinja",
@@ -11911,31 +11863,9 @@
                     "played": true
                   },
                   {
-                    "name": "防御",
-                    "type": "DefendNinja",
-                    "cost": 1,
-                    "cardType": "Skill",
-                    "DisplayOnly": true,
-                    "NotDrawn": true,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "ReasonOverride": "no_energy",
-                    "played": false,
-                    "reason": "no_energy"
-                  }
-                ]
-              },
-              {
-                "note": "T10 罗汉+沙防+打击",
-                "energy": 3,
-                "shuffle": false,
-                "cards": [
-                  {
-                    "name": "罗汉手",
-                    "type": "MonkHand",
-                    "cost": 1,
+                    "name": "一字切",
+                    "type": "YiCut",
+                    "cost": 0,
                     "cardType": "Attack",
                     "DamageOverride": 0,
                     "BlockOverride": 0,
@@ -11944,11 +11874,81 @@
                     "played": true
                   },
                   {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  }
+                ]
+              },
+              {
+                "note": "T9 伽马伽马刀+防御",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "伽马伽马刀",
+                    "type": "GammaBlade",
+                    "cost": 6,
+                    "cardType": "Attack",
+                    "CostThisTurn": 0,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  }
+                ]
+              },
+              {
+                "note": "T10 沙防+罗汉+打击",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
                     "name": "沙防掩意手",
                     "type": "SandDefendHand",
                     "cost": 1,
                     "cardType": "Skill",
                     "Upgraded": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "罗汉手",
+                    "type": "MonkHand",
+                    "cost": 1,
+                    "cardType": "Attack",
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,

@@ -362,7 +362,10 @@
         "T11 守+握握手+佛和神呐+勒里酥": "T11 Hold + Shake Both Hands + The Deities + Pastry",
         "T4 炎龙+离子+打击一字切": "T4 Nuclear Dragon + Plasma Hand + Strike + Ichi Blade",
         "T5 神力大耶稣+伽马伽马刀": "T5 Power Jesus + Gamma Blade",
-        "T6 沙防+罗汉+打击": "T6 Sand Guard + Arhat Hand + Strike"
+        "T6 沙防+罗汉+打击": "T6 Sand Guard + Arhat Hand + Strike",
+        "T8 打击+一字切+防御": "T8 Strike + Ichi Blade + Defend",
+        "T9 伽马伽马刀+防御": "T9 Gamma Blade + Defend",
+        "T10 沙防+罗汉+打击": "T10 Sand Guard + Arhat Hand + Strike"
     },
     "phrases": {
         "次": "times",

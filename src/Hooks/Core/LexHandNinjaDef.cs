@@ -126,6 +126,17 @@ public static class LexHandNinjaDef
             if (t != null) def.Priority.Add(t);
         }
 
+        // ★★ v0.2.1399（用户 2026-12-18）：「**进阶 8 改为升级啊木乃伊并获得永冻冰晶**」
+        //   作者原版这两个表都是空的（v0.2.1347 的结论：4 只蕾忍的进阶 8 / 9 都是「无」，作者只在进阶 9 加过血，
+        //   而血量改走涅奥口径之后那条也失效了）⇒ 现在是**用户新加的**：
+        //     · 进阶 8 = 升级「啊木乃伊啊木乃伊」（`MummyMummy`，能力牌：花费蕾克拉时获得格挡）；
+        //     · 进阶 8 额外遗物 = 「永冻冰晶」（`Permafrost`，和刀忍同一件）。
+        //   进阶 9 仍然**没有**任何提升（用户问的就是这个）。
+        var mummy = NinjaTypes.Any(CMummyMummy);
+        if (mummy != null) def.AscensionUpgrades.Add((8, mummy));
+        var permafrost = NinjaTypes.Any("Permafrost");
+        if (permafrost != null) def.AscensionRelics.Add((8, permafrost));
+
         var script = BuildScript();
         for (int act = 0; act < def.ScriptByAct.Length; act++)
         {
@@ -160,9 +171,13 @@ public static class LexHandNinjaDef
         // ★ v0.2.1398：第 6 回合改成 沙防掩意手+ / 罗汉手 / 打击
         turns.Add(Turn("T6 沙防+罗汉+打击", P(CSandDefendHand, true), P(CMonkHand), P(CStrikeNinja)));
         turns.Add(Turn("T7 蓄能", P(CShakeShakeHands, true), P(CDarknessCrawl, true), Hold(CStrikeNinja)));
-        turns.Add(Turn("T8 一字切+伽马+防御", P(CYiCut), P(CGammaBlade), P(CDefendNinja)));
-        turns.Add(Turn("T9 防御打击", P(CDefendNinja), P(CStrikeNinja), Hold(CDefendNinja)));
-        turns.Add(Turn("T10 罗汉+沙防+打击", P(CMonkHand), P(CSandDefendHand, true), P(CStrikeNinja)));
+        // ★ v0.2.1399（用户 2026-12-18）：「第八回合改成 打击、一字切、防御」
+        turns.Add(Turn("T8 打击+一字切+防御", P(CStrikeNinja), P(CYiCut), P(CDefendNinja)));
+        // ★ v0.2.1399：「第九回合改为 伽马伽马刀、防御、防御」（原本那张摆手里不出的防御也不再留着）
+        //   伽马伽马刀 = 科学忍具 ⇒ 费用被当前蕾克拉抵到 0（同第 5 回合）⇒ 写 `CostThisTurn = 0`。
+        turns.Add(Turn("T9 伽马伽马刀+防御", Free(CGammaBlade), P(CDefendNinja), P(CDefendNinja)));
+        // ★ v0.2.1399（用户 2026-12-18）：「第 10 回合改成和第 6 回合一样」
+        turns.Add(Turn("T10 沙防+罗汉+打击", P(CSandDefendHand, true), P(CMonkHand), P(CStrikeNinja)));
         turns.Add(Turn("T11 守", P(CStrikeNinja), P(CDefendNinja), P(CDefendNinja)));
 
         return new BossScript { Turns = turns, LoopFrom = 7, LoopLength = 5 };
