@@ -698,6 +698,15 @@ public static class BossScriptPlanner
             catch { serpentHere = 0; }
             if (starX) starHits = Math.Max(0, starCost);
             else if (entryNow == "RADIATE") starHits = Math.Max(0, starsGainedThisTurn);
+            // ★ v0.2.1408：「伤害 = 出手那一刻的格挡 / 沙壁」那类牌的基数（-1 = 不适用）。
+            //   以前这个条件表达式只喂给 `IntentsFor`，出牌期的第二条重算路径拿不到 ⇒ 一直是 -1。
+            int bodySlamBlockNow =
+                SafeEntry(card) == "BODY_SLAM" ? simBlock
+                // ★★ v0.2.1401：罗汉手的意图是 `LiveBlockAttackIntent`（每帧重算），这里只递
+                //   **计划里排在它前面的牌会先给的格挡**（`simBlock`），其余三项由 `NinjaPreviewBonus.LiveBlockBase` 每帧现场读。
+                : (SafeEntry(card) == "LEX_NINJA2_CARD_MONK_HAND" ? simBlock
+                // ★ v0.2.1406：砂忍「水之砂暴」同理 —— 伤害 = 打出去那一刻的**沙壁层数**
+                : (SafeEntry(card) == "LEX_NINJA2_CARD_WATER_SAND_STORM" ? simSandWall : -1));
             var intents = BossIntentBuilder.IntentsFor(card, target, pendingDrop, pendingRise,
                 // ⚠ v0.2.362：**她自己的力量**单独走 `strengthBonus`（奥斯提的牌不吃）
                 extraDamage: (IsBlade(card) ? pendingBladeDamage : 0)
@@ -721,19 +730,8 @@ public static class BossScriptPlanner
                 //   规划期 `boss.Plan` 还是空的 ⇒ 只能由这里按剧本顺序数；出牌期的「每帧重算」
                 //   则由 `BossIntentBuilder.PlannedEtherealBefore` 按 `Plan` 自己数。两边取较大值，不会双算。
                 xHits: xHits,
-                // 全身撞击：用「出手时会有多少格挡」覆盖牌面（见上面 simBlock 注释）
-                // ★ v0.2.1352（用户 2026-12-17）：「罗汉手」（`LEX_NINJA2_CARD_MONK_HAND`）跟全身撞击同一个语义 ——
-                //   伤害 = **出手那一刻**的格挡；而且它自己的忍术还会**先**给 6（升级 9）点格挡 ⇒ 一并算进去。
-                bodySlamBlock: SafeEntry(card) == "BODY_SLAM"
-                    ? simBlock
-                    // ★★ v0.2.1401（用户 2026-12-18：「罗汉手 显示 26 实际 19」）：
-                    //   罗汉手**不再**在这里把「她此刻的格挡 + 忍术格挡」烤死 ——
-                    //   它的意图现在是 `LiveBlockAttackIntent`（每帧重算），这里只递
-                    //   **计划里排在它前面的牌会先给的格挡**（`simBlock`），其余三项（当前格挡 / 忍术含敏捷 /
-                    //   木乃伊格挡）都由 `NinjaPreviewBonus.LiveBlockBase` 每帧现场读。
-                    : (SafeEntry(card) == "LEX_NINJA2_CARD_MONK_HAND" ? simBlock
-                    // ★ v0.2.1406：砂忍「水之砂暴」同理 —— 伤害 = 打出去那一刻的**沙壁层数**
-                    : (SafeEntry(card) == "LEX_NINJA2_CARD_WATER_SAND_STORM" ? simSandWall : -1)),
+                // 全身撞击 / 罗汉手 / 水之砂暴：用「出手时会有多少格挡（沙壁）」覆盖牌面（见上面注释）
+                bodySlamBlock: bodySlamBlockNow,
                 // 她自己的力量（奥斯提的牌不吃，见 IntentsFor 里的说明）
                 strengthBonus: inTurnStrength + pendingBruise,   // 后者 = 瘀伤（每段固定加值）
                 // ★ 2026-11-05：烟囱 / 开信刀的伤害挂在**触发它的这张牌**底下（不再进左侧独立列）；
@@ -822,6 +820,7 @@ public static class BossScriptPlanner
                 PendingMarks = plannedMarks,
                 SerpentDamage = serpentHere,   // 群蛇形态（重算路径原样再用）
                 PlayCount = echoPlayCount,     // 回响形态（重算路径原样再用）
+                BodySlamBlock = bodySlamBlockNow,   // ★ v0.2.1408：「伤害 = 出手时的格挡/沙壁」那份基数（重算路径原样再用）
             });
             // 这张牌真的会打出去 ⇒ 用掉一次「回响形态」的重打额度
             if (echoCardsLeft > 0) echoCardsLeft--;

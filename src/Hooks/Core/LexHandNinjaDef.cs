@@ -42,13 +42,19 @@ public static class LexHandNinjaDef
     internal const string CYiCut = "YiCut";
     internal const string CSwallowSteps = "SwallowSteps";
     internal const string CMonkHand = "MonkHand";
+    /// <summary>
+    /// ★★ v0.2.1408（用户 2026-12-18：「削弱，将伽马伽马刀换成奥义升龙（第五回合不打，因为没费。第九回合正常打）」）：
+    /// **奥义升龙** `OiShengLong` —— 1 费攻击牌，造成 9 点伤害（升级 12）、获得 1 点蕾克拉（升级 2），
+    /// 且带 `Hand` 关键字（**手系忍术** ⇒ 也计入「得到所有手」的 10 张）。
+    /// </summary>
+    internal const string COiShengLong = "OiShengLong";
     /// <summary>「受伤」= 原版状态牌 <c>Injury</c>（打不出，只能摆在手里）。用户 2026-12-18 加进第 6 / 11 回合。</summary>
     internal const string CInjury = "Injury";
 
     internal static readonly string[] DeckCards =
     {
         CStrikeNinja, CStrikeNinja, CDefendNinja, CDefendNinja, CShakeShakeHands, CDarknessCrawl,
-        CPlasmaHand, CMummyMummy, CGammaBlade, CManTooWeak, CSandDefendHand, CNuclearDragon,
+        CPlasmaHand, CMummyMummy, COiShengLong, CManTooWeak, CSandDefendHand, CNuclearDragon,
         CPowerJesus, CYiCut, CSwallowSteps, CMonkHand,
     };
 
@@ -62,7 +68,8 @@ public static class LexHandNinjaDef
 
     internal static readonly string[] PriorityCards =
     {
-        CShakeShakeHands, CDarknessCrawl, CPlasmaHand, CSandDefendHand, CPowerJesus, CGammaBlade,
+        // ★ v0.2.1408：伽马伽马刀换成奥义升龙（0 费先 → 叠 buff → 攻击 → 防御）
+        CShakeShakeHands, CDarknessCrawl, CPlasmaHand, CSandDefendHand, CPowerJesus, COiShengLong,
         CYiCut, CSwallowSteps, CMonkHand, CStrikeNinja, CDefendNinja,
     };
 
@@ -129,15 +136,23 @@ public static class LexHandNinjaDef
         }
 
         // ★★ v0.2.1399（用户 2026-12-18）：「**进阶 8 改为升级啊木乃伊并获得永冻冰晶**」
-        //   作者原版这两个表都是空的（v0.2.1347 的结论：4 只蕾忍的进阶 8 / 9 都是「无」，作者只在进阶 9 加过血，
-        //   而血量改走涅奥口径之后那条也失效了）⇒ 现在是**用户新加的**：
-        //     · 进阶 8 = 升级「啊木乃伊啊木乃伊」（`MummyMummy`，能力牌：花费蕾克拉时获得格挡）；
-        //     · 进阶 8 额外遗物 = 「永冻冰晶」（`Permafrost`，和刀忍同一件）。
-        //   进阶 9 仍然**没有**任何提升（用户问的就是这个）。
+        //   作者原版这两个表都是空的 ⇒ 现在是**用户新加的**。
+        // ★★ v0.2.1408（用户 2026-12-18）：
+        //   「**进阶 8 改为升级啊木乃伊啊木乃伊和获得死神的手**」+「**进阶 9 有增强吗？没有的话改成升级罗汉手和奥义升龙**」
+        //     · 进阶 8 = 升级「啊木乃伊啊木乃伊」（`MummyMummy`，能力牌：花费蕾克拉时获得格挡）
+        //       + 额外遗物 **「死神的手」**（`ReaperHand`，蕾忍模组的遗物：打出**手系忍术**牌时召唤 N）
+        //       —— 以前那件是「永冻冰晶」（`Permafrost`），换掉；
+        //     · 进阶 9 = 升级「罗汉手」（`MonkHand`：忍术格挡 6 → 9）+ 升级「奥义升龙」（`OiShengLong`：9 伤→12、蕾克拉 1→2）。
+        //       （进阶 9 以前**没有任何提升** —— 用户这一问就是冲它来的。）
         var mummy = NinjaTypes.Any(CMummyMummy);
         if (mummy != null) def.AscensionUpgrades.Add((8, mummy));
-        var permafrost = NinjaTypes.Any("Permafrost");
-        if (permafrost != null) def.AscensionRelics.Add((8, permafrost));
+        var reaperHand = NinjaTypes.Any("ReaperHand");
+        if (reaperHand != null) def.AscensionRelics.Add((8, reaperHand));
+        else NinjaTypes.NoteMissing("遗物 ReaperHand（死神的手）");
+        var monkAsc9 = NinjaTypes.Any(CMonkHand);
+        if (monkAsc9 != null) def.AscensionUpgrades.Add((9, monkAsc9));
+        var shengLongAsc9 = NinjaTypes.Any(COiShengLong);
+        if (shengLongAsc9 != null) def.AscensionUpgrades.Add((9, shengLongAsc9));
 
         var script = BuildScript();
         for (int act = 0; act < def.ScriptByAct.Length; act++)
@@ -166,11 +181,11 @@ public static class LexHandNinjaDef
         turns.Add(Turn("T4 炎龙+离子+打击一字切", 2,
             P(CNuclearDragon, true), P(CPlasmaHand, true), P(CStrikeNinja), P(CYiCut), P(CDefendNinja)));
         // ★ v0.2.1398：第 5 回合改成 神力大耶稣 / 伽马伽马刀 / 打击（没费）。
-        //   伽马伽马刀是**科学忍具**（`NinjaKeyword.Science`）：费用 = 原费 6 − 当前蕾克拉
-        //   （`ScienceSingleton.TryModifyEnergyCostInCombat`）⇒ 这一回合她的蕾克拉是 6 以上、再被神力大耶稣翻倍
-        //   ⇒ 实付 **0**。这里直接写 `CostThisTurn = 0`（卡面 / 意图 / 实扣三者一致，同「趁势打击」那一套）；
-        //   至于「科学忍具减费」本身我们也按同语义接进了规划期（见 `BossScriptPlanner` 的 `kelaPlan`）。
-        turns.Add(Turn("T5 神力大耶稣+伽马伽马刀", P(CPowerJesus), Free(CGammaBlade), P(CStrikeNinja)));
+        // ★★ v0.2.1408（用户 2026-12-18：「削弱，将伽马伽马刀换成奥义升龙（**第五回合不打，因为没费**）」）：
+        //   伽马伽马刀（科学忍具，实付 0）换成 **奥义升龙**（1 费攻击牌：9 伤 + 1 蕾克拉，带 `Hand` 关键字）。
+        //   这一回合 3 点能量全被「神力大耶稣」（3 费）吃掉 ⇒ 奥义升龙（1 费）和打击（1 费）**都打不出**，
+        //   正合用户口径。
+        turns.Add(Turn("T5 神力大耶稣", P(CPowerJesus), P(COiShengLong), P(CStrikeNinja)));
         // ★ v0.2.1398：第 6 回合改成 沙防掩意手+ / 罗汉手 / 打击
         // ★ v0.2.1400（用户 2026-12-18）：「第 6 回合改为 打击、打击、沙防掩意手+」
         // ★ v0.2.1401（用户 2026-12-18）：「第六回合的第二张打击换成受伤」——「受伤」= 原版状态牌 `Injury`
@@ -180,8 +195,9 @@ public static class LexHandNinjaDef
         // ★ v0.2.1399（用户 2026-12-18）：「第八回合改成 打击、一字切、防御」
         turns.Add(Turn("T8 打击+一字切+防御", P(CStrikeNinja), P(CYiCut), P(CDefendNinja)));
         // ★ v0.2.1399：「第九回合改为 伽马伽马刀、防御、防御」（原本那张摆手里不出的防御也不再留着）
-        //   伽马伽马刀 = 科学忍具 ⇒ 费用被当前蕾克拉抵到 0（同第 5 回合）⇒ 写 `CostThisTurn = 0`。
-        turns.Add(Turn("T9 伽马伽马刀+防御", Free(CGammaBlade), P(CDefendNinja), P(CDefendNinja)));
+        // ★★ v0.2.1408（用户 2026-12-18：「…**第九回合正常打**」）：伽马伽马刀换成 **奥义升龙**，
+        //   照卡面 1 费打出去：奥义升龙(1) + 防御(1) + 防御(1) = 3 点能量，正好装得下。
+        turns.Add(Turn("T9 奥义升龙+防御", P(COiShengLong), P(CDefendNinja), P(CDefendNinja)));
         // ★ v0.2.1399（用户 2026-12-18）：「第 10 回合改成和第 6 回合一样」
         // ★ v0.2.1401（用户 2026-12-18）：「第 10 回合改为 沙防掩意手+、防御、防御」
         turns.Add(Turn("T10 沙防+防御+防御", P(CSandDefendHand, true), P(CDefendNinja), P(CDefendNinja)));

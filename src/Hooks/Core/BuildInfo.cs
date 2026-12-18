@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using MegaCrit.Sts2.Core.Helpers;
 using CharacterBosses;
 
@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1407 / 2026-12-18（砂忍的恐惧模式支配：玩家每打出 1 张牌所有敌人 +1 层沙壁；沙壁对普通怪物也结算）";
+    public const string Tag = "v0.2.1408 / 2026-12-18（手忍：罗汉手预览改按「打出时的格挡」；伽马伽马刀→奥义升龙；进阶 8 加死神的手、进阶 9 升罗汉手+奥义升龙）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

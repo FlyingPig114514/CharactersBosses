@@ -11712,3 +11712,17 @@ Chronological action log.
 | 2026-12-18 20:54 | edit | `docs/plans/ninja-native-port.md` | error | 0 |
 | 2026-12-18 20:54 | edit | `docs/plans/ninja-native-port.md` | ok | 0 |
 | 2026-12-18 20:55 | write | `.tmp/commit-msg-1407.txt` | ok | 0 |
+| 2026-12-18 23:48 | edit | `src/Hooks/Core/BossPlanner.cs` | ok | 0 |
+| 2026-12-18 23:48 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-18 23:48 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-18 23:48 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-18 23:48 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-18 23:48 | edit | `src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-18 23:48 | edit | `src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-18 23:48 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
+| 2026-12-18 23:48 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
+| 2026-12-18 23:49 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
+| 2026-12-18 23:49 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
+| 2026-12-18 23:49 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
+| 2026-12-18 23:50 | edit | `workshop/changenote.txt` | ok | 0 |
+| 2026-12-18 23:50 | write | `.tmp/commit-msg-1408.txt` | ok | 0 |

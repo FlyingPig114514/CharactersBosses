@@ -157,6 +157,17 @@ public sealed class PlannedPlay
     /// ★ 2026-11-14（用户：「回响形态被打出两次的牌下方因为群蛇形态造成的伤害并没有标成 4*2（恐惧则为 6*2）」）。
     /// </summary>
     public int PlayCount { get; init; } = 1;
+
+    /// <summary>
+    /// ★★ v0.2.1408：「**伤害 = 出手那一刻的格挡 / 沙壁**」那类牌（全身撞击 / 罗汉手 / 水之砂暴）在**规划期**
+    /// 算出来的基数（-1 = 这张牌不适用）。
+    ///
+    /// 为什么要存进计划：出牌期的第二条重算路径（`CharBossMonster.RefreshPlannedIntents`，
+    /// 她每打完一张牌之后重画意图）以前**没把这个参数传下去** ⇒ 落到默认 -1 ⇒
+    /// `LiveBlockAttackIntent` 的「计划里先给的格挡」变成 0，日志里那一串
+    /// `罗汉手意图：每帧按格挡重算（计划里先给的格挡 -1）` 就是它。
+    /// </summary>
+    public int BodySlamBlock { get; init; } = -1;
 }
 
 /// <summary>

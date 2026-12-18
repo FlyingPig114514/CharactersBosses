@@ -28,6 +28,50 @@ internal static class NinjaPreviewBonus
 {
     private const string EntryLanBlade = "LEX_NINJA2_CARD_LAN_BLADE";
     private const string EntrySharp = "LEX_NINJA2_CARD_SHARPEN_TO_KILL";
+
+    /// <summary>
+    /// ★ v0.2.1408：**现在是不是她自己的回合**（她的格挡已经清过了）。
+    /// 判据两条，任一成立即算：`CombatState.CurrentSide == Enemy`，或她正处在出手窗口
+    /// （`HittableEnemiesSidePatch.BossActingDepth &gt; 0`，我们自己的翻侧计数，覆盖「她正在出牌」那一段）。
+    /// 拿不准时按「玩家回合」处理（宁可不把那份要清空的格挡算进去）。
+    /// </summary>
+    private static bool HerTurnNow(Creature? owner)
+    {
+        try
+        {
+            if (Patches.HittableEnemiesSidePatch.BossActingDepth > 0) return true;
+            var side = owner?.CombatState?.CurrentSide;
+            return side.HasValue && side.Value == MegaCrit.Sts2.Core.Combat.CombatSide.Enemy;
+        }
+        catch { return false; }
+    }
+
+    private static int _blockPartsLogs;
+    private static string _blockPartsKey = string.Empty;
+
+    /// <summary>罗汉手基数四段拆分（每只 Boss 每回合只打一行）。</summary>
+    private static void LogBlockParts(CardModel? card, Creature? owner, int plannedAdd, bool herTurn,
+                                      bool barricade, int totalSoFar)
+    {
+        try
+        {
+            if (card == null || owner == null) return;
+            string entry = card.Id?.Entry ?? string.Empty;
+            if (entry != "LEX_NINJA2_CARD_MONK_HAND") return;
+            int block = 0;
+            try { block = (int)Math.Max(0, owner.Block); } catch { block = 0; }
+            int turn = 0;
+            try { turn = (owner.Monster as CharBossMonster)?.TurnNumber ?? 0; } catch { turn = 0; }
+            string key = owner.GetHashCode() + "@" + turn;
+            if (string.Equals(key, _blockPartsKey, StringComparison.Ordinal)) return;
+            if (_blockPartsLogs++ > 40) return;
+            _blockPartsKey = key;
+            Logger.Log($"[CharBoss] 罗汉手基数：计划先给 {plannedAdd} + 此刻格挡 {block}" +
+                       $"（{(herTurn ? "她回合内，计入" : "玩家回合，回合开始会清空 ⇒ 不计入")}" +
+                       $"{(barricade ? "；有壁垒 ⇒ 计入" : string.Empty)}）+ 忍术/木乃伊 = 合计 {totalSoFar}");
+        }
+        catch { /* 纯诊断 */ }
+    }
     /// <summary>神力大耶稣（`PowerJesus`）：把她的**所有正面效果与蕾克拉翻倍**（力量、敏捷…都 ×2）。</summary>
     private const string EntryPowerJesus = "LEX_NINJA2_CARD_POWER_JESUS";
 
@@ -69,23 +113,39 @@ internal static class NinjaPreviewBonus
     }
 
     /// <summary>
-    /// **罗汉手（`MONK_HAND`）打出那一刻的格挡值**（= 它的伤害牌面），每帧重算用（v0.2.1401）：
+    /// **罗汉手（`MONK_HAND`）打出那一刻的格挡值**（= 它的伤害牌面），每帧重算用。
+    ///
+    /// ★★ v0.2.1408（用户 2026-12-18：「罗汉手的伤害预览仍不正确，因为其似乎考虑的是其当前拥有的格挡
+    /// 而不是打出时的格挡」）—— **她的格挡在「她自己回合开始」那一刻会被清空**，所以：
     /// <list type="number">
-    ///   <item>她**此刻**的格挡（`owner.Block`，玩家回合里会被打掉 ⇒ 必须每帧读）；</item>
+    ///   <item>**玩家回合里**她身上那点格挡是「上一回合留下来的」，她出手时早没了 ⇒ **不算**；</item>
+    ///   <item>**她自己回合里**（已经清过、正在出牌）此刻的格挡 = 本回合到账的那几笔 ⇒ **算**；</item>
+    ///   <item>例外：带**壁垒**（`BarricadePower`）时格挡不清空 ⇒ 任何时候都算（和全身撞击那条口径一致）。</item>
+    /// </list>
+    /// 另外三项照旧：
+    /// <list type="bullet">
     ///   <item>计划里排在它**前面**的牌会先给的格挡（`plannedAdd`，规划期算好的冻结值）；</item>
     ///   <item>忍术付得起（蕾克拉 ≥ 忍术费用）时那笔忍术格挡 —— 卡面 `Block` **+ 敏捷**；</item>
     ///   <item>「啊木乃伊啊木乃伊」的能力（`MummyPower`）：**花蕾克拉时**给 `MummyPower.Amount` 点格挡 ——
     ///         忍术触发就会花 1 点蕾克拉 ⇒ 这笔在这张牌结算前到账。</item>
     /// </list>
-    /// 日志实证（2026-12-18 手忍第 2 回合）：她的格挡 7 →（啊木乃伊 花蕾克拉）+4 = 11 →（忍术 6+敏捷 1）+7 = 18
-    /// ⇒ 实际伤害 = 18 + 力量 1 = **19**；旧预览是「预览时格挡 18 + 忍术 6 + 1」= 25 → 26。
+    /// 日志实证（2026-12-18 手忍第 2 回合，`效果追踪 BLK` 逐笔）：
+    /// 回合开始**先清成 0** → 啊木乃伊 +7 = 7 →（花蕾克拉 木乃伊）+4 = 11 →（忍术 6+敏捷 1）+7 = 18
+    /// ⇒ 实际伤害 = 18 + 力量 1 = **19**；而玩家回合里她身上还挂着上一回合的 18 点
+    /// （`闪亮口红：她第 3 回合的格挡还没清 ⇒ 预览先补 1 点力量（当前格挡 18）` 那一行就是它）——
+    /// 旧预览把它算进去了，所以数字偏高。
     /// </summary>
     internal static int LiveBlockBase(CardModel? card, Creature? owner, int plannedAdd)
     {
         try
         {
             int total = Math.Max(0, plannedAdd);
-            if (owner != null) total += Math.Max(0, owner.Block);
+            bool barricade = false;
+            try { barricade = owner?.GetPower<MegaCrit.Sts2.Core.Models.Powers.BarricadePower>() != null; } catch { barricade = false; }
+            bool herTurn = HerTurnNow(owner);
+            if (owner != null && (herTurn || barricade)) total += Math.Max(0, owner.Block);
+            // 诊断：每只 Boss 每回合各打一行四段拆分，下次数字对不上一眼能看出少算了哪一项
+            try { LogBlockParts(card, owner, plannedAdd, herTurn, barricade, total); } catch { /* 纯诊断 */ }
 
             // 忍术付得起吗（每帧读蕾克拉）
             var player = card?.Owner ?? owner?.Player;

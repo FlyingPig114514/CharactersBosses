@@ -963,6 +963,9 @@ public abstract partial class CharBossMonster
                     //   规划期由 `BladesGrowth` 按计划走一遍算好存进 `PendingAccuracy`，这里原样复用
                     pendingAccuracy: Math.Max(0, play.PendingAccuracy),
                     playCount: Math.Max(1, play.PlayCount),   // 回响形态重打（群蛇那条要 ×2）
+                    // ★ v0.2.1408：全身撞击 / 罗汉手 / 水之砂暴 的「出手时的格挡（沙壁）」基数 ——
+                    //   以前这条重算路径**没传**，一律落成 -1 ⇒ 日志里全是「计划里先给的格挡 -1」。
+                    bodySlamBlock: play.BodySlamBlock,
                     aoeFromCaller: true);
                 // ★ 2026-11-10（用户：「暴风雨激发电球的 8×2 意图被吃掉了（回合开始时闪了一下）」）：
                 //   `BossOrbSim.Predict(card, xEnergy)` 的 **X 是参数**，默认 0 —— 规划期

@@ -1,3 +1,50 @@
+# 状态（2026-12-18，v0.2.1408 —— 手忍：罗汉手预览改按「打出时的格挡」+ 削弱（奥义升龙）+ 进阶 8/9）
+
+## ✅ 本版（v0.2.1408）
+
+用户 2026-12-18 打了一场手忍（23:30–23:34，`fight NINJA_HAND_BOSS_ENCOUNTER`）后给了 4 条：
+
+### ① 罗汉手伤害预览仍不正确（「考虑的是其当前拥有的格挡而不是打出时的格挡」）—— 已定位 + 修
+
+**根因（日志实证，`mod_log.txt` 23:32–23:33）**：**她的格挡在她自己回合开始就被清空**。
+- `效果追踪 BLK NINJA_HAND_BOSS +7（原格挡 0）` —— 每回合第一笔 `GainBlock` 的「原格挡」都是 0（T2/T3/T4/T5…全是）；
+- 而玩家回合里她身上那点格挡是上一回合留下来的：`闪亮口红：她第 3 回合的格挡还没清 ⇒ 预览先补 1 点力量（当前格挡 18）`。
+- v0.2.1401 的 `NinjaPreviewBonus.LiveBlockBase` 把 `owner.Block` 每帧算进去 ⇒ 玩家回合里把「马上要清空的 18」也算进了罗汉手。
+
+**改法**：
+- `NinjaPreviewBonus.LiveBlockBase`：`owner.Block` **只在「她自己回合里」或「她有壁垒 `BarricadePower`」时**才计入
+  （新助手 `HerTurnNow`：`HittableEnemiesSidePatch.BossActingDepth > 0` 或 `CombatState.CurrentSide == Enemy`）；另加诊断行
+  `罗汉手基数：计划先给 X + 此刻格挡 Y（她回合内/玩家回合 ⇒ 计不计入）+ 忍术/木乃伊 = 合计 Z`（每只 Boss 每回合一行）。
+- **另一处真 bug**：出牌期的第二条重算路径（`CharBossMonster.RefreshPlannedIntents` 调 `IntentsFor`）**没传 `bodySlamBlock`**
+  ⇒ 一律落到默认 -1 ⇒ 日志里那串 `罗汉手意图：每帧按格挡重算（计划里先给的格挡 -1）`。
+  现在把规划期的基数存进 **`PlannedPlay.BodySlamBlock`**（`BossPlanner.cs` 新字段），两条路都传。
+
+⚠ 仍有一笔没建模：T2 日志是「回合开始清 0 → **啊木乃伊 +7** → 木乃伊 +4 → 忍术 6+敏捷1 = +7 ⇒ 18，伤害 19」，
+那笔「啊木乃伊给的 7 点格挡」来源还没查清（`MummyMummy` 反编译只 `ApplySelf<MummyPower>`，`MummyPower` 给的是 Amount=4；
+`PaelsFlesh` 只管能量）。所以预测里那 7 点仍会少 → 先用新加的诊断行在下一场对一遍。
+
+### ② 削弱：伽马伽马刀 → 奥义升龙（`OiShengLong`，1 费：9 伤 + 1 蕾克拉，带 `Hand` 关键字）
+
+- `LexHandNinjaDef`：`COiShengLong` 加进 `DeckCards` / `PriorityCards`；`CGammaBlade` 从这两张表里去掉（剧本不再用它）。
+- **T5**：`神力大耶稣 / 奥义升龙 / 打击` —— 3 点能量全被神力大耶稣（3 费）吃掉 ⇒ 奥义升龙（1 费）与打击都**打不出**（用户口径「第五回合不打，因为没费」）；
+- **T9**：`奥义升龙 / 防御 / 防御`（1+1+1 = 3，用户口径「第九回合正常打」）。
+
+### ③ 进阶 8：升级啊木乃伊啊木乃伊 + 获得「死神的手」
+
+`AscensionRelics`: `Permafrost`（永冻冰晶）→ **`ReaperHand`（死神的手）**（蕾忍模组遗物：打出**手系忍术**牌时召唤 N）。
+
+### ④ 进阶 9：以前没有任何增强 ⇒ 改成升级罗汉手 + 升级奥义升龙
+
+`AscensionUpgrades` 加 `(9, MonkHand)` 与 `(9, OiShengLong)`（罗汉手忍术格挡 6→9；奥义升龙 9 伤→12、蕾克拉 1→2）。
+
+**验证**：三目标 115/113/111 各 0 错误；`install-mod.bat` → `[verify] 3 份实现的版本串都是 v0.2.1408  OK`（PC 已装机，游戏当时没在跑）。
+百科全跑一遍（`bosses=13 acts=25 designs=49`、en 表 `all strings translated`）；
+手忍那节现在写的是 `进阶 8: 啊木乃伊啊木乃伊；进阶 9: 奥义升龙；进阶 9: 罗汉手；进阶 8: 死神的手`，
+T5 = 神力大耶稣（不出：奥义升龙/打击 没费）、x+2 = 奥义升龙+防御+防御。
+⚠ 手机**没推**（用户没让推）。⚠ 没上传创意工坊。
+
+---
+
 # 状态（2026-12-18，v0.2.1407 —— 砂忍的恐惧模式「支配」+ 沙壁对普通怪物也结算）
 
 ## ✅ 本版（v0.2.1407，**只改源码 + 构建，没装机 / 没推手机**）

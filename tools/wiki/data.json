@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-18 20:54",
+  "generatedAt": "2026-12-18 23:49",
   "cardNameMisses": [],
   "runtimeLoc": {
     "NINJA_CHEF_BOSS.name": "蕾忍",
@@ -14846,7 +14846,7 @@
             "暗秽爬行",
             "离子手",
             "啊木乃伊啊木乃伊",
-            "伽马伽马刀",
+            "奥义升龙",
             "好男人也没的身手",
             "沙防掩意手",
             "核子炎龙",
@@ -14865,10 +14865,12 @@
           "potions": [],
           "dreadUpgrades": [],
           "ascensionUpgrades": [
-            "8: 啊木乃伊啊木乃伊"
+            "8: 啊木乃伊啊木乃伊",
+            "9: 奥义升龙",
+            "9: 罗汉手"
           ],
           "ascensionRelics": [
-            "8: 永冻冰晶"
+            "8: 死神的手"
           ],
           "ascensionDisplay": [],
           "multiplayerSwaps": [],
@@ -15090,7 +15092,7 @@
                 ]
               },
               {
-                "note": "T5 神力大耶稣+伽马伽马刀",
+                "note": "T5 神力大耶稣",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
@@ -15106,16 +15108,16 @@
                     "played": true
                   },
                   {
-                    "name": "伽马伽马刀",
-                    "type": "GammaBlade",
-                    "cost": 6,
+                    "name": "奥义升龙",
+                    "type": "OiShengLong",
+                    "cost": 1,
                     "cardType": "Attack",
-                    "CostThisTurn": 0,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
-                    "played": true
+                    "played": false,
+                    "reason": "没费"
                   },
                   {
                     "name": "打击",
@@ -15261,16 +15263,15 @@
                 ]
               },
               {
-                "note": "T9 伽马伽马刀+防御",
+                "note": "T9 奥义升龙+防御",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
                   {
-                    "name": "伽马伽马刀",
-                    "type": "GammaBlade",
-                    "cost": 6,
+                    "name": "奥义升龙",
+                    "type": "OiShengLong",
+                    "cost": 1,
                     "cardType": "Attack",
-                    "CostThisTurn": 0,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
