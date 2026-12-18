@@ -11571,3 +11571,6 @@ Chronological action log.
 | 2026-12-18 10:54 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
 | 2026-12-18 10:54 | edit | `src/Hooks/Core/ShadowPlayerFactory.cs` | ok | 0 |
 | 2026-12-18 10:56 | edit | `tools/wiki-dump/WikiDump.cs` | ok | 0 |
+| 2026-12-18 11:24 | edit | `src/Hooks/Core/LexHandNinjaMechanics.cs` | ok | 0 |
+| 2026-12-18 11:24 | edit | `src/Hooks/Core/LexHandNinjaMechanics.cs` | ok | 0 |
+| 2026-12-18 11:26 | write | `.tmp/bump-1397.py` | ok | 0 |

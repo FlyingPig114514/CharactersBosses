@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1396 / 2026-12-18（增强神格观：进阶 9 改回获得遗物「手摇鼓」（不再升级「虔信」））";
+    public const string Tag = "v0.2.1397 / 2026-12-18（修回手忍恐惧模式的额外遗物：金刚杵 + 意外光滑的石头（native port 时漏搬了作者 InjectDreadRelics 的手忍那一支））";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

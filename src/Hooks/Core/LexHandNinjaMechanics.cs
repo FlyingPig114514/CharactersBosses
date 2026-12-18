@@ -27,7 +27,8 @@ namespace CharacterBosses.Core;
 ///   <item>能力条上那颗「得到所有手」的层数 = 已打出的手系忍术张数、并列出被拿走的牌
 ///         （我们的 `NinjaHandStolen` 会把清单接在说明后面）；</item>
 ///   <item><b>回合开始</b>（<see cref="LexHandTurnPatch"/>）：状态复位、特殊效果 Power、太痛苦了、
-///         恐惧模式的额外遗物（作者的 `InjectDreadRelics` 对**手忍没有**额外遗物）、把上面那张表里的牌补升级。</item>
+///         恐惧模式的额外遗物（★ v0.2.1397 补回：金刚杵 + 意外光滑的石头 —— 作者的
+///         `BossTurnTick.InjectDreadRelics` 里**有**这一支，之前看漏了）、把上面那张表里的牌补升级。</item>
 /// </list>
 /// </summary>
 internal static class LexHandNinjaMechanics
@@ -84,6 +85,21 @@ internal static class LexHandNinjaMechanics
         {
             state.PainApplied = true;
             NinjaShared.ApplyPain(self);
+        }
+
+        // ★ v0.2.1397（用户 2026-12-18：「手忍恐惧模式下怎么不获得金刚杵和意外光滑的石头了？」）：
+        //   **恐惧模式的额外遗物**：金刚杵（力量 +1）+ 意外光滑的石头（敏捷 +1）。
+        //   作者附属的 `BossTurnTick.InjectDreadRelics` 里**有**这一支
+        //   （`else if (boss is HandNinjaBoss) { GiveRelic(Vajra); GiveRelic(OddlySmoothStone); }`），
+        //   native port 阶段 B-3 只搬了刀忍（手里剑+苦无）和嘉豪（钨合金棒），**手忍这一支漏了**
+        //   —— 上一版注释还写着「作者对手忍没有额外遗物」，那是看漏了。
+        //   ⚠ 遗物给出去之后 +1 力量 / +1 敏捷 由 `BossHookBridge.EnsureStartRelics`（v0.2.1378 加的账本）
+        //     在下一帧补上（恐惧模式的遗物是**追加**的，晚于「战斗开始」那一轮补触发）。
+        if (turn <= 1 && NinjaShared.DreadActive)
+        {
+            var shadow = NinjaShared.ShadowOf(hand);
+            NinjaShared.GiveRelic(shadow, NinjaTypes.Any("Vajra"));
+            NinjaShared.GiveRelic(shadow, NinjaTypes.Any("OddlySmoothStone"));
         }
 
         UpgradeHand(hand, turn, state);

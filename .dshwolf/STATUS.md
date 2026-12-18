@@ -1,3 +1,40 @@
+# 状态（2026-12-18，v0.2.1397 —— 修回手忍恐惧模式的额外遗物：金刚杵 + 意外光滑的石头）
+
+## ✅ 本版（v0.2.1397）
+
+用户 2026-12-18：「**手忍恐惧模式下怎么不获得金刚杵和意外光滑的石头了？**」+「给我手忍的意图表」。
+
+**根因**：作者附属 `CharBossesNinja.BossTurnTick.InjectDreadRelics` 的**三个分支**里，手忍那一支漏搬了：
+
+| 分支 | 恐惧模式额外遗物 | native port（v0.2.1383~1388） |
+| --- | --- | --- |
+| `BladeNinjaBoss` | 手里剑 `Shuriken` + 苦无 `Kunai` | ✅ 搬了（`LexBladeNinjaMechanics.cs:96`） |
+| **`HandNinjaBoss`** | **金刚杵 `Vajra` + 意外光滑的石头 `OddlySmoothStone`** | ❌ **漏了**（旧注释还写着「作者对手忍没有额外遗物」，看漏了） |
+| `JiahaoNinjaBoss` | 钨合金棒 `TungstenRod` | ✅ 搬了（`LexJiahaoMechanics.cs:91`） |
+
+**修法**：`src\Hooks\Core\LexHandNinjaMechanics.cs` 回合开始那一段加回（照刀忍/嘉豪同一写法）：
+
+```csharp
+if (turn <= 1 && NinjaShared.DreadActive)
+{
+    var shadow = NinjaShared.ShadowOf(hand);
+    NinjaShared.GiveRelic(shadow, NinjaTypes.Any("Vajra"));            // 金刚杵：力量 +1
+    NinjaShared.GiveRelic(shadow, NinjaTypes.Any("OddlySmoothStone"));  // 意外光滑的石头：敏捷 +1
+}
+```
+
+- 遗物给出去之后那 **+1 力量 / +1 敏捷** 由 v0.2.1378 加的账本 `BossHookBridge.EnsureStartRelics` 在下一帧补上
+  （恐惧模式的遗物是**追加**到 `shadow.Relics` 的，晚于「战斗开始」那一轮补触发 —— 那正是 v0.2.1378 修的问题）。
+- 日志可验：`蕾忍 · 恐惧模式：挂上遗物 Vajra` / `…OddlySmoothStone`（`NinjaShared.GiveRelic` 里那行）。
+- 顺带确认：**手忍（以及 4 只蕾忍）的进阶 8 / 进阶 9 本来就是「无」**（作者 `*NinjaDef` 里两个表都是空；
+  v0.2.1347 已把这条写进结论，血量改走涅奥口径之后作者那点「进阶 9 加血」也失效了）。
+
+**验证**：三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1397  OK`；已装机 + 重启（11:26，PID 26456）。
+⚠ 恐惧模式那一场的实机效果要用户在恐惧局里打一次手忍确认（本机没跑恐惧局）。
+⚠ **没上传创意工坊**（用户 2026-12-18：「我不说别上传创意工坊」）。
+
+---
+
 # 状态（2026-12-18，v0.2.1396 —— 增强神格观：进阶 9 改回「手摇鼓」而非升级「虔信」）
 
 ## ✅ 本版（v0.2.1396）
