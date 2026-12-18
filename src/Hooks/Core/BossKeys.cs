@@ -269,7 +269,7 @@ internal static class BossKeys
         ["LEXNINJA_HAND"] = "手忍",         // 二层 1 号（蕾忍 mod）
         ["LEXNINJA_MU"] = "姆忍",           // 二层 2 号（蕾忍 mod）
         ["LEXNINJA_CHEF"] = "厨忍",         // 三层 1 号（蕾忍 mod）
-        ["LEXNINJA_JIAHAO"] = "嘉豪",       // 三层 2 号（蕾忍 mod）
+        ["LEXNINJA_JIAHAO"] = "嘉豪忍",     // 三层 2 号（蕾忍 mod；用户 2026-12-18：「嘉豪应该显示为嘉豪忍」）
         ["REGENT_BOMBARD"] = "轰击储",
         // 二层
         ["SILENT_ENVENOM"] = "涂毒猎",
@@ -704,6 +704,13 @@ internal static class BossKeys
         return false;
 #endif
     }
+
+    /// <summary>
+    /// 观者 Boss **会不会出现**（装了观者 mod 且各端用同一份实现）。
+    /// 配置界面用它决定要不要画「观者」那一列（v0.2.1394：没装观者 mod 时那一列以前只是**空占位**，
+    /// 看不见东西却白占一段横向空间；现在和「蕾忍」那一列一样，不装就不画）。
+    /// </summary>
+    internal static bool WatcherBossesShown() => WatcherBossReady();
 
     /// <summary>
     /// **第一幕**的观者候补（用户 2026-11-17：一层 1 号「预见观」；

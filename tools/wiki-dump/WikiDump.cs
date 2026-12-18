@@ -73,7 +73,8 @@ internal static class WikiDump
         ["LEXNINJA_BLADE|1"] = ("刀忍", "BLADE_NINJA_ENCOUNTER"),
         ["LEXNINJA_HAND|2"] = ("手忍", "HAND_NINJA_ENCOUNTER"),
         ["LEXNINJA_MU|2"] = ("姆忍", "MU_NINJA_ENCOUNTER"),
-        ["LEXNINJA_JIAHAO|3"] = ("嘉豪", "JIAHAO_NINJA_ENCOUNTER"),
+        // ⚠ 用户 2026-12-18：「嘉豪应该显示为嘉豪忍」（和刀忍/手忍/姆忍/厨忍 一样带「忍」字）
+        ["LEXNINJA_JIAHAO|3"] = ("嘉豪忍", "JIAHAO_NINJA_ENCOUNTER"),
         ["LEXNINJA_CHEF|3"] = ("厨忍", "CHEF_NINJA_ENCOUNTER"),
     };
 

@@ -835,25 +835,32 @@ internal sealed class BossConfigPanel
     // ★ 2026-11-16（用户：「把塔罗愚放在易伤战的右侧；观者排在愚者右侧；神格观在塔罗愚右侧」）：
     //   列 = 角色下标 ⇒ 猎 → 机 → 骨 → 储 → 战 → **愚者** → **观者**。
     //   观者那一列里按 `BossKeys.RosterFor` 的行序排：神格观（1 号）在上、Ω观（2 号）在下。
-    private static readonly int[] PickColumns = { 1, 2, 3, 4, 0, 5, 6 };
+    // ⚠ 以前是 `private static readonly int[] PickColumns = { 1, 2, 3, 4, 0, 5, 6 };`（写死 7 列）。
+    //   v0.2.1394 起改成按闸门动态算，见 `PickColumnsNow()`。
 
     /// <summary>
-    /// **这一帧实际要画哪几列**（v0.2.1393）。
+    /// **这一帧实际要画哪几列**（v0.2.1393 起动态）。
     ///
-    /// 用户 2026-12-18：「设置里看不到蕾忍 boss，让他和观者一样在装载蕾忍 mod 时显示出来」。
-    /// 观者那 7 列是写死的（没装观者 mod 时第 7 列是空的，看不见东西）；
-    /// 蕾忍那 5 只**只在装了蕾忍 mod 时才进候选表**（`BossKeys.NinjaRoster` 按 `NinjaTypes.Available` 闸门）⇒
-    /// 这里同样按闸门决定要不要多画一列，免得没装蕾忍的玩家看到一个空列。
+    /// 用户 2026-12-18：「设置里看不到蕾忍 boss，让他和观者一样在装载蕾忍 mod 时显示出来」，
+    /// 紧接着问「观者 boss 不装也会显示吗？」——
+    /// 答案是：**内容不会显示**（`BossKeys.WatcherRoster*` 也按闸门返回空表），
+    /// 但以前那 7 列是写死的 ⇒ 没装观者 mod 时第 7 列是**空白占位**（看不到字，白占约 140 px）。
+    /// 现在两列都按各自的闸门决定画不画：
+    /// <list type="bullet">
+    ///   <item>观者（下标 6）—— `BossKeys.WatcherBossesShown()`（装了观者 mod 且各端同一实现）；</item>
+    ///   <item>蕾忍（下标 7）—— `Core.NinjaTypes.Available`（装了蕾忍 mod）。</item>
+    /// </list>
     /// </summary>
     private static int[] PickColumnsNow()
     {
+        var list = new List<int> { 1, 2, 3, 4, 0, 5 };     // 猎 机 骨 储 战 愚（永远是这几列）
+        bool watcher = false;
+        try { watcher = BossKeys.WatcherBossesShown(); } catch { watcher = false; }
+        if (watcher) list.Add(6);                           // 观者
         bool ninja = false;
         try { ninja = Core.NinjaTypes.Available; } catch { ninja = false; }
-        if (!ninja) return PickColumns;
-        var list = new int[PickColumns.Length + 1];
-        Array.Copy(PickColumns, list, PickColumns.Length);
-        list[PickColumns.Length] = 7;      // 角色下标 7 = 蕾忍
-        return list;
+        if (ninja) list.Add(7);                             // 蕾忍
+        return list.ToArray();
     }
 
     /// <summary>每格名字列的固定宽度 —— 让「王储」「刀猎」这种两个字的名字也能和三个字的对齐。</summary>

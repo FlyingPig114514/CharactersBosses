@@ -1,7 +1,7 @@
 # 玩家角色当Boss · Boss 意图表（48 套设计）
 
 > 本表**由脚本从模组本体自动导出**（`tools/wiki-dump` 反射编译好的模组 DLL 里的 BossDefs/BossScript），
-> 和游戏里实际跑的那一份完全同源，不存在手抄过期。导出时间：**2026-12-18 00:39**（CharacterBosses.Impl113.dll）。
+> 和游戏里实际跑的那一份完全同源，不存在手抄过期。导出时间：**2026-12-18 09:57**（CharacterBosses.Impl113.dll）。
 >
 > **血量** = 角色基础血量 + 该幕额外 + 涅奥的祝福 120 + 每进一幕 180×(幕−1) + 变体额外
 > （铁甲战士 80 / 静默猎手 70 / 故障机器人 75 / 亡灵契约师 66 / 储君 75 / 愚者 75 / 观者 72 / 蕾忍 68）
@@ -19,7 +19,7 @@
 
 **二层**（15 套）：[物理机](#DEFECT_CLAW) · [彩虹机](#DEFECT_RAINBOW) · [放血战](#IRONCLAD_BLOOD) · [杂耍战](#IRONCLAD_JUGGLER) · [手忍](#HAND_NINJA_ENCOUNTER) · [姆忍](#MU_NINJA_ENCOUNTER) · [灵魂骨](#NECROBINDER_SOUL) · [虚无骨](#NECROBINDER_ETHEREAL) · [铸剑储](#REGENT_FORGE) · [王储](#REGENT_KING) · [仆从储](#REGENT_MINION) · [涂毒猎](#SILENT_ENVENOM) · [蛇眼猎](#SILENT_SNECKO) · [印牌观](#WATCHER_CREATE) · [保留观](#WATCHER_RETAIN)
 
-**三层**（20 套）：[能力机](#DEFECT_AI) · [事件机](#DEFECT_EVENT) · [状态机](#DEFECT_STATUS) · [塔罗愚](#FOOL_TAROT) · [易伤战](#IRONCLAD_VULN) · [巨石战](#IRONCLAD_BOULDER) · [添柴战](#IRONCLAD_EMBER) · [厨忍](#CHEF_NINJA_ENCOUNTER) · [嘉豪](#JIAHAO_NINJA_ENCOUNTER) · [根除骨](#NECROBINDER_ERADICATE) · [养手骨](#NECROBINDER_OSTY) · [无色储](#REGENT_COLORLESS) · [辉星储](#REGENT_STAR) · [抉择储](#REGENT_CHOICE) · [刀猎](#SILENT_SHIV) · [炼药猎](#SILENT_BREWER) · [华丽猎](#SILENT_GRAND_FINALE) · [神格观](#WATCHER_DIVINITY) · [欧米伽观](#WATCHER_OMEGA) · [红蓝观](#WATCHER_RUSHDOWN)
+**三层**（20 套）：[能力机](#DEFECT_AI) · [事件机](#DEFECT_EVENT) · [状态机](#DEFECT_STATUS) · [塔罗愚](#FOOL_TAROT) · [易伤战](#IRONCLAD_VULN) · [巨石战](#IRONCLAD_BOULDER) · [添柴战](#IRONCLAD_EMBER) · [厨忍](#CHEF_NINJA_ENCOUNTER) · [嘉豪忍](#JIAHAO_NINJA_ENCOUNTER) · [根除骨](#NECROBINDER_ERADICATE) · [养手骨](#NECROBINDER_OSTY) · [无色储](#REGENT_COLORLESS) · [辉星储](#REGENT_STAR) · [抉择储](#REGENT_CHOICE) · [刀猎](#SILENT_SHIV) · [炼药猎](#SILENT_BREWER) · [华丽猎](#SILENT_GRAND_FINALE) · [神格观](#WATCHER_DIVINITY) · [欧米伽观](#WATCHER_OMEGA) · [红蓝观](#WATCHER_RUSHDOWN)
 
 **支配**（恐惧模式）：[各角色的支配](#dominions)
 
@@ -1813,7 +1813,7 @@
 
 <a id="JIAHAO_NINJA_ENCOUNTER"></a>
 
-### 嘉豪　`LEXNINJA_JIAHAO`
+### 嘉豪忍　`LEXNINJA_JIAHAO`
 
 - **角色 / 幕**：蕾忍 · 第 3 幕 · 
 - **控制台**：`fight JIAHAO_NINJA_ENCOUNTER`
@@ -2399,7 +2399,7 @@
 | 亡灵契约师 | 你的回合开始时，随机 1 张手牌在本回合费用 **+1** | 不分层 |
 | 愚者 | 每场战斗开始时，将 **2 / 3 / 4** 张「悲伤」加入你的抽牌堆 | **分 1/2/3 层** |
 | 观者 | 每场战斗开始时，所有敌人获得 **2 层**「虔信」；你的回合开始时，每个敌人获得 **2 层**「真言」；真言满 10 层时消耗 10 层进入「神格」，那一回合它的攻击造成三倍伤害 | 不分层 |
-| 蕾忍 | **分人**（按本幕主 Boss 是哪一只）：刀忍 = 你一回合打出 3 张攻击牌 ⇒ 所有敌人 +1 力量；手忍 = 你的回合开始时往你手牌塞 1 张「蚊子手」；姆忍 = 第 1、2 回合开始时塞 1 张「哈姆杀所有」；嘉豪 = 你的回合结束时获得 2 层脆弱 | 不分层（按人变） |
+| 蕾忍 | **分人**（按本幕主 Boss 是哪一只）：刀忍 = 你一回合打出 3 张攻击牌 ⇒ 所有敌人 +1 力量；手忍 = 你的回合开始时往你手牌塞 1 张「蚊子手」；姆忍 = 第 1、2 回合开始时塞 1 张「哈姆杀所有」；嘉豪忍 = 你的回合结束时获得 2 层脆弱 | 不分层（按人变） |
 
 > 支配不是 Boss 的「特殊效果」—— 特殊效果只在该 Boss 的 Boss 战里生效，支配只在本幕的普通战斗里生效，两者互不重叠。
 

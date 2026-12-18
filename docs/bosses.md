@@ -68,7 +68,7 @@
 | 观者 2 号 | 欧米伽观 | `WATCHER_OMEGA` | 欧米伽改为隔一回合触发 1 次。 | `fight WATCHER_OMEGA_BOSS_ENCOUNTER` |
 | 观者 3 号 | 红蓝观 | `WATCHER_RUSHDOWN` | 每当观者打出 12 张牌，她就会强制… | `fight WATCHER_RUSHDOWN_BOSS_ENCOUNTER` |
 | 蕾忍 1 号 | 厨忍 | `LEXNINJA_CHEF` | 每当蕾忍在拥有格挡时将要失去生命，改… | `fight CHEF_NINJA_ENCOUNTER` |
-| 蕾忍 2 号 | 嘉豪 | `LEXNINJA_JIAHAO` | I SEE YOU：每当蕾忍生成牌（… | `fight JIAHAO_NINJA_ENCOUNTER` |
+| 蕾忍 2 号 | 嘉豪忍 | `LEXNINJA_JIAHAO` | I SEE YOU：每当蕾忍生成牌（… | `fight JIAHAO_NINJA_ENCOUNTER` |
 
 ## 两类调试用遭遇（一般用不上）
 

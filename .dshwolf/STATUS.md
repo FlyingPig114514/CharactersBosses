@@ -1,3 +1,30 @@
+# 状态（2026-12-18，v0.2.1394 —— 「嘉豪忍」改名 + 观者那一列没装就不画）
+
+## ✅ 本版（v0.2.1394）
+
+用户 2026-12-18 三条：
+1. 「**嘉豪应该显示为嘉豪忍**」→ 所有**玩家可见**的地方改名（内部注释/日志里的「嘉豪」没动）：
+   - `Core/BossKeys.cs` `DesignNames["LEXNINJA_JIAHAO"] = "嘉豪忍"`（配置界面格子里那个短名）；
+   - `tools/wiki-dump/WikiDump.cs` `MainDesign["LEXNINJA_JIAHAO|3"] = ("嘉豪忍", …)`；
+   - `tools/wiki/i18n-en.json` designs：`嘉豪 → 嘉豪忍`，英文 `Jiahao Ninja`（和 Blade/Hand/Mu/Chef Ninja 一致）；
+   - `README.md` / `README_en.md`、`make-markdown.ps1` 支配表那一行（嘉豪忍 = 你的回合结束时 2 层脆弱）。
+2. 「**观者 boss 不装也会显示吗？**」→ 实测回答：**内容不会**（`WatcherRoster*` 按 `WatcherBossReady()` 闸门返回空表，
+   一个观者 Boss 都不会进候选池），但 `PickColumns` 里下标 6 是**写死**的 ⇒ 没装观者 mod 时那一列只是
+   **空白占位**（`Control` 空 spacer，看不到字但白占约 140 px）。顺手一起修：`PickColumnsNow()` 现在两列都按闸门算 ——
+   猎机骨储战愚永远在，观者看 `BossKeys.WatcherBossesShown()`（新加的 internal 转发 = `WatcherBossReady()`），
+   蕾忍看 `Core.NinjaTypes.Available`。`PickColumns` 那个写死数组删掉了。
+3. 「**我不说别上传创意工坊**」→ 本版**只本地装机 / 只推 GitHub**，**没上传工坊**。
+   （注意：上一版 v0.2.1393 是在这条指示**之前**上传的，工坊现在挂的是 1393。）
+   本地 `workshop\content` + `.dist\CharacterBosses-v0.2.1394.zip` + `workshop.json`（含 1394 更新说明）都已备好，
+   等用户发话再 `upload-workshop.ps1`。
+
+- 验证：三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1394  OK`；已装机 + 重启（09:58，PID 10580）：
+  `Mod loaded!（374 / 13）`、`构建：v0.2.1394 / 2026-12-18（…）`、`蕾忍自检：5/5 …已进 ModelDb`
+- 百科重生成：`designs=48`、`档位 48 个（一层 13 / 二层 15 / 三层 20）`、`all strings translated`、`总表 48 行`；
+  `docs\bosses.md` 第 71 行已是「嘉豪忍」
+
+---
+
 # 状态（2026-12-18，v0.2.1393 —— 设置里能看到 5 只蕾忍 Boss + 修好「勾选没存下来」的真 bug）
 
 ## ✅ 本版（v0.2.1393）

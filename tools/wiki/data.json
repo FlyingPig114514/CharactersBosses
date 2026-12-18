@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-18 00:39",
+  "generatedAt": "2026-12-18 09:57",
   "cardNameMisses": [],
   "runtimeLoc": {
     "CHEF_NINJA_BOSS.name": "蕾忍",
@@ -12036,7 +12036,7 @@
       "acts": [
         {
           "act": 3,
-          "name": "嘉豪",
+          "name": "嘉豪忍",
           "encounter": "JIAHAO_NINJA_ENCOUNTER",
           "baseHp": 68,
           "energy": 4,
