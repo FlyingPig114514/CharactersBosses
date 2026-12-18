@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-18 16:59",
+  "generatedAt": "2026-12-18 20:54",
   "cardNameMisses": [],
   "runtimeLoc": {
     "NINJA_CHEF_BOSS.name": "蕾忍",
@@ -71,7 +71,9 @@
     "SAND_SABI_POWER.description": "当玩家使用攻击牌未对蕾忍造成伤害时，随机获得 1 种负面状态；当玩家的攻击牌对蕾忍造成伤害时，蕾忍失去 1 层沙壁。",
     "NINJA_SAND_BOSS_ENCOUNTER.title": "蕾忍",
     "NINJA_SAND_BOSS_ENCOUNTER.description": "蕾忍蹲在沙里，抬手把沙子扬了起来。",
-    "NINJA_SAND_BOSS_ENCOUNTER.loss": "{character}被[gold]{encounter}[/gold]用沙子淹没了。"
+    "NINJA_SAND_BOSS_ENCOUNTER.loss": "{character}被[gold]{encounter}[/gold]用沙子淹没了。",
+    "DREAD.SAND_NINJA_DOMINION.description": "支配：玩家每打出 1 张牌，所有敌人获得 1 层沙壁。",
+    "DREAD.SAND_NINJA.description": "支配：玩家每打出 1 张牌，所有敌人获得 1 层沙壁。"
   },
   "bosses": [
     {

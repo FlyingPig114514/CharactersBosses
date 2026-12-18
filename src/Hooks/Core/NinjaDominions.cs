@@ -295,4 +295,107 @@ internal static class NinjaMuDread
         catch (Exception e) { NinjaDominionUtil.Note("姆忍的支配：塞牌失败 " + e.Message); }
     }
 }
+/// <summary>
+/// **砂忍的支配**（恐惧模式，v0.2.1407）——
+/// 照作者「虚空大队友」`CharBossesSand` **v0.1.16** 的 `SandDominion` 搬过来：
+/// **玩家每打出 1 张牌 ⇒ 所有敌人各获得 1 层沙壁**（只认真人玩家的牌）。
+///
+/// 配套（缺一不可）：`SandNinjaMechanics.Install()` 里的 **`SandWallMonsterPatch`** ——
+/// `LexNinja2` 的 `SandWall.AfterPlayerTurnStart` 只判 `player == Owner.Player`，
+/// 而**普通怪物的 `Owner.Player` 是 null** ⇒ 沙壁挂在怪身上只会堆层、不结算格挡也不衰减。
+/// 那个前缀给「Owner 不是玩家」的沙壁补上：玩家回合开始按层数给格挡，再照原版规则衰减
+/// （有「寒砂碧泪凝」`BuildSandWallPower` 就 −1，否则减半）。
+///
+/// 生效范围与另外四条蕾忍支配一致：只有恐惧模式、且**只在本幕的普通战斗房**（Boss 房没有支配）。
+/// </summary>
+public sealed class SandNinjaDominion : DominionModel
+{
+    private static bool _armed;
+    private static ICombatState? _combat;
+
+    public override Task AfterRoomEntered(AbstractRoom room)
+    {
+        _armed = false;
+        _combat = null;
+        try
+        {
+            if (!NinjaDominionUtil.ArmedFor(room, "砂忍的支配")) return Task.CompletedTask;
+            _combat = (room as CombatRoom)?.CombatState;
+            _armed = true;
+            NinjaDominionUtil.Note("砂忍的支配：本房已就位（普通战斗房）");
+        }
+        catch { /* 忽略 */ }
+        return Task.CompletedTask;
+    }
+
+    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        try
+        {
+            if (!_armed || !DreadMode.IsActive) return;
+            if (cardPlay?.Card == null) return;
+            if (!NinjaShared.IsHuman(cardPlay.Player)) return;
+            var combat = _combat ?? cardPlay.Player?.Creature?.CombatState;
+            if (combat == null) return;
+
+            int n = 0;
+            foreach (var enemy in combat.Enemies)
+            {
+                if (enemy == null || !enemy.IsAlive) continue;
+                await ApplySandWallAsync(choiceContext, enemy, 1m);
+                n++;
+            }
+            if (n > 0)
+            {
+                string entry = "?";
+                try { entry = cardPlay.Card.Id.Entry; } catch { /* 用问号 */ }
+                NinjaDominionUtil.Note($"砂忍的支配：{entry} ⇒ {n} 个敌人各 +1 沙壁");
+            }
+        }
+        catch (Exception e) { NinjaDominionUtil.Note("砂忍的支配：结算失败 " + e.Message); }
+    }
+
+    /// <summary>
+    /// 给一只生物施放「沙壁」并**等它真的落地**（`SandWall` 是蕾忍模组的 Power ⇒ 泛型运行期闭合）。
+    /// 不用 `NinjaShared.ApplyPower` 是因为那是「发出去就不管」，支配要按顺序逐个 +1 层。
+    /// </summary>
+    private static async Task ApplySandWallAsync(PlayerChoiceContext ctx, Creature target, decimal amount)
+    {
+        try
+        {
+            var wallType = NinjaTypes.T("SandWall");
+            if (wallType == null) { NinjaTypes.NoteMissing("Power SandWall（沙壁）"); return; }
+            foreach (var m in typeof(PowerCmd).GetMethods(System.Reflection.BindingFlags.Static
+                                                          | System.Reflection.BindingFlags.Public
+                                                          | System.Reflection.BindingFlags.NonPublic))
+            {
+                if (m.Name != "Apply" || !m.IsGenericMethodDefinition) continue;
+                var ps = m.GetParameters();
+                if (ps.Length < 3 || ps.Length > 6) continue;
+                if (ps[0].ParameterType != typeof(PlayerChoiceContext)) continue;
+                if (ps[1].ParameterType != typeof(Creature)) continue;
+                if (ps[2].ParameterType != typeof(decimal)) continue;
+
+                var closed = m.MakeGenericMethod(wallType);
+                var cps = closed.GetParameters();
+                var args = new object?[cps.Length];
+                args[0] = ctx;
+                args[1] = target;
+                args[2] = amount;
+                for (int i = 3; i < cps.Length; i++)
+                {
+                    var pt = cps[i].ParameterType;
+                    args[i] = pt == typeof(Creature) ? target
+                        : pt == typeof(CardModel) ? null
+                        : pt == typeof(bool) ? false
+                        : pt.IsValueType ? Activator.CreateInstance(pt) : null;
+                }
+                if (closed.Invoke(null, args) is Task t) await t;
+                return;
+            }
+            NinjaTypes.NoteMissing("PowerCmd.Apply（施放沙壁用）");
+        }
+        catch (Exception e) { NinjaDominionUtil.Note("砂忍的支配：施放沙壁失败 " + e.Message); }
+    }
+}
 #endif

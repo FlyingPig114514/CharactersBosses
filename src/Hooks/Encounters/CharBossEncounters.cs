@@ -268,7 +268,7 @@ public class NinjaChefBossEncounter : CharBossEncounterBase<NinjaChefBoss>
 
 /// <summary>
 /// **砂忍**的遭遇（`NINJA_SAND`，第三幕 3 号，第六只蕾忍）—— v0.2.1406 起**本模组自己的实现**
-/// （native port 阶段 F；作者：虚空大队友 `CharBossesSand` v0.1.13）。
+/// （native port 阶段 F；作者：虚空大队友 `CharBossesSand` v0.1.13 → v0.1.16）。
 ///
 /// ⚠ 模型 id 由类名推出来 ⇒ `ENCOUNTER.NINJA_SAND_BOSS_ENCOUNTER`（和另外 5 只蕾忍同一套格式；
 ///   作者附属那套叫 `SAND_NINJA_ENCOUNTER`）。
@@ -279,12 +279,17 @@ public class NinjaSandBossEncounter : CharBossEncounterBase<NinjaSandBoss>
     public override int? TierAct => 2;      // 第三幕
 
 #if STS2_113
-    /// <summary>恐惧模式的**支配**：蕾忍系统一用「玩家一回合打出 3 张攻击牌 ⇒ 所有敌人 +1 力量」。</summary>
+    /// <summary>
+    /// 恐惧模式的**支配**：**砂忍自己的那条**（★ v0.2.1407，照作者 v0.1.16 的 `SandDominion`）——
+    /// 玩家每打出 1 张牌 ⇒ 所有敌人各 +1 层沙壁。
+    /// （v0.2.1406 刚并进来时先借用刀忍那条「一回合 3 张攻击牌 ⇒ 全体 +1 力量」，
+    ///   作者 12-18 给了砂忍专属支配 ⇒ 换成自己的。）
+    /// </summary>
     public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
     {
         try
         {
-            var id = ModelDb.GetId(typeof(LexNinjaDominion));
+            var id = ModelDb.GetId(typeof(SandNinjaDominion));
             if (id != null)
             {
                 var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);

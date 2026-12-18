@@ -861,6 +861,7 @@ foreach ($a in @(1, 2, 3)) {
 [void]$sb.AppendLine('| Necrobinder | At the start of your turn, 1 random card in hand costs **+1** this turn | No |')
 [void]$sb.AppendLine('| Fool | At the start of combat, add **2 / 3 / 4** Sadness to your draw pile | **1/2/3 by act** |')
 [void]$sb.AppendLine('| Watcher | At the start of combat every enemy gains **2 stacks** of Devotion; at the start of your turn each of them gains **2 Mantra**; at 10 Mantra it spends 10 and enters Divinity, tripling its attack damage that turn | No |')
+[void]$sb.AppendLine('| LexNinja | **Varies by ninja** (whichever one is the act''s main boss): Blade Ninja = playing 3 Attack cards in one turn gives every enemy +1 Strength; Hand Ninja = at the start of your turn add a "Mosquito Hand" to your hand; Mu Ninja = at the start of turns 1 and 2 add a "Hamood Kill All"; Jiahao Ninja = at the end of your turn you gain 2 Frail; Sand Ninja = every card you play gives every enemy +1 Sand Wall | No (varies by ninja) |')
 [void]$sb.AppendLine('')
 [void]$sb.AppendLine('> A dominion is **not** a boss''s "special effect": a special effect only applies inside that boss''s own fight, a dominion only in normal combats of that act. The two never overlap.')
 [void]$sb.AppendLine('')

@@ -7,8 +7,10 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 using CharacterBosses.Monsters;
 
 namespace CharacterBosses.Core;
@@ -312,6 +314,74 @@ internal static class SandNinjaMechanics
             else NinjaTypes.NoteMissing("XiangPiaoPiao.AfterSideTurnStart");
         }
         catch (Exception e) { Log("挂香飘飘热饮补丁失败: " + e.GetType().Name + ": " + e.Message); }
+
+        // ★ v0.2.1407（作者 v0.1.16 的 `SandWallMonsterPatch`）：**让沙壁对「不是玩家」的生物也生效**。
+        //   恐惧模式下砂忍的支配（`SandNinjaDominion`）会把沙壁塞给普通房间的敌人，而 `LexNinja2` 的
+        //   `SandWall.AfterPlayerTurnStart` 只判 `player == Owner.Player` —— 普通怪物的 `Owner.Player` 是 null
+        //   ⇒ 层数只堆不结算。这里给「Owner 不是玩家」那一路补上：玩家回合开始按层数给格挡、再照原版规则衰减
+        //   （有「寒砂碧泪凝」`BuildSandWallPower` 只掉 1 层，否则减半）。玩家 / 影子玩家那一路原样交回原版。
+        try
+        {
+            var wall = NinjaTypes.T("SandWall");
+            var target = wall?.GetMethod("AfterPlayerTurnStart", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            var prefix = typeof(SandNinjaMechanics).GetMethod(nameof(SandWallMonsterPrefix), BindingFlags.Static | BindingFlags.NonPublic);
+            if (target != null && prefix != null)
+            {
+                harmony.Patch(target, prefix: new HarmonyMethod(prefix));
+                Log("沙壁：非玩家生物（普通怪物）也会按层数给格挡并衰减 —— 恐惧模式支配用");
+            }
+            else NinjaTypes.NoteMissing("SandWall.AfterPlayerTurnStart");
+        }
+        catch (Exception e) { Log("挂沙壁（怪物）补丁失败: " + e.GetType().Name + ": " + e.Message); }
+    }
+
+    /// <summary>
+    /// `SandWall.AfterPlayerTurnStart` 的前缀：**只接管「Owner 不是玩家」**那一路（普通怪物 / 敌人）。
+    /// 玩家与影子玩家交回原版（`owner.Player != null` ⇒ 原版自己算，格挡与衰减一模一样）。
+    /// </summary>
+    private static bool SandWallMonsterPrefix(PowerModel __instance, PlayerChoiceContext choiceContext, Player? player, ref Task __result)
+    {
+        try
+        {
+            var owner = __instance?.Owner;
+            if (owner == null || owner.Player != null) return true;
+            if (!owner.IsAlive)
+            {
+                __result = Task.CompletedTask;
+                return false;
+            }
+            __result = SandWallMonsterGrantAsync(choiceContext, __instance!);
+            return false;
+        }
+        catch
+        {
+            return true;      // 判不出来就交回原版，绝不把战斗卡住
+        }
+    }
+
+    /// <summary>怪物身上的沙壁：先按层数给格挡，再衰减（有 `BuildSandWallPower` 只掉 1 层，否则减半）。</summary>
+    private static async Task SandWallMonsterGrantAsync(PlayerChoiceContext choiceContext, PowerModel wall)
+    {
+        try
+        {
+            var owner = wall.Owner;
+            if (owner == null || !owner.IsAlive) return;
+            int before = (int)Math.Round((double)wall.Amount);
+            if (before <= 0) return;
+
+            await CreatureCmd.GainBlock(owner, (decimal)before, ValueProp.Unpowered, null, false);
+
+            bool onlyOne = FindPower(owner, "BuildSandWallPower") != null;
+            decimal delta = onlyOne ? -1m : -(decimal)(before / 2);
+            if (delta != 0m)
+            {
+                var wallType = NinjaTypes.T("SandWall");
+                if (wallType != null) NinjaShared.ApplyPower(wallType, owner, delta);
+            }
+            Log($"沙壁（怪物）：{owner.Name} 按 {before} 层获得格挡，层数 → {before + (int)delta}" +
+                (onlyOne ? "（有寒砂碧泪凝，只掉 1 层）" : "（减半）"));
+        }
+        catch (Exception e) { Log("沙壁（怪物）结算失败: " + e.Message); }
     }
 
     private static bool XiangPiaoPiaoPrefix(RelicModel __instance, ref Task __result)
@@ -370,6 +440,17 @@ internal static class SandLoc
         ["NINJA_SAND_BOSS_ENCOUNTER.loss"] = "{character}被[gold]{encounter}[/gold]用沙子淹没了。",
     };
 
+    /// <summary>
+    /// **恐惧模式的支配文案**（v0.2.1407，照作者 v0.1.16 的 `DominionEntries`）：
+    /// 我们的支配模型叫 `SandNinjaDominion` ⇒ 模型 id `SAND_NINJA_DOMINION`，文案键是
+    /// `DREAD.SAND_NINJA_DOMINION.description`；另按作者的做法再写一条短拼法（`DREAD.SAND_NINJA.*`）兜底。
+    /// </summary>
+    private static readonly Dictionary<string, string> DominionEntries = new(StringComparer.Ordinal)
+    {
+        ["DREAD.SAND_NINJA_DOMINION.description"] = "支配：玩家每打出 1 张牌，所有敌人获得 1 层沙壁。",
+        ["DREAD.SAND_NINJA.description"] = "支配：玩家每打出 1 张牌，所有敌人获得 1 层沙壁。",
+    };
+
     private static bool _applied;
 
     internal static void Apply(LocManager? mgr)
@@ -381,10 +462,12 @@ internal static class SandLoc
             mgr.GetTable("monsters").MergeWith(MonsterEntries);
             mgr.GetTable("powers").MergeWith(PowerEntries);
             mgr.GetTable("encounters").MergeWith(EncounterEntries);
+            try { mgr.GetTable("ascension").MergeWith(DominionEntries); }
+            catch (Exception e) { Logger.Log("[CharBoss] 砂忍：支配文案注入失败（忽略）: " + e.Message); }
             if (!_applied)
             {
                 _applied = true;
-                Logger.Log("[CharBoss] 砂忍：本地化文本已注入（monsters/powers/encounters）");
+                Logger.Log("[CharBoss] 砂忍：本地化文本已注入（monsters/powers/encounters/ascension）");
             }
         }
         catch (Exception e)

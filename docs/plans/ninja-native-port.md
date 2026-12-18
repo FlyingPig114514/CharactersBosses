@@ -169,6 +169,19 @@ Key 叫 `LEXNINJA_SAND`、遭遇叫 `SAND_NINJA_ENCOUNTER`。
 * ⚠ **实机记得先把作者的附属删掉**（`mods\砂忍CharBossesSand_v0.1.13`）：
   它和自己的 `src\` 里各有一份 `CharBossesSand.json` ⇒ **会被加载两次**，并且和我们的原生实现撞在一起
   （v0.2.1406 实测：装着它启动会在 `ModelDb.Init` 抛 `TargetInvocationException`，删掉后 6/6 自检干净）。
+* ★ **v0.2.1407：作者 v0.1.16 补了砂忍的「恐惧模式支配」**（`SandDominion.cs` + `SandWallMonster.cs`）——
+  已并进来：
+  - `Core/NinjaDominions.cs` 新增 `SandNinjaDominion`：**玩家每打出 1 张牌 ⇒ 所有敌人各 +1 层沙壁**
+    （只认真人玩家的牌；只在恐惧模式 + 非本幕 Boss 房生效，走 `NinjaDominionUtil.ArmedFor`）；
+    逐只 `PowerCmd.Apply<SandWall>` 并**等它落地**（泛型运行期闭合，不走「发出去不管」的 `NinjaShared.ApplyPower`）。
+  - `NinjaSandBossEncounter.GetDominion()` 从「借刀忍那条」改成返回 `SandNinjaDominion`。
+  - 配套 `Core/SandNinjaMechanics.Install()` 里的 **`SandWallMonsterPatch`**（前缀挂 `SandWall.AfterPlayerTurnStart`）：
+    **只接管 `Owner.Player == null`**（普通怪物）—— 按层数给格挡（`Unpowered`）再衰减
+    （有 `BuildSandWallPower` 掉 1 层，否则减半）；玩家 / 影子玩家交回原版。
+    不补这条的话，支配塞给普通怪的沙壁只会堆层（`LexNinja2` 那条只判 `player == Owner.Player`）。
+  - 文案：`DREAD.SAND_NINJA_DOMINION.description` / `DREAD.SAND_NINJA.description`（`SandLoc` 的 ascension 表）。
+  - 作者的 `SandNinja.cs` 里那句 `ModelDb.Inject(typeof(SandDominion))` 我们**不需要** —— 我们的支配模型在本模组
+    程序集里，`ModelDb` 扫描时自动登记（另外四条蕾忍支配一直如此）。
 
 ## 4. 风险与对策
 

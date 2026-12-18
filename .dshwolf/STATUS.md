@@ -1,3 +1,39 @@
+# 状态（2026-12-18，v0.2.1407 —— 砂忍的恐惧模式「支配」+ 沙壁对普通怪物也结算）
+
+## ✅ 本版（v0.2.1407，**只改源码 + 构建，没装机 / 没推手机**）
+
+用户 2026-12-18（当时正在和朋友联机：「**不要关我的游戏也不要装模组，先只改模组**」）给了作者新版
+`D:\砂忍CharBossesSand_v0.1.16`：「蕾忍 boss 作者说给砂忍加了个支配，你看看」。
+
+**作者 v0.1.13 → v0.1.16 的差异**（逐文件比对，只有 4 处）：
+新增 `SandDominion.cs`（支配）+ `SandWallMonster.cs`（沙壁对怪物生效）；改 `SandNinjaBoss.cs`（遭遇 `GetDominion()`）；
+`SandNinja.cs` 加了 `ModelDb.Inject(typeof(SandDominion))` + 支配文案两条；`SandNinjaDef.Version` 0.1.13 → 0.1.16。
+`SandTick/SandSabi/SandRelics/SandRoster/SandRuntime/SandNoPrint/SandNinjutsuKela` **一字未动**（我们已经搬过）。
+
+**改动（都在源码里）**：
+| 文件 | 内容 |
+| --- | --- |
+| `Core/NinjaDominions.cs` | 新增 **`SandNinjaDominion`**（`#if STS2_113`）：`AfterRoomEntered` 按 `NinjaDominionUtil.ArmedFor`（恐惧模式 + 非本幕 Boss 房）上膛；`AfterCardPlayed` 里**只认 `NinjaShared.IsHuman`** 的玩家，给 `combat.Enemies` 每只活着的敌人 `PowerCmd.Apply<SandWall>(+1)`（泛型运行期闭合 + **等它落地**，不走 `NinjaShared.ApplyPower` 那种发出去不管）|
+| `Encounters/CharBossEncounters.cs` | `NinjaSandBossEncounter.GetDominion()` 从 `LexNinjaDominion`（v0.2.1406 借的刀忍那条）改成 **`SandNinjaDominion`** |
+| `Core/SandNinjaMechanics.cs` | `Install()` 新增 **`SandWallMonsterPatch`**：前缀挂在 `LexNinja2…SandWall.AfterPlayerTurnStart` 上，**只接管 `Owner.Player == null`**（普通怪物）：按层数 `CreatureCmd.GainBlock(Unpowered)` → 再衰减（有 `BuildSandWallPower` 掉 1 层，否则减半）；玩家 / 影子玩家那一路 `return true` 交回原版。另 `SandLoc` 加 `ascension` 表两条：`DREAD.SAND_NINJA_DOMINION.description` / `DREAD.SAND_NINJA.description` =「支配：玩家每打出 1 张牌，所有敌人获得 1 层沙壁。」 |
+| `Core/BuildInfo.cs` + `src/CharacterBosses.json` | 版本 → **v0.2.1407** |
+| 百科生成器 | `make-markdown.ps1` 的蕾忍支配行补上砂忍；`make-markdown-en.ps1` 英文支配表**补了整条 LexNinja 行**（以前英文页根本没有蕾忍支配那一行） |
+
+**为什么「沙壁对怪物生效」必须一起做**：`LexNinja2` 的 `SandWall.AfterPlayerTurnStart` 只判
+`player == Owner.Player`，而**普通怪物的 `Owner.Player` 是 null** ⇒ 支配塞上去的沙壁只会堆层，不给格挡也不衰减。
+
+**验证**：三目标 115/113/111 各 **0 错误**（`dotnet build`）。⚠ **没有** `install-mod.bat`、**没有**推手机、**没有**重启 —
+用户在联机。要生效得等他退出后装机（PC + 手机都要），届时再验证日志里
+`砂忍：沙壁：非玩家生物（普通怪物）也会按层数给格挡并衰减 —— 恐惧模式支配用` 这一行。
+
+**同轮还做了（手机维护，非本模组代码）**：手机上把 RitsuLib 目录**删了重装**（原因：覆盖式解压留下了旧版 0.6.16 的
+`STS2-RitsuLib.json`，而新版的 `mod_manifest.json` 没落到目录里 ⇒ ModManager 记成 0.6.16 ⇒ 随机数预测 0.20.1
+报「requires STS2-RitsuLib 0.6.18 or newer, but 0.6.16 is loaded」自废；DLL 本身一直是 0.6.23）。
+连带把另外 4 个覆盖过的工坊 mod（Intent Graph / RandomForeseer / BetterAnimation2 / LustTravel2）也删了重装清残留。
+⚠ adb 被腾讯 Androws 的 v39 抢了 5037 ⇒ 一律用 `adb -P 5039`。
+
+---
+
 # 状态（2026-12-18，v0.2.1406 —— 新 boss：**砂忍** `NINJA_SAND`，作者「虚空大队友」的附属并进本模组 = 第六只蕾忍）
 
 ## ✅ 本版（v0.2.1406）
