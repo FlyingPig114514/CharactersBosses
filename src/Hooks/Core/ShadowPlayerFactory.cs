@@ -209,6 +209,10 @@ public static class ShadowPlayerFactory
         try { Core.ChefMechanics.ReorderRelics(boss, shadow); }
         catch { /* 纯显示顺序 */ }
 
+        // ★ v0.2.1406（砂忍 native port）：香飘飘热饮 / 涅奥的祝福 / 灯笼 / 欧洛巴斯之触 / 护喉甲 / 皮草大衣 / 锚。
+        try { Core.SandNinjaMechanics.ReorderRelics(boss, shadow); }
+        catch { /* 纯显示顺序 */ }
+
         // ★ v0.2.906（用户 2026-11-23「她的泪滴吊坠盒呢」）：把她**真正上身**的遗物打一行日志。
         //   以前只记「加了几件」，看不出来是哪一件掉了（这次是观者 mod 的遗物在静态初始化时
         //   `WatcherCards.T(...)` 返回 null ⇒ 泪滴吊坠盒静默消失）。有这一行下次一眼定位。

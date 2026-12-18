@@ -132,6 +132,44 @@
 * 候选池门控换成 `LexNinja2Presence`（读已加载程序集，同 `WatcherModPresence`）；
 * `docs/plans/ninja-bosses-overview.md` 更新为「我们自己的实现」。
 
+### 阶段 F：砂忍 `NINJA_SAND`（**作者给了完整源码**）—— ✅ 已完成（v0.2.1406）
+
+**来源**：作者「虚空大队友」发来的附属 `CharBossesSand` v0.1.13（`mods\砂忍CharBossesSand_v0.1.13\src\`，10 个 `.cs` 全给了）。
+他是**写给本模组的插件**（依赖 `CharacterBosses 0.2.1392` + `LexNinja2`），靠 Harmony 给我们 `BossSelection.AvailableFor`
+与 `BossKeys.EncounterOf/CharacterOf/ActOf/NumberOf/LabelOf/DesignNameOf/KeyOfEncounter` 挂 **Postfix** 把自己塞进第三幕候选池，
+Key 叫 `LEXNINJA_SAND`、遭遇叫 `SAND_NINJA_ENCOUNTER`。
+
+**为什么还是并进来**：它那套挂钩是打在**我们自己的私有方法**上的，而且还是「补一句」式 ——
+① 配置界面（A2 勾选）读的是 `BossSelection.AvailableForUi` / `BossKeys.RosterFor`，它没挂 ⇒ 设置里看不到这只；
+② 百科 / 意图表 / Excel 也读不到（`WikiDump` 只认本模组的 def）；
+③ 它会随我们改内部签名而碎（这版就已经验证过：装上它 + 我们的 v0.2.1406 会让 `ModelDb.Init` 抛异常，见下）。
+
+**落地（v0.2.1406）**：
+* `Core/SandNinjaDef.cs`：剧本 T1~T8、**LoopFrom = 2 / LoopLength = 7**（第 2~8 回合七回合循环）、卡组 14 张
+  （含三张腐朽 + 疑虑 + 羞耻 —— **都是真牌、打不出**）、遗物 6 件 + 涅奥的祝福、优先序照作者；
+  T6 的「佛和神呐」照手忍那套用 `Free()`（`CostThisTurn = 0`）+ 升级，好荔枝走 `From = "print"`；
+* `Powers/SandNinjaPowers.cs`：`SandSabiPower`（作者 `SandSabiPower` 的等价物）——
+  **玩家攻击牌打穿 ⇒ 沙壁 −1；没打穿 ⇒ 玩家随机吃 12 种负面之一**。
+  ⚠ 12 种负面按**短类名运行期解析**（0.111 没有 `YouAreMinePower`，写 `typeof` 会让 111 那份构建炸）；
+* `Core/SandNinjaMechanics.cs`：回合开始（展示 buff 蕾克拉 + 太痛苦了、**香飘飘热饮每回合 +2 蕾克拉**、手牌诊断日志）、
+  遗物顺序（Author 的 `Attach` 后缀那套）、`SandLoc`（Boss 名 / sabi / 遭遇文案）、
+  两件只做展示的遗物守卫（**欧洛巴斯之触** 会去找初始遗物来升级、**皮草大衣** 会改真人玩家的地图 ⇒ 对砂忍压掉）；
+* **沙壁的回合结算一个字都不写**：`LexNinja2` 的 `SandWall.AfterPlayerTurnStart` 只判 `player == Owner.Player`，
+  影子玩家本身就是 `Player` ⇒ 它照跑（按层数给格挡、再衰减；有「寒砂碧泪凝」只掉 1 层，否则减半）。
+  ⚠ 作者 v0.1.13 的注释里写着：**他早期自己也补过一份 ⇒ 每回合两次格挡、也衰减两次，已删** ——
+  这也是「砂忍特别变态」那个 bug 的真身；本模组的**手忍 / 砂忍都没有**这条（我们从不自己补沙壁格挡）；
+* 灯笼 / 锚 / 护喉甲 也不自己补：框架替影子玩家算（灯笼 = 第 1 回合预算 +1，锚 = 战斗开始 10 格挡）。
+  **唯一要压的是香飘飘热饮**那条 `AfterSideTurnStart`：框架只在战斗开始替遗物补跑一次 ⇒ 压掉，改由我们每回合自己发（保证不双份）；
+* 命名按 v0.2.1403/1405 的规矩：Key `NINJA_SAND`、怪物 `MONSTER.NINJA_SAND_BOSS`、
+  遭遇 `NINJA_SAND_BOSS_ENCOUNTER` / `NINJA_SAND_BOSS_NORMAL_ENCOUNTER`（作者那套 `SAND_NINJA_*` 留作别名）；
+* **血量走涅奥口径 548**（68 + 120 + 180×2）—— 作者写的 300 / 进阶 9 的 325 / 恐惧 350 不再生效；
+* 意图预览：`水之砂暴` 的伤害 = **打出去那一刻的沙壁层数**（含它自己的忍术 +3/+4）——
+  规划期由 `BossScriptPlanner.SandWallAtHerTurn` 估、出牌期由 `LiveDelegateSingleAttackIntent` 每帧重算；
+  `罗汉手` 走已有的 `LiveBlockAttackIntent`（本来就是按卡面 entry 认的）。
+* ⚠ **实机记得先把作者的附属删掉**（`mods\砂忍CharBossesSand_v0.1.13`）：
+  它和自己的 `src\` 里各有一份 `CharBossesSand.json` ⇒ **会被加载两次**，并且和我们的原生实现撞在一起
+  （v0.2.1406 实测：装着它启动会在 `ModelDb.Init` 抛 `TargetInvocationException`，删掉后 6/6 自检干净）。
+
 ## 4. 风险与对策
 
 * **没装蕾忍就崩**：所有蕾忍类型解析走一个入口，拿不到就当「没有这只 Boss」；

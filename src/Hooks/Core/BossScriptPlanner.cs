@@ -256,6 +256,18 @@ public static class BossScriptPlanner
         int kelaPlan = -1;
         try { kelaPlan = CharacterBosses.Core.NinjaKela.ReadKela(boss.Shadow); } catch { kelaPlan = -1; }
 
+        // ★ v0.2.1406：**砂忍**（`NINJA_SAND`，第三幕 3 号）——「水之砂暴」的伤害 = **打出去那一刻的沙壁层数**。
+        //   规划期必须先把数算出来（卡面没有伤害变数 ⇒ 不算的话连攻击意图都不会画）；
+        //   出牌期由 `BossIntentBuilder` 的 `LiveDelegateSingleAttackIntent` 每帧重算
+        //   （沙壁在玩家回合里会被 sabi 削：玩家攻击牌打穿 ⇒ −1 层）。
+        int simSandWall = -1;
+        try
+        {
+            if (boss.Def != null && SandNinjaDef.Key.Equals(boss.Def.Key, StringComparison.Ordinal))
+                simSandWall = SandWallAtHerTurn(boss.Creature);
+        }
+        catch { simSandWall = -1; }
+
         // ★ v0.2.302（用户 2026-11-02：①「第二回合的第二张打击（被惊逃打出的）没有算预备打击的临时力量」、
         //   ②「第三回合的第 4 张踩踏没有计算手里剑」）：
         //   本回合**还没到账**的临时力量。两种来源：
@@ -574,6 +586,31 @@ public static class BossScriptPlanner
 
             used.Add(card);
 
+            // ★ v0.2.1406：砂忍 —— 沙防掩意手 / 水之砂暴的**忍术**都会先给沙壁（+6 / +3，升级后 9 / 4）。
+            //   忍术付得起（蕾克拉够）才加；加完「水之砂暴」就拿这个数当伤害。
+            if (simSandWall >= 0)
+            {
+                try
+                {
+                    string swEntry = SafeEntry(card);
+                    if (swEntry == "LEX_NINJA2_CARD_SAND_DEFEND_HAND" || swEntry == "LEX_NINJA2_CARD_WATER_SAND_STORM")
+                    {
+                        int swCost = CharacterBosses.Core.NinjaKela.NinjutsuCost(card);
+                        bool swPaid = swCost <= 0 || (kelaPlan >= 0 && kelaPlan >= swCost);
+                        if (swPaid)
+                        {
+                            int swGain = (int)Math.Round(ReadVar(card, "SandWall"));
+                            if (swGain > 0)
+                            {
+                                simSandWall += swGain;
+                                Logger.Log($"[CharBoss] 砂忍：{swEntry} 的忍术先 +{swGain} 层沙壁 ⇒ 届时沙壁 {simSandWall}");
+                            }
+                        }
+                    }
+                }
+                catch { /* 纯预览 */ }
+            }
+
             // ★ v0.2.1398：把这张牌对**蕾克拉**的影响记进 `kelaPlan`（给后面的科学忍具牌算费用用）。
             //   · 神力大耶稣（`POWER_JESUS`）：「你的每种正面效果和蕾克拉**翻倍**」⇒ kelaPlan ×2；
             //   · 握握手 / 离子手：`DynamicVars.LexKela()` 那个数；暗秽爬行是 X 费牌 ⇒ 那个数 × X；
@@ -694,7 +731,9 @@ public static class BossScriptPlanner
                     //   它的意图现在是 `LiveBlockAttackIntent`（每帧重算），这里只递
                     //   **计划里排在它前面的牌会先给的格挡**（`simBlock`），其余三项（当前格挡 / 忍术含敏捷 /
                     //   木乃伊格挡）都由 `NinjaPreviewBonus.LiveBlockBase` 每帧现场读。
-                    : (SafeEntry(card) == "LEX_NINJA2_CARD_MONK_HAND" ? simBlock : -1),
+                    : (SafeEntry(card) == "LEX_NINJA2_CARD_MONK_HAND" ? simBlock
+                    // ★ v0.2.1406：砂忍「水之砂暴」同理 —— 伤害 = 打出去那一刻的**沙壁层数**
+                    : (SafeEntry(card) == "LEX_NINJA2_CARD_WATER_SAND_STORM" ? simSandWall : -1)),
                 // 她自己的力量（奥斯提的牌不吃，见 IntentsFor 里的说明）
                 strengthBonus: inTurnStrength + pendingBruise,   // 后者 = 瘀伤（每段固定加值）
                 // ★ 2026-11-05：烟囱 / 开信刀的伤害挂在**触发它的这张牌**底下（不再进左侧独立列）；
@@ -1409,6 +1448,33 @@ public static class BossScriptPlanner
 
     private static bool IsBlade(CardModel card)
         => SafeEntry(card) == "SOVEREIGN_BLADE";
+
+    /// <summary>
+    /// **砂忍她下一个回合动手时身上会有多少沙壁**（= 「水之砂暴」的伤害基数）。
+    ///
+    /// 照作者（虚空大队友）`SandWall.AfterPlayerTurnStart`：她自己回合开始**先按层数获得格挡**、再衰减 ——
+    /// 有「寒砂碧泪凝」（`BuildSandWallPower`）只掉 1 层，否则减半（`Amount - Amount / 2`）。
+    /// 玩家回合里 sabi 还会因为玩家打穿而 −1 层 ⇒ 规划期只是「此刻往后推一回合」的值，
+    /// 出牌期的意图每帧由 `LiveDelegateSingleAttackIntent` 现场重读。
+    /// </summary>
+    private static int SandWallAtHerTurn(MegaCrit.Sts2.Core.Entities.Creatures.Creature? creature)
+    {
+        int now = Powers.SandSabiPower.SandWallAmount(creature);
+        bool onlyOne = false;
+        try
+        {
+            if (creature != null)
+            {
+                foreach (var p in creature.Powers)
+                {
+                    if (p == null) continue;
+                    if (p.GetType().Name == "BuildSandWallPower") { onlyOne = true; break; }
+                }
+            }
+        }
+        catch { /* 忽略 */ }
+        return onlyOne ? Math.Max(0, now - 1) : Math.Max(0, now - now / 2);
+    }
 
     /// <summary>
     /// 「罗汉手」（`LEX_NINJA2_CARD_MONK_HAND`）的忍术会**先**给一笔格挡（6 点，升级 9），

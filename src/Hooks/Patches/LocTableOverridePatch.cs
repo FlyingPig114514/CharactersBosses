@@ -55,6 +55,9 @@ internal static class LocTableOverrideApplyPatch
         catch { /* 纯文案 */ }
         try { Core.ChefLoc.Apply(__instance); }
         catch { /* 纯文案 */ }
+        // ★ v0.2.1406：砂忍（第六只蕾忍）的本地化文本（Boss 名 / sabi / 遭遇文案）
+        try { Core.SandLoc.Apply(__instance); }
+        catch { /* 纯文案 */ }
         // ★ v0.2.1392：4 只蕾忍的**遭遇文案 + 恐惧支配文案**（作者 LocInject 里漏搬的两张表）
         try { Core.LexNinjaEncounters.Apply(__instance); }
         catch { /* 纯文案 */ }

@@ -90,7 +90,8 @@ internal static class NinjaBossRules
         {
             return monster is Monsters.NinjaChefBoss || monster is Monsters.NinjaBladeBoss
                 || monster is Monsters.NinjaJiahaoBoss || monster is Monsters.NinjaHandBoss
-                || monster is Monsters.NinjaMuBoss;
+                || monster is Monsters.NinjaMuBoss
+                || monster is Monsters.NinjaSandBoss;      // v0.2.1406：砂忍（native port 阶段 F）
         }
         catch { return false; }
     }

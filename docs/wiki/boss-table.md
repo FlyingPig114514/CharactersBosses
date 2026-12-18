@@ -1,7 +1,7 @@
-# 玩家角色当Boss · Boss 意图表（48 套设计）
+# 玩家角色当Boss · Boss 意图表（49 套设计）
 
 > 本表**由脚本从模组本体自动导出**（`tools/wiki-dump` 反射编译好的模组 DLL 里的 BossDefs/BossScript），
-> 和游戏里实际跑的那一份完全同源，不存在手抄过期。导出时间：**2026-12-18 15:16**（CharacterBosses.Impl113.dll）。
+> 和游戏里实际跑的那一份完全同源，不存在手抄过期。导出时间：**2026-12-18 16:59**（CharacterBosses.Impl113.dll）。
 >
 > **血量** = 角色基础血量 + 该幕额外 + 涅奥的祝福 120 + 每进一幕 180×(幕−1) + 变体额外
 > （铁甲战士 80 / 静默猎手 70 / 故障机器人 75 / 亡灵契约师 66 / 储君 75 / 愚者 75 / 观者 72 / 蕾忍 68）
@@ -19,7 +19,7 @@
 
 **二层**（15 套）：[物理机](#DEFECT_CLAW) · [彩虹机](#DEFECT_RAINBOW) · [放血战](#IRONCLAD_BLOOD) · [杂耍战](#IRONCLAD_JUGGLER) · [灵魂骨](#NECROBINDER_SOUL) · [虚无骨](#NECROBINDER_ETHEREAL) · [手忍](#NINJA_HAND_BOSS_ENCOUNTER) · [姆忍](#NINJA_MU_BOSS_ENCOUNTER) · [铸剑储](#REGENT_FORGE) · [王储](#REGENT_KING) · [仆从储](#REGENT_MINION) · [涂毒猎](#SILENT_ENVENOM) · [蛇眼猎](#SILENT_SNECKO) · [印牌观](#WATCHER_CREATE) · [保留观](#WATCHER_RETAIN)
 
-**三层**（20 套）：[能力机](#DEFECT_AI) · [事件机](#DEFECT_EVENT) · [状态机](#DEFECT_STATUS) · [塔罗愚](#FOOL_TAROT) · [易伤战](#IRONCLAD_VULN) · [巨石战](#IRONCLAD_BOULDER) · [添柴战](#IRONCLAD_EMBER) · [根除骨](#NECROBINDER_ERADICATE) · [养手骨](#NECROBINDER_OSTY) · [厨忍](#NINJA_CHEF_BOSS_ENCOUNTER) · [嘉豪忍](#NINJA_JIAHAO_BOSS_ENCOUNTER) · [无色储](#REGENT_COLORLESS) · [辉星储](#REGENT_STAR) · [抉择储](#REGENT_CHOICE) · [刀猎](#SILENT_SHIV) · [炼药猎](#SILENT_BREWER) · [华丽猎](#SILENT_GRAND_FINALE) · [神格观](#WATCHER_DIVINITY) · [欧米伽观](#WATCHER_OMEGA) · [红蓝观](#WATCHER_RUSHDOWN)
+**三层**（21 套）：[能力机](#DEFECT_AI) · [事件机](#DEFECT_EVENT) · [状态机](#DEFECT_STATUS) · [塔罗愚](#FOOL_TAROT) · [易伤战](#IRONCLAD_VULN) · [巨石战](#IRONCLAD_BOULDER) · [添柴战](#IRONCLAD_EMBER) · [根除骨](#NECROBINDER_ERADICATE) · [养手骨](#NECROBINDER_OSTY) · [厨忍](#NINJA_CHEF_BOSS_ENCOUNTER) · [嘉豪忍](#NINJA_JIAHAO_BOSS_ENCOUNTER) · [砂忍](#NINJA_SAND_BOSS_ENCOUNTER) · [无色储](#REGENT_COLORLESS) · [辉星储](#REGENT_STAR) · [抉择储](#REGENT_CHOICE) · [刀猎](#SILENT_SHIV) · [炼药猎](#SILENT_BREWER) · [华丽猎](#SILENT_GRAND_FINALE) · [神格观](#WATCHER_DIVINITY) · [欧米伽观](#WATCHER_OMEGA) · [红蓝观](#WATCHER_RUSHDOWN)
 
 **支配**（恐惧模式）：[各角色的支配](#dominions)
 
@@ -1423,7 +1423,7 @@
 
 ---
 
-## 三层（20 套）
+## 三层（21 套）
 
 <a id="DEFECT_AI"></a>
 
@@ -1933,6 +1933,33 @@
 | x+3 | 黑暗紊乱升龙、龙火拳、佛和神啊+、内蒙古区的大香蕉 | 神力大耶稣（留在手牌） | T10 紊乱升龙+龙火拳+佛和神呐+香蕉 |
 | x+4 | 握握手，握握双手+、佛和神啊+、勒里酥、打击、防御 | 防御（没费） | T11 守+握握手+佛和神呐+勒里酥 |
 
+<a id="NINJA_SAND_BOSS_ENCOUNTER"></a>
+
+### 砂忍　`NINJA_SAND`
+
+- **角色 / 幕**：蕾忍 · 第 3 幕 · 
+- **控制台**：`fight NINJA_SAND_BOSS_ENCOUNTER`
+- **死亡提示**：{character}被**{encounter}**用沙子淹没了。
+- **血量**：**548** ｜ **能量**：3 ｜ **手牌**：5 ｜ **循环**：第 2~8 回合循环
+- **卡组**（6 张）：握握手，握握双手+、牢石耐击术、寒砂碧泪凝、沙防掩意手、打击、腐朽
+- **卡组备注**：按首次洗牌之前的回合统计（剧本没标洗牌，按「卡组÷每回合抽牌」推算首次洗牌在第 3 回合）
+- **遗物**：香飘飘热饮、灯笼、欧洛巴斯之触、护喉甲、皮草大衣、锚
+
+**特殊效果**
+
+> 沙壁：蕾忍的护身沙层。玩家的攻击牌没能打穿它时，你会随机吃到 1 种负面效果；打穿了，就削掉蕾忍一层沙壁。
+
+| 回合 | 打出 | 不出 | 备注 |
+|:---:|---|---|---|
+| 1 | 握握手，握握双手+、牢石耐击术、寒砂碧泪凝 | — | — |
+| x | 沙防掩意手、打击 | 腐朽（打不出·诅咒或状态） | T2 叠沙壁 |
+| x+1 | 水之砂暴、防御 | 疑虑（打不出·诅咒或状态） | — |
+| x+2 | 罗汉手、防御 | 羞耻（打不出·诅咒或状态） | — |
+| x+3 | 打击、防御 | 腐朽（打不出·诅咒或状态） | — |
+| x+4 | 佛和神啊+（0费）、打击、防御、好荔枝 | — | T6 佛和神呐 |
+| x+5 | 防御、防御 | 腐朽（打不出·诅咒或状态） | — |
+| x+6 | 哈姆爷大无影脚、防御、握握手，握握双手+ | — | T8 无影脚 |
+
 <a id="REGENT_COLORLESS"></a>
 
 ### 无色储　`REGENT_BOSS`
@@ -2409,7 +2436,7 @@
 
 ## 死亡提示的特殊情况
 
-全部 48 只 Boss 都是**一句**死亡提示（写在各自那一节里）。下面这几只有**条件分支**（含两只低概率彩蛋），其余情况一律用那一句：
+全部 49 只 Boss 都是**一句**死亡提示（写在各自那一节里）。下面这几只有**条件分支**（含两只低概率彩蛋），其余情况一律用那一句：
 
 > 多人同场有多只 Boss 时，死亡提示按**打死你的那一只**的文案显示（不是这一场的主 Boss）—— 每句文案里写的本来就是那只 Boss 的名字。
 

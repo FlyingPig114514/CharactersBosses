@@ -246,6 +246,9 @@ public abstract partial class CharBossMonster
                     catch { /* 解析不了就按占位符走 */ }
                     try { Core.ChefNinjaDef.EnsureCharacterType(); }
                     catch { /* 解析不了就按占位符走 */ }
+                    // ★ v0.2.1406：砂忍（第六只蕾忍，native port 阶段 F）
+                    try { Core.SandNinjaDef.EnsureCharacterType(); }
+                    catch { /* 解析不了就按占位符走 */ }
                     var character = ModelDb.GetById<CharacterModel>(ModelDb.GetId(Def.CharacterType));
                     // ⚠ `CharacterModel.VisualsPath` 是 protected，编译期读不到 ⇒ 走反射。
                     //   反射调用的是**运行时真正的 getter**，所以皮肤 mod 用 Harmony 改过它也能读到。

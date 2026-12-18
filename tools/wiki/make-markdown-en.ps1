@@ -254,6 +254,8 @@ $StartHp = @{
     # ★ 2026-12-17（v0.2.1391）：5 只蕾忍 Boss（前四只基础血 68 走涅奥口径；厨忍血量固定 650 ⇒ 填 170 让公式算出 650）
     'NINJA_BLADE' = 68; 'NINJA_HAND' = 68; 'NINJA_MU' = 68; 'NINJA_JIAHAO' = 68
     'NINJA_CHEF' = 170
+    # ★ v0.2.1406：第六只蕾忍「砂忍」—— 基础 68 走涅奥口径（68+120+180×2 = 548）
+    'NINJA_SAND' = 68
 }
 function Get-Hp([string]$defKey, [int]$actNo, [int]$actBaseHp, [int]$firstBaseHp, [int]$variantBonus) {
     $start = 80

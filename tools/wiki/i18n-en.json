@@ -58,7 +58,8 @@
         "手忍": "Hand Ninja",
         "姆忍": "Mu Ninja",
         "厨忍": "Chef Ninja",
-        "嘉豪忍": "Jiahao Ninja"
+        "嘉豪忍": "Jiahao Ninja",
+        "砂忍": "Sand Ninja"
     },
     "info": {
         "不定": "Variable",
@@ -370,7 +371,15 @@
         "T6 打击+打击+沙防": "T6 Strike + Strike + Sand Guard",
         "T6 打击+受伤+沙防": "T6 Strike + Injury + Sand Guard",
         "T10 沙防+防御+防御": "T10 Sand Guard + Defend + Defend",
-        "T11 罗汉+打击+受伤": "T11 Arhat Hand + Strike + Injury"
+        "T11 罗汉+打击+受伤": "T11 Arhat Hand + Strike + Injury",
+        "T1 起沙": "T1 Raise the Sand",
+        "T2 叠沙壁": "T2 Stack Sand Wall",
+        "T3 砂暴": "T3 Sandstorm",
+        "T4 罗汉手": "T4 Arhat Hand",
+        "T5 打击+防御": "T5 Strike + Defend",
+        "T6 佛和神呐": "T6 The Deities",
+        "T7 龟沙": "T7 Turtle Sand",
+        "T8 无影脚": "T8 Shadowless Kick"
     },
     "phrases": {
         "次": "times",

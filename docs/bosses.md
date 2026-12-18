@@ -1,5 +1,5 @@
 
-# 全部 Boss 一览（48 个档位）
+# 全部 Boss 一览（49 个档位）
 
 > 登记规则：**「第几层 + 某角色的第几号」**。同一角色在同一场战斗里最多一只；主 Boss 的角色整局不重复。
 > 控制台点名统一形状：`fight <KEY>_BOSS_ENCOUNTER`，**会把档位（幕数）钉死**，不管你现在在第几幕。
@@ -45,7 +45,7 @@
 | 蕾忍 1 号 | 手忍 | `NINJA_HAND` | 得到所有手：蕾忍每打出 10 张手系… | `fight NINJA_HAND_BOSS_ENCOUNTER` |
 | 蕾忍 2 号 | 姆忍 | `NINJA_MU` | 蕾忍的[gold]蕾克拉[/gold… | `fight NINJA_MU_BOSS_ENCOUNTER` |
 
-## 三层（20 个）
+## 三层（21 个）
 
 | 角色·号 | 设计 | Key | 特殊效果 | 对战指令 |
 |---|---|---|---|---|
@@ -69,6 +69,7 @@
 | 观者 3 号 | 红蓝观 | `WATCHER_RUSHDOWN` | 每当观者打出 12 张牌，她就会强制… | `fight WATCHER_RUSHDOWN_BOSS_ENCOUNTER` |
 | 蕾忍 1 号 | 厨忍 | `NINJA_CHEF` | 每当蕾忍在拥有格挡时将要失去生命，改… | `fight NINJA_CHEF_BOSS_ENCOUNTER` |
 | 蕾忍 2 号 | 嘉豪忍 | `NINJA_JIAHAO` | I SEE YOU：每当蕾忍生成牌（… | `fight NINJA_JIAHAO_BOSS_ENCOUNTER` |
+| 蕾忍 3 号 | 砂忍 | `NINJA_SAND` | 沙壁：蕾忍的护身沙层。玩家的攻击牌没… | `fight NINJA_SAND_BOSS_ENCOUNTER` |
 
 ## 两类调试用遭遇（一般用不上）
 
@@ -89,17 +90,17 @@ fight SILENT_SHIV_BOSS_NORMAL_ENCOUNTER     fight DEFECT_BOSS_NORMAL_ENCOUNTER
 fight NECROBINDER_BOSS_NORMAL_ENCOUNTER     fight REGENT_BOSS_NORMAL_ENCOUNTER
 fight NINJA_BLADE_BOSS_NORMAL_ENCOUNTER     fight NINJA_HAND_BOSS_NORMAL_ENCOUNTER
 fight NINJA_MU_BOSS_NORMAL_ENCOUNTER        fight NINJA_JIAHAO_BOSS_NORMAL_ENCOUNTER
-fight NINJA_CHEF_BOSS_NORMAL_ENCOUNTER
+fight NINJA_CHEF_BOSS_NORMAL_ENCOUNTER     fight NINJA_SAND_BOSS_NORMAL_ENCOUNTER
 ```
 
 ## 注意
 
 1. **`fight` 每一场只出 1 只 Boss**（走的是单怪遭遇，不套「按玩家数排阵容」那套）；想看多 Boss 联机阵容得正常爬塔。
 2. 内部名字分 4 层，别混：
-   - 怪物模型 id `MONSTER.*` —— 每个设计一个：`MONSTER.<角色>_<设计>_BOSS`（`MONSTER.DEFECT_DARK_BOSS`、`MONSTER.WATCHER_OMEGA_BOSS`、5 只蕾忍 `MONSTER.NINJA_<名字>_BOSS`），角色级那只（`MONSTER.DEFECT_BOSS`）仍在；
-   - 阵容 Key（上表的 Key）—— 决定「用哪一套设计」，48 个；
-   - 遭遇 id —— 上表的对战指令：原版角色 = `<Key>_BOSS_ENCOUNTER`；5 只蕾忍 = `NINJA_<名字>_BOSS_ENCOUNTER`（`NINJA_CHEF` → `NINJA_CHEF_BOSS_ENCOUNTER`）；
-   - C# 类 —— `Monsters.DefectBoss` 之类，12 个（7 个原版角色含愚者 / 观者 + 5 只蕾忍）。
+   - 怪物模型 id `MONSTER.*` —— 每个设计一个：`MONSTER.<角色>_<设计>_BOSS`（`MONSTER.DEFECT_DARK_BOSS`、`MONSTER.WATCHER_OMEGA_BOSS`、6 只蕾忍 `MONSTER.NINJA_<名字>_BOSS`），角色级那只（`MONSTER.DEFECT_BOSS`）仍在；
+   - 阵容 Key（上表的 Key）—— 决定「用哪一套设计」，49 个；
+   - 遭遇 id —— 上表的对战指令：原版角色 = `<Key>_BOSS_ENCOUNTER`；6 只蕾忍 = `NINJA_<名字>_BOSS_ENCOUNTER`（`NINJA_CHEF` → `NINJA_CHEF_BOSS_ENCOUNTER`、`NINJA_SAND` → `NINJA_SAND_BOSS_ENCOUNTER`）；
+   - C# 类 —— `Monsters.DefectBoss` 之类，13 个（7 个原版角色含愚者 / 观者 + 6 只蕾忍）。
 3. 缺本地化文案的遭遇会在战斗顶部/败北提示里直接显示 `encounters.XXX` 原文（发现了就补 `content/localization/<语言>/encounters.json`）。
 
 ## 特殊效果文案在哪

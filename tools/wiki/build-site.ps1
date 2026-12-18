@@ -160,6 +160,8 @@ $hpTable = @{
     'NINJA_MU'      = 68
     'NINJA_JIAHAO'  = 68
     'NINJA_CHEF'    = 170
+    # ★ v0.2.1406：第六只蕾忍「砂忍」—— 基础 68 走涅奥口径（68+120+180×2 = 548）
+    'NINJA_SAND'    = 68
 }
 
 $blessingPickup = 120

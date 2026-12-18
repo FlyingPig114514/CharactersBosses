@@ -61,6 +61,9 @@ internal static class NinjaNativeInstall
         // 蕾克拉：忍术扣费（`NinjutsuCard.Ninjutsu` 前缀）
         try { Core.NinjaKela.InstallNinjutsuPatch(); }
         catch { /* 不影响其它 */ }
+        // 砂忍（v0.2.1406）：欧洛巴斯之触 / 皮草大衣这两件遗物在影子玩家身上只做展示
+        try { Core.SandNinjaMechanics.Install(); }
+        catch { /* 不影响其它 */ }
     }
 }
 
@@ -80,7 +83,7 @@ internal static class NinjaNativeSelfCheck
                 Logger.Log("[CharBoss] 蕾忍自检：未检测到蕾忍模组（LexNinja2）⇒ 5 只蕾忍 Boss 均不启用（也不进候选池）");
                 return;
             }
-            var keys = new[] { "NINJA_BLADE", "NINJA_HAND", "NINJA_MU", "NINJA_JIAHAO", "NINJA_CHEF" };
+            var keys = new[] { "NINJA_BLADE", "NINJA_HAND", "NINJA_MU", "NINJA_JIAHAO", "NINJA_CHEF", "NINJA_SAND" };
             var parts = new System.Collections.Generic.List<string>();
             int ok = 0;
             foreach (var k in keys)
@@ -117,6 +120,8 @@ internal static class NinjaNativeSelfCheck
                              typeof(Encounters.NinjaMuBossNormalEncounter),
                              typeof(Encounters.NinjaJiahaoBossNormalEncounter),
                              typeof(Encounters.NinjaChefBossNormalEncounter),
+                             // ★ v0.2.1406：砂忍（第六只蕾忍）
+                             typeof(Encounters.NinjaSandBossNormalEncounter),
                          })
                 {
                     string e = "";

@@ -278,7 +278,10 @@ public static class BossIntentBuilder
         // 「全身撞击的伤害没有考虑他在本回合会获得的格挡值」）。
         // 所以由调用方（`BossScriptPlanner.Plan` 按剧本顺序走一遍）把「出手时会有多少格挡」算好传进来，
         // 这里直接用它当牌面伤害，后面照常过力量/虚弱/易伤管道。
-        if (bodySlamBlock >= 0 && (entry == "BODY_SLAM" || entry == "LEX_NINJA2_CARD_MONK_HAND"))
+        // ★ v0.2.1406：砂忍的「水之砂暴」（`LEX_NINJA2_CARD_WATER_SAND_STORM`）与它们同一条路 ——
+        //   伤害 = 打出去那一刻的**沙壁层数**（见 `BossScriptPlanner.SandWallAtHerTurn`）。
+        if (bodySlamBlock >= 0 && (entry == "BODY_SLAM" || entry == "LEX_NINJA2_CARD_MONK_HAND"
+                                   || entry == "LEX_NINJA2_CARD_WATER_SAND_STORM"))
         {
             damage = Math.Max(0, bodySlamBlock);
             // 覆盖牌面之后**不能丢掉待补的正向加成**（力量/手里剑那套 `pendingRise`，
@@ -708,6 +711,45 @@ public static class BossIntentBuilder
             {
                 intents.Add(new LiveBlockAttackIntent(card, bodySlamBlock));
                 Logger.Log($"[CharBoss] 罗汉手意图：每帧按格挡重算（计划里先给的格挡 {bodySlamBlock}）");
+            }
+            else if (string.Equals(entry, "LEX_NINJA2_CARD_WATER_SAND_STORM", StringComparison.Ordinal))
+            {
+                // ★ v0.2.1406（砂忍「水之砂暴」）：伤害 = **打出去那一刻的沙壁层数**。
+                //   每帧现场读（沙壁在玩家回合里会被 sabi 削），并照 `SandWall.AfterPlayerTurnStart`
+                //   先算她回合开始那一次衰减；忍术付得起再加它自己那笔 +3 / +4。
+                intents.Add(new LiveDelegateSingleAttackIntent((targets, owner) =>
+                {
+                    int sand = CharacterBosses.Powers.SandSabiPower.SandWallAmount(owner);
+                    bool onlyOne = false;
+                    try
+                    {
+                        if (owner != null)
+                        {
+                            foreach (var p in owner.Powers)
+                            {
+                                if (p == null) continue;
+                                if (p.GetType().Name == "BuildSandWallPower") { onlyOne = true; break; }
+                            }
+                        }
+                    }
+                    catch { /* 忽略 */ }
+                    int afterDecay = onlyOne ? Math.Max(0, sand - 1) : Math.Max(0, sand - sand / 2);
+
+                    int grant = 0;
+                    try
+                    {
+                        int cost = Core.NinjaKela.NinjutsuCost(card);
+                        int kela = Core.NinjaKela.ReadKela(card?.Owner);
+                        if (cost > 0 && kela >= cost && card != null && card.DynamicVars.TryGetValue("SandWall", out var sv) && sv != null)
+                            grant = Math.Max(0, (int)Math.Round(sv.BaseValue));
+                    }
+                    catch { grant = 0; }
+
+                    int baseDamage = Math.Max(0, afterDecay + grant);
+                    var victim = FirstPlayerTarget(targets) ?? owner;
+                    return Math.Max(0, BossDamagePredictor.FinalDamage(card, baseDamage, victim));
+                }));
+                Logger.Log($"[CharBoss] 水之砂暴意图：每帧按沙壁重算（规划期沙壁 {bodySlamBlock}）");
             }
             else if (xHits > 0)
             {

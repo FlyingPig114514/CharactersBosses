@@ -115,6 +115,9 @@ internal static class BossKeys
         //   蕾忍属于「第七个角色」（0 铁甲 / 1 静默 / 2 故障 / 3 亡灵 / 4 储君 / 5 愚者 / 6 观者 / 7 蕾忍），
         //   只有装了 `LexNinja2` 才会进候选池（见 RosterFor 末尾的 NinjaRoster）。
         new("NINJA_CHEF",             7, 2, 1, typeof(NinjaChefBoss)),
+        // ★ v0.2.1406：第六只蕾忍 —— **砂忍**（native port 阶段 F；第三幕 3 号。作者：虚空大队友
+        //   `CharBossesSand` v0.1.13）。同样只有装了 `LexNinja2` 才会进候选池（见 RosterFor 末尾的 NinjaRoster）。
+        new("NINJA_SAND",             7, 2, 3, typeof(NinjaSandBoss)),
     };
 
     /// <summary>每一幕的候补（顺序 = 站位偏好）。</summary>
@@ -270,6 +273,7 @@ internal static class BossKeys
         ["NINJA_MU"] = "姆忍",           // 二层 2 号（蕾忍 mod）
         ["NINJA_CHEF"] = "厨忍",         // 三层 1 号（蕾忍 mod）
         ["NINJA_JIAHAO"] = "嘉豪忍",     // 三层 2 号（蕾忍 mod；用户 2026-12-18：「嘉豪应该显示为嘉豪忍」）
+        ["NINJA_SAND"] = "砂忍",         // 三层 3 号（蕾忍 mod；v0.2.1406，作者：虚空大队友）
         ["REGENT_BOMBARD"] = "轰击储",
         // 二层
         ["SILENT_ENVENOM"] = "涂毒猎",
@@ -454,6 +458,8 @@ internal static class BossKeys
             case "NINJA_HAND": return ModelDb.Encounter<NinjaHandBossEncounter>();
             case "NINJA_JIAHAO": return ModelDb.Encounter<NinjaJiahaoBossEncounter>();
             case "NINJA_BLADE": return ModelDb.Encounter<NinjaBladeBossEncounter>();
+            // ★ v0.2.1406：砂忍（第六只蕾忍，native port 阶段 F）
+            case "NINJA_SAND": return ModelDb.Encounter<NinjaSandBossEncounter>();
 #if STS2_111
 #if STS2_113
             case "FOOL_TAROT": return ModelDb.Encounter<FoolTarotBossEncounter>();
@@ -496,6 +502,11 @@ internal static class BossKeys
         //   ⚠ 这张表的键是「剥掉 `_ENCOUNTER` 与结尾 `_BOSS` 之后」的那一段（看 `KeyOfEncounterEntry`）
         //   ⇒ `NINJA_CHEF_BOSS_ENCOUNTER` 到这里是 `NINJA_CHEF`。
         ["NINJA_BLADE"] = "NINJA_BLADE",
+        // ★ v0.2.1406：砂忍 —— 遭遇 id 是 `NINJA_SAND_BOSS_ENCOUNTER`（剥后缀 = `NINJA_SAND` = Key ⇒ 自映射）；
+        //   作者附属那套遭遇叫 `SAND_NINJA_ENCOUNTER`（剥后缀 = `SAND_NINJA`）⇒ 也留一条别名。
+        ["NINJA_SAND"] = "NINJA_SAND",
+        ["SAND_NINJA"] = "NINJA_SAND",
+        ["LEXNINJA_SAND"] = "NINJA_SAND",
         ["NINJA_HAND"] = "NINJA_HAND",
         ["NINJA_MU"] = "NINJA_MU",
         ["NINJA_JIAHAO"] = "NINJA_JIAHAO",
@@ -778,11 +789,9 @@ internal static class BossKeys
     }
 
     /// <summary>
-    /// **第三幕的蕾忍候补**（v0.2.1382 起）。
+    /// **蕾忍候补**（v0.2.1382 起；到 v0.2.1406 一共 6 只，全部是本模组自己的实现）。
     ///
-    /// 现在只有**厨忍**（`NINJA_CHEF`）是本模组自己的实现（native port 阶段 A）；
-    /// 另外 4 只（刀忍 / 手忍 / 姆忍 / 嘉豪）仍是「宿主作者二进制」，由附属自己的后缀把 Key 补进候选表，
-    /// 阶段 B 迁完它们也会落到这张表里。
+    /// 刀忍（B-1）/ 手忍（B-3）/ 姆忍（B-4）/ 嘉豪忍（B-2）/ 厨忍（A）/ 砂忍（F，v0.2.1406）。
     ///
     /// 闸门：**装了蕾忍模组（`LexNinja2`）才进** —— 没装时这张表返回空，行为和以前一模一样。
     /// </summary>
@@ -795,7 +804,7 @@ internal static class BossKeys
             {
                 case 0: return new[] { "NINJA_BLADE" };     // 一层：刀忍（native，v0.2.1383）
                 case 1: return new[] { "NINJA_HAND", "NINJA_MU" };   // 二层：手忍（B-3）+ 姆忍（B-4）
-                case 2: return new[] { "NINJA_CHEF", "NINJA_JIAHAO" };   // 三层：厨忍（A）+ 嘉豪（B-2）
+                case 2: return new[] { "NINJA_CHEF", "NINJA_JIAHAO", "NINJA_SAND" };   // 三层：厨忍（A）+ 嘉豪（B-2）+ 砂忍（F，v0.2.1406）
                 default: return Array.Empty<string>();
             }
         }

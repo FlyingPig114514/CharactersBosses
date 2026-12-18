@@ -1,3 +1,53 @@
+# 状态（2026-12-18，v0.2.1406 —— 新 boss：**砂忍** `NINJA_SAND`，作者「虚空大队友」的附属并进本模组 = 第六只蕾忍）
+
+## ✅ 本版（v0.2.1406）
+
+用户 2026-12-18：「**作者发来了新boss，也加一下**」+ 给了 `mods\砂忍CharBossesSand_v0.1.13`（含全部 10 个 `.cs` 源码）。
+同一轮用户还问了「**沙忍特别变态 / 通过沙壁获得了两次格挡** 这个 bug 我这的手忍有没有」⇒ 结论：**没有**（见下「沙壁双份」）。
+
+**为什么并进来而不是留着附属**：作者那个附属是「插件」（Harmony 给 `BossSelection.AvailableFor` /
+`BossKeys.EncounterOf|CharacterOf|ActOf|NumberOf|LabelOf|DesignNameOf|KeyOfEncounter` 挂 Postfix），
+但我们 ① 配置界面读 `AvailableForUi` / `RosterFor`，它没挂 ⇒ 设置里看不到；② 百科 / Excel 读 def，也看不到；
+③ **实测装上它 + 我们的 v0.2.1406 会在 `ModelDb.Init` 抛 `TargetInvocationException`**（它自己的 `src\` 里还有一份
+`CharBossesSand.json` ⇒ 被加载两次）⇒ 删掉之后 6/6 自检干净。所以照前 5 只的路子 native port（阶段 F）。
+
+**新增/改动**：
+
+| 文件 | 内容 |
+| --- | --- |
+| `Core/SandNinjaDef.cs`（新） | Key `NINJA_SAND`、第三幕 3 号；剧本 **T1~T8、LoopFrom=2 / LoopLength=7**；卡组 14 张（含 腐朽×3 + 疑虑 + 羞耻，都是真牌打不出）；遗物 6 件 + 涅奥的祝福；T6「佛和神呐」用 `Free()`（CostThisTurn=0）+ 升级、好荔枝 `From="print"` |
+| `Powers/SandNinjaPowers.cs`（新） | `SandSabiPower`：玩家攻击牌**打穿 ⇒ 沙壁 −1**；**没打穿 ⇒ 玩家随机吃 12 种负面之一**。⚠ 12 种全部按**短类名运行期解析**（0.111 没有 `YouAreMinePower`，写 `typeof` 111 构建会炸） |
+| `Core/SandNinjaMechanics.cs`（新） | 回合开始（蕾克拉展示 buff + 太痛苦了 + **香飘飘热饮每回合 +2 蕾克拉** + 手牌诊断日志）、`ReorderRelics`、`SandLoc`（Boss 名 / sabi / 遭遇文案）、两件只做展示的遗物守卫（欧洛巴斯之触 / 皮草大衣）、**压掉香飘飘热饮自己的 `AfterSideTurnStart`**（框架只在战斗开始替遗物补跑一次 ⇒ 压掉改由我们每回合自己发，保证不双份） |
+| `Monsters/CharacterBosses.cs` | 新增 `NinjaSandBoss`（`MONSTER.NINJA_SAND_BOSS`），血量 `NinjaBossRules.HpFor` = **548** |
+| `Encounters/CharBossEncounters.cs` | 新增 `NinjaSandBossEncounter`（`NINJA_SAND_BOSS_ENCOUNTER`，含 113 的恐惧支配）与 `NinjaSandBossNormalEncounter` |
+| `Core/BossKeys.cs` | `All` / `DesignNames["NINJA_SAND"]="砂忍"` / `NinjaRoster(2)` 追加 / `EncounterOf` / `EncounterKeyAlias`（`NINJA_SAND`、`SAND_NINJA`、`LEXNINJA_SAND` → `NINJA_SAND`） |
+| `Core/NinjaBossRules.cs` | `IsNativeNinjaBoss` 加 `NinjaSandBoss`（蕾克拉 / 忍术扣费 / 抽牌印牌拦截 / 每帧对齐 全跟着生效） |
+| `Patches/NinjaAddonLoaderPatch.cs` | 自检 keys 加 `NINJA_SAND`；普通战斗房版清单加 `NinjaSandBossNormalEncounter`；`InstallAll` 调 `SandNinjaMechanics.Install()` |
+| `Patches/LocTableOverridePatch.cs` + `ShadowPlayerFactory.cs` + `CharBossMonster.Descriptor.cs` | 挂 `SandLoc.Apply` / `ReorderRelics` / `EnsureCharacterType` |
+| `Core/BossScriptPlanner.cs` + `BossIntentBuilder.cs` | 意图预览：**「水之砂暴」伤害 = 打出去那一刻的沙壁层数**（含忍术 +3/+4）。规划期 `SandWallAtHerTurn`（照 `AfterPlayerTurnStart` 先算衰减：有 `BuildSandWallPower` −1，否则减半），出牌期 `LiveDelegateSingleAttackIntent` 每帧重算 |
+| 百科流水线 | `WikiDump`（`NinjaDefs`/`MainDesign`/`LoadRuntimeLoc` 加 `SandLoc`）、`build-site.ps1`/`make-markdown.ps1`/`make-xlsx.ps1`/`make-markdown-en.ps1` 的 HP 表加 `NINJA_SAND = 68`、`make-bosses-md.ps1` 的普通战斗房版清单与计数（5→6 只、12→13 个类）、`i18n-en.json`（`砂忍 → Sand Ninja` + 8 条剧本标注） |
+| 文档 | `README.md` / `README_en.md`（48→49 档、三层 20→21、5→6 只蕾忍）、`docs/plans/ninja-native-port.md` 加**阶段 F**、`workshop/changenote.txt` 置顶 v0.2.1406 |
+
+**⚠ 沙壁双份那个 bug（用户问的）**：作者自己说的「通过沙壁获得了两次格挡」= 他**早期版本在附属里又自己补了一份沙壁结算**
+（`SandTick.cs` 末尾注释：「早期误以为它不生效，在这里自补过一份，结果是每回合两次格挡、也衰减两次，已删除」，v0.1.13 已删）。
+本模组这边**从来没有**自己补沙壁格挡：手忍只是打「沙防掩意手」拿沙壁、结算全交给 `LexNinja2` 的 `SandWall.AfterPlayerTurnStart`
+（框架每回合只替影子玩家派发一次 `AfterPlayerTurnStart`）⇒ **手忍 / 砂忍都不会双份**。这版写砂忍时也**特意不补**那一笔。
+
+**验证**：
+- 三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1406  OK`；已装机，删掉作者附属后重启（16:59，PID 43700）。
+- 启动日志：`砂忍：欧洛巴斯之触…只做展示`、`皮草大衣…只做展示`、`香飘飘热饮：原版那条（+2 蕾克拉）对砂忍压掉…`、
+  `砂忍：本地化文本已注入（monsters/powers/encounters）`；
+  `蕾忍自检：6/6 只蕾忍 Boss 的遭遇模型已进 ModelDb（… / NINJA_SAND=已登记）`；
+  `蕾忍 id：… / NINJA_SAND → NINJA_SAND_BOSS_ENCOUNTER`；`蕾忍「普通战斗房版」id：… / NINJA_SAND_BOSS_NORMAL_ENCOUNTER`。
+- 百科全跑一遍：`bosses=13 acts=25 designs=49`、`docs/bosses.md` **49 档（一层 13 / 二层 15 / 三层 21）**、
+  xlsx 49 行（剧本行 99/115/235）、en 表 `all strings translated`；砂忍那条 `血量 548 ｜ 能量 3 ｜ 手牌 5 ｜ 循环 第 2~8 回合循环`。
+- ⚠ 作者那份附属已从 `mods` 移到 `.tmp\addon-backup\砂忍CharBossesSand_v0.1.13`（没删，随时可还原）。
+- ⚠ **还没实机打过一场砂忍**（控制台 `fight NINJA_SAND_BOSS_ENCOUNTER` 要手敲键盘）⇒ 待用户验：血量 548、
+  每回合蕾克拉 +2 是否正常（不双份）、沙壁每回合只给一次格挡、sabi 触发、水之砂暴意图数字。
+- ⚠ 没上传创意工坊。
+
+---
+
 # 状态（2026-12-18，v0.2.1405 —— 蕾忍 5 只的“设计 Key”也统一成 `NINJA_*`，老勾选自动改名）
 
 ## ✅ 本版（v0.2.1405）

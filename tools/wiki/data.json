@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-18 15:16",
+  "generatedAt": "2026-12-18 16:59",
   "cardNameMisses": [],
   "runtimeLoc": {
     "NINJA_CHEF_BOSS.name": "蕾忍",
@@ -63,7 +63,15 @@
     "DREAD.MU_NINJA.description": "支配：玩家的第一、第二回合开始时，将一张「哈姆杀所有」加入其手牌。",
     "DREAD.MU_NINJA_DOMINION.description": "支配：玩家的第一、第二回合开始时，将一张「哈姆杀所有」加入其手牌。",
     "DREAD.JIAHAO_NINJA.description": "支配：玩家的回合结束时，获得 2 层脆弱。",
-    "DREAD.JIAHAO_NINJA_DOMINION.description": "支配：玩家的回合结束时，获得 2 层脆弱。"
+    "DREAD.JIAHAO_NINJA_DOMINION.description": "支配：玩家的回合结束时，获得 2 层脆弱。",
+    "NINJA_SAND_BOSS.name": "蕾忍",
+    "NINJA_SAND_BOSS.special": "沙壁：蕾忍的护身沙层。玩家的攻击牌没能打穿它时，你会随机吃到 1 种负面效果；打穿了，就削掉蕾忍一层沙壁。",
+    "SAND_SABI_POWER.title": "sabi",
+    "SAND_SABI_POWER.name": "sabi",
+    "SAND_SABI_POWER.description": "当玩家使用攻击牌未对蕾忍造成伤害时，随机获得 1 种负面状态；当玩家的攻击牌对蕾忍造成伤害时，蕾忍失去 1 层沙壁。",
+    "NINJA_SAND_BOSS_ENCOUNTER.title": "蕾忍",
+    "NINJA_SAND_BOSS_ENCOUNTER.description": "蕾忍蹲在沙里，抬手把沙子扬了起来。",
+    "NINJA_SAND_BOSS_ENCOUNTER.loss": "{character}被[gold]{encounter}[/gold]用沙子淹没了。"
   },
   "bosses": [
     {
@@ -16326,6 +16334,425 @@
           "dreadSwaps": [],
           "info": "",
           "script": null,
+          "variants": []
+        }
+      ]
+    },
+    {
+      "key": "NINJA_SAND",
+      "character": "蕾忍",
+      "info": "",
+      "acts": [
+        {
+          "act": 3,
+          "name": "砂忍",
+          "encounter": "NINJA_SAND_BOSS_ENCOUNTER",
+          "baseHp": 68,
+          "energy": 3,
+          "handSize": 5,
+          "specialKey": "NINJA_SAND_BOSS.special",
+          "special": "沙壁：蕾忍的护身沙层。玩家的攻击牌没能打穿它时，你会随机吃到 1 种负面效果；打穿了，就削掉蕾忍一层沙壁。",
+          "specialDreadKey": "",
+          "specialDread": "",
+          "deck": [
+            "握握手，握握双手+",
+            "牢石耐击术",
+            "寒砂碧泪凝",
+            "沙防掩意手",
+            "打击",
+            "腐朽"
+          ],
+          "deckRegistered": [
+            "握握手，握握双手",
+            "打击",
+            "防御",
+            "牢石耐击术",
+            "寒砂碧泪凝",
+            "水之砂暴",
+            "佛和神啊",
+            "好荔枝",
+            "哈姆爷大无影脚",
+            "罗汉手",
+            "沙防掩意手",
+            "腐朽",
+            "疑虑",
+            "羞耻"
+          ],
+          "deckNote": "按首次洗牌之前的回合统计（剧本没标洗牌，按「卡组÷每回合抽牌」推算首次洗牌在第 3 回合）",
+          "relics": [
+            "香飘飘热饮",
+            "灯笼",
+            "欧洛巴斯之触",
+            "护喉甲",
+            "皮草大衣",
+            "锚"
+          ],
+          "potions": [],
+          "dreadUpgrades": [],
+          "ascensionUpgrades": [],
+          "ascensionRelics": [],
+          "ascensionDisplay": [],
+          "multiplayerSwaps": [],
+          "dreadSwaps": [],
+          "info": "",
+          "script": {
+            "loopFrom": 2,
+            "loopLength": 7,
+            "loopLabelOffset": 0,
+            "shuffleTurn": 3,
+            "shuffleGuessed": true,
+            "deckFromScript": [
+              "握握手，握握双手+",
+              "牢石耐击术",
+              "寒砂碧泪凝",
+              "沙防掩意手",
+              "打击",
+              "腐朽"
+            ],
+            "turns": [
+              {
+                "note": "T1 起沙",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "握握手，握握双手",
+                    "type": "ShakeShakeHands",
+                    "cost": 0,
+                    "cardType": "Skill",
+                    "Upgraded": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "牢石耐击术",
+                    "type": "StoneStrong",
+                    "cost": 1,
+                    "cardType": "Power",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "寒砂碧泪凝",
+                    "type": "BuildSandWall",
+                    "cost": 2,
+                    "cardType": "Power",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  }
+                ]
+              },
+              {
+                "note": "T2 叠沙壁",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "沙防掩意手",
+                    "type": "SandDefendHand",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "打击",
+                    "type": "StrikeNinja",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "腐朽",
+                    "type": "Decay",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
+                  }
+                ]
+              },
+              {
+                "note": "T3 砂暴",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "水之砂暴",
+                    "type": "WaterSandStorm",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "疑虑",
+                    "type": "Doubt",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
+                  }
+                ]
+              },
+              {
+                "note": "T4 罗汉手",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "罗汉手",
+                    "type": "MonkHand",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "羞耻",
+                    "type": "Shame",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
+                  }
+                ]
+              },
+              {
+                "note": "T5 打击+防御",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "打击",
+                    "type": "StrikeNinja",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "腐朽",
+                    "type": "Decay",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
+                  }
+                ]
+              },
+              {
+                "note": "T6 佛和神呐",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "佛和神啊",
+                    "type": "GodAndBuddha",
+                    "cost": 2,
+                    "cardType": "Skill",
+                    "Upgraded": true,
+                    "CostThisTurn": 0,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "打击",
+                    "type": "StrikeNinja",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "好荔枝",
+                    "type": "Lizhi",
+                    "cost": 0,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "from": "print",
+                    "played": true
+                  }
+                ]
+              },
+              {
+                "note": "T7 龟沙",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "腐朽",
+                    "type": "Decay",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
+                  }
+                ]
+              },
+              {
+                "note": "T8 无影脚",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "哈姆爷大无影脚",
+                    "type": "HamoodKick",
+                    "cost": 0,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "握握手，握握双手",
+                    "type": "ShakeShakeHands",
+                    "cost": 0,
+                    "cardType": "Skill",
+                    "Upgraded": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  }
+                ]
+              }
+            ]
+          },
           "variants": []
         }
       ]

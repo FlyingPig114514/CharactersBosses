@@ -266,6 +266,37 @@ public class NinjaChefBossEncounter : CharBossEncounterBase<NinjaChefBoss>
     // 地图图标：作者没有给这只 Boss 单独画，走基类兜底的剪影（用户规则：一个图标只对应唯一一只 Boss）
 }
 
+/// <summary>
+/// **砂忍**的遭遇（`NINJA_SAND`，第三幕 3 号，第六只蕾忍）—— v0.2.1406 起**本模组自己的实现**
+/// （native port 阶段 F；作者：虚空大队友 `CharBossesSand` v0.1.13）。
+///
+/// ⚠ 模型 id 由类名推出来 ⇒ `ENCOUNTER.NINJA_SAND_BOSS_ENCOUNTER`（和另外 5 只蕾忍同一套格式；
+///   作者附属那套叫 `SAND_NINJA_ENCOUNTER`）。
+/// 控制台：`fight NINJA_SAND_BOSS_ENCOUNTER`。
+/// </summary>
+public class NinjaSandBossEncounter : CharBossEncounterBase<NinjaSandBoss>
+{
+    public override int? TierAct => 2;      // 第三幕
+
+#if STS2_113
+    /// <summary>恐惧模式的**支配**：蕾忍系统一用「玩家一回合打出 3 张攻击牌 ⇒ 所有敌人 +1 力量」。</summary>
+    public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
+    {
+        try
+        {
+            var id = ModelDb.GetId(typeof(LexNinjaDominion));
+            if (id != null)
+            {
+                var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);
+                if (dom != null) return dom;
+            }
+        }
+        catch { /* 忽略，回落基类 */ }
+        return base.GetDominion();
+    }
+#endif
+}
+
 // ── ★ v0.2.1404（用户 2026-12-18：「让蕾忍与其它 boss 格式一致」）───────────────
 //   其它每一只 boss 除了「Boss 房版」还有一个**调试用「普通战斗房版」**（`*_BOSS_NORMAL_ENCOUNTER`：
 //   `RoomType => RoomType.Monster`，战斗生成在普通怪物房、不进 Boss 房）⇒ 5 只蕾忍也补齐，
@@ -288,6 +319,11 @@ public sealed class NinjaJiahaoBossNormalEncounter : NinjaJiahaoBossEncounter
     public override RoomType RoomType => RoomType.Monster;
 }
 public sealed class NinjaChefBossNormalEncounter : NinjaChefBossEncounter
+{
+    public override RoomType RoomType => RoomType.Monster;
+}
+// ★ v0.2.1406：砂忍（第六只蕾忍）的「普通战斗房版」——和其它 boss / 5 只蕾忍同构。
+public sealed class NinjaSandBossNormalEncounter : NinjaSandBossEncounter
 {
     public override RoomType RoomType => RoomType.Monster;
 }
@@ -910,6 +946,9 @@ public static class CharBossEncounters
             Add(7, 2, ModelDb.Encounter<NinjaChefBossEncounter>());
             // ★ v0.2.1383：刀忍（本模组自己的实现，第一幕）
             Add(7, 0, ModelDb.Encounter<NinjaBladeBossEncounter>());
+            // ★ v0.2.1406：砂忍（第六只蕾忍，第三幕 3 号；native port 阶段 F）
+            //   ⚠ 三层这一档已经有厨忍了 ⇒ 这一条只是「兜底档位」，
+            //     实际抽谁是 `BossKeys.NinjaRoster(2)` / `BossLineups` 按 Key 决定的（同观者三层 1/2/3 号）。
             return map;
         });
 

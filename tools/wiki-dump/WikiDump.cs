@@ -76,6 +76,8 @@ internal static class WikiDump
         // ⚠ 用户 2026-12-18：「嘉豪应该显示为嘉豪忍」（和刀忍/手忍/姆忍/厨忍 一样带「忍」字）
         ["NINJA_JIAHAO|3"] = ("嘉豪忍", "NINJA_JIAHAO_BOSS_ENCOUNTER"),
         ["NINJA_CHEF|3"] = ("厨忍", "NINJA_CHEF_BOSS_ENCOUNTER"),
+        // ★ v0.2.1406：第六只蕾忍——砂忍（作者：虚空大队友 `CharBossesSand` v0.1.13，已并进本模组）
+        ["NINJA_SAND|3"] = ("砂忍", "NINJA_SAND_BOSS_ENCOUNTER"),
     };
 
     /// <summary>
@@ -92,6 +94,8 @@ internal static class WikiDump
         ("CharacterBosses.Core.LexMuNinjaDef", "NINJA_MU", 1),
         ("CharacterBosses.Core.LexJiahaoNinjaDef", "NINJA_JIAHAO", 2),
         ("CharacterBosses.Core.ChefNinjaDef", "NINJA_CHEF", 2),
+        // ★ v0.2.1406：砂忍（第六只蕾忍，native port 阶段 F）
+        ("CharacterBosses.Core.SandNinjaDef", "NINJA_SAND", 2),
     };
 
     private static readonly Dictionary<string, string> VariantName = new(StringComparer.Ordinal)
@@ -470,6 +474,8 @@ internal static class WikiDump
                      "CharacterBosses.Core.LexMuLoc",
                      // 4 只蕾忍的遭遇文案 + 恐惧支配文案（v0.2.1392 补搬的那两张表）
                      "CharacterBosses.Core.LexNinjaEncounters",
+                     // ★ v0.2.1406：砂忍（第六只蕾忍）的 Boss 名 / sabi / 遭遇文案
+                     "CharacterBosses.Core.SandLoc",
                  })
         {
             try

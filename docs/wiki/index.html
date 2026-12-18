@@ -423,7 +423,7 @@ footer.page code{color:#a2968a}
 <script>
 window.BOSS_DATA = {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-18 15:16",
+  "generatedAt": "2026-12-18 16:59",
   "cardNameMisses": [],
   "runtimeLoc": {
     "NINJA_CHEF_BOSS.name": "蕾忍",
@@ -486,7 +486,15 @@ window.BOSS_DATA = {
     "DREAD.MU_NINJA.description": "支配：玩家的第一、第二回合开始时，将一张「哈姆杀所有」加入其手牌。",
     "DREAD.MU_NINJA_DOMINION.description": "支配：玩家的第一、第二回合开始时，将一张「哈姆杀所有」加入其手牌。",
     "DREAD.JIAHAO_NINJA.description": "支配：玩家的回合结束时，获得 2 层脆弱。",
-    "DREAD.JIAHAO_NINJA_DOMINION.description": "支配：玩家的回合结束时，获得 2 层脆弱。"
+    "DREAD.JIAHAO_NINJA_DOMINION.description": "支配：玩家的回合结束时，获得 2 层脆弱。",
+    "NINJA_SAND_BOSS.name": "蕾忍",
+    "NINJA_SAND_BOSS.special": "沙壁：蕾忍的护身沙层。玩家的攻击牌没能打穿它时，你会随机吃到 1 种负面效果；打穿了，就削掉蕾忍一层沙壁。",
+    "SAND_SABI_POWER.title": "sabi",
+    "SAND_SABI_POWER.name": "sabi",
+    "SAND_SABI_POWER.description": "当玩家使用攻击牌未对蕾忍造成伤害时，随机获得 1 种负面状态；当玩家的攻击牌对蕾忍造成伤害时，蕾忍失去 1 层沙壁。",
+    "NINJA_SAND_BOSS_ENCOUNTER.title": "蕾忍",
+    "NINJA_SAND_BOSS_ENCOUNTER.description": "蕾忍蹲在沙里，抬手把沙子扬了起来。",
+    "NINJA_SAND_BOSS_ENCOUNTER.loss": "{character}被[gold]{encounter}[/gold]用沙子淹没了。"
   },
   "bosses": [
     {
@@ -16754,6 +16762,425 @@ window.BOSS_DATA = {
       ]
     },
     {
+      "key": "NINJA_SAND",
+      "character": "蕾忍",
+      "info": "",
+      "acts": [
+        {
+          "act": 3,
+          "name": "砂忍",
+          "encounter": "NINJA_SAND_BOSS_ENCOUNTER",
+          "baseHp": 68,
+          "energy": 3,
+          "handSize": 5,
+          "specialKey": "NINJA_SAND_BOSS.special",
+          "special": "沙壁：蕾忍的护身沙层。玩家的攻击牌没能打穿它时，你会随机吃到 1 种负面效果；打穿了，就削掉蕾忍一层沙壁。",
+          "specialDreadKey": "",
+          "specialDread": "",
+          "deck": [
+            "握握手，握握双手+",
+            "牢石耐击术",
+            "寒砂碧泪凝",
+            "沙防掩意手",
+            "打击",
+            "腐朽"
+          ],
+          "deckRegistered": [
+            "握握手，握握双手",
+            "打击",
+            "防御",
+            "牢石耐击术",
+            "寒砂碧泪凝",
+            "水之砂暴",
+            "佛和神啊",
+            "好荔枝",
+            "哈姆爷大无影脚",
+            "罗汉手",
+            "沙防掩意手",
+            "腐朽",
+            "疑虑",
+            "羞耻"
+          ],
+          "deckNote": "按首次洗牌之前的回合统计（剧本没标洗牌，按「卡组÷每回合抽牌」推算首次洗牌在第 3 回合）",
+          "relics": [
+            "香飘飘热饮",
+            "灯笼",
+            "欧洛巴斯之触",
+            "护喉甲",
+            "皮草大衣",
+            "锚"
+          ],
+          "potions": [],
+          "dreadUpgrades": [],
+          "ascensionUpgrades": [],
+          "ascensionRelics": [],
+          "ascensionDisplay": [],
+          "multiplayerSwaps": [],
+          "dreadSwaps": [],
+          "info": "",
+          "script": {
+            "loopFrom": 2,
+            "loopLength": 7,
+            "loopLabelOffset": 0,
+            "shuffleTurn": 3,
+            "shuffleGuessed": true,
+            "deckFromScript": [
+              "握握手，握握双手+",
+              "牢石耐击术",
+              "寒砂碧泪凝",
+              "沙防掩意手",
+              "打击",
+              "腐朽"
+            ],
+            "turns": [
+              {
+                "note": "T1 起沙",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "握握手，握握双手",
+                    "type": "ShakeShakeHands",
+                    "cost": 0,
+                    "cardType": "Skill",
+                    "Upgraded": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "牢石耐击术",
+                    "type": "StoneStrong",
+                    "cost": 1,
+                    "cardType": "Power",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "寒砂碧泪凝",
+                    "type": "BuildSandWall",
+                    "cost": 2,
+                    "cardType": "Power",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  }
+                ]
+              },
+              {
+                "note": "T2 叠沙壁",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "沙防掩意手",
+                    "type": "SandDefendHand",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "打击",
+                    "type": "StrikeNinja",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "腐朽",
+                    "type": "Decay",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
+                  }
+                ]
+              },
+              {
+                "note": "T3 砂暴",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "水之砂暴",
+                    "type": "WaterSandStorm",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "疑虑",
+                    "type": "Doubt",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
+                  }
+                ]
+              },
+              {
+                "note": "T4 罗汉手",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "罗汉手",
+                    "type": "MonkHand",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "羞耻",
+                    "type": "Shame",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
+                  }
+                ]
+              },
+              {
+                "note": "T5 打击+防御",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "打击",
+                    "type": "StrikeNinja",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "腐朽",
+                    "type": "Decay",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
+                  }
+                ]
+              },
+              {
+                "note": "T6 佛和神呐",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "佛和神啊",
+                    "type": "GodAndBuddha",
+                    "cost": 2,
+                    "cardType": "Skill",
+                    "Upgraded": true,
+                    "CostThisTurn": 0,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "打击",
+                    "type": "StrikeNinja",
+                    "cost": 1,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "好荔枝",
+                    "type": "Lizhi",
+                    "cost": 0,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "from": "print",
+                    "played": true
+                  }
+                ]
+              },
+              {
+                "note": "T7 龟沙",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "腐朽",
+                    "type": "Decay",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
+                  }
+                ]
+              },
+              {
+                "note": "T8 无影脚",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
+                  {
+                    "name": "哈姆爷大无影脚",
+                    "type": "HamoodKick",
+                    "cost": 0,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "握握手，握握双手",
+                    "type": "ShakeShakeHands",
+                    "cost": 0,
+                    "cardType": "Skill",
+                    "Upgraded": true,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  }
+                ]
+              }
+            ]
+          },
+          "variants": []
+        }
+      ]
+    },
+    {
       "key": "REGENT_BOSS",
       "character": "储君",
       "info": "",
@@ -31593,8 +32020,8 @@ window.BOSS_DATA = {
     }
   ]
 };
-window.BOSS_HP = {"b|DEFECT_BOSS":75,"a|DEFECT_BOSS|1":195,"v|DEFECT_BOSS|1|DEFECT_THUNDER":195,"a|DEFECT_BOSS|2":375,"v|DEFECT_BOSS|2|DEFECT_RAINBOW":375,"a|DEFECT_BOSS|3":555,"v|DEFECT_BOSS|3|DEFECT_EVENT":575,"v|DEFECT_BOSS|3|DEFECT_STATUS":555,"b|FOOL_BOSS":75,"a|FOOL_BOSS|3":555,"b|IRONCLAD_BOSS":80,"a|IRONCLAD_BOSS|1":200,"v|IRONCLAD_BOSS|1|IRONCLAD_STRIKE":200,"a|IRONCLAD_BOSS|2":380,"v|IRONCLAD_BOSS|2|IRONCLAD_JUGGLER":380,"a|IRONCLAD_BOSS|3":560,"v|IRONCLAD_BOSS|3|IRONCLAD_BOULDER":560,"v|IRONCLAD_BOSS|3|IRONCLAD_EMBER":560,"b|NECROBINDER_BOSS":66,"a|NECROBINDER_BOSS|1":186,"v|NECROBINDER_BOSS|1|NECROBINDER_FLESH":186,"a|NECROBINDER_BOSS|2":366,"v|NECROBINDER_BOSS|2|NECROBINDER_ETHEREAL":366,"a|NECROBINDER_BOSS|3":577,"v|NECROBINDER_BOSS|3|NECROBINDER_OSTY":546,"b|NINJA_BLADE":68,"a|NINJA_BLADE|1":188,"b|NINJA_CHEF":170,"a|NINJA_CHEF|3":650,"b|NINJA_HAND":68,"a|NINJA_HAND|2":368,"b|NINJA_JIAHAO":68,"a|NINJA_JIAHAO|3":548,"b|NINJA_MU":68,"a|NINJA_MU|2":368,"b|REGENT_BOSS":75,"a|REGENT_BOSS|1":195,"v|REGENT_BOSS|1|REGENT_BOMBARD":195,"a|REGENT_BOSS|2":375,"v|REGENT_BOSS|2|REGENT_KING":375,"v|REGENT_BOSS|2|REGENT_MINION":375,"a|REGENT_BOSS|3":555,"v|REGENT_BOSS|3|REGENT_STAR":555,"v|REGENT_BOSS|3|REGENT_CHOICE":555,"b|SILENT_BOSS":70,"a|SILENT_BOSS|1":190,"v|SILENT_BOSS|1|SILENT_SNAKEBITE":190,"a|SILENT_BOSS|2":370,"v|SILENT_BOSS|2|SILENT_SNECKO":370,"a|SILENT_BOSS|3":550,"v|SILENT_BOSS|3|SILENT_BREWER":550,"v|SILENT_BOSS|3|SILENT_GRAND_FINALE":550,"b|WATCHER_DIVINITY":72,"a|WATCHER_DIVINITY|1":192,"v|WATCHER_DIVINITY|1|WATCHER_FORESIGHT":192,"v|WATCHER_DIVINITY|1|WATCHER_FLURRY":192,"a|WATCHER_DIVINITY|2":372,"v|WATCHER_DIVINITY|2|WATCHER_CREATE":372,"v|WATCHER_DIVINITY|2|WATCHER_RETAIN":372,"a|WATCHER_DIVINITY|3":552,"v|WATCHER_DIVINITY|3|WATCHER_OMEGA":552,"v|WATCHER_DIVINITY|3|WATCHER_RUSHDOWN":583};
-window.BOSS_LOSS = {"DEFECT_AI":{"loss":"{character} 的每一张牌都被[gold]故障机器人[/gold]算进了模型。","extra":[]},"DEFECT":{"loss":"{character} 被[gold]故障机器人[/gold]分析并删除了。","extra":[]},"DEFECT_CLAW":{"loss":"{character}被[gold]故障机器人[/gold]的超能光束湮灭了。","extra":[]},"DEFECT_DARK":{"loss":"{character} 被[gold]故障机器人[/gold]的暗黑充能球吞噬了。","extra":[]},"DEFECT_EVENT":{"loss":"{character} 被[gold]故障机器人[/gold]从弃牌堆里翻了回来。","extra":[]},"DEFECT_RAINBOW":{"loss":"[gold]故障机器人[/gold]将{character}融进了彩虹。","extra":[]},"DEFECT_STATUS":{"loss":"{character} 被[gold]故障机器人[/gold]的[gold]散射炮[/gold]连同满手状态牌一起烧尽了。","extra":[]},"DEFECT_THUNDER":{"loss":"{character} 在[gold]故障机器人[/gold]的[gold]雷暴[/gold]里化成了焦炭。","extra":[]},"FOOL":{"loss":"{character}被[gold]愚者[/gold]的塔罗牌玩弄至死。","extra":[{"label":"死于塔罗愚、且死者角色对应某张塔罗牌时","text":"{character}成为了[gold]愚者[/gold]牌组中新的[gold]{Card}[/gold]。"}]},"FOOL_TAROT":{"loss":"{character}被[gold]愚者[/gold]的塔罗牌玩弄至死。","extra":[{"label":"死于塔罗愚、且死者角色对应某张塔罗牌时","text":"{character}成为了[gold]愚者[/gold]牌组中新的[gold]{Card}[/gold]。"}]},"IRONCLAD_ANGER":{"loss":"{character} 被[gold]铁甲战士[/gold]的怒火烧成了灰。","extra":[]},"IRONCLAD_BLOOD":{"loss":"{character} 的每一滴血液都注入了[gold]铁甲战士[/gold]的身躯。","extra":[]},"IRONCLAD":{"loss":"{character} 被[gold]铁甲战士[/gold]击溃了。","extra":[]},"IRONCLAD_BOULDER":{"loss":"{character} 被[gold]铁甲战士[/gold]用巨石碾成了碎片。","extra":[{"label":"彩蛋：低概率（10%）遇到","text":"[gold]铁甲战士[/gold]发现{character}对石头过敏。"}]},"IRONCLAD_EMBER":{"loss":"{character} 被[gold]铁甲战士[/gold]当成柴火添进了火堆。","extra":[]},"IRONCLAD_JUGGLER":{"loss":"{character} 被[gold]铁甲战士[/gold]耍得团团转，最后被自己的复制品淹没。","extra":[]},"IRONCLAD_STRIKE":{"loss":"{character}被[gold]铁甲战士[/gold]用[gold]最完美的卡牌[/gold]砸进了地狱。","extra":[]},"IRONCLAD_VULN":{"loss":"{character} 被[gold]铁甲战士[/gold]一层层撕开了伤口。","extra":[]},"NECROBINDER":{"loss":"{character} 的灵魂被[gold]亡灵契约师[/gold]收走了。","extra":[]},"NECROBINDER_DOOM":{"loss":"[gold]亡灵契约师[/gold]将{character}召唤到了灾厄的末路。","extra":[]},"NECROBINDER_ERADICATE":{"loss":"{character} 连同记忆一起被[gold]亡灵契约师[/gold]根除了。","extra":[]},"NECROBINDER_ETHEREAL":{"loss":"{character} 被[gold]亡灵契约师[/gold]拖进了虚空深处。","extra":[]},"NECROBINDER_FLESH":{"loss":"{character}的每一寸血肉都被[gold]亡灵契约师[/gold]编织成了戏法的一部分。","extra":[]},"NECROBINDER_OSTY":{"loss":"{character} 被[gold]亡灵契约师[/gold]的[gold]奥斯提[/gold]砸得粉身碎骨。","extra":[]},"NECROBINDER_SOUL":{"loss":"{character} 的灵魂被[gold]亡灵契约师[/gold]收走了。","extra":[]},"REGENT_BOMBARD":{"loss":"{character} 被[gold]储君[/gold]的[gold]轰击[/gold]碾成了焦土。","extra":[]},"REGENT":{"loss":"{character} 被[gold]储君[/gold]判决了。","extra":[]},"REGENT_CHOICE":{"loss":"[gold]储君[/gold]让{character}在一次次抉择中迷失了自我。","extra":[]},"REGENT_COLORLESS":{"loss":"{character} 被[gold]储君[/gold]褪去了颜色。","extra":[]},"REGENT_DEBRIS":{"loss":"{character} 被[gold]储君[/gold]的碎屑掩埋了。","extra":[]},"REGENT_FORGE":{"loss":"{character} 成了[gold]储君[/gold]剑上的一道痕。","extra":[]},"REGENT_KING":{"loss":"{character} 被[gold]储君[/gold]的王权碾碎了。","extra":[]},"REGENT_MINION":{"loss":"{character} 被[gold]储君[/gold]和他的[gold]仆从们[/gold]围殴致死。","extra":[]},"REGENT_STAR":{"loss":"{character} 被[gold]储君[/gold]的辉星碾成了尘埃。","extra":[]},"SILENT":{"loss":"{character} 至死都没看清[gold]静默猎手[/gold]的身影。","extra":[]},"SILENT_BREWER":{"loss":"{character}没能击穿[gold]静默猎手[/gold]用药水构筑的屏障。","extra":[{"label":"彩蛋：低概率（10%）遇到","text":"{character}没能击穿[gold]静默猎手[/gold]的龟壳。"}]},"SILENT_ENVENOM":{"loss":"{character} 被[gold]静默猎手[/gold]的毒耗尽了。","extra":[{"label":"loss_hunt","text":"{character} 成为了[gold]静默猎手[/gold]卡组中一张新的[gold]稀有牌[/gold]。"}]},"SILENT_GRAND_FINALE":{"loss":"{character} 在[gold]静默猎手[/gold]的[gold]华丽收场[/gold]里谢了幕。","extra":[]},"SILENT_SHIV":{"loss":"{character} 被[gold]静默猎手[/gold]的刀雨淹没了。","extra":[]},"SILENT_SLY":{"loss":"{character} 被[gold]静默猎手[/gold]丢进了弃牌堆。","extra":[]},"SILENT_SNAKEBITE":{"loss":"{character}被[gold]静默猎手[/gold]的蛇咬淹没了。","extra":[]},"SILENT_SNECKO":{"loss":"{character} 被[gold]静默猎手[/gold]掷出的骰子送进了坟墓。","extra":[]},"WATCHER_CREATE":{"loss":"{character} 生成的每一张牌都被[gold]观者[/gold]改写成了对付自己的武器。","extra":[]},"WATCHER_DIVINITY":{"loss":"{character} 在[gold]观者[/gold]踏入神格的一瞬被一并超度。","extra":[]},"WATCHER_FLURRY":{"loss":"{character} 没能承受住[gold]观者[/gold]不停的连击。","extra":[]},"WATCHER_FORESIGHT":{"loss":"[gold]观者[/gold]预见了{character}的命运。","extra":[]},"WATCHER_OMEGA":{"loss":"{character} 未能走出[gold]观者[/gold]的阿尔法、贝塔与欧米伽。","extra":[{"label":"被「点穴」打死时","text":"{character} 的每一寸都被[gold]观者[/gold]的[gold]点穴[/gold]点得爆开。"}]},"WATCHER_RETAIN":{"loss":"{character} 的手牌被[gold]观者[/gold]一张张留到了死。","extra":[]},"WATCHER_RUSHDOWN":{"loss":"{character} 显然无法抵挡[gold]观者[/gold]的红蓝无限。","extra":[]},"NINJA_CHEF_BOSS_ENCOUNTER":{"loss":"{character}被蕾忍用食物淹没。","extra":[{"label":"彩蛋：你被他的「狂宴 / 黑字斩」斩杀时","text":"{character}竟成为了厨师长的食材。"}]},"NINJA_BLADE_BOSS_ENCOUNTER":{"loss":"{character}被[gold]{encounter}[/gold]握了握手，然后就没有然后了。","extra":[]},"NINJA_HAND_BOSS_ENCOUNTER":{"loss":"{character}的手被[gold]{encounter}[/gold]收走了，牌也是。","extra":[]},"NINJA_JIAHAO_BOSS_ENCOUNTER":{"loss":"[gold]{encounter}[/gold]看着{character}倒下，说：I SEE YOU。","extra":[]},"NINJA_MU_BOSS_ENCOUNTER":{"loss":"哈姆 哈姆 哈姆的哈贝贝哈姆 哈姆的哈贝贝","extra":[]}};
+window.BOSS_HP = {"b|DEFECT_BOSS":75,"a|DEFECT_BOSS|1":195,"v|DEFECT_BOSS|1|DEFECT_THUNDER":195,"a|DEFECT_BOSS|2":375,"v|DEFECT_BOSS|2|DEFECT_RAINBOW":375,"a|DEFECT_BOSS|3":555,"v|DEFECT_BOSS|3|DEFECT_EVENT":575,"v|DEFECT_BOSS|3|DEFECT_STATUS":555,"b|FOOL_BOSS":75,"a|FOOL_BOSS|3":555,"b|IRONCLAD_BOSS":80,"a|IRONCLAD_BOSS|1":200,"v|IRONCLAD_BOSS|1|IRONCLAD_STRIKE":200,"a|IRONCLAD_BOSS|2":380,"v|IRONCLAD_BOSS|2|IRONCLAD_JUGGLER":380,"a|IRONCLAD_BOSS|3":560,"v|IRONCLAD_BOSS|3|IRONCLAD_BOULDER":560,"v|IRONCLAD_BOSS|3|IRONCLAD_EMBER":560,"b|NECROBINDER_BOSS":66,"a|NECROBINDER_BOSS|1":186,"v|NECROBINDER_BOSS|1|NECROBINDER_FLESH":186,"a|NECROBINDER_BOSS|2":366,"v|NECROBINDER_BOSS|2|NECROBINDER_ETHEREAL":366,"a|NECROBINDER_BOSS|3":577,"v|NECROBINDER_BOSS|3|NECROBINDER_OSTY":546,"b|NINJA_BLADE":68,"a|NINJA_BLADE|1":188,"b|NINJA_CHEF":170,"a|NINJA_CHEF|3":650,"b|NINJA_HAND":68,"a|NINJA_HAND|2":368,"b|NINJA_JIAHAO":68,"a|NINJA_JIAHAO|3":548,"b|NINJA_MU":68,"a|NINJA_MU|2":368,"b|NINJA_SAND":68,"a|NINJA_SAND|3":548,"b|REGENT_BOSS":75,"a|REGENT_BOSS|1":195,"v|REGENT_BOSS|1|REGENT_BOMBARD":195,"a|REGENT_BOSS|2":375,"v|REGENT_BOSS|2|REGENT_KING":375,"v|REGENT_BOSS|2|REGENT_MINION":375,"a|REGENT_BOSS|3":555,"v|REGENT_BOSS|3|REGENT_STAR":555,"v|REGENT_BOSS|3|REGENT_CHOICE":555,"b|SILENT_BOSS":70,"a|SILENT_BOSS|1":190,"v|SILENT_BOSS|1|SILENT_SNAKEBITE":190,"a|SILENT_BOSS|2":370,"v|SILENT_BOSS|2|SILENT_SNECKO":370,"a|SILENT_BOSS|3":550,"v|SILENT_BOSS|3|SILENT_BREWER":550,"v|SILENT_BOSS|3|SILENT_GRAND_FINALE":550,"b|WATCHER_DIVINITY":72,"a|WATCHER_DIVINITY|1":192,"v|WATCHER_DIVINITY|1|WATCHER_FORESIGHT":192,"v|WATCHER_DIVINITY|1|WATCHER_FLURRY":192,"a|WATCHER_DIVINITY|2":372,"v|WATCHER_DIVINITY|2|WATCHER_CREATE":372,"v|WATCHER_DIVINITY|2|WATCHER_RETAIN":372,"a|WATCHER_DIVINITY|3":552,"v|WATCHER_DIVINITY|3|WATCHER_OMEGA":552,"v|WATCHER_DIVINITY|3|WATCHER_RUSHDOWN":583};
+window.BOSS_LOSS = {"DEFECT_AI":{"loss":"{character} 的每一张牌都被[gold]故障机器人[/gold]算进了模型。","extra":[]},"DEFECT":{"loss":"{character} 被[gold]故障机器人[/gold]分析并删除了。","extra":[]},"DEFECT_CLAW":{"loss":"{character}被[gold]故障机器人[/gold]的超能光束湮灭了。","extra":[]},"DEFECT_DARK":{"loss":"{character} 被[gold]故障机器人[/gold]的暗黑充能球吞噬了。","extra":[]},"DEFECT_EVENT":{"loss":"{character} 被[gold]故障机器人[/gold]从弃牌堆里翻了回来。","extra":[]},"DEFECT_RAINBOW":{"loss":"[gold]故障机器人[/gold]将{character}融进了彩虹。","extra":[]},"DEFECT_STATUS":{"loss":"{character} 被[gold]故障机器人[/gold]的[gold]散射炮[/gold]连同满手状态牌一起烧尽了。","extra":[]},"DEFECT_THUNDER":{"loss":"{character} 在[gold]故障机器人[/gold]的[gold]雷暴[/gold]里化成了焦炭。","extra":[]},"FOOL":{"loss":"{character}被[gold]愚者[/gold]的塔罗牌玩弄至死。","extra":[{"label":"死于塔罗愚、且死者角色对应某张塔罗牌时","text":"{character}成为了[gold]愚者[/gold]牌组中新的[gold]{Card}[/gold]。"}]},"FOOL_TAROT":{"loss":"{character}被[gold]愚者[/gold]的塔罗牌玩弄至死。","extra":[{"label":"死于塔罗愚、且死者角色对应某张塔罗牌时","text":"{character}成为了[gold]愚者[/gold]牌组中新的[gold]{Card}[/gold]。"}]},"IRONCLAD_ANGER":{"loss":"{character} 被[gold]铁甲战士[/gold]的怒火烧成了灰。","extra":[]},"IRONCLAD_BLOOD":{"loss":"{character} 的每一滴血液都注入了[gold]铁甲战士[/gold]的身躯。","extra":[]},"IRONCLAD":{"loss":"{character} 被[gold]铁甲战士[/gold]击溃了。","extra":[]},"IRONCLAD_BOULDER":{"loss":"{character} 被[gold]铁甲战士[/gold]用巨石碾成了碎片。","extra":[{"label":"彩蛋：低概率（10%）遇到","text":"[gold]铁甲战士[/gold]发现{character}对石头过敏。"}]},"IRONCLAD_EMBER":{"loss":"{character} 被[gold]铁甲战士[/gold]当成柴火添进了火堆。","extra":[]},"IRONCLAD_JUGGLER":{"loss":"{character} 被[gold]铁甲战士[/gold]耍得团团转，最后被自己的复制品淹没。","extra":[]},"IRONCLAD_STRIKE":{"loss":"{character}被[gold]铁甲战士[/gold]用[gold]最完美的卡牌[/gold]砸进了地狱。","extra":[]},"IRONCLAD_VULN":{"loss":"{character} 被[gold]铁甲战士[/gold]一层层撕开了伤口。","extra":[]},"NECROBINDER":{"loss":"{character} 的灵魂被[gold]亡灵契约师[/gold]收走了。","extra":[]},"NECROBINDER_DOOM":{"loss":"[gold]亡灵契约师[/gold]将{character}召唤到了灾厄的末路。","extra":[]},"NECROBINDER_ERADICATE":{"loss":"{character} 连同记忆一起被[gold]亡灵契约师[/gold]根除了。","extra":[]},"NECROBINDER_ETHEREAL":{"loss":"{character} 被[gold]亡灵契约师[/gold]拖进了虚空深处。","extra":[]},"NECROBINDER_FLESH":{"loss":"{character}的每一寸血肉都被[gold]亡灵契约师[/gold]编织成了戏法的一部分。","extra":[]},"NECROBINDER_OSTY":{"loss":"{character} 被[gold]亡灵契约师[/gold]的[gold]奥斯提[/gold]砸得粉身碎骨。","extra":[]},"NECROBINDER_SOUL":{"loss":"{character} 的灵魂被[gold]亡灵契约师[/gold]收走了。","extra":[]},"REGENT_BOMBARD":{"loss":"{character} 被[gold]储君[/gold]的[gold]轰击[/gold]碾成了焦土。","extra":[]},"REGENT":{"loss":"{character} 被[gold]储君[/gold]判决了。","extra":[]},"REGENT_CHOICE":{"loss":"[gold]储君[/gold]让{character}在一次次抉择中迷失了自我。","extra":[]},"REGENT_COLORLESS":{"loss":"{character} 被[gold]储君[/gold]褪去了颜色。","extra":[]},"REGENT_DEBRIS":{"loss":"{character} 被[gold]储君[/gold]的碎屑掩埋了。","extra":[]},"REGENT_FORGE":{"loss":"{character} 成了[gold]储君[/gold]剑上的一道痕。","extra":[]},"REGENT_KING":{"loss":"{character} 被[gold]储君[/gold]的王权碾碎了。","extra":[]},"REGENT_MINION":{"loss":"{character} 被[gold]储君[/gold]和他的[gold]仆从们[/gold]围殴致死。","extra":[]},"REGENT_STAR":{"loss":"{character} 被[gold]储君[/gold]的辉星碾成了尘埃。","extra":[]},"SILENT":{"loss":"{character} 至死都没看清[gold]静默猎手[/gold]的身影。","extra":[]},"SILENT_BREWER":{"loss":"{character}没能击穿[gold]静默猎手[/gold]用药水构筑的屏障。","extra":[{"label":"彩蛋：低概率（10%）遇到","text":"{character}没能击穿[gold]静默猎手[/gold]的龟壳。"}]},"SILENT_ENVENOM":{"loss":"{character} 被[gold]静默猎手[/gold]的毒耗尽了。","extra":[{"label":"loss_hunt","text":"{character} 成为了[gold]静默猎手[/gold]卡组中一张新的[gold]稀有牌[/gold]。"}]},"SILENT_GRAND_FINALE":{"loss":"{character} 在[gold]静默猎手[/gold]的[gold]华丽收场[/gold]里谢了幕。","extra":[]},"SILENT_SHIV":{"loss":"{character} 被[gold]静默猎手[/gold]的刀雨淹没了。","extra":[]},"SILENT_SLY":{"loss":"{character} 被[gold]静默猎手[/gold]丢进了弃牌堆。","extra":[]},"SILENT_SNAKEBITE":{"loss":"{character}被[gold]静默猎手[/gold]的蛇咬淹没了。","extra":[]},"SILENT_SNECKO":{"loss":"{character} 被[gold]静默猎手[/gold]掷出的骰子送进了坟墓。","extra":[]},"WATCHER_CREATE":{"loss":"{character} 生成的每一张牌都被[gold]观者[/gold]改写成了对付自己的武器。","extra":[]},"WATCHER_DIVINITY":{"loss":"{character} 在[gold]观者[/gold]踏入神格的一瞬被一并超度。","extra":[]},"WATCHER_FLURRY":{"loss":"{character} 没能承受住[gold]观者[/gold]不停的连击。","extra":[]},"WATCHER_FORESIGHT":{"loss":"[gold]观者[/gold]预见了{character}的命运。","extra":[]},"WATCHER_OMEGA":{"loss":"{character} 未能走出[gold]观者[/gold]的阿尔法、贝塔与欧米伽。","extra":[{"label":"被「点穴」打死时","text":"{character} 的每一寸都被[gold]观者[/gold]的[gold]点穴[/gold]点得爆开。"}]},"WATCHER_RETAIN":{"loss":"{character} 的手牌被[gold]观者[/gold]一张张留到了死。","extra":[]},"WATCHER_RUSHDOWN":{"loss":"{character} 显然无法抵挡[gold]观者[/gold]的红蓝无限。","extra":[]},"NINJA_CHEF_BOSS_ENCOUNTER":{"loss":"{character}被蕾忍用食物淹没。","extra":[{"label":"彩蛋：你被他的「狂宴 / 黑字斩」斩杀时","text":"{character}竟成为了厨师长的食材。"}]},"NINJA_BLADE_BOSS_ENCOUNTER":{"loss":"{character}被[gold]{encounter}[/gold]握了握手，然后就没有然后了。","extra":[]},"NINJA_HAND_BOSS_ENCOUNTER":{"loss":"{character}的手被[gold]{encounter}[/gold]收走了，牌也是。","extra":[]},"NINJA_JIAHAO_BOSS_ENCOUNTER":{"loss":"[gold]{encounter}[/gold]看着{character}倒下，说：I SEE YOU。","extra":[]},"NINJA_MU_BOSS_ENCOUNTER":{"loss":"哈姆 哈姆 哈姆的哈贝贝哈姆 哈姆的哈贝贝","extra":[]},"NINJA_SAND_BOSS_ENCOUNTER":{"loss":"{character}被[gold]{encounter}[/gold]用沙子淹没了。","extra":[]}};
 </script>
 
 <script id="renderer">

@@ -163,6 +163,28 @@ public class NinjaChefBoss : CharBossMonster
     public override int MaxInitialHp => ChefNinjaDef.HpFor(this);
 }
 
+/// <summary>
+/// **砂忍**（`NINJA_SAND`，第三幕 3 号，第六只蕾忍）—— v0.2.1406 起**本模组自己的实现**
+/// （native port 阶段 F；作者：虚空大队友 `CharBossesSand` v0.1.13）。
+///
+/// 数值 / 剧本 / 遗物 / 优先序全部照作者源码搬过来（原文在 `mods\砂忍CharBossesSand_v0.1.13\src\`），
+/// 但**不再需要他那个附属**（它那套挂的是我们 `BossSelection` / `BossKeys` 的私有方法）。
+///
+/// 血量走**涅奥口径**（用户 2026-12-17 对全部蕾忍的口径）：68 + 120 + 180×2 = **548**
+/// （作者写的 300 / 进阶 9 的 325 / 恐惧 350 不再生效，见 <see cref="Core.NinjaBossRules.HpFor"/>）。
+/// 类名决定模型 id：`NinjaSandBoss` → `MONSTER.NINJA_SAND_BOSS`（本地化键也是这个）。
+/// </summary>
+public class NinjaSandBoss : CharBossMonster
+{
+    public override BossDefinition DefSource => SandNinjaDef.Def;
+
+    public override bool HasDeathSfx => false;
+
+    public override int MinInitialHp => NinjaBossRules.HpFor(this);
+
+    public override int MaxInitialHp => NinjaBossRules.HpFor(this);
+}
+
 #if STS2_111
 /// <summary>
 /// 三层 2 号「**Ω观**」（设计 Key <c>WATCHER_OMEGA</c>，用户 2026-11-16）。
