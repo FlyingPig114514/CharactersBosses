@@ -246,3 +246,18 @@ if (cardPlay.Target.Monster.IntendsToAttack)     // ← 目标没有 Monster 时
 * 顺带把 `HIBERNATE` 补进 `BossOrbMath.Channels`（2 个冰霜球）——否则多人时它激发球的伤害不进意图
   （和「空值」同一个坑）。
 * 单人模式完全不受影响（换牌表只在 ≥2 名真人玩家时生效）。
+
+## 17. v0.2.1395：削弱（用户 2026-12-18）
+
+用户原话：「**削弱黑球机，移除其数据磁盘，飞跃换成防御。进阶 8 仅获得不安油灯**」。三处改动：
+
+| 改什么 | 改前 | 改后 | 落点 |
+| --- | --- | --- | --- |
+| 遗物 | 破损核心 / 涅奥的祝福 / 面包 / 共生病毒 / **数据磁盘** | **去掉数据磁盘**（战斗开始 +1 集中）⇒ 她不再有集中，黑球被动与「热修复 +2 集中」都回到裸值 | `DarkOrbBossScript.Relics()` |
+| 牌 | 卡组 2 张「飞跃」+ 剧本第 2、6 回合各 1 张 | 全部**换成「防御」**（`DefendDefect`，1 费 5 格挡）⇒ 卡组仍是 21 张，但防御变成 4 张 | `DarkOrbBossScript.Deck()`（2 张）+ `Build()` 第 2、6 回合（各 1 张，回合备注也改了） |
+| 进阶 8 | 升级「飞跃」+ 获得遗物「不安油灯」 | **只获得遗物「不安油灯」**（`AscensionUpgradesByAct` 里那条 `(8, 1, Leap)` 删掉） | `BossDefs.Defect.AscensionUpgradesByAct` |
+
+* 进阶 9 未动（仍是「趁势打击+」）；`AscensionRelicsByAct` 的 `(8, 1, UnsettlingLamp)` 保留 ⇒ 进阶 8 = 只有那件遗物。
+* 能量账不变：防御和飞跃都是 **1 费** ⇒ 第 2/6 回合的 3 点仍然花得完 / 打击仍然没费。
+* 数据磁盘的补集中逻辑（`BossHookBridge.GrantDataDiskFocusAtCombatStart`）**没删** —— 事件机（进阶 9）和
+  能力机（进阶 9）还在用它，只是黑球机身上既没有这件遗物、进阶奖励里也没有它 ⇒ 自然不生效。

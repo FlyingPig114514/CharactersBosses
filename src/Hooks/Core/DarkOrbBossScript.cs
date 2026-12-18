@@ -40,9 +40,11 @@ public static class DarkOrbBossScript
                 Cards = new List<ScriptCard> { C<BootSequence>(), C<Glacier>(), C<StrikeDefect>() },
             },
 
-            // 2：飞跃(1) + 眼部攻击(0) + 热修复(0)。眼部攻击打出前她会先拿到「眼部攻击」buff
-            Turn("飞跃、眼部攻击（打出前她会获得「眼部攻击」buff）、热修复（本回合 +2 集中）", 2, 3,
-                C<Leap>(), C<GoForTheEyes>(), C<Hotfix>()),
+            // 2：防御(1) + 眼部攻击(0) + 热修复(0)。眼部攻击打出前她会先拿到「眼部攻击」buff
+            // ★ v0.2.1395（用户 2026-12-18：「削弱黑球机，移除其数据磁盘，飞跃换成防御。进阶 8 仅获得不安油灯」）：
+            //   飞跃 → 防御（原版 Defect 基础防御 DefendDefect，1 费 5 格挡）
+            Turn("防御、眼部攻击（打出前她会获得「眼部攻击」buff）、热修复（本回合 +2 集中）", 2, 3,
+                C<DefendDefect>(), C<GoForTheEyes>(), C<Hotfix>()),
 
             // 3：空值(2) + 笨拙（诅咒，打不出）+ 防御(1)
             Turn("空值（10 伤 + 虚弱 + 生 1 个黑球）、笨拙（诅咒，打不出）、防御", 3, 3,
@@ -56,9 +58,9 @@ public static class DarkOrbBossScript
             Turn("趁势打击、冰川（2 费，6 格挡 + 2 个冰霜球）、眼部攻击（打出前获得「眼部攻击」buff）", 5, 3,
                 new() { Card = typeof(MomentumStrike), From = "deck", CostThisTurn = 0 }, C<Glacier>(), C<GoForTheEyes>()),
 
-            // 6：空值(2) + 飞跃(1) ⇒ 打击没费
-            Turn("空值、飞跃；打击没费", 6, 3,
-                C<Null>(), C<Leap>(), C<StrikeDefect>()),
+            // 6：空值(2) + 防御(1) ⇒ 打击没费（v0.2.1395：飞跃 → 防御）
+            Turn("空值、防御；打击没费", 6, 3,
+                C<Null>(), C<DefendDefect>(), C<StrikeDefect>()),
 
             // 7：弹回 + 趁势打击 + 防御
             Turn("弹回、趁势打击、防御", 7, 3,
@@ -78,7 +80,8 @@ public static class DarkOrbBossScript
     {
         typeof(BootSequence), typeof(Glacier), typeof(Glacier),
         typeof(StrikeDefect), typeof(StrikeDefect),
-        typeof(Leap), typeof(Leap),
+        // ★ v0.2.1395（用户 2026-12-18「削弱黑球机：飞跃换成防御」）：2 张「飞跃」→ 2 张「防御」
+        typeof(DefendDefect), typeof(DefendDefect),
         typeof(GoForTheEyes), typeof(GoForTheEyes),
         typeof(Hotfix),
         typeof(Null), typeof(Null),
@@ -90,7 +93,8 @@ public static class DarkOrbBossScript
     };
 
     /// <summary>
-    /// 遗物（用户清单 5 件 → 2026-10-27 削弱去掉灯笼，现 4 件）。涅奥的祝福本来就会自动带，写出来是为了状态栏顺序。
+    /// 遗物（用户清单 5 件 → 2026-10-27 削弱去掉灯笼 → 2026-12-18 削弱再去掉数据磁盘，现 4 件）。
+    /// 涅奥的祝福本来就会自动带，写出来是为了状态栏顺序。
     /// 破损核心给 1 个闪电球、共生病毒给 1 个黑暗球 —— 两者都由
     /// <c>BossHookBridge</c> 在战斗开始时替影子玩家手动引导（原版遗物钩子到不了影子玩家）。
     /// </summary>
@@ -100,8 +104,9 @@ public static class DarkOrbBossScript
         typeof(NeowBlessing),     // 涅奥的祝福（已在身上时跳过）
         typeof(Bread),            // 面包：第 1 回合 −2 能量，其余回合 +1 能量
         typeof(SymbioticVirus),   // 共生病毒：战斗开始 1 个黑暗球
-        typeof(DataDisk),         // 数据磁盘（用户 2026-10-31「增强黑球机」）：战斗开始 +1 集中
-        // 灯笼已按用户 2026-10-27「太超模，削弱」去掉（第 1 回合不再 +1 能量）
+        // ★ v0.2.1395（用户 2026-12-18「削弱黑球机，移除其数据磁盘」）：
+        //   数据磁盘（战斗开始 +1 集中，用户 2026-10-31「增强黑球机」时加的）**去掉了** ⇒ 黑球机不再有集中。
+        //   灯笼已按用户 2026-10-27「太超模，削弱」去掉（第 1 回合不再 +1 能量）
     };
 
     private static BossTurn Turn(string note, int turnIndex, int energy, params ScriptCard[] cards)

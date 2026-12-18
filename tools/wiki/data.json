@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-18 09:57",
+  "generatedAt": "2026-12-18 10:39",
   "cardNameMisses": [],
   "runtimeLoc": {
     "CHEF_NINJA_BOSS.name": "蕾忍",
@@ -86,7 +86,7 @@
             "启动流程",
             "冰川",
             "打击",
-            "飞跃",
+            "防御",
             "眼部攻击",
             "热修复",
             "空值",
@@ -102,8 +102,8 @@
             "冰川",
             "打击",
             "打击",
-            "飞跃",
-            "飞跃",
+            "防御",
+            "防御",
             "眼部攻击",
             "眼部攻击",
             "热修复",
@@ -124,13 +124,11 @@
             "破损核心",
             "涅奥的祝福",
             "面包",
-            "共生病毒",
-            "数据磁盘"
+            "共生病毒"
           ],
           "potions": [],
           "dreadUpgrades": [],
           "ascensionUpgrades": [
-            "8: 飞跃",
             "9: 趁势打击"
           ],
           "ascensionRelics": [
@@ -152,7 +150,7 @@
               "启动流程",
               "冰川",
               "打击",
-              "飞跃",
+              "防御",
               "眼部攻击",
               "热修复",
               "空值",
@@ -206,13 +204,13 @@
                 ]
               },
               {
-                "note": "2. 飞跃、眼部攻击（打出前她会获得「眼部攻击」buff）、热修复（本回合 +2 集中）",
+                "note": "2. 防御、眼部攻击（打出前她会获得「眼部攻击」buff）、热修复（本回合 +2 集中）",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
                   {
-                    "name": "飞跃",
-                    "type": "Leap",
+                    "name": "防御",
+                    "type": "DefendDefect",
                     "cost": 1,
                     "cardType": "Skill",
                     "DamageOverride": 0,
@@ -368,7 +366,7 @@
                 ]
               },
               {
-                "note": "6. 空值、飞跃；打击没费",
+                "note": "6. 空值、防御；打击没费",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
@@ -384,8 +382,8 @@
                     "played": true
                   },
                   {
-                    "name": "飞跃",
-                    "type": "Leap",
+                    "name": "防御",
+                    "type": "DefendDefect",
                     "cost": 1,
                     "cardType": "Skill",
                     "DamageOverride": 0,

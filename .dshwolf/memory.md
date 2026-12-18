@@ -11557,3 +11557,10 @@ Chronological action log.
 | 2026-12-18 09:58 | write | `.tmp/bump-1394.py` | ok | 0 |
 | 2026-12-18 09:59 | write | `.tmp/prepend-changenote-1394.py` | ok | 0 |
 | 2026-12-18 09:59 | write | `.tmp/commit-msg-1394.txt` | ok | 0 |
+| 2026-12-18 10:37 | edit | `src/Hooks/Core/DarkOrbBossScript.cs` | ok | 0 |
+| 2026-12-18 10:37 | edit | `src/Hooks/Core/DarkOrbBossScript.cs` | ok | 0 |
+| 2026-12-18 10:37 | edit | `src/Hooks/Core/DarkOrbBossScript.cs` | ok | 0 |
+| 2026-12-18 10:37 | edit | `src/Hooks/Core/DarkOrbBossScript.cs` | ok | 0 |
+| 2026-12-18 10:37 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-18 10:38 | edit | `docs/plans/boss-defect-dark-orb.md` | ok | 0 |
+| 2026-12-18 10:38 | write | `.tmp/bump-1395.py` | ok | 0 |
