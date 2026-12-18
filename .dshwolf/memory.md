@@ -11611,3 +11611,11 @@ Chronological action log.
 | 2026-12-18 13:08 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
 | 2026-12-18 13:08 | edit | `src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
 | 2026-12-18 13:08 | edit | `src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-18 13:23 | edit | `src/Hooks/Powers/BossDevotionPower.cs` | ok | 0 |
+| 2026-12-18 13:23 | write | `.tmp/fix-devotion-loc.py` | ok | 0 |
+| 2026-12-18 13:23 | write | `.tmp/fix-devotion-loc.py` | ok | 0 |
+| 2026-12-18 13:23 | write | `.tmp/fix-devotion-loc2.py` | ok | 0 |
+| 2026-12-18 13:24 | write | `.tmp/fix-devotion-loc3.py` | ok | 0 |
+| 2026-12-18 13:24 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-18 13:24 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-18 13:25 | edit | `src/Hooks/Powers/BossDevotionPower.cs` | ok | 0 |
