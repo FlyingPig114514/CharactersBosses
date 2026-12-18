@@ -68,14 +68,14 @@ internal static class WikiDump
         ["WATCHER_DIVINITY|3"] = ("神格观", "WATCHER_DIVINITY"),
         // ★ 2026-12-17（v0.2.1391）：5 只蕾忍 Boss 本模组自带之后也进百科。
         //   它们**一只就是一只**（不像原版角色那样「一幕一个主设计」）⇒ 每个 key 只在它真正
-        //   出场的那一幕登记一行；`fight` 指令用的是遭遇模型 id（`CHEF_NINJA_ENCOUNTER` 等，
-        //   和 `fight CHEF_NINJA_ENCOUNTER` 完全一致）。
-        ["LEXNINJA_BLADE|1"] = ("刀忍", "BLADE_NINJA_ENCOUNTER"),
-        ["LEXNINJA_HAND|2"] = ("手忍", "HAND_NINJA_ENCOUNTER"),
-        ["LEXNINJA_MU|2"] = ("姆忍", "MU_NINJA_ENCOUNTER"),
+        //   出场的那一幕登记一行；`fight` 指令用的是遭遇模型 id（`NINJA_CHEF_BOSS_ENCOUNTER` 等，
+        //   和 `fight NINJA_CHEF_BOSS_ENCOUNTER` 完全一致）。
+        ["LEXNINJA_BLADE|1"] = ("刀忍", "NINJA_BLADE_BOSS_ENCOUNTER"),
+        ["LEXNINJA_HAND|2"] = ("手忍", "NINJA_HAND_BOSS_ENCOUNTER"),
+        ["LEXNINJA_MU|2"] = ("姆忍", "NINJA_MU_BOSS_ENCOUNTER"),
         // ⚠ 用户 2026-12-18：「嘉豪应该显示为嘉豪忍」（和刀忍/手忍/姆忍/厨忍 一样带「忍」字）
-        ["LEXNINJA_JIAHAO|3"] = ("嘉豪忍", "JIAHAO_NINJA_ENCOUNTER"),
-        ["LEXNINJA_CHEF|3"] = ("厨忍", "CHEF_NINJA_ENCOUNTER"),
+        ["LEXNINJA_JIAHAO|3"] = ("嘉豪忍", "NINJA_JIAHAO_BOSS_ENCOUNTER"),
+        ["LEXNINJA_CHEF|3"] = ("厨忍", "NINJA_CHEF_BOSS_ENCOUNTER"),
     };
 
     /// <summary>
@@ -369,7 +369,7 @@ internal static class WikiDump
             ["generatedFrom"] = Path.GetFileName(implPath),
             ["generatedAt"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
             ["cardNameMisses"] = Missed,
-            // ★ 2026-12-17（v0.2.1391）：**运行期注入的本地化**（5 只蕾忍那套 `CHEF_NINJA_BOSS.special`
+            // ★ 2026-12-17（v0.2.1391）：**运行期注入的本地化**（5 只蕾忍那套 `NINJA_CHEF_BOSS.special`
             //   之类 —— 它们不在任何 json 里，而是 C# 静态字典，由 `ChefLoc` / `LexNinjaLoc` / `LexHandLoc` /
             //   `LexJiahaoLoc` / `LexMuLoc` 在游戏里塞进 LocManager）。这里把那些字典读出来给生成器用，
             //   否则百科里特殊效果 / 死亡提示只会显示裸 key。

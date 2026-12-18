@@ -73,7 +73,7 @@ if (-not (Test-Path -LiteralPath $outDir)) {
 # own localization table is present every derived key is cross-checked and misses are warned.
 
 function FightKeyOf([string]$Encounter, [string]$Key) {
-    # ★ 2026-12-17（v0.2.1391）：5 只蕾忍的遭遇 id 本身就是 `*_ENCOUNTER`（`CHEF_NINJA_ENCOUNTER`）
+    # ★ 2026-12-17（v0.2.1391）：5 只蕾忍的遭遇 id 本身就是 `*_ENCOUNTER`（`NINJA_CHEF_BOSS_ENCOUNTER`）
     if ($Encounter -match '_ENCOUNTER$') { return $Encounter }
     if (-not [string]::IsNullOrEmpty($Encounter)) { return $Encounter + '_BOSS_ENCOUNTER' }
     if ($Key.EndsWith('_BOSS')) { return $Key + '_ENCOUNTER' }
@@ -317,7 +317,7 @@ if ($null -ne $encObj) {
 }
 # ★ 2026-12-17（v0.2.1391）：**5 只蕾忍的败北台词不在 encounters.json 里** ——
 #   它们是 C# 静态字典（ChefLoc / LexNinjaLoc / …），由 wiki-dump 反射写进 data.json 的 runtimeLoc。
-#   键名形如 `CHEF_NINJA_ENCOUNTER.loss` / `.loss_cooked`（没有 `_BOSS_` 那一段）⇒ 直接用遭遇 id 做 key。
+#   键名形如 `NINJA_CHEF_BOSS_ENCOUNTER.loss` / `.loss_cooked`（没有 `_BOSS_` 那一段）⇒ 直接用遭遇 id 做 key。
 if ($null -ne $doc.runtimeLoc) {
     foreach ($p in $doc.runtimeLoc.PSObject.Properties) {
         $mm = [regex]::Match([string]$p.Name, '^(.+?_ENCOUNTER)\.(loss(?:_([a-z_]+))?)$')

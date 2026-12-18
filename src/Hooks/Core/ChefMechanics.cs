@@ -66,10 +66,10 @@ internal static class ChefMechanics
     private static readonly Dictionary<CharBossMonster, ChefState> States = new();
     private static int _logs;
 
-    internal static bool IsChef(CharBossMonster? boss) => boss is ChefNinjaBoss;
+    internal static bool IsChef(CharBossMonster? boss) => boss is NinjaChefBoss;
 
     /// <summary>这只生物是不是厨忍的影子玩家（出牌 / 遗物钩子的判据）。</summary>
-    internal static bool IsChefShadow(Creature? creature) => creature?.Monster is ChefNinjaBoss;
+    internal static bool IsChefShadow(Creature? creature) => creature?.Monster is NinjaChefBoss;
 
     private static ChefState StateOf(CharBossMonster boss)
     {
@@ -95,7 +95,7 @@ internal static class ChefMechanics
 
     private static void OnBossTurn(CharBossMonster? boss)
     {
-        if (boss is not ChefNinjaBoss chef) return;
+        if (boss is not NinjaChefBoss chef) return;
         var self = chef.Creature;
         if (self == null) return;
 
@@ -129,7 +129,7 @@ internal static class ChefMechanics
     /// 规则获得最大生命值」—— 那点加血上限必须**留得住**：以前每回合都按 `HpFor` 硬收口（500 时代），
     /// 隔一回合就把狂宴加的血抹掉。而且现在血量是固定 650（不再随进阶 / 恐惧变），所以之后也不必再校正。
     /// </summary>
-    private static void EnsureHp(ChefNinjaBoss boss, Creature self, ChefState state)
+    private static void EnsureHp(NinjaChefBoss boss, Creature self, ChefState state)
     {
         if (state.LastHp >= 0) return;                 // 已经在战斗开始时校正过 ⇒ 之后的血量（含击杀加的上限）一律不动
         int target = ChefNinjaDef.HpFor(boss);
@@ -140,7 +140,7 @@ internal static class ChefMechanics
     }
 
     /// <summary>展示 buff：蕾克拉 + 肯德基（特殊效果栏那颗由框架在战斗开始就挂了）+ 太痛苦了。</summary>
-    private static void EnsurePowers(ChefNinjaBoss boss, Creature self, ChefState state)
+    private static void EnsurePowers(NinjaChefBoss boss, Creature self, ChefState state)
     {
         if (!state.Buffed)
         {
@@ -171,7 +171,7 @@ internal static class ChefMechanics
     }
 
     /// <summary>肯德基遗物：只在第 1/4/7… 回合开饭（先登记，等蕾忍回合开始再播报）。</summary>
-    private static void KfcTurn(ChefNinjaBoss boss, int turn, ChefState state)
+    private static void KfcTurn(NinjaChefBoss boss, int turn, ChefState state)
     {
         if (!ChefNinjaDef.KfcTurn(turn)) return;
         state.KfcPending = true;
@@ -187,7 +187,7 @@ internal static class ChefMechanics
     }
 
     /// <summary>蕾忍回合真正开始那一刻播报（`KFC.mp3` + 遗物闪一下）。</summary>
-    internal static void PlayKfc(ChefNinjaBoss boss)
+    internal static void PlayKfc(NinjaChefBoss boss)
     {
         try
         {
@@ -223,7 +223,7 @@ internal static class ChefMechanics
     }
 
     /// <summary>打出手牌里到底是哪几张（对照剧本核意图）。</summary>
-    private static void LogHand(ChefNinjaBoss boss, int turn)
+    private static void LogHand(NinjaChefBoss boss, int turn)
     {
         if (_logs++ > 40) return;
         try
@@ -237,7 +237,7 @@ internal static class ChefMechanics
     }
 
     /// <summary>暗魂影术黑字斩全场只出 3 次：第 4 次起在手里直接变成「一字切」。</summary>
-    private static void LimitDarkSoulCut(ChefNinjaBoss boss, ChefState state)
+    private static void LimitDarkSoulCut(NinjaChefBoss boss, ChefState state)
     {
         try
         {
@@ -283,7 +283,7 @@ internal static class ChefMechanics
                 var card = cardPlay?.Card;
                 if (card == null) return;
                 // 只有厨忍本人的影子玩家打牌才算「蕾忍进食」；真人玩家吃食物不触发
-                if (cardPlay!.Player?.Creature?.Monster is not ChefNinjaBoss boss) return;
+                if (cardPlay!.Player?.Creature?.Monster is not NinjaChefBoss boss) return;
                 OnEaten(boss, card);
             }
             catch (Exception e) { Log("进食判定异常: " + e.Message); }
@@ -291,7 +291,7 @@ internal static class ChefMechanics
     }
 
     /// <summary>肯德基的实际结算：按打出的那张食物牌给一份增益（表就是下面这一串 if）。</summary>
-    private static void OnEaten(ChefNinjaBoss boss, CardModel card)
+    private static void OnEaten(NinjaChefBoss boss, CardModel card)
     {
         try
         {
@@ -408,7 +408,7 @@ internal static class ChefMechanics
         {
             try
             {
-                if (__instance is not ChefNinjaBoss boss) return;
+                if (__instance is not NinjaChefBoss boss) return;
                 HpBefore[boss] = boss.Creature?.MaxHp ?? -1;
                 var alive = new List<Player>();
                 foreach (var p in NinjaShared.RealPlayersOf(boss))
@@ -425,7 +425,7 @@ internal static class ChefMechanics
         {
             try
             {
-                if (__instance is not ChefNinjaBoss boss) return;
+                if (__instance is not NinjaChefBoss boss) return;
                 var card = FindPlayedCard(__args);
                 if (card == null) return;
                 string name = card.GetType().Name;
@@ -474,7 +474,7 @@ internal static class ChefMechanics
             return 3;        // 狂宴（原版）的基础值
         }
 
-        private static async Task AfterKillCardAsync(ChefNinjaBoss boss, CardModel card, string cardName,
+        private static async Task AfterKillCardAsync(NinjaChefBoss boss, CardModel card, string cardName,
                                                      int hpBefore, List<Player> aliveBefore, Task? wait)
         {
             try
@@ -513,7 +513,7 @@ internal static class ChefMechanics
                 if (side != CombatSide.Enemy || participants == null) return;
                 foreach (var c in participants)
                 {
-                    if (c?.Monster is not ChefNinjaBoss boss) continue;
+                    if (c?.Monster is not NinjaChefBoss boss) continue;
                     if (!TakeKfcPending(boss)) continue;
                     PlayKfc(boss);
                 }
@@ -532,7 +532,7 @@ internal static class ChefMechanics
             try
             {
                 if (newPileType != PileType.Hand) return true;
-                if (creator?.Creature?.Monster is not ChefNinjaBoss) return true;
+                if (creator?.Creature?.Monster is not NinjaChefBoss) return true;
                 Log("拦下印牌：" + (card == null ? "?" : card.GetType().Name) + " → 蕾忍手牌");
                 __result = Task.FromResult(new CardPileAddResult
                 {
@@ -599,7 +599,7 @@ internal static class ChefMechanics
             // ★ v0.2.1384：这个前缀现在管**所有蕾忍系** Boss（作者原版也是对任何蕾忍 Boss 一律截断）——
             //   厨忍：播语音；嘉豪：静默截断（食物由 `LexJiahaoMechanics` 按剧本固定补）。
             if (boss == null || !NinjaBossRules.IsNinjaFamilyBoss(boss)) return true;
-            if (boss is ChefNinjaBoss)
+            if (boss is NinjaChefBoss)
             {
                 PlayVoice(GodVoicePath);
                 Log("佛和神呐：语音已播（跳过随机食物）");
@@ -627,7 +627,7 @@ internal static class ChefMechanics
     {
         try
         {
-            if (boss is not ChefNinjaBoss || pcs == null) return;
+            if (boss is not NinjaChefBoss || pcs == null) return;
             var hand = pcs.Hand?.Cards;
             if (hand == null) return;
             foreach (var card in hand)
@@ -651,7 +651,7 @@ internal static class ChefMechanics
     {
         try
         {
-            if (boss is not ChefNinjaBoss || shadow == null) return;
+            if (boss is not NinjaChefBoss || shadow == null) return;
             var field = typeof(Player).GetField("_relics", BindingFlags.Instance | BindingFlags.NonPublic);
             if (field?.GetValue(shadow) is not List<RelicModel> list || list.Count < 2) return;
 
@@ -857,10 +857,10 @@ internal static class ChefLoc
 {
     private static readonly Dictionary<string, string> MonsterEntries = new(StringComparer.Ordinal)
     {
-        ["CHEF_NINJA_BOSS.name"] = "蕾忍",
+        ["NINJA_CHEF_BOSS.name"] = "蕾忍",
         // ★ v0.2.1389（用户）：「给他特殊效果中加上炼药猎同款有格挡时用格挡挡失去生命
         //   （描述中直接加一句和炼药猎一样的，在最顶上一行）」⇒ 顶上这一行逐字照炼药猎那句。
-        ["CHEF_NINJA_BOSS.special"] =
+        ["NINJA_CHEF_BOSS.special"] =
             "每当蕾忍在拥有格挡时将要失去生命，改为使用等量格挡抵消伤害。\n" +
             "肯德基：蕾忍进食（打出食物牌）时会获得对应增益。",
     };
@@ -882,10 +882,10 @@ internal static class ChefLoc
 
     private static readonly Dictionary<string, string> EncounterEntries = new(StringComparer.Ordinal)
     {
-        ["CHEF_NINJA_ENCOUNTER.title"] = "蕾忍",
-        ["CHEF_NINJA_ENCOUNTER.description"] = "蕾忍端着盘子，说这顿他请。",
-        ["CHEF_NINJA_ENCOUNTER.loss"] = "{character}被蕾忍用食物淹没。",
-        ["CHEF_NINJA_ENCOUNTER.loss_cooked"] = "{character}竟成为了厨师长的食材。",
+        ["NINJA_CHEF_BOSS_ENCOUNTER.title"] = "蕾忍",
+        ["NINJA_CHEF_BOSS_ENCOUNTER.description"] = "蕾忍端着盘子，说这顿他请。",
+        ["NINJA_CHEF_BOSS_ENCOUNTER.loss"] = "{character}被蕾忍用食物淹没。",
+        ["NINJA_CHEF_BOSS_ENCOUNTER.loss_cooked"] = "{character}竟成为了厨师长的食材。",
     };
 
     private static bool _applied;

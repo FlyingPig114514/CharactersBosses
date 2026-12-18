@@ -34,7 +34,7 @@ internal static class LexJiahaoMechanics
 {
     private static int _logs;
 
-    internal static bool IsJiahao(CharBossMonster? boss) => boss is JiahaoNinjaBoss;
+    internal static bool IsJiahao(CharBossMonster? boss) => boss is NinjaJiahaoBoss;
 
     /// <summary>「佛和神呐」那张牌的短类名（LexNinja2 的牌）。</summary>
     internal const string GodCard = "GodAndBuddha";
@@ -53,7 +53,7 @@ internal static class LexJiahaoMechanics
 
     private static void OnBossTurn(CharBossMonster? boss)
     {
-        if (boss is not JiahaoNinjaBoss jiahao) return;
+        if (boss is not NinjaJiahaoBoss jiahao) return;
         var self = jiahao.Creature;
         if (self == null) return;
 
@@ -107,7 +107,7 @@ internal static class LexJiahaoMechanics
         {
             try
             {
-                if (__instance is JiahaoNinjaBoss boss) TakeSnapshot(boss);
+                if (__instance is NinjaJiahaoBoss boss) TakeSnapshot(boss);
             }
             catch { /* 忽略 */ }
         }
@@ -117,7 +117,7 @@ internal static class LexJiahaoMechanics
         {
             try
             {
-                if (__instance is not JiahaoNinjaBoss boss) return;
+                if (__instance is not NinjaJiahaoBoss boss) return;
                 var card = FindCard(__args);
                 if (card == null) return;
                 _ = HandleAfterPlayAsync(boss, card, __result as Task);
@@ -143,7 +143,7 @@ internal static class LexJiahaoMechanics
         return null;
     }
 
-    private static async Task HandleAfterPlayAsync(JiahaoNinjaBoss boss, CardModel card, Task? wait)
+    private static async Task HandleAfterPlayAsync(NinjaJiahaoBoss boss, CardModel card, Task? wait)
     {
         try
         {
@@ -303,7 +303,7 @@ internal static class LexJiahaoMechanics
     {
         try
         {
-            if (boss is not JiahaoNinjaBoss) return;
+            if (boss is not NinjaJiahaoBoss) return;
             var cards = AllCardsOf(NinjaShared.ShadowOf(boss));
             if (cards.Count == 0) return;
 
@@ -403,8 +403,8 @@ internal static class LexJiahaoLoc
 {
     private static readonly Dictionary<string, string> MonsterEntries = new(StringComparer.Ordinal)
     {
-        ["JIAHAO_NINJA_BOSS.name"] = "蕾忍",
-        ["JIAHAO_NINJA_BOSS.special"] =
+        ["NINJA_JIAHAO_BOSS.name"] = "蕾忍",
+        ["NINJA_JIAHAO_BOSS.special"] =
             "I SEE YOU：每当蕾忍生成牌（印牌/塞牌），把同一张的复制品塞到所有玩家的抽牌堆顶。",
     };
 

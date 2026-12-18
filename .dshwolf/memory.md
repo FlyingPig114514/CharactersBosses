@@ -11619,3 +11619,9 @@ Chronological action log.
 | 2026-12-18 13:24 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
 | 2026-12-18 13:24 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
 | 2026-12-18 13:25 | edit | `src/Hooks/Powers/BossDevotionPower.cs` | ok | 0 |
+| 2026-12-18 13:29 | write | `.tmp/rename-ninja-ids.py` | ok | 0 |
+| 2026-12-18 13:29 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-18 13:30 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-18 13:32 | edit | `src/Hooks/Patches/NinjaAddonLoaderPatch.cs` | ok | 0 |
+| 2026-12-18 13:33 | write | `.tmp/fix-wiki-notes.py` | ok | 0 |
+| 2026-12-18 13:33 | write | `.tmp/fix-md-wording.py` | ok | 0 |

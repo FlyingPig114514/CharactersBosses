@@ -42,7 +42,7 @@ internal static class NinjaBossRules
 
     private static readonly string[] BossTypeNames =
     {
-        "BladeNinjaBoss", "HandNinjaBoss", "MuNinjaBoss", "JiahaoNinjaBoss",
+        "NinjaBladeBoss", "NinjaHandBoss", "NinjaMuBoss", "NinjaJiahaoBoss",
     };
 
     private static bool _installed;
@@ -82,15 +82,15 @@ internal static class NinjaBossRules
 
     /// <summary>
     /// 这只怪是不是**已经迁进本模组**的蕾忍 Boss（native port 的产物：厨忍 v0.2.1382、刀忍 v0.2.1383…）。
-    /// 它们的类是 `CharacterBosses.Monsters` 里的 `ChefNinjaBoss` / `BladeNinjaBoss` 等。
+    /// 它们的类是 `CharacterBosses.Monsters` 里的 `NinjaChefBoss` / `NinjaBladeBoss` 等。
     /// </summary>
     internal static bool IsNativeNinjaBoss(MonsterModel? monster)
     {
         try
         {
-            return monster is Monsters.ChefNinjaBoss || monster is Monsters.BladeNinjaBoss
-                || monster is Monsters.JiahaoNinjaBoss || monster is Monsters.HandNinjaBoss
-                || monster is Monsters.MuNinjaBoss;
+            return monster is Monsters.NinjaChefBoss || monster is Monsters.NinjaBladeBoss
+                || monster is Monsters.NinjaJiahaoBoss || monster is Monsters.NinjaHandBoss
+                || monster is Monsters.NinjaMuBoss;
         }
         catch { return false; }
     }

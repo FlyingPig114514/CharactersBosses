@@ -123,7 +123,7 @@ public static class LexJiahaoNinjaDef
         var script = BuildScript();
         for (int act = 0; act < def.ScriptByAct.Length; act++)
         {
-            def.SpecialLocByAct[act] = "JIAHAO_NINJA_BOSS.special";
+            def.SpecialLocByAct[act] = "NINJA_JIAHAO_BOSS.special";
             def.SpecialPowerByAct[act] = typeof(Powers.SeeYouPower);
             def.ScriptByAct[act] = script;
         }

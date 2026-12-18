@@ -63,7 +63,8 @@ function Short-Special([string]$text) {
 }
 
 # ★ 2026-12-17（v0.2.1391）：对战指令。原版角色是 `<Key>_BOSS_ENCOUNTER`（Key 形如 `DEFECT_DARK`），
-#   但 5 只蕾忍的 Key 本身**就是**遭遇 id（`LEXNINJA_CHEF` → `CHEF_NINJA_ENCOUNTER`）⇒ 别再拼一次。
+#   5 只蕾忍的遭遇 id 已经不带 `_BOSS_ENCOUNTER` 后缀可拼 —— 它自己就是 `NINJA_<名字>_BOSS_ENCOUNTER`
+#   （v0.2.1403 起和其它角色同一套格式：`LEXNINJA_CHEF` → `NINJA_CHEF_BOSS_ENCOUNTER`）⇒ key 以 `_ENCOUNTER` 结尾就不再拼。
 function Fight-Cmd([string]$key) {
     if ($key -match '_ENCOUNTER$') { return 'fight ' + $key }
     return 'fight ' + $key + '_BOSS_ENCOUNTER'
@@ -187,7 +188,7 @@ for ($act = 1; $act -le 3; $act++) {
 [void]$sb.AppendLine('2. 内部名字分 4 层，别混：')
 [void]$sb.AppendLine('   - 怪物模型 id `MONSTER.*` —— **每个角色只有 1 个**，同角色所有设计共用（例如电球机和黑球机都是 `MONSTER.DEFECT_BOSS`）；')
 [void]$sb.AppendLine('   - 阵容 Key（上表的 Key）—— 决定「用哪一套设计」，' + $total + ' 个；')
-[void]$sb.AppendLine('   - 遭遇 id —— 上表的对战指令，原版角色 = `<Key>_BOSS_ENCOUNTER`；5 只蕾忍的 Key 本身就是遭遇 id（`LEXNINJA_CHEF` → `CHEF_NINJA_ENCOUNTER`）；')
+[void]$sb.AppendLine('   - 遭遇 id —— 上表的对战指令：原版角色 = `<Key>_BOSS_ENCOUNTER`；5 只蕾忍 = `NINJA_<名字>_BOSS_ENCOUNTER`（`LEXNINJA_CHEF` → `NINJA_CHEF_BOSS_ENCOUNTER`）；')
 [void]$sb.AppendLine('   - C# 类 —— `Monsters.DefectBoss` 之类，12 个（7 个原版角色含愚者 / 观者 + 5 只蕾忍）。')
 [void]$sb.AppendLine('3. 缺本地化文案的遭遇会在战斗顶部/败北提示里直接显示 `encounters.XXX` 原文（发现了就补 `content/localization/<语言>/encounters.json`）。')
 [void]$sb.AppendLine('')

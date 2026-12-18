@@ -1,3 +1,14 @@
+v0.2.1403 —— 蕾忍 5 只 Boss 的内部名字改成和其它角色一套（控制台指令变了）
+=== 控制台指令（开发者用）===
+以前蕾忍那 5 只的遭遇 id 长成 JIAHAO_NINJA_ENCOUNTER 这样（名字在前、没有 BOSS 字样），和其它角色的 NECROBINDER_OSTY_BOSS_ENCOUNTER 对不上。现在统一成「角色在前 + 带 _BOSS_」：
+· 刀忍： fight NINJA_BLADE_BOSS_ENCOUNTER
+· 手忍： fight NINJA_HAND_BOSS_ENCOUNTER
+· 姆忍： fight NINJA_MU_BOSS_ENCOUNTER
+· 嘉豪忍： fight NINJA_JIAHAO_BOSS_ENCOUNTER
+· 厨忍： fight NINJA_CHEF_BOSS_ENCOUNTER
+怪物 id 同理：MONSTER.NINJA_BLADE_BOSS 等（以前是 BLADE_NINJA_BOSS）。模组内部的“阵容 Key”（LEXNINJA_BLADE 等）没变，设置界面里看到的名字也没变。
+日志里新增一行「蕾忍 id：… → NINJA_xxx_BOSS_ENCOUNTER」，就能直接看到该输什么。
+
 v0.2.1394 —— 「嘉豪」改叫「嘉豪忍」；观者那一列没装观者 mod 时不画了
 === 配置界面（A2）===
 · 三层 2 号那只的显示名从「嘉豪」改成**嘉豪忍**（和刀忍 / 手忍 / 姆忍 / 厨忍 一致）。

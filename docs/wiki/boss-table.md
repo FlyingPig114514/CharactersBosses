@@ -1,7 +1,7 @@
 # 玩家角色当Boss · Boss 意图表（48 套设计）
 
 > 本表**由脚本从模组本体自动导出**（`tools/wiki-dump` 反射编译好的模组 DLL 里的 BossDefs/BossScript），
-> 和游戏里实际跑的那一份完全同源，不存在手抄过期。导出时间：**2026-12-18 13:26**（CharacterBosses.Impl113.dll）。
+> 和游戏里实际跑的那一份完全同源，不存在手抄过期。导出时间：**2026-12-18 13:31**（CharacterBosses.Impl113.dll）。
 >
 > **血量** = 角色基础血量 + 该幕额外 + 涅奥的祝福 120 + 每进一幕 180×(幕−1) + 变体额外
 > （铁甲战士 80 / 静默猎手 70 / 故障机器人 75 / 亡灵契约师 66 / 储君 75 / 愚者 75 / 观者 72 / 蕾忍 68）
@@ -15,11 +15,11 @@
 
 ## 目录
 
-**一层**（13 套）：[黑球机](#DEFECT_DARK) · [电球机](#DEFECT_THUNDER) · [愤怒战](#IRONCLAD_ANGER) · [打击战](#IRONCLAD_STRIKE) · [刀忍](#BLADE_NINJA_ENCOUNTER) · [灾厄骨](#NECROBINDER_DOOM) · [血肉骨](#NECROBINDER_FLESH) · [碎屑储](#REGENT_DEBRIS) · [轰击储](#REGENT_BOMBARD) · [奇巧猎](#SILENT_SLY) · [蛇咬猎](#SILENT_SNAKEBITE) · [预见观](#WATCHER_FORESIGHT) · [疾风观](#WATCHER_FLURRY)
+**一层**（13 套）：[黑球机](#DEFECT_DARK) · [电球机](#DEFECT_THUNDER) · [愤怒战](#IRONCLAD_ANGER) · [打击战](#IRONCLAD_STRIKE) · [刀忍](#NINJA_BLADE_BOSS_ENCOUNTER) · [灾厄骨](#NECROBINDER_DOOM) · [血肉骨](#NECROBINDER_FLESH) · [碎屑储](#REGENT_DEBRIS) · [轰击储](#REGENT_BOMBARD) · [奇巧猎](#SILENT_SLY) · [蛇咬猎](#SILENT_SNAKEBITE) · [预见观](#WATCHER_FORESIGHT) · [疾风观](#WATCHER_FLURRY)
 
-**二层**（15 套）：[物理机](#DEFECT_CLAW) · [彩虹机](#DEFECT_RAINBOW) · [放血战](#IRONCLAD_BLOOD) · [杂耍战](#IRONCLAD_JUGGLER) · [手忍](#HAND_NINJA_ENCOUNTER) · [姆忍](#MU_NINJA_ENCOUNTER) · [灵魂骨](#NECROBINDER_SOUL) · [虚无骨](#NECROBINDER_ETHEREAL) · [铸剑储](#REGENT_FORGE) · [王储](#REGENT_KING) · [仆从储](#REGENT_MINION) · [涂毒猎](#SILENT_ENVENOM) · [蛇眼猎](#SILENT_SNECKO) · [印牌观](#WATCHER_CREATE) · [保留观](#WATCHER_RETAIN)
+**二层**（15 套）：[物理机](#DEFECT_CLAW) · [彩虹机](#DEFECT_RAINBOW) · [放血战](#IRONCLAD_BLOOD) · [杂耍战](#IRONCLAD_JUGGLER) · [手忍](#NINJA_HAND_BOSS_ENCOUNTER) · [姆忍](#NINJA_MU_BOSS_ENCOUNTER) · [灵魂骨](#NECROBINDER_SOUL) · [虚无骨](#NECROBINDER_ETHEREAL) · [铸剑储](#REGENT_FORGE) · [王储](#REGENT_KING) · [仆从储](#REGENT_MINION) · [涂毒猎](#SILENT_ENVENOM) · [蛇眼猎](#SILENT_SNECKO) · [印牌观](#WATCHER_CREATE) · [保留观](#WATCHER_RETAIN)
 
-**三层**（20 套）：[能力机](#DEFECT_AI) · [事件机](#DEFECT_EVENT) · [状态机](#DEFECT_STATUS) · [塔罗愚](#FOOL_TAROT) · [易伤战](#IRONCLAD_VULN) · [巨石战](#IRONCLAD_BOULDER) · [添柴战](#IRONCLAD_EMBER) · [厨忍](#CHEF_NINJA_ENCOUNTER) · [嘉豪忍](#JIAHAO_NINJA_ENCOUNTER) · [根除骨](#NECROBINDER_ERADICATE) · [养手骨](#NECROBINDER_OSTY) · [无色储](#REGENT_COLORLESS) · [辉星储](#REGENT_STAR) · [抉择储](#REGENT_CHOICE) · [刀猎](#SILENT_SHIV) · [炼药猎](#SILENT_BREWER) · [华丽猎](#SILENT_GRAND_FINALE) · [神格观](#WATCHER_DIVINITY) · [欧米伽观](#WATCHER_OMEGA) · [红蓝观](#WATCHER_RUSHDOWN)
+**三层**（20 套）：[能力机](#DEFECT_AI) · [事件机](#DEFECT_EVENT) · [状态机](#DEFECT_STATUS) · [塔罗愚](#FOOL_TAROT) · [易伤战](#IRONCLAD_VULN) · [巨石战](#IRONCLAD_BOULDER) · [添柴战](#IRONCLAD_EMBER) · [厨忍](#NINJA_CHEF_BOSS_ENCOUNTER) · [嘉豪忍](#NINJA_JIAHAO_BOSS_ENCOUNTER) · [根除骨](#NECROBINDER_ERADICATE) · [养手骨](#NECROBINDER_OSTY) · [无色储](#REGENT_COLORLESS) · [辉星储](#REGENT_STAR) · [抉择储](#REGENT_CHOICE) · [刀猎](#SILENT_SHIV) · [炼药猎](#SILENT_BREWER) · [华丽猎](#SILENT_GRAND_FINALE) · [神格观](#WATCHER_DIVINITY) · [欧米伽观](#WATCHER_OMEGA) · [红蓝观](#WATCHER_RUSHDOWN)
 
 **支配**（恐惧模式）：[各角色的支配](#dominions)
 
@@ -315,12 +315,12 @@
 | x+2 | 打击（0费）、打击（0费）、防御 | — | — |
 | x+3 | 预备打击（0费）、灰烬打击（0费）、痛击 | — | — |
 
-<a id="BLADE_NINJA_ENCOUNTER"></a>
+<a id="NINJA_BLADE_BOSS_ENCOUNTER"></a>
 
 ### 刀忍　`LEXNINJA_BLADE`
 
 - **角色 / 幕**：蕾忍 · 第 1 幕 · 
-- **控制台**：`fight BLADE_NINJA_ENCOUNTER`
+- **控制台**：`fight NINJA_BLADE_BOSS_ENCOUNTER`
 - **死亡提示**：{character}被**{encounter}**握了握手，然后就没有然后了。
 - **血量**：**188** ｜ **能量**：3 ｜ **手牌**：5 ｜ **循环**：第 8~12 回合循环
 - **卡组**（4 张）：握握手，握握双手、暗秽爬行、岚刀一直切、磨刀我杀他去
@@ -928,12 +928,12 @@
 | x+4 | 完美打击 | 贪婪（打不出·诅咒或状态）、愧疚（打不出·诅咒或状态） | — |
 | x+5 | 坚毅+、邪眼 | 彼岸咆哮（被烧掉） | — |
 
-<a id="HAND_NINJA_ENCOUNTER"></a>
+<a id="NINJA_HAND_BOSS_ENCOUNTER"></a>
 
 ### 手忍　`LEXNINJA_HAND`
 
 - **角色 / 幕**：蕾忍 · 第 2 幕 · 
-- **控制台**：`fight HAND_NINJA_ENCOUNTER`
+- **控制台**：`fight NINJA_HAND_BOSS_ENCOUNTER`
 - **死亡提示**：{character}的手被**{encounter}**收走了，牌也是。
 - **血量**：**368** ｜ **能量**：3（第 1 回合 2） ｜ **手牌**：5 ｜ **循环**：第 7~11 回合循环
 - **卡组**（6 张）：握握手，握握双手+、暗秽爬行+、啊木乃伊啊木乃伊、罗汉手、好男人也没的身手、防御
@@ -959,12 +959,12 @@
 | x+3 | 沙防掩意手+、防御、防御 | — | — |
 | x+4 | 罗汉手、打击 | 受伤（打不出·诅咒或状态） | — |
 
-<a id="MU_NINJA_ENCOUNTER"></a>
+<a id="NINJA_MU_BOSS_ENCOUNTER"></a>
 
 ### 姆忍　`LEXNINJA_MU`
 
 - **角色 / 幕**：蕾忍 · 第 2 幕 · 
-- **控制台**：`fight MU_NINJA_ENCOUNTER`
+- **控制台**：`fight NINJA_MU_BOSS_ENCOUNTER`
 - **死亡提示**：哈姆 哈姆 哈姆的哈贝贝哈姆 哈姆的哈贝贝
 - **血量**：**368** ｜ **能量**：3 ｜ **手牌**：5 ｜ **循环**：—
 - **卡组**（48 张）：握握手，握握双手、究极打击、一字切、哈姆杀所有 ×5、暗秽爬行、罗汉手、打击 ×4、哈姆爷大无影脚、杀灭 ×2、与我一战！ ×2、天穹之力 ×2、防御 ×4、超能光束 ×2、让我幸福玩炉石、沙防掩意手、曼巴导弹、黑子大炮、御血术 ×2、飞跃 ×2、扫腿 ×2、水之砂暴、伽马伽马刀、启动流程、坚韧之环、星界脉冲、震荡波、伽马爆破 ×2、血墙、人民收米术、究极防御
@@ -1781,12 +1781,12 @@
 | x+1 | 灰烬打击、双重打击、欺凌 | — | 灰烬打击、双重打击。洗牌。欺凌 |
 | x+2 | 灰烬打击、双重打击、欺凌、欺凌 | — | 双重打击。洗牌。灰烬打击、欺凌×2 |
 
-<a id="CHEF_NINJA_ENCOUNTER"></a>
+<a id="NINJA_CHEF_BOSS_ENCOUNTER"></a>
 
 ### 厨忍　`LEXNINJA_CHEF`
 
 - **角色 / 幕**：蕾忍 · 第 3 幕 · 
-- **控制台**：`fight CHEF_NINJA_ENCOUNTER`
+- **控制台**：`fight NINJA_CHEF_BOSS_ENCOUNTER`
 - **死亡提示**：{character}被蕾忍用食物淹没。
 - **死亡提示**（loss_cooked）：{character}竟成为了厨师长的食材。
 - **血量**：**650** ｜ **能量**：3 ｜ **手牌**：7 ｜ **循环**：第 8~11 回合循环
@@ -1813,12 +1813,12 @@
 | x+2 | 佛和神啊+、佛和神啊+、凉拌铜块、伽马伽马刀、内蒙古区的大香蕉 | — | T10 伽马刀 |
 | x+3 | 辣翅、佛和神啊+、酸奶油、狂宴、勒里酥、凉拌铜块、暗秽爬行+、握握手，握握双手+ | — | T11 再开饭 |
 
-<a id="JIAHAO_NINJA_ENCOUNTER"></a>
+<a id="NINJA_JIAHAO_BOSS_ENCOUNTER"></a>
 
 ### 嘉豪忍　`LEXNINJA_JIAHAO`
 
 - **角色 / 幕**：蕾忍 · 第 3 幕 · 
-- **控制台**：`fight JIAHAO_NINJA_ENCOUNTER`
+- **控制台**：`fight NINJA_JIAHAO_BOSS_ENCOUNTER`
 - **死亡提示**：**{encounter}**看着{character}倒下，说：I SEE YOU。
 - **血量**：**548** ｜ **能量**：4 ｜ **手牌**：5 ｜ **循环**：第 7~11 回合循环
 - **卡组**（19 张）：放血、双持+、握握手，握握双手+ ×2、重振精神、佛和神啊+ ×3、勒里酥、拿盐弄模糊不清、内蒙古区的大香蕉 ×2、暗秽爬行、曼巴导弹、让我幸福玩炉石、拿刀防卫、离子手、奥义升龙、黑子大炮
@@ -2417,7 +2417,7 @@
 |---|---|---|---|
 | 塔罗愚 | `FOOL_TAROT` | 死于塔罗愚、且死者角色对应某张塔罗牌时 | {character}成为了**愚者**牌组中新的**{Card}**。 |
 | 巨石战 | `IRONCLAD_BOULDER` | **彩蛋**：低概率（10%）遇到，其余情况用上面那句 | **铁甲战士**发现{character}对石头过敏。 |
-| 厨忍 | `CHEF_NINJA_ENCOUNTER` | loss_cooked | {character}竟成为了厨师长的食材。 |
+| 厨忍 | `NINJA_CHEF_BOSS_ENCOUNTER` | loss_cooked | {character}竟成为了厨师长的食材。 |
 | 涂毒猎 | `SILENT_ENVENOM` | loss_hunt | {character} 成为了**静默猎手**卡组中一张新的**稀有牌**。 |
 | 炼药猎 | `SILENT_BREWER` | **彩蛋**：低概率（10%）遇到，其余情况用上面那句 | {character}没能击穿**静默猎手**的龟壳。 |
 | 欧米伽观 | `WATCHER_OMEGA` | 被「点穴」打死时 | {character} 的每一寸都被**观者**的**点穴**点得爆开。 |

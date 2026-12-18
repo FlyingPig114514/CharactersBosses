@@ -33,7 +33,7 @@ public sealed class HamoodBellyPower : PowerModel
             if (owner.CurrentHp <= 0) return Task.CompletedTask;
 
             Flash();
-            if (owner.Monster is MuNinjaBoss boss)
+            if (owner.Monster is NinjaMuBoss boss)
             {
                 Logger.Log($"[CharBoss] 姆忍：挨打 {result.UnblockedDamage} 点 ⇒ 洗牌（死亡轮盘）");
                 Core.NinjaMuCompat.Wheel(boss);

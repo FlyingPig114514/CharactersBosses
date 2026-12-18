@@ -35,7 +35,7 @@ internal static class LexHandNinjaMechanics
 {
     private static int _logs;
 
-    internal static bool IsHand(CharBossMonster? boss) => boss is HandNinjaBoss;
+    internal static bool IsHand(CharBossMonster? boss) => boss is NinjaHandBoss;
 
     // ── ① 回合开始 ──────────────────────────────────────────────────────────
     [HarmonyPatch(typeof(CharBossMonster), "PrepareTurn")]
@@ -51,7 +51,7 @@ internal static class LexHandNinjaMechanics
 
     private static void OnBossTurn(CharBossMonster? boss)
     {
-        if (boss is not HandNinjaBoss hand) return;
+        if (boss is not NinjaHandBoss hand) return;
         var self = hand.Creature;
         if (self == null) return;
 
@@ -90,7 +90,7 @@ internal static class LexHandNinjaMechanics
         // ★ v0.2.1397（用户 2026-12-18：「手忍恐惧模式下怎么不获得金刚杵和意外光滑的石头了？」）：
         //   **恐惧模式的额外遗物**：金刚杵（力量 +1）+ 意外光滑的石头（敏捷 +1）。
         //   作者附属的 `BossTurnTick.InjectDreadRelics` 里**有**这一支
-        //   （`else if (boss is HandNinjaBoss) { GiveRelic(Vajra); GiveRelic(OddlySmoothStone); }`），
+        //   （`else if (boss is NinjaHandBoss) { GiveRelic(Vajra); GiveRelic(OddlySmoothStone); }`），
         //   native port 阶段 B-3 只搬了刀忍（手里剑+苦无）和嘉豪（钨合金棒），**手忍这一支漏了**
         //   —— 上一版注释还写着「作者对手忍没有额外遗物」，那是看漏了。
         //   ⚠ 遗物给出去之后 +1 力量 / +1 敏捷 由 `BossHookBridge.EnsureStartRelics`（v0.2.1378 加的账本）
@@ -172,7 +172,7 @@ internal static class LexHandNinjaMechanics
     }
 
     /// <summary>嘉豪/手忍出牌后的入口（由 `CharBossMonster.PlayOne` 的后置调）：手系忍术计数 + 每 10 张偷一张。</summary>
-    internal static void OnHandCardPlayed(HandNinjaBoss boss, CardModel? card)
+    internal static void OnHandCardPlayed(NinjaHandBoss boss, CardModel? card)
     {
         try
         {
@@ -195,7 +195,7 @@ internal static class LexHandNinjaMechanics
         {
             try
             {
-                if (__instance is not HandNinjaBoss boss) return;
+                if (__instance is not NinjaHandBoss boss) return;
                 var card = FindCard(__args);
                 if (card == null) return;
                 OnHandCardPlayed(boss, card);
@@ -222,7 +222,7 @@ internal static class LexHandNinjaMechanics
     }
 
     // ── ③ 偷一张 ────────────────────────────────────────────────────────────
-    private static async Task StealOneAsync(HandNinjaBoss boss, NinjaBossState state)
+    private static async Task StealOneAsync(NinjaHandBoss boss, NinjaBossState state)
     {
         try
         {
@@ -270,7 +270,7 @@ internal static class LexHandNinjaMechanics
     }
 
     // ── ④ 还牌（累计 50 伤害 / 50 灾厄）─────────────────────────────────────
-    private static async Task ReturnStolenAsync(HandNinjaBoss boss, NinjaBossState state)
+    private static async Task ReturnStolenAsync(NinjaHandBoss boss, NinjaBossState state)
     {
         try
         {
@@ -296,7 +296,7 @@ internal static class LexHandNinjaMechanics
     }
 
     /// <summary>回合开始看一次「灾厄有没有被施加」——多了就把差值记进累计伤害/灾厄。</summary>
-    internal static void TickDoom(HandNinjaBoss boss, NinjaBossState state)
+    internal static void TickDoom(NinjaHandBoss boss, NinjaBossState state)
     {
         try
         {
@@ -328,7 +328,7 @@ internal static class LexHandNinjaMechanics
     }
 
     /// <summary>她吃下伤害 ⇒ 累计（作者 `HandDamageWatch`，挂在 `Creature.LoseHpInternal` 后缀）。</summary>
-    internal static void OnBossHurt(HandNinjaBoss boss, int hpLost)
+    internal static void OnBossHurt(NinjaHandBoss boss, int hpLost)
     {
         try
         {
@@ -352,7 +352,7 @@ internal static class LexHandNinjaMechanics
             try
             {
                 if (dryRun || __result.hpLost <= 0) return;
-                if (__instance?.Monster is HandNinjaBoss boss) OnBossHurt(boss, __result.hpLost);
+                if (__instance?.Monster is NinjaHandBoss boss) OnBossHurt(boss, __result.hpLost);
             }
             catch { /* 忽略 */ }
         }
@@ -369,7 +369,7 @@ internal static class LexHandNinjaMechanics
                 if (dryRun || __result == null) return;
                 int lost = (int)Math.Round((double)__result.UnblockedDamage);
                 if (lost <= 0) return;
-                if (__instance?.Monster is HandNinjaBoss boss) OnBossHurt(boss, lost);
+                if (__instance?.Monster is NinjaHandBoss boss) OnBossHurt(boss, lost);
             }
             catch { /* 忽略 */ }
         }
@@ -423,8 +423,8 @@ internal static class LexHandLoc
 {
     private static readonly Dictionary<string, string> MonsterEntries = new(StringComparer.Ordinal)
     {
-        ["HAND_NINJA_BOSS.name"] = "蕾忍",
-        ["HAND_NINJA_BOSS.special"] =
+        ["NINJA_HAND_BOSS.name"] = "蕾忍",
+        ["NINJA_HAND_BOSS.special"] =
             "得到所有手：蕾忍每打出 10 张手系忍术，就会自动从你的抽牌堆或弃牌堆拾取 1 张牌。" +
             "你对他累计造成 50 点伤害或累计施加 50 层灾厄后，被拾取的牌返还。",
     };

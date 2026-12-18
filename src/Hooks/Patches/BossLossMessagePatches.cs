@@ -101,15 +101,15 @@ public static class BossLossMessageKillerPatch
     ///
     /// 作者自己在附属里写了两处：`ChefKillWatch`（`Hook.AfterCardPlayed` 后缀里看牌名、再看
     /// `victim.Creature.CurrentHp > 0` 就把 `Cooked` 立起来）和 `ChefLossLine`（`EncounterModel.GetLossMessageFor`
-    /// 后缀，`Cooked` 为真就换成 `CHEF_NINJA_ENCOUNTER.loss_cooked`）。两条都在他的二进制里，我们不改他的代码 ⇒
+    /// 后缀，`Cooked` 为真就换成 `NINJA_CHEF_BOSS_ENCOUNTER.loss_cooked`）。两条都在他的二进制里，我们不改他的代码 ⇒
     /// 这里**用我们自己的**凶手 / 凶器记录（<see cref="BossKillerTracker"/>，在 `Hook.AfterDamageGiven` 里落的账）
     /// 重做一遍：
     ///   1. 这一格提示对应的就是死亡那一场（`IsDeathCombat`，否则结算 / 历史界面会把本局每场都改写）；
-    ///   2. 遭遇是厨忍的（`CHEF_NINJA_ENCOUNTER`）；
+    ///   2. 遭遇是厨忍的（`NINJA_CHEF_BOSS_ENCOUNTER`）；
     ///   3. 最后那一下来自**狂宴**（原版 `MegaCrit.Sts2.Core.Models.Cards.Feed`）或**暗魂影术黑字斩**
     ///      （`LexNinja2…DarkSoulCut`）—— 按**类型名**认（`KillerCardTypeOf`），跨模组也不必硬编码 entry。
     ///
-    /// 文案 `CHEF_NINJA_ENCOUNTER.loss_cooked`（`{character}竟成为了厨师长的食材。`）由内置的厨忍附属注入；
+    /// 文案 `NINJA_CHEF_BOSS_ENCOUNTER.loss_cooked`（`{character}竟成为了厨师长的食材。`）由内置的厨忍附属注入；
     /// 其余遭遇一律跳过 ⇒ 别的 Boss 一个字节都不动。
     /// </summary>
     private static void ApplyChefCookedMessage(EncounterModel? encounter, CharacterModel? character, ref LocString result)
@@ -120,7 +120,7 @@ public static class BossLossMessageKillerPatch
 
             string? entry = null;
             try { entry = encounter.Id?.Entry; } catch { entry = null; }
-            if (!string.Equals(entry, "CHEF_NINJA_ENCOUNTER", StringComparison.Ordinal)) return;
+            if (!string.Equals(entry, "NINJA_CHEF_BOSS_ENCOUNTER", StringComparison.Ordinal)) return;
             if (!BossKillerTracker.IsDeathCombat(encounter.Id)) return;
 
             string? cardType = BossKillerTracker.KillerCardTypeOf(character);
@@ -136,7 +136,7 @@ public static class BossLossMessageKillerPatch
                 return;
             }
 
-            var cooked = new LocString("encounters", "CHEF_NINJA_ENCOUNTER.loss_cooked");
+            var cooked = new LocString("encounters", "NINJA_CHEF_BOSS_ENCOUNTER.loss_cooked");
             character.AddDetailsTo(cooked);
             try { cooked.Add("encounter", encounter.Title); } catch { /* 拿不到标题就不加 */ }
 

@@ -1,3 +1,33 @@
+# 状态（2026-12-18，v0.2.1403 —— 5 只蕾忍的内部名字统一成 NINJA_<名字>_BOSS / _BOSS_ENCOUNTER）
+
+## ✅ 本版（v0.2.1403）
+
+用户 2026-12-18（贴了 wiki 上两条指令对比 `fight JIAHAO_NINJA_ENCOUNTER` vs `fight NECROBINDER_OSTY_BOSS_ENCOUNTER`）：
+「**改一下蕾忍 boss 内部名字的格式** … 改后控制台指令应该是 `fight NINJA_JIAHAO_BOSS_ENCOUNTER`，然后把他们的控制台命令都给我」。
+
+模型 id 是由**短类名** Snake 化推出来的 ⇒ 改类名就等于改 id：
+
+| 旧类名 / 旧 id | 新类名 / 新 id |
+| --- | --- |
+| `BladeNinjaBoss` → `MONSTER.BLADE_NINJA_BOSS` | `NinjaBladeBoss` → `MONSTER.NINJA_BLADE_BOSS` |
+| `HandNinjaBoss` | `NinjaHandBoss` |
+| `MuNinjaBoss` | `NinjaMuBoss` |
+| `JiahaoNinjaBoss` | `NinjaJiahaoBoss` |
+| `ChefNinjaBoss` | `NinjaChefBoss` |
+| `BladeNinjaEncounter` → `ENCOUNTER.BLADE_NINJA_ENCOUNTER` | `NinjaBladeBossEncounter` → `ENCOUNTER.NINJA_BLADE_BOSS_ENCOUNTER` |
+| `HandNinjaEncounter` / `MuNinjaEncounter` / `JiahaoNinjaEncounter` / `ChefNinjaEncounter` | `NinjaHandBossEncounter` / `NinjaMuBossEncounter` / `NinjaJiahaoBossEncounter` / `NinjaChefBossEncounter` |
+
+- 本地化键一起改：`Xxx_NINJA_BOSS.*` → `NINJA_Xxx_BOSS.*`、`Xxx_NINJA_ENCOUNTER.*` → `NINJA_Xxx_BOSS_ENCOUNTER.*`
+  （`NinjaFamilyLoc` / `ChefLoc` / `Lex*Loc` / `NinjaMuCompat` / `BossLossMessagePatches` 的 `loss_cooked` 判定 / `BossBgm` / `DownfallCollectibleCompat` 全跟着改，脚本 `.tmp/rename-ninja-ids.py` 一次改完 23 个 .cs）。
+- `BossKeys.EncounterKeyAlias` 加 **`NINJA_<名字>`** 五个别名（⚠ 这张表的键是「剥掉 `_ENCOUNTER` 和结尾 `_BOSS`」之后那一段 ⇒ `NINJA_CHEF_BOSS_ENCOUNTER` 到这里是 `NINJA_CHEF`）；旧别名保留兼容。
+- 新日志（便于核对）：`蕾忍 id：LEXNINJA_BLADE → NINJA_BLADE_BOSS_ENCOUNTER / …`（`NinjaNativeSelfCheck.Log` 里加的）。
+- 实机日志（13:33 启动，PID 6252）：
+  `蕾忍自检：5/5 …` + `蕾忍 id：LEXNINJA_BLADE → NINJA_BLADE_BOSS_ENCOUNTER / LEXNINJA_HAND → NINJA_HAND_BOSS_ENCOUNTER / LEXNINJA_MU → NINJA_MU_BOSS_ENCOUNTER / LEXNINJA_JIAHAO → NINJA_JIAHAO_BOSS_ENCOUNTER / LEXNINJA_CHEF → NINJA_CHEF_BOSS_ENCOUNTER`
+- 百科重生成：`docs\bosses.md` 里 `fight NINJA_BLADE_BOSS_ENCOUNTER` 等 5 条；`tools\wiki\README.md` 与 `make-bosses-md.ps1` 里「蕾忍的 Key 本身就是遭遇 id」的说法改成新格式。
+- 三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1403  OK`。⚠ 没上传创意工坊。
+
+---
+
 # 状态（2026-12-18，v0.2.1402 —— 神格观：真言流失改回 5/4 + 进阶 9 改回升级「虔信」）
 
 ## ✅ 本版（v0.2.1402）

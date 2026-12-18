@@ -355,7 +355,7 @@ public static class BossBgm
             // ★ v0.2.1348（用户 2026-12-17）：「嘉豪（三层蕾忍）这场战斗不播放 BGM」——
             //   他打出「艾伦·沃克」时那张牌自己会放音乐，我们再来一首就是二重奏 ⇒ 本场整段不接管。
             //   必须放在最前面（下面全是「接管哪一首」的分支，进来就 return 才干净）。
-            if (string.Equals(encounterEntry, JiahaoNinjaEncounter, StringComparison.Ordinal))
+            if (string.Equals(encounterEntry, NinjaJiahaoBossEncounter, StringComparison.Ordinal))
             {
                 Logger.Log("[CharBoss] BGM：嘉豪（LEXNINJA_JIAHAO）本场**不接管** —— 交给「艾伦·沃克」自己那张牌的音乐");
                 return;
@@ -1792,7 +1792,7 @@ public static class BossBgm
     private const string WatcherEncounter = "WATCHER_DIVINITY_BOSS_ENCOUNTER";
 
     /// <summary>嘉豪（三层蕾忍 `LEXNINJA_JIAHAO`）的遭遇 —— 本场**不接管** BGM（见 <see cref="OnCombatStart"/>）。</summary>
-    private const string JiahaoNinjaEncounter = "JIAHAO_NINJA_ENCOUNTER";
+    private const string NinjaJiahaoBossEncounter = "NINJA_JIAHAO_BOSS_ENCOUNTER";
 
     private const int WatcherRate = 44100;
 

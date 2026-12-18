@@ -104,17 +104,17 @@ internal static class BossKeys
         new("WATCHER_RUSHDOWN",          6, 2, 3, typeof(WatcherRushdownBoss)),
 #endif
         // ★ v0.2.1383：第一只蕾忍 —— **刀忍**（本模组自己的实现，native port 阶段 B-1；第一幕）。
-        new("LEXNINJA_BLADE",            7, 0, 1, typeof(BladeNinjaBoss)),
+        new("LEXNINJA_BLADE",            7, 0, 1, typeof(NinjaBladeBoss)),
         // ★ v0.2.1386：第三只蕾忍 —— **姆忍**（native port 阶段 B-4；第二幕 2 号）
-        new("LEXNINJA_MU",               7, 1, 2, typeof(MuNinjaBoss)),
+        new("LEXNINJA_MU",               7, 1, 2, typeof(NinjaMuBoss)),
         // ★ v0.2.1385：第二只蕾忍 —— **手忍**（native port 阶段 B-3；第二幕 1 号）
-        new("LEXNINJA_HAND",             7, 1, 1, typeof(HandNinjaBoss)),
+        new("LEXNINJA_HAND",             7, 1, 1, typeof(NinjaHandBoss)),
         // ★ v0.2.1384：第四只蕾忍 —— **嘉豪**（native port 阶段 B-2；第三幕 2 号）
-        new("LEXNINJA_JIAHAO",           7, 2, 2, typeof(JiahaoNinjaBoss)),
+        new("LEXNINJA_JIAHAO",           7, 2, 2, typeof(NinjaJiahaoBoss)),
         // ★ v0.2.1382：第五只蕾忍 —— **厨忍**（本模组自己的实现，native port 阶段 A）。
         //   蕾忍属于「第七个角色」（0 铁甲 / 1 静默 / 2 故障 / 3 亡灵 / 4 储君 / 5 愚者 / 6 观者 / 7 蕾忍），
         //   只有装了 `LexNinja2` 才会进候选池（见 RosterFor 末尾的 NinjaRoster）。
-        new("LEXNINJA_CHEF",             7, 2, 1, typeof(ChefNinjaBoss)),
+        new("LEXNINJA_CHEF",             7, 2, 1, typeof(NinjaChefBoss)),
     };
 
     /// <summary>每一幕的候补（顺序 = 站位偏好）。</summary>
@@ -445,15 +445,15 @@ internal static class BossKeys
             case "SILENT_SNECKO": return ModelDb.Encounter<SilentSneckoBossEncounter>();
             case "DEFECT_EVENT": return ModelDb.Encounter<DefectEventBossEncounter>();
             // ★ v0.2.1382：厨忍（本模组自己的实现；蕾忍模组不在时它也进不了候选池）
-            case "LEXNINJA_CHEF": return ModelDb.Encounter<ChefNinjaEncounter>();
+            case "LEXNINJA_CHEF": return ModelDb.Encounter<NinjaChefBossEncounter>();
             // ★ v0.2.1383：刀忍（本模组自己的实现，native port 阶段 B-1）
             // ★ v0.2.1384：嘉豪（本模组自己的实现，native port 阶段 B-2）
             // ★ v0.2.1385：手忍（本模组自己的实现，native port 阶段 B-3）
             // ★ v0.2.1386：姆忍（本模组自己的实现，native port 阶段 B-4）
-            case "LEXNINJA_MU": return ModelDb.Encounter<MuNinjaEncounter>();
-            case "LEXNINJA_HAND": return ModelDb.Encounter<HandNinjaEncounter>();
-            case "LEXNINJA_JIAHAO": return ModelDb.Encounter<JiahaoNinjaEncounter>();
-            case "LEXNINJA_BLADE": return ModelDb.Encounter<BladeNinjaEncounter>();
+            case "LEXNINJA_MU": return ModelDb.Encounter<NinjaMuBossEncounter>();
+            case "LEXNINJA_HAND": return ModelDb.Encounter<NinjaHandBossEncounter>();
+            case "LEXNINJA_JIAHAO": return ModelDb.Encounter<NinjaJiahaoBossEncounter>();
+            case "LEXNINJA_BLADE": return ModelDb.Encounter<NinjaBladeBossEncounter>();
 #if STS2_111
 #if STS2_113
             case "FOOL_TAROT": return ModelDb.Encounter<FoolTarotBossEncounter>();
@@ -484,20 +484,27 @@ internal static class BossKeys
     /// </summary>
     /// <summary>
     /// 遭遇 entry 剥掉后缀后与 Key **不同名**的那几只（v0.2.1382，蕾忍系）：
-    /// `CHEF_NINJA_ENCOUNTER` → `CHEF_NINJA`，但它的 Key 是 `LEXNINJA_CHEF`（作者命名如此）。
+    /// `NINJA_CHEF_BOSS_ENCOUNTER` → `CHEF_NINJA`，但它的 Key 是 `LEXNINJA_CHEF`（作者命名如此）。
     /// 那 4 只蕾忍（`BLADE_NINJA` → `LEXNINJA_BLADE` 等）暂时不在 `ByKey` 里（它们是宿主附属的），
     /// 这里只登记在表里的那只（厨忍）—— 其余由附属自己的后缀负责。
     /// </summary>
     private static readonly Dictionary<string, string> EncounterKeyAlias = new(StringComparer.Ordinal)
     {
+        // ★★ v0.2.1403（用户 2026-12-18：「改一下蕾忍 boss 内部名字的格式 ⇒ fight NINJA_JIAHAO_BOSS_ENCOUNTER」）：
+        //   5 只蕾忍的**遭遇 id 与怪物 id 都改成和其它角色同一套**：`NINJA_<名字>_BOSS` /
+        //   `NINJA_<名字>_BOSS_ENCOUNTER`（角色在前 + 带 `_BOSS_`）。
+        //   ⚠ 这张表的键是「剥掉 `_ENCOUNTER` 与结尾 `_BOSS` 之后」的那一段（看 `KeyOfEncounterEntry`）
+        //   ⇒ `NINJA_CHEF_BOSS_ENCOUNTER` 到这里是 `NINJA_CHEF`。
+        ["NINJA_BLADE"] = "LEXNINJA_BLADE",
+        ["NINJA_HAND"] = "LEXNINJA_HAND",
+        ["NINJA_MU"] = "LEXNINJA_MU",
+        ["NINJA_JIAHAO"] = "LEXNINJA_JIAHAO",
+        ["NINJA_CHEF"] = "LEXNINJA_CHEF",
+        // 下面是历史遗留（v0.2.1382~1390 那几套旧 id）—— 留着不碍事，兼容老的存档/日志配置。
         ["CHEF_NINJA"] = "LEXNINJA_CHEF",
-        // ★ v0.2.1383：刀忍（我们的实现叫 BladeNinjaEncounter ⇒ `LEX_BLADE_NINJA_ENCOUNTER`）
         ["LEX_BLADE_NINJA"] = "LEXNINJA_BLADE",
-        // ★ v0.2.1384：嘉豪
         ["LEX_JIAHAO_NINJA"] = "LEXNINJA_JIAHAO",
-        // ★ v0.2.1385：手忍
         ["LEX_HAND_NINJA"] = "LEXNINJA_HAND",
-        // ★ v0.2.1386：姆忍
         ["LEX_MU_NINJA"] = "LEXNINJA_MU",
         ["MU_NINJA"] = "LEXNINJA_MU",
         ["HAND_NINJA"] = "LEXNINJA_HAND",

@@ -27,14 +27,14 @@ internal static class NinjaMuCompat
 {
     internal const string MuKey = "LEXNINJA_MU";
 
-    /// <summary>用户 2026-12-17 定的新「特殊效果」文案（`monsters.MU_NINJA_BOSS.special`）。</summary>
+    /// <summary>用户 2026-12-17 定的新「特殊效果」文案（`monsters.NINJA_MU_BOSS.special`）。</summary>
     private const string SpecialText =
         "蕾忍的[gold]蕾克拉[/gold]和[gold]辉星[/gold]锁定为[blue]999[/blue]。每当他受到[gold]攻击牌[/gold]的伤害时，" +
         "他随机丢弃[blue]1[/blue]张手牌并抽[blue]1[/blue]张牌。「哈姆杀所有」对蕾忍自己无效。";
 
     private static readonly Dictionary<string, string> MonsterOverrides = new(StringComparer.Ordinal)
     {
-        ["MU_NINJA_BOSS.special"] = SpecialText,
+        ["NINJA_MU_BOSS.special"] = SpecialText,
     };
 
     // ── ① 特殊效果文案 ────────────────────────────────────────────────────

@@ -47,7 +47,7 @@ $LossLabels = @{
 function Loss-Of([string]$encounter) {
     $out = @()
     if (-not $encounter) { return $out }
-    # ★ v0.2.1391：5 只蕾忍的遭遇 id 就是 `*_ENCOUNTER`（`CHEF_NINJA_ENCOUNTER`），别再拼一次
+    # ★ v0.2.1391：5 只蕾忍的遭遇 id 就是 `*_ENCOUNTER`（`NINJA_CHEF_BOSS_ENCOUNTER`），别再拼一次
     $entry = if ($encounter -match '_ENCOUNTER$') { $encounter } else { $encounter + '_BOSS_ENCOUNTER' }
     $k = $entry + '.loss'
     if ($Loss.ContainsKey($k)) { $out += [pscustomobject]@{ Label = ''; Text = $Loss[$k] } }

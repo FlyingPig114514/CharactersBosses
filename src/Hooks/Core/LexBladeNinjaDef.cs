@@ -18,8 +18,8 @@ namespace CharacterBosses.Core;
 ///   <item>血量走**涅奥口径**：角色基础 68 + 涅奥的祝福 120 = **188**（作者的 144 / 进阶 9 的 166 不再生效）。</item>
 /// </list>
 ///
-/// ⚠ 类名带 `Lex` 前缀是为了**和还在加载的附属共存**：附属的 `BladeNinjaBoss` 仍然占着
-///   模型 id `MONSTER.BLADE_NINJA_BOSS`，我们这只叫 `BladeNinjaBoss`（id 带 LEX_ 前缀）⇒ 不会撞车。
+/// ⚠ 类名带 `Lex` 前缀是为了**和还在加载的附属共存**：附属的 `NinjaBladeBoss` 仍然占着
+///   模型 id `MONSTER.NINJA_BLADE_BOSS`，我们这只叫 `NinjaBladeBoss`（id 带 LEX_ 前缀）⇒ 不会撞车。
 ///   阶段 C 删掉附属之后可以把名字改回去（id 也就回到作者那套）。
 ///
 /// 蕾忍的牌 / 遗物 / 角色类型全是**可选模组 LexNinja2** 的 ⇒ 一律走 <see cref="NinjaTypes"/> 运行期按名解析；
@@ -132,7 +132,7 @@ public static class LexBladeNinjaDef
         var script = BuildScript();
         for (int act = 0; act < def.ScriptByAct.Length; act++)
         {
-            def.SpecialLocByAct[act] = "BLADE_NINJA_BOSS.special";
+            def.SpecialLocByAct[act] = "NINJA_BLADE_BOSS.special";
             def.SpecialPowerByAct[act] = typeof(Powers.NoRetaliationPower);
             def.ScriptByAct[act] = script;
         }

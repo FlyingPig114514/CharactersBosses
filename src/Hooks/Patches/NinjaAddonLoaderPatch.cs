@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Reflection;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Modding;
@@ -91,6 +91,23 @@ internal static class NinjaNativeSelfCheck
                 parts.Add(k + (enc != null ? "=已登记" : "=取不到"));
             }
             Logger.Log($"[CharBoss] 蕾忍自检：{ok}/{keys.Length} 只蕾忍 Boss 的遭遇模型已进 ModelDb（{string.Join(" / ", parts)}）");
+
+            // ★ v0.2.1403（用户 2026-12-18：「改一下蕾忍 boss 内部名字的格式」）：把**模型 id**也打一行 ——
+            //   这样「控制台该打什么」直接看日志就有（`fight <遭遇 id>`）。
+            try
+            {
+                var ids = new System.Collections.Generic.List<string>();
+                foreach (var k in keys)
+                {
+                    object? enc = null;
+                    try { enc = Core.BossKeys.EncounterOf(k); } catch { enc = null; }
+                    string entry = "";
+                    try { entry = (enc as MegaCrit.Sts2.Core.Models.EncounterModel)?.Id?.Entry ?? ""; } catch { entry = ""; }
+                    ids.Add(k + " → " + (entry.Length > 0 ? entry : "(取不到)"));
+                }
+                Logger.Log($"[CharBoss] 蕾忍 id：{string.Join(" / ", ids)}（控制台 `fight <右边那个>`）");
+            }
+            catch { /* 纯诊断 */ }
         }
         catch (Exception e)
         {

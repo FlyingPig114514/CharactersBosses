@@ -141,9 +141,9 @@ public sealed class WatcherOmegaBossNormalEncounter : WatcherOmegaBossEncounter
 
 /// <summary>
 /// **姆忍**的遭遇（`LEXNINJA_MU`，第二幕）—— v0.2.1386 起本模组自己的实现（native port 阶段 B-4）。
-/// 模型 id：`ENCOUNTER.LEX_MU_NINJA_ENCOUNTER`（和附属的 `MU_NINJA_ENCOUNTER` 并存）。
+/// 模型 id：`ENCOUNTER.LEX_NINJA_MU_BOSS_ENCOUNTER`（和附属的 `NINJA_MU_BOSS_ENCOUNTER` 并存）。
 /// </summary>
-public class MuNinjaEncounter : CharBossEncounterBase<MuNinjaBoss>
+public class NinjaMuBossEncounter : CharBossEncounterBase<NinjaMuBoss>
 {
     public override int? TierAct => 1;      // 第二幕
 
@@ -168,9 +168,9 @@ public class MuNinjaEncounter : CharBossEncounterBase<MuNinjaBoss>
 
 /// <summary>
 /// **手忍**的遭遇（`LEXNINJA_HAND`，第二幕）—— v0.2.1385 起本模组自己的实现（native port 阶段 B-3）。
-/// 模型 id：`ENCOUNTER.LEX_HAND_NINJA_ENCOUNTER`（和附属的 `HAND_NINJA_ENCOUNTER` 并存）。
+/// 模型 id：`ENCOUNTER.LEX_NINJA_HAND_BOSS_ENCOUNTER`（和附属的 `NINJA_HAND_BOSS_ENCOUNTER` 并存）。
 /// </summary>
-public class HandNinjaEncounter : CharBossEncounterBase<HandNinjaBoss>
+public class NinjaHandBossEncounter : CharBossEncounterBase<NinjaHandBoss>
 {
     public override int? TierAct => 1;      // 第二幕
 
@@ -195,9 +195,9 @@ public class HandNinjaEncounter : CharBossEncounterBase<HandNinjaBoss>
 
 /// <summary>
 /// **嘉豪**的遭遇（`LEXNINJA_JIAHAO`，第三幕）—— v0.2.1384 起本模组自己的实现（native port 阶段 B-2）。
-/// 模型 id：`ENCOUNTER.LEX_JIAHAO_NINJA_ENCOUNTER`（和附属的 `JIAHAO_NINJA_ENCOUNTER` 并存）。
+/// 模型 id：`ENCOUNTER.LEX_NINJA_JIAHAO_BOSS_ENCOUNTER`（和附属的 `NINJA_JIAHAO_BOSS_ENCOUNTER` 并存）。
 /// </summary>
-public class JiahaoNinjaEncounter : CharBossEncounterBase<JiahaoNinjaBoss>
+public class NinjaJiahaoBossEncounter : CharBossEncounterBase<NinjaJiahaoBoss>
 {
     public override int? TierAct => 2;      // 第三幕
 
@@ -223,10 +223,10 @@ public class JiahaoNinjaEncounter : CharBossEncounterBase<JiahaoNinjaBoss>
 /// <summary>
 /// **刀忍**的遭遇（`LEXNINJA_BLADE`，第一幕）—— v0.2.1383 起本模组自己的实现（native port 阶段 B-1）。
 ///
-/// ⚠ 模型 id 由类名推出来 ⇒ `ENCOUNTER.LEX_BLADE_NINJA_ENCOUNTER`（附属那只是 `BLADE_NINJA_ENCOUNTER`，
-///   两者并存不冲突）。阶段 C 删掉附属后可以把类名改回 `BladeNinjaEncounter`。
+/// ⚠ 模型 id 由类名推出来 ⇒ `ENCOUNTER.LEX_NINJA_BLADE_BOSS_ENCOUNTER`（附属那只是 `NINJA_BLADE_BOSS_ENCOUNTER`，
+///   两者并存不冲突）。阶段 C 删掉附属后可以把类名改回 `NinjaBladeBossEncounter`。
 /// </summary>
-public class BladeNinjaEncounter : CharBossEncounterBase<BladeNinjaBoss>
+public class NinjaBladeBossEncounter : CharBossEncounterBase<NinjaBladeBoss>
 {
     public override int? TierAct => 0;      // 第一幕
 
@@ -256,11 +256,11 @@ public class BladeNinjaEncounter : CharBossEncounterBase<BladeNinjaBoss>
 /// <summary>
 /// **厨忍**的遭遇（`LEXNINJA_CHEF`，第三幕，第五只蕾忍）：v0.2.1382 起的**本模组实现**。
 ///
-/// ⚠ 类名必须是 `ChefNinjaEncounter` —— 模型 id 由类名推出来（`ENCOUNTER.CHEF_NINJA_ENCOUNTER`），
-///   而本地化 / 控制台指令 / 败北彩蛋（`CHEF_NINJA_ENCOUNTER.loss_cooked`）全认这个 id。
-/// 控制台：`fight CHEF_NINJA_ENCOUNTER`。
+/// ⚠ 类名必须是 `NinjaChefBossEncounter` —— 模型 id 由类名推出来（`ENCOUNTER.NINJA_CHEF_BOSS_ENCOUNTER`），
+///   而本地化 / 控制台指令 / 败北彩蛋（`NINJA_CHEF_BOSS_ENCOUNTER.loss_cooked`）全认这个 id。
+/// 控制台：`fight NINJA_CHEF_BOSS_ENCOUNTER`。
 /// </summary>
-public class ChefNinjaEncounter : CharBossEncounterBase<ChefNinjaBoss>
+public class NinjaChefBossEncounter : CharBossEncounterBase<NinjaChefBoss>
 {
     public override int? TierAct => 2;      // 第三幕
 
@@ -882,9 +882,9 @@ public static class CharBossEncounters
             Add(6, 2, ModelDb.Encounter<WatcherDivinityBossEncounter>());        // 三层 1 号 神格观
 #endif
             // ★ v0.2.1382：蕾忍（角色下标 7）—— 厨忍（本模组自己的实现，第三幕）
-            Add(7, 2, ModelDb.Encounter<ChefNinjaEncounter>());
+            Add(7, 2, ModelDb.Encounter<NinjaChefBossEncounter>());
             // ★ v0.2.1383：刀忍（本模组自己的实现，第一幕）
-            Add(7, 0, ModelDb.Encounter<BladeNinjaEncounter>());
+            Add(7, 0, ModelDb.Encounter<NinjaBladeBossEncounter>());
             return map;
         });
 

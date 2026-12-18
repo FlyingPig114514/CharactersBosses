@@ -1768,7 +1768,7 @@ public static class Telemetry
             //   （工坊「玩家boss：蕾忍」= CharBossesNinja 的 LEXNINJA_BLADE / _HAND / _JIAHAO）。
             //   以前一律硬塞「本幕默认阵容」，于是这一行的 lineup 根本不认识这只 Boss，
             //   再被上面的 console 对账误判成「控制台局」⇒ 统计脚本里整行消失
-            //   （实测表里那唯一一行：`boss=LEXNINJA_JIAHAO / encounter=JIAHAO_NINJA_ENCOUNTER / lineup=console:NECROBINDER_DOOM`）。
+            //   （实测表里那唯一一行：`boss=LEXNINJA_JIAHAO / encounter=NINJA_JIAHAO_BOSS_ENCOUNTER / lineup=console:NECROBINDER_DOOM`）。
             //   现在直接把**它自己的 Key** 当 lineup ⇒ 统计脚本里自成一组（顺带记一行日志好对账）。
             if (!Core.BossKeys.TryGet(key, out _))
             {

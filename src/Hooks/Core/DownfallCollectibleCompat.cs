@@ -867,9 +867,9 @@ public static class DownfallCollectibleCompat
     /// <summary>同上，按**遭遇名**兜底（`SpawnVariantKey` 没钉上时用）。</summary>
     private static readonly Dictionary<string, string> NinjaLootByEncounter = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["BLADE_NINJA_ENCOUNTER"]  = "LEXNINJA_BLADE",
-        ["HAND_NINJA_ENCOUNTER"]   = "LEXNINJA_HAND",
-        ["JIAHAO_NINJA_ENCOUNTER"] = "LEXNINJA_JIAHAO",
+        ["NINJA_BLADE_BOSS_ENCOUNTER"]  = "LEXNINJA_BLADE",
+        ["NINJA_HAND_BOSS_ENCOUNTER"]   = "LEXNINJA_HAND",
+        ["NINJA_JIAHAO_BOSS_ENCOUNTER"] = "LEXNINJA_JIAHAO",
     };
 
     /// <summary>LexNinja2 卡牌类型缓存（**只缓存找到的** —— 那个模组可能晚加载）。</summary>

@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File tools\wiki\make-xlsx.ps1
 | 定义在哪 | 不在 `BossDefs.All`（那张是 7 个原版角色的分幕表），而是 `ChefNinjaDef.Def` / `Lex*NinjaDef.Def` 各一个静态 `Def` ⇒ `wiki-dump` 的 `NinjaDefs` 表单独遍历 |
 | 只导出一幕 | 它们的定义四幕挂同一份剧本（为了控制台 `fight` 在任意幕都能开房）⇒ `DumpDefinition(key, def, info, onlyAct)` 只导它真正出场的那一幕，否则一只会在表里出现 3~4 遍 |
 | 卡组 / 遗物登记在**散装**字段 | `def.Deck` / `def.Relics`（不是按幕的 `DeckByAct` / `RelicsByAct`）；姆忍**没有逐回合剧本** |
-| 遭遇 id == Key | `$act.encounter` 就是 `BLADE_NINJA_ENCOUNTER` 这种（原版角色是 `DEFECT_DARK` + `_BOSS_ENCOUNTER`）⇒ 三处生成器都判过 `-match '_ENCOUNTER$'` |
+| 遭遇 id == Key | `$act.encounter` 就是 `NINJA_BLADE_BOSS_ENCOUNTER` 这种（原版角色是 `DEFECT_DARK` + `_BOSS_ENCOUNTER`）⇒ 三处生成器都判过 `-match '_ENCOUNTER$'` |
 | 血量 | 前四只走涅奥口径（基础 68 ⇒ 188 / 368 / 548）；**厨忍固定 650**（不吃祝福加成 ⇒ hp 表里填 170，公式算出来正好 650） |
 | 文案 | 特殊效果 / 遭遇 / 败北台词都不在任何 json 里 —— 是 C# 静态字典（`ChefLoc` / `LexNinjaLoc` / `LexHandLoc` / `LexJiahaoLoc` / `LexMuLoc` / `LexNinjaEncounters`）⇒ `wiki-dump` 反射它们写进 data.json 的 **`runtimeLoc`**，生成器优先取它 |
 | 卡牌费用 | 蕾忍的牌**不能实例化**（`CanonicalVars` 会读 RitsuLib 配置 → 碰到 Godot 原生 ⇒ 进程 0xC0000005 直接死）⇒ 费用 / 牌型从构造函数的 IL 里读（`base(cost, (CardType)n, …)` 的常量） |

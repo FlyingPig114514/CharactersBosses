@@ -157,7 +157,7 @@ public static class ChefNinjaDef
             // 蕾忍角色模型（`LexNinja2.LexNinja2Code.Character.LexNinja2`）—— 没装就是占位，
             // 之后由 `NinjaFamily.EnsureCharacterType` 在算立绘路径之前换掉（同观者 Boss 那套）。
             CharacterType = NinjaTypes.T("LexNinja2") ?? BossDefs.PlaceholderCharacterType,
-            // 血量真正由 ChefNinjaBoss.MinInitialHp/MaxInitialHp（= HpFor）给，这里只是占位
+            // 血量真正由 NinjaChefBoss.MinInitialHp/MaxInitialHp（= HpFor）给，这里只是占位
             Hp = new[] { BaseHp, BaseHp, BaseHp, BaseHp },
             // 涅奥的祝福 −1 能量上限 ⇒ 实战 2 费
             Energy = new[] { 3, 3, 3, 3 },
@@ -191,7 +191,7 @@ public static class ChefNinjaDef
         var script = BuildScript();
         for (int act = 0; act < def.ScriptByAct.Length; act++)
         {
-            def.SpecialLocByAct[act] = "CHEF_NINJA_BOSS.special";
+            def.SpecialLocByAct[act] = "NINJA_CHEF_BOSS.special";
             def.SpecialPowerByAct[act] = typeof(Powers.ChefKfcPower);
             def.ScriptByAct[act] = script;
         }

@@ -11,7 +11,7 @@ namespace CharacterBosses.Core;
 /// （`LexNinjaLoc` / `LexHandLoc` / `LexJiahaoLoc` / `LexMuLoc`），作者附属
 /// `CharBossesNinja.LocInject` 里还有两张表**漏搬了**：
 /// <list type="bullet">
-///   <item><b>encounters 表</b> —— 4 只的遭遇标题 / 描述 / 败北台词（`BLADE_NINJA_ENCOUNTER.loss` 等）。
+///   <item><b>encounters 表</b> —— 4 只的遭遇标题 / 描述 / 败北台词（`NINJA_BLADE_BOSS_ENCOUNTER.loss` 等）。
 ///         漏搬的后果：游戏里这 4 只的遭遇标题与败北提示显示成**裸 key**；</item>
 ///   <item><b>ascension 表</b> —— 4 个恐惧支配的描述（`DREAD.LEX_NINJA.description` 等）。</item>
 /// </list>
@@ -23,18 +23,18 @@ internal static class LexNinjaEncounters
 {
     private static readonly Dictionary<string, string> EncounterEntries = new(StringComparer.Ordinal)
     {
-        ["BLADE_NINJA_ENCOUNTER.title"] = "蕾忍",
-        ["HAND_NINJA_ENCOUNTER.title"] = "蕾忍",
-        ["JIAHAO_NINJA_ENCOUNTER.title"] = "蕾忍",
-        ["MU_NINJA_ENCOUNTER.title"] = "蕾忍",
-        ["BLADE_NINJA_ENCOUNTER.description"] = "蕾忍把刀架在你脖子上，问你要不要先还手。",
-        ["HAND_NINJA_ENCOUNTER.description"] = "蕾忍伸手，说这些都是他的。",
-        ["JIAHAO_NINJA_ENCOUNTER.description"] = "蕾忍看见了。",
-        ["MU_NINJA_ENCOUNTER.description"] = "蕾忍手里捏着一封信，信封上写着你的名字。",
-        ["BLADE_NINJA_ENCOUNTER.loss"] = "{character}被[gold]{encounter}[/gold]握了握手，然后就没有然后了。",
-        ["HAND_NINJA_ENCOUNTER.loss"] = "{character}的手被[gold]{encounter}[/gold]收走了，牌也是。",
-        ["JIAHAO_NINJA_ENCOUNTER.loss"] = "[gold]{encounter}[/gold]看着{character}倒下，说：I SEE YOU。",
-        ["MU_NINJA_ENCOUNTER.loss"] = "哈姆 哈姆 哈姆的哈贝贝哈姆 哈姆的哈贝贝",
+        ["NINJA_BLADE_BOSS_ENCOUNTER.title"] = "蕾忍",
+        ["NINJA_HAND_BOSS_ENCOUNTER.title"] = "蕾忍",
+        ["NINJA_JIAHAO_BOSS_ENCOUNTER.title"] = "蕾忍",
+        ["NINJA_MU_BOSS_ENCOUNTER.title"] = "蕾忍",
+        ["NINJA_BLADE_BOSS_ENCOUNTER.description"] = "蕾忍把刀架在你脖子上，问你要不要先还手。",
+        ["NINJA_HAND_BOSS_ENCOUNTER.description"] = "蕾忍伸手，说这些都是他的。",
+        ["NINJA_JIAHAO_BOSS_ENCOUNTER.description"] = "蕾忍看见了。",
+        ["NINJA_MU_BOSS_ENCOUNTER.description"] = "蕾忍手里捏着一封信，信封上写着你的名字。",
+        ["NINJA_BLADE_BOSS_ENCOUNTER.loss"] = "{character}被[gold]{encounter}[/gold]握了握手，然后就没有然后了。",
+        ["NINJA_HAND_BOSS_ENCOUNTER.loss"] = "{character}的手被[gold]{encounter}[/gold]收走了，牌也是。",
+        ["NINJA_JIAHAO_BOSS_ENCOUNTER.loss"] = "[gold]{encounter}[/gold]看着{character}倒下，说：I SEE YOU。",
+        ["NINJA_MU_BOSS_ENCOUNTER.loss"] = "哈姆 哈姆 哈姆的哈贝贝哈姆 哈姆的哈贝贝",
     };
 
     private static readonly Dictionary<string, string> DominionEntries = new(StringComparer.Ordinal)

@@ -39,7 +39,7 @@ internal static class LexBladeNinjaMechanics
 {
     private static int _logs;
 
-    internal static bool IsBlade(CharBossMonster? boss) => boss is BladeNinjaBoss;
+    internal static bool IsBlade(CharBossMonster? boss) => boss is NinjaBladeBoss;
 
     // ── ① 回合开始 ──────────────────────────────────────────────────────────
     [HarmonyPatch(typeof(CharBossMonster), "PrepareTurn")]
@@ -55,7 +55,7 @@ internal static class LexBladeNinjaMechanics
 
     private static void OnBossTurn(CharBossMonster? boss)
     {
-        if (boss is not BladeNinjaBoss blade) return;
+        if (boss is not NinjaBladeBoss blade) return;
         var self = blade.Creature;
         if (self == null) return;
 
@@ -193,14 +193,14 @@ internal static class LexBladeNinjaMechanics
                 if (side != CombatSide.Enemy || combatState == null) return;
                 foreach (var c in combatState.Creatures)
                 {
-                    if (c?.Monster is BladeNinjaBoss blade && c.IsAlive) Judge(blade);
+                    if (c?.Monster is NinjaBladeBoss blade && c.IsAlive) Judge(blade);
                 }
             }
             catch (Exception e) { Log("「我们谁也别还手」结算失败: " + e.Message); }
         }
     }
 
-    private static void Judge(BladeNinjaBoss boss)
+    private static void Judge(NinjaBladeBoss boss)
     {
         try
         {
@@ -230,7 +230,7 @@ internal static class LexBladeNinjaMechanics
     }
 
     /// <summary>触发：每名受它影响的真人玩家各 1 层无实体，蕾忍自己 2 层。</summary>
-    private static void GiveIntangible(BladeNinjaBoss boss, Player? locked)
+    private static void GiveIntangible(NinjaBladeBoss boss, Player? locked)
     {
         try
         {
@@ -268,15 +268,15 @@ internal static class LexBladeNinjaMechanics
 
 /// <summary>
 /// 刀忍（以及后续三只蕾忍）的**本地化注入**：我们自己的 Boss 类名带 `LEX_` 前缀 ⇒ 模型 id 变了，
-/// 文案也得跟着我们自己的 id 走（附属那套 `BLADE_NINJA_BOSS.*` 是它自己的）。
+/// 文案也得跟着我们自己的 id 走（附属那套 `NINJA_BLADE_BOSS.*` 是它自己的）。
 /// 幂等；由 `LocTableOverrideApplyPatch` 在每次「本地化表建好」之后调。
 /// </summary>
 internal static class LexNinjaLoc
 {
     private static readonly Dictionary<string, string> MonsterEntries = new(StringComparer.Ordinal)
     {
-        ["BLADE_NINJA_BOSS.name"] = "蕾忍",
-        ["BLADE_NINJA_BOSS.special"] =
+        ["NINJA_BLADE_BOSS.name"] = "蕾忍",
+        ["NINJA_BLADE_BOSS.special"] =
             "我们谁也别还手：在你的回合结束时，若你本回合没有打出过攻击牌，你获得 1 层无实体，蕾忍获得 2 层无实体。冷却 3 回合。",
     };
 

@@ -39,7 +39,7 @@ internal static class LexMuNinjaMechanics
     private static int _logs;
     private static bool _installed;
 
-    internal static bool IsMu(CharBossMonster? boss) => boss is MuNinjaBoss;
+    internal static bool IsMu(CharBossMonster? boss) => boss is NinjaMuBoss;
 
     private static readonly Dictionary<CharBossMonster, int> RageSeen = new();
 
@@ -57,7 +57,7 @@ internal static class LexMuNinjaMechanics
 
     private static void OnBossTurn(CharBossMonster? boss)
     {
-        if (boss is not MuNinjaBoss mu) return;
+        if (boss is not NinjaMuBoss mu) return;
         var self = mu.Creature;
         if (self == null) return;
 
@@ -214,7 +214,7 @@ internal static class LexMuNinjaMechanics
             {
                 if (__result == 999 || __instance == null) return;
                 var field = typeof(PlayerCombatState).GetField("_player", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                if (field?.GetValue(__instance) is Player player && player.Creature?.Monster is MuNinjaBoss)
+                if (field?.GetValue(__instance) is Player player && player.Creature?.Monster is NinjaMuBoss)
                 {
                     __result = 999;
                 }
@@ -257,7 +257,7 @@ internal static class LexMuNinjaMechanics
             foreach (var c in combat.Creatures)
             {
                 if (c?.Monster == null) continue;
-                if (c.Monster is MuNinjaBoss || string.Equals(SafeKey(c.Monster), "LEXNINJA_MU", StringComparison.Ordinal))
+                if (c.Monster is NinjaMuBoss || string.Equals(SafeKey(c.Monster), "LEXNINJA_MU", StringComparison.Ordinal))
                 {
                     hasMu = true;
                     break;
@@ -278,7 +278,7 @@ internal static class LexMuNinjaMechanics
             {
                 if (c == null || c.IsPet) continue;
                 if (c.Monster != null && string.Equals(SafeKey(c.Monster), "LEXNINJA_MU", StringComparison.Ordinal)) continue;
-                if (c.Monster is MuNinjaBoss) continue;
+                if (c.Monster is NinjaMuBoss) continue;
                 targets.Add(c);
             }
             var ctx = choiceContext ?? new ThrowingPlayerChoiceContext();
@@ -304,7 +304,7 @@ internal static class LexMuNinjaMechanics
         {
             try
             {
-                if (__instance is not MuNinjaBoss mu) return;
+                if (__instance is not NinjaMuBoss mu) return;
                 if (!HandHasKillAll(mu)) return;
                 decimal dmg = KillAllDamage(mu);
 
@@ -369,9 +369,9 @@ internal static class LexMuLoc
 {
     private static readonly Dictionary<string, string> MonsterEntries = new(StringComparer.Ordinal)
     {
-        ["MU_NINJA_BOSS.name"] = "蕾忍",
+        ["NINJA_MU_BOSS.name"] = "蕾忍",
         // 用户 2026-12-17 定的新文案（和 `NinjaMuCompat` 给附属那只用的同一条）
-        ["MU_NINJA_BOSS.special"] =
+        ["NINJA_MU_BOSS.special"] =
             "蕾忍的[gold]蕾克拉[/gold]和[gold]辉星[/gold]锁定为[blue]999[/blue]。每当他受到[gold]攻击牌[/gold]的伤害时，" +
             "他随机丢弃[blue]1[/blue]张手牌并抽[blue]1[/blue]张牌。「哈姆杀所有」对蕾忍自己无效。",
     };

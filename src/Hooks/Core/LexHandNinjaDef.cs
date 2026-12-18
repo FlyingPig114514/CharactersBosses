@@ -142,7 +142,7 @@ public static class LexHandNinjaDef
         var script = BuildScript();
         for (int act = 0; act < def.ScriptByAct.Length; act++)
         {
-            def.SpecialLocByAct[act] = "HAND_NINJA_BOSS.special";
+            def.SpecialLocByAct[act] = "NINJA_HAND_BOSS.special";
             def.SpecialPowerByAct[act] = typeof(Powers.AllHandsPower);
             def.ScriptByAct[act] = script;
         }

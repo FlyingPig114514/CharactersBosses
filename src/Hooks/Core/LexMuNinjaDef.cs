@@ -157,7 +157,7 @@ public static class LexMuNinjaDef
         // 没有逐回合剧本 ⇒ 四个幕位都不填 ScriptByAct；只挂特殊效果文案与能力
         for (int act = 0; act < def.SpecialLocByAct.Length; act++)
         {
-            def.SpecialLocByAct[act] = "MU_NINJA_BOSS.special";
+            def.SpecialLocByAct[act] = "NINJA_MU_BOSS.special";
             def.SpecialPowerByAct[act] = typeof(Powers.HamoodBellyPower);
         }
         return def;
