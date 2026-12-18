@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1392 / 2026-12-17（5 只蕾忍 Boss 本模组自带 + 厨忍专场 8 条；补回 4 只蕾忍漏搬的遭遇文案（title/description/loss）与四个恐惧支配描述；百科页 / 意图表重新生成并新增「蕾忍」那一栏（48 套：13/15/20））";
+    public const string Tag = "v0.2.1393 / 2026-12-18（配置界面：装了蕾忍 mod 就多一列「蕾忍」（刀忍/手忍/姆忍/厨忍/嘉豪）可勾选；修好配置白名单漏了 bossPicks 与 customBgm（勾选一直没存下来）；老存档的勾选一次性补上 5 只蕾忍）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

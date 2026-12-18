@@ -56,6 +56,7 @@ internal static class BossSelection
         try
         {
             string? entry = mapEntry ?? CurrentMapEntry();
+            try { MigrateNinjaPicks(); } catch { /* 一次性迁移，失败就算了 */ }
 
             // ★★ v0.2.535（用户 2026-11-09：「多人时所有 boss 都只用房主勾选的」）：
             //   客人以前**直接返回整张候补表**（因为读不到房主的配置文件）⇒ 勾选在多人里等于没用。
@@ -86,6 +87,67 @@ internal static class BossSelection
         {
             Logger.Log("[CharBoss] Boss 选择：读取失败，回退整张候补表: " + e.Message);
             return full;
+        }
+    }
+
+    /// <summary>
+    /// **一次性迁移**：把 5 只蕾忍 Boss 补进老存档的勾选里（v0.2.1393）。
+    ///
+    /// 为什么需要：勾选是**白名单**（`BossConfig.BossPicks` 存的是「允许遇到的 Key」），
+    /// 玩家在装蕾忍 mod 之前存过一份勾选 ⇒ 那里面没有任何 `LEXNINJA_*` ⇒
+    /// `FilterByPicks` 会把新加的 5 只**整个滤掉**（设置里勾上、跑起来却永远遇不到，很难发现）。
+    /// 所以第一次拿到可用勾选时，把本幕候补里的蕾忍 Key 补进每一张地图的勾选，
+    /// 并用 `BossConfig.NinjaPicksMigrated` 记住「补过了」——
+    /// 之后玩家**故意**把蕾忍取消掉也不会被重新加回来。
+    /// </summary>
+    private static void MigrateNinjaPicks()
+    {
+        if (BossConfig.NinjaPicksMigrated) return;
+        // ⚠ 没装蕾忍时**不要**置标志：等哪天装上蕾忍，那一局才需要把 5 只补进老勾选里。
+        if (!NinjaTypes.Available) return;
+        BossConfig.NinjaPicksMigrated = true;       // 装了就只跑这一次（之后玩家故意取消不会被加回来）
+        var picks = BossConfig.AllBossPicks();
+        if (picks == null || picks.Count == 0) return;
+
+        int fixedMaps = 0, addedKeys = 0;
+        foreach (var kv in picks)
+        {
+            string entry = kv.Key;
+            var list = kv.Value;
+            if (string.IsNullOrEmpty(entry) || list == null || list.Count == 0) continue;
+
+            // 这张地图是第几幕 ⇒ 该幕候补里的蕾忍 Key（地图 id 在 `MapEntryOfAct` 里对得上）
+            int act = -1;
+            for (int a = 0; a < 3; a++)
+            {
+                if (string.Equals(MapEntryOfAct(a), entry, StringComparison.OrdinalIgnoreCase)) { act = a; break; }
+            }
+            if (act < 0) continue;
+
+            var ninja = new List<string>();
+            bool alreadyHasNinja = false;
+            foreach (var key in BossKeys.RosterFor(act))
+            {
+                if (!key.StartsWith("LEXNINJA_", StringComparison.Ordinal)) continue;
+                ninja.Add(key);
+                if (list.Contains(key)) alreadyHasNinja = true;
+            }
+            if (ninja.Count == 0 || alreadyHasNinja) continue;      // 玩家已经（自己或上次）选过蕾忍
+
+            foreach (var key in ninja)
+            {
+                if (list.Contains(key)) continue;
+                list.Add(key);
+                addedKeys++;
+            }
+            fixedMaps++;
+            Logger.Log($"[CharBoss] Boss 选择：地图 {entry} 的勾选补上了 {ninja.Count} 只蕾忍 Boss（新加的设计，默认算选中）");
+        }
+
+        if (fixedMaps > 0)
+        {
+            Logger.Log($"[CharBoss] Boss 选择：蕾忍勾选迁移完成（{fixedMaps} 张地图，共补 {addedKeys} 个 Key）");
+            try { BossConfig.SaveBossPicksAfterMigration(); } catch { /* 忽略 */ }
         }
     }
 

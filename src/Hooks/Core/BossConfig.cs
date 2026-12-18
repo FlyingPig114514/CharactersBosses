@@ -78,6 +78,14 @@ public static class BossConfig
         /// </summary>
         [JsonPropertyName("bossPicks")] public Dictionary<string, List<string>> BossPicks { get; set; } = new();
 
+        /// <summary>
+        /// ★ v0.2.1393：「5 只蕾忍 Boss 已经补进老勾选里了」的一次性标志（见
+        /// <c>Core/BossSelection.MigrateNinjaPicks</c>）。
+        /// 勾选是白名单 ⇒ 老存档里没有 `LEXNINJA_*` 会把新加的 5 只整个滤掉；
+        /// 补过一次就置 true，以后玩家**故意**取消蕾忍也不会被重新加回来。
+        /// </summary>
+        [JsonPropertyName("ninjaPicksMigrated")] public bool NinjaPicksMigrated { get; set; }
+
         /// <summary>A3：1 = 原版其他 Boss / 2 = 一代 Boss / 3 = 自制（锁定关闭，按 1 处理）。</summary>
         [JsonPropertyName("bgmSource")] public int BgmSource { get; set; } = BgmVanillaOtherBoss;
 
@@ -965,6 +973,38 @@ public static class BossConfig
         catch (Exception e) { Logger.Log("[CharBoss] 配置：写 Boss 勾选失败: " + e.Message); }
     }
 
+    /// <summary>
+    /// ★ v0.2.1393：`BossSelection.MigrateNinjaPicks` 补完蕾忍 Key 之后调一次（把改动落盘）。
+    /// 单独开一个方法是因为那边只是改了 `Current.BossPicks` 里的列表，`_dirty` 还没置上。
+    /// </summary>
+    internal static void SaveBossPicksAfterMigration()
+    {
+        try
+        {
+            _dirty = true;
+            Save();
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 配置：蕾忍勾选迁移落盘失败（忽略）: " + e.Message); }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1393：`BossSelection.MigrateNinjaPicks` 用的「补过了」标志。
+    /// </summary>
+    internal static bool NinjaPicksMigrated
+    {
+        get { try { return Current.NinjaPicksMigrated; } catch { return true; } }
+        set
+        {
+            try
+            {
+                if (Current.NinjaPicksMigrated == value) return;
+                Current.NinjaPicksMigrated = value;
+                _dirty = true;
+            }
+            catch { /* 忽略 */ }
+        }
+    }
+
     /// <summary>配置文件所在目录（`telemetry` 子目录挂在它下面）。</summary>
     internal static string ConfigDirectory
     {
@@ -1380,6 +1420,19 @@ public static class BossConfig
         _dirty = false;
     }
 
+    /// <summary>深拷一份 `bossPicks`（字典 + 每个 Value 列表都要新的，免得写盘后还被改）。</summary>
+    private static Dictionary<string, List<string>> ClonePicks(Dictionary<string, List<string>>? src)
+    {
+        var copy = new Dictionary<string, List<string>>();
+        if (src == null) return copy;
+        foreach (var kv in src)
+        {
+            if (string.IsNullOrEmpty(kv.Key)) continue;
+            copy[kv.Key] = kv.Value == null ? new List<string>() : new List<string>(kv.Value);
+        }
+        return copy;
+    }
+
     /// <summary>写盘本体（**不要走 <see cref="Current"/>** —— 它会在首次加载时递归）。</summary>
     private static void WriteSnapshot(Data data)
     {
@@ -1395,6 +1448,14 @@ public static class BossConfig
                 //   每次重启都被悄悄写回默认值（用户勾了也白勾）。现在全部原样写回。
                 SharePool = data.SharePool,
                 NeverReplace = data.NeverReplace,          // ★ v0.2.1043（同样必须进白名单）
+                // ★★ v0.2.1393（用户 2026-12-18：「设置里看不到蕾忍 boss」时顺手查出来的**真 bug**）：
+                //   这张白名单**漏了 `BossPicks`（A2 每张地图允许遇到哪些 Boss）和 `CustomBgm`（A6 自制曲附加开关）** ⇒
+                //   文件里 `bossPicks` 永远是 `{}`、`customBgm` 永远是 `true`：
+                //   玩家在设置里勾掉/勾上的东西**一重启就没了**（白名单外字段按默认值写回）。
+                //   实证：本机 `charbosses_config.cfg` 是 `"bossPicks": {}`（＝全选），说明勾选从来没存下来过。
+                BossPicks = ClonePicks(data.BossPicks),
+                NinjaPicksMigrated = data.NinjaPicksMigrated,
+                CustomBgm = data.CustomBgm,
                 BaseLibWarned = data.BaseLibWarned,
                 Asc10Act3OneEach = data.Asc10Act3OneEach,
                 // ★ v0.2.1025（用户实测：「两个都开，但重启后设置变回关」）：**这个写盘是白名单**，

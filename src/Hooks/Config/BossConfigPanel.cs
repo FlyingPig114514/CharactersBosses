@@ -837,6 +837,25 @@ internal sealed class BossConfigPanel
     //   观者那一列里按 `BossKeys.RosterFor` 的行序排：神格观（1 号）在上、Ω观（2 号）在下。
     private static readonly int[] PickColumns = { 1, 2, 3, 4, 0, 5, 6 };
 
+    /// <summary>
+    /// **这一帧实际要画哪几列**（v0.2.1393）。
+    ///
+    /// 用户 2026-12-18：「设置里看不到蕾忍 boss，让他和观者一样在装载蕾忍 mod 时显示出来」。
+    /// 观者那 7 列是写死的（没装观者 mod 时第 7 列是空的，看不见东西）；
+    /// 蕾忍那 5 只**只在装了蕾忍 mod 时才进候选表**（`BossKeys.NinjaRoster` 按 `NinjaTypes.Available` 闸门）⇒
+    /// 这里同样按闸门决定要不要多画一列，免得没装蕾忍的玩家看到一个空列。
+    /// </summary>
+    private static int[] PickColumnsNow()
+    {
+        bool ninja = false;
+        try { ninja = Core.NinjaTypes.Available; } catch { ninja = false; }
+        if (!ninja) return PickColumns;
+        var list = new int[PickColumns.Length + 1];
+        Array.Copy(PickColumns, list, PickColumns.Length);
+        list[PickColumns.Length] = 7;      // 角色下标 7 = 蕾忍
+        return list;
+    }
+
     /// <summary>每格名字列的固定宽度 —— 让「王储」「刀猎」这种两个字的名字也能和三个字的对齐。</summary>
     private const float PickNameWidth = 88f;
 
@@ -861,20 +880,22 @@ internal sealed class BossConfigPanel
         AddInlineRow(container, box, label, "MapRow_" + entry);
 
         // 5 列 × 最多 3 行：行优先填，空位用等宽占位，保证每一列都对得齐
-        var cols = new List<string>[PickColumns.Length];
+        // ★ v0.2.1393：列数按「装没装蕾忍 mod」动态取（见 PickColumnsNow）
+        var pickCols = PickColumnsNow();
+        var cols = new List<string>[pickCols.Length];
         int rows = 1;
-        for (int i = 0; i < PickColumns.Length; i++)
+        for (int i = 0; i < pickCols.Length; i++)
         {
             var list = new List<string>();
             foreach (var key in BossKeys.RosterFor(act))
             {
-                if (BossKeys.CharacterOf(key) == PickColumns[i]) list.Add(key);
+                if (BossKeys.CharacterOf(key) == pickCols[i]) list.Add(key);
             }
             cols[i] = list;
             if (list.Count > rows) rows = list.Count;
         }
 
-        var grid = new GridContainer { Columns = PickColumns.Length };
+        var grid = new GridContainer { Columns = pickCols.Length };
         try
         {
             grid.AddThemeConstantOverride("h_separation", 4);

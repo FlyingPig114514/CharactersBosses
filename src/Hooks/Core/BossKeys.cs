@@ -262,6 +262,14 @@ internal static class BossKeys
     ["WATCHER_FLURRY"] = "疾风观",      // 一层 2 号（观者 mod，用户 2026-11-23）
 #endif
 #endif
+        // ★ v0.2.1393（用户 2026-12-18：「设置里看不到蕾忍 boss，让他和观者一样在装载蕾忍 mod 时显示出来」）：
+        //   5 只蕾忍的**配置界面短名**。以前没登记 ⇒ `DesignNameOf` 退回 Key（格子里显示成
+        //   `LEXNINJA_CHEF` 被裁一半），这正是当年疾风观踩过的坑。装了蕾忍 mod 才进候选表（`NinjaRoster`）。
+        ["LEXNINJA_BLADE"] = "刀忍",        // 一层 1 号（蕾忍 mod）
+        ["LEXNINJA_HAND"] = "手忍",         // 二层 1 号（蕾忍 mod）
+        ["LEXNINJA_MU"] = "姆忍",           // 二层 2 号（蕾忍 mod）
+        ["LEXNINJA_CHEF"] = "厨忍",         // 三层 1 号（蕾忍 mod）
+        ["LEXNINJA_JIAHAO"] = "嘉豪",       // 三层 2 号（蕾忍 mod）
         ["REGENT_BOMBARD"] = "轰击储",
         // 二层
         ["SILENT_ENVENOM"] = "涂毒猎",

@@ -1,3 +1,24 @@
+# 状态（2026-12-18，v0.2.1393 —— 设置里能看到 5 只蕾忍 Boss + 修好「勾选没存下来」的真 bug）
+
+## ✅ 本版（v0.2.1393）
+
+用户 2026-12-18（附截图）：「设置里看不到蕾忍 boss。让他和观者一样在装载蕾忍 mod 时显示出来。能力面板先不写，因为我还会改」。
+
+| 改动 | 文件 | 说明 |
+| --- | --- | --- |
+| 设置里多一列「蕾忍」 | `Config/BossConfigPanel.cs` 新 `PickColumnsNow()` | 列 = 角色下标（`{1,2,3,4,0,5,6}` = 猎机骨储战愚观）；**装了蕾忍 mod（`Core.NinjaTypes.Available`）才追加下标 7**，没装就不多画一列空的（观者那 7 列写死是因为它们一直存在；蕾忍的候选表本身是按闸门加的） |
+| 5 只的界面短名 | `Core/BossKeys.cs` 的 `DesignNames` | 以前**漏登记** ⇒ `DesignNameOf` 退回 Key（格子里显示 `LEXNINJA_CHEF`），正是当年疾风观踩过的坑。现在：刀忍 / 手忍 / 姆忍 / 厨忍 / 嘉豪。`CharacterName(7)` 早就是「蕾忍」（v0.2.1383 加的） |
+| 老存档的勾选一次性补蕾忍 | `Core/BossSelection.cs` 新 `MigrateNinjaPicks()` + `Core/BossConfig.cs` 新 `NinjaPicksMigrated` / `SaveBossPicksAfterMigration()` | 勾选是**白名单**：装蕾忍**之前**存过的勾选里没有任何 `LEXNINJA_*` ⇒ `FilterByPicks` 会把新加的 5 只整个滤掉（「勾上了却永远遇不到」，很难发现）。现在第一次拿到可用勾选时把本幕候补里的蕾忍 Key 补进每张地图的勾选；**没装蕾忍时不置标志**（等装上那一局才补）；补过一次就不再补（玩家之后故意取消不会被加回来） |
+| **★ 真 bug：勾选从来没存下来** | `Core/BossConfig.cs` `WriteSnapshot` 白名单 | 那张白名单**漏了 `BossPicks`（A2 每张地图的勾选）和 `CustomBgm`（A6 自制曲附加开关）** ⇒ 写盘时按默认值写回：`bossPicks` 永远 `{}`（＝全选）、`customBgm` 永远 `true`。实证：本机 `%APPDATA%\SlayTheSpire2\mod_configs\CharacterBosses\charbosses_config.cfg` 里就是 `"bossPicks": {}`。现在两项都进白名单（`BossPicks` 深拷 `ClonePicks`），并顺手补了 `NinjaPicksMigrated` |
+
+- 能力面板（`BossInfoTable`）**按用户要求先不写** ⇒ 蕾忍那 5 格的悬停说明框暂时不弹（`AttachBossInfoTip` 在 `TextOf` 为空时直接 return）
+- 验证：三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1393  OK`；已装机 + 重启（09:53，PID 29548）：
+  `Mod loaded!（补丁目标 374 / 失败 13）`、`构建：v0.2.1393 / 2026-12-18（…）`、`蕾忍自检：5/5 …已进 ModelDb`
+- 已打包（`CharacterBosses-v0.2.1393.zip` 126.17 MB）+ 已传工坊（item 3830639796，`Successfully uploaded`）+ 已推 GitHub
+- ⏳ **界面本身没法自动化验**（模组设置面板不在 STS2MCP 的菜单动作里）⇒ 要用户自己打开设置看一眼那 8 列
+
+---
+
 # 状态（2026-12-17，v0.2.1392 —— 已打包/已传工坊/已推 GitHub + 百科页新增「蕾忍」那一栏）
 
 ## ✅ 本版（v0.2.1392）
