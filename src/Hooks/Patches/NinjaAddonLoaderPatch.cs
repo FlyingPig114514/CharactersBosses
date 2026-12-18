@@ -106,6 +106,24 @@ internal static class NinjaNativeSelfCheck
                     ids.Add(k + " → " + (entry.Length > 0 ? entry : "(取不到)"));
                 }
                 Logger.Log($"[CharBoss] 蕾忍 id：{string.Join(" / ", ids)}（控制台 `fight <右边那个>`）");
+
+                // ★ v0.2.1404：**「普通战斗房版」遭遇**（`NINJA_<名字>_BOSS_NORMAL_ENCOUNTER`）也确认一遍登记上没
+                //   —— 它们和其它 boss 的 `*_BOSS_NORMAL_ENCOUNTER` 同构，但只在 v0.2.1404 才补上。
+                var normals = new System.Collections.Generic.List<string>();
+                foreach (var t in new[]
+                         {
+                             typeof(Encounters.NinjaBladeBossNormalEncounter),
+                             typeof(Encounters.NinjaHandBossNormalEncounter),
+                             typeof(Encounters.NinjaMuBossNormalEncounter),
+                             typeof(Encounters.NinjaJiahaoBossNormalEncounter),
+                             typeof(Encounters.NinjaChefBossNormalEncounter),
+                         })
+                {
+                    string e = "";
+                    try { e = MegaCrit.Sts2.Core.Models.ModelDb.GetId(t)?.Entry ?? ""; } catch { e = ""; }
+                    normals.Add(e.Length > 0 ? e : (t.Name + "=未登记"));
+                }
+                Logger.Log($"[CharBoss] 蕾忍「普通战斗房版」id：{string.Join(" / ", normals)}");
             }
             catch { /* 纯诊断 */ }
         }

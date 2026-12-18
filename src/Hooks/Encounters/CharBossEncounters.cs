@@ -141,7 +141,7 @@ public sealed class WatcherOmegaBossNormalEncounter : WatcherOmegaBossEncounter
 
 /// <summary>
 /// **姆忍**的遭遇（`LEXNINJA_MU`，第二幕）—— v0.2.1386 起本模组自己的实现（native port 阶段 B-4）。
-/// 模型 id：`ENCOUNTER.LEX_NINJA_MU_BOSS_ENCOUNTER`（和附属的 `NINJA_MU_BOSS_ENCOUNTER` 并存）。
+/// 模型 id：`ENCOUNTER.NINJA_MU_BOSS_ENCOUNTER`（v0.2.1403 起和其它 boss 同一套格式）。
 /// </summary>
 public class NinjaMuBossEncounter : CharBossEncounterBase<NinjaMuBoss>
 {
@@ -168,7 +168,7 @@ public class NinjaMuBossEncounter : CharBossEncounterBase<NinjaMuBoss>
 
 /// <summary>
 /// **手忍**的遭遇（`LEXNINJA_HAND`，第二幕）—— v0.2.1385 起本模组自己的实现（native port 阶段 B-3）。
-/// 模型 id：`ENCOUNTER.LEX_NINJA_HAND_BOSS_ENCOUNTER`（和附属的 `NINJA_HAND_BOSS_ENCOUNTER` 并存）。
+/// 模型 id：`ENCOUNTER.NINJA_HAND_BOSS_ENCOUNTER`（v0.2.1403 起和其它 boss 同一套格式）。
 /// </summary>
 public class NinjaHandBossEncounter : CharBossEncounterBase<NinjaHandBoss>
 {
@@ -195,7 +195,7 @@ public class NinjaHandBossEncounter : CharBossEncounterBase<NinjaHandBoss>
 
 /// <summary>
 /// **嘉豪**的遭遇（`LEXNINJA_JIAHAO`，第三幕）—— v0.2.1384 起本模组自己的实现（native port 阶段 B-2）。
-/// 模型 id：`ENCOUNTER.LEX_NINJA_JIAHAO_BOSS_ENCOUNTER`（和附属的 `NINJA_JIAHAO_BOSS_ENCOUNTER` 并存）。
+/// 模型 id：`ENCOUNTER.NINJA_JIAHAO_BOSS_ENCOUNTER`（v0.2.1403 起和其它 boss 同一套格式）。
 /// </summary>
 public class NinjaJiahaoBossEncounter : CharBossEncounterBase<NinjaJiahaoBoss>
 {
@@ -223,8 +223,7 @@ public class NinjaJiahaoBossEncounter : CharBossEncounterBase<NinjaJiahaoBoss>
 /// <summary>
 /// **刀忍**的遭遇（`LEXNINJA_BLADE`，第一幕）—— v0.2.1383 起本模组自己的实现（native port 阶段 B-1）。
 ///
-/// ⚠ 模型 id 由类名推出来 ⇒ `ENCOUNTER.LEX_NINJA_BLADE_BOSS_ENCOUNTER`（附属那只是 `NINJA_BLADE_BOSS_ENCOUNTER`，
-///   两者并存不冲突）。阶段 C 删掉附属后可以把类名改回 `NinjaBladeBossEncounter`。
+/// ⚠ 模型 id 由类名推出来 ⇒ `ENCOUNTER.NINJA_BLADE_BOSS_ENCOUNTER`（v0.2.1403 起和其它 boss 同一套格式）。
 /// </summary>
 public class NinjaBladeBossEncounter : CharBossEncounterBase<NinjaBladeBoss>
 {
@@ -265,6 +264,32 @@ public class NinjaChefBossEncounter : CharBossEncounterBase<NinjaChefBoss>
     public override int? TierAct => 2;      // 第三幕
 
     // 地图图标：作者没有给这只 Boss 单独画，走基类兜底的剪影（用户规则：一个图标只对应唯一一只 Boss）
+}
+
+// ── ★ v0.2.1404（用户 2026-12-18：「让蕾忍与其它 boss 格式一致」）───────────────
+//   其它每一只 boss 除了「Boss 房版」还有一个**调试用「普通战斗房版」**（`*_BOSS_NORMAL_ENCOUNTER`：
+//   `RoomType => RoomType.Monster`，战斗生成在普通怪物房、不进 Boss 房）⇒ 5 只蕾忍也补齐，
+//   这样它们的模型 id 集合和别的 boss 完全同构：
+//     `NINJA_<名字>_BOSS` / `NINJA_<名字>_BOSS_ENCOUNTER` / `NINJA_<名字>_BOSS_NORMAL_ENCOUNTER`
+public sealed class NinjaBladeBossNormalEncounter : NinjaBladeBossEncounter
+{
+    public override RoomType RoomType => RoomType.Monster;
+}
+public sealed class NinjaHandBossNormalEncounter : NinjaHandBossEncounter
+{
+    public override RoomType RoomType => RoomType.Monster;
+}
+public sealed class NinjaMuBossNormalEncounter : NinjaMuBossEncounter
+{
+    public override RoomType RoomType => RoomType.Monster;
+}
+public sealed class NinjaJiahaoBossNormalEncounter : NinjaJiahaoBossEncounter
+{
+    public override RoomType RoomType => RoomType.Monster;
+}
+public sealed class NinjaChefBossNormalEncounter : NinjaChefBossEncounter
+{
+    public override RoomType RoomType => RoomType.Monster;
 }
 
 /// <summary>

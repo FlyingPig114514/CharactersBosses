@@ -11625,3 +11625,7 @@ Chronological action log.
 | 2026-12-18 13:32 | edit | `src/Hooks/Patches/NinjaAddonLoaderPatch.cs` | ok | 0 |
 | 2026-12-18 13:33 | write | `.tmp/fix-wiki-notes.py` | ok | 0 |
 | 2026-12-18 13:33 | write | `.tmp/fix-md-wording.py` | ok | 0 |
+| 2026-12-18 15:04 | edit | `src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-18 15:05 | write | `.tmp/fix-encounter-comments.py` | ok | 0 |
+| 2026-12-18 15:06 | write | `.tmp/patch-bosses-md-normal.py` | ok | 0 |
+| 2026-12-18 15:07 | edit | `src/Hooks/Patches/NinjaAddonLoaderPatch.cs` | ok | 0 |

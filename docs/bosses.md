@@ -87,13 +87,16 @@ fight IRONCLAD_BOSS_NORMAL_ENCOUNTER        fight SILENT_BOSS_NORMAL_ENCOUNTER
 fight SILENT_ENVENOM_BOSS_NORMAL_ENCOUNTER  fight SILENT_SLY_BOSS_NORMAL_ENCOUNTER
 fight SILENT_SHIV_BOSS_NORMAL_ENCOUNTER     fight DEFECT_BOSS_NORMAL_ENCOUNTER
 fight NECROBINDER_BOSS_NORMAL_ENCOUNTER     fight REGENT_BOSS_NORMAL_ENCOUNTER
+fight NINJA_BLADE_BOSS_NORMAL_ENCOUNTER     fight NINJA_HAND_BOSS_NORMAL_ENCOUNTER
+fight NINJA_MU_BOSS_NORMAL_ENCOUNTER        fight NINJA_JIAHAO_BOSS_NORMAL_ENCOUNTER
+fight NINJA_CHEF_BOSS_NORMAL_ENCOUNTER
 ```
 
 ## 注意
 
 1. **`fight` 每一场只出 1 只 Boss**（走的是单怪遭遇，不套「按玩家数排阵容」那套）；想看多 Boss 联机阵容得正常爬塔。
 2. 内部名字分 4 层，别混：
-   - 怪物模型 id `MONSTER.*` —— **每个角色只有 1 个**，同角色所有设计共用（例如电球机和黑球机都是 `MONSTER.DEFECT_BOSS`）；
+   - 怪物模型 id `MONSTER.*` —— 每个设计一个：`MONSTER.<角色>_<设计>_BOSS`（`MONSTER.DEFECT_DARK_BOSS`、`MONSTER.WATCHER_OMEGA_BOSS`、5 只蕾忍 `MONSTER.NINJA_<名字>_BOSS`），角色级那只（`MONSTER.DEFECT_BOSS`）仍在；
    - 阵容 Key（上表的 Key）—— 决定「用哪一套设计」，48 个；
    - 遭遇 id —— 上表的对战指令：原版角色 = `<Key>_BOSS_ENCOUNTER`；5 只蕾忍 = `NINJA_<名字>_BOSS_ENCOUNTER`（`LEXNINJA_CHEF` → `NINJA_CHEF_BOSS_ENCOUNTER`）；
    - C# 类 —— `Monsters.DefectBoss` 之类，12 个（7 个原版角色含愚者 / 观者 + 5 只蕾忍）。

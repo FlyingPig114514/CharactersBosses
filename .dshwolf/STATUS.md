@@ -1,3 +1,34 @@
+# 状态（2026-12-18，v0.2.1404 —— 蕾忍补齐「普通战斗房版」遭遇，id 集合和其它 boss 完全同构）
+
+## ✅ 本版（v0.2.1404）
+
+用户 2026-12-18：「**别的 boss id 也带 BOSS_ENCOUNTER 吗？让蕾忍与其它 boss 格式一致**」。
+
+**核对结果（其它 boss 的 id 形状）**：
+
+| 层 | 其它 boss | 蕾忍（v0.2.1403 之后） |
+| --- | --- | --- |
+| 怪物模型 | `MONSTER.DEFECT_DARK_BOSS`、`MONSTER.WATCHER_OMEGA_BOSS`（**每个设计一个**，外加角色级的 `MONSTER.DEFECT_BOSS`） | `MONSTER.NINJA_JIAHAO_BOSS` ✅ 同构 |
+| 遭遇（Boss 房，`fight` 用） | `DEFECT_DARK_BOSS_ENCOUNTER`、`NECROBINDER_OSTY_BOSS_ENCOUNTER`、`WATCHER_DIVINITY_BOSS_ENCOUNTER` —— **全都带 `_BOSS_ENCOUNTER`** | `NINJA_JIAHAO_BOSS_ENCOUNTER` ✅ |
+| 遭遇（普通战斗房，调试用） | `DEFECT_BOSS_NORMAL_ENCOUNTER`、`SILENT_SHIV_BOSS_NORMAL_ENCOUNTER` … | ❌ 之前没有 ⇒ **本版补上 5 个** |
+| 设计 Key（阵容 / 配置界面） | `DEFECT_DARK`（= id 前缀） | `LEXNINJA_JIAHAO`（作者命名；**没改**，见下） |
+
+**本版改动**：`CharBossEncounters.cs` 新加 5 个 `*NormalEncounter`（`RoomType => RoomType.Monster`，和其它 boss 的普通战斗房版一个写法）⇒
+`NINJA_BLADE_BOSS_NORMAL_ENCOUNTER` / `NINJA_HAND_BOSS_NORMAL_ENCOUNTER` / `NINJA_MU_BOSS_NORMAL_ENCOUNTER` /
+`NINJA_JIAHAO_BOSS_NORMAL_ENCOUNTER` / `NINJA_CHEF_BOSS_NORMAL_ENCOUNTER`。
+
+- 自检日志再加一行（`NinjaNativeSelfCheck`）：`蕾忍「普通战斗房版」id：NINJA_BLADE_BOSS_NORMAL_ENCOUNTER / …`——
+  实机 15:08 输出确认 5 个都登记进 ModelDb。
+- 顺手修了 `CharBossEncounters.cs` 里 4 条还写着 `ENCOUNTER.LEX_NINJA_*` 的过时注释；
+  `tools/wiki/make-bosses-md.ps1` 的「② 普通战斗房版」清单补 5 条蕾忍 + 改掉「怪物模型 id 每个角色只有 1 个」那句旧口径
+  （现在每个设计都有自己的 `MONSTER.<角色>_<设计>_BOSS`）。
+- 三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1404  OK`；已装机 + 重启（15:07，PID 27752）。
+- ⚠ **没改**：设计 Key 还是 `LEXNINJA_*`（作者命名）。它和 vanilla 的「Key = id 前缀」不同，
+  但改它要动 `BossKeys.All` / 配置界面的勾选数据（老配置里存的是 `LEXNINJA_*`，改名会被当成陌生 Key 丢掉）⇒ 等用户点头再说。
+- ⚠ 没上传创意工坊。
+
+---
+
 # 状态（2026-12-18，v0.2.1403 —— 5 只蕾忍的内部名字统一成 NINJA_<名字>_BOSS / _BOSS_ENCOUNTER）
 
 ## ✅ 本版（v0.2.1403）
