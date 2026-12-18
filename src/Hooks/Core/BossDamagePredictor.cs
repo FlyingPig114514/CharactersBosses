@@ -1483,6 +1483,20 @@ public static class BossDamagePredictor
                 ValueProp.Move, cardSource,
                 ModifyDamageHookType.All, CardPreviewMode.None, out _);
 
+            // ★★ v0.2.1401（用户 2026-12-18：「伽马伽马刀 显示 37 实际 40」）：
+            //   **「本回合还没到账的加伤」必须加在易伤倍率之前** —— 否则它不会被易伤放大，
+            //   而真打出去那一下是「(牌面 + 力量) × 易伤」。
+            //   实证（日志 12:55:43 / 12:55:49）：神力大耶稣把力量 7 → 14，
+            //   ① 预览那一次是 `(13 + 7) × 1.5 = 30`，再 `+ 7`（我们补的「翻倍多出来的力量」）= **37**；
+            //   ② 打完翻倍后重算是 `(13 + 14) × 1.5 = 40.5 → 40` = 实际伤害。
+            //   现在把这一笔并进 `ModifyDamage` 之前的加法里（见下面 `NinjaPreviewBonus.Additive`）。
+            try
+            {
+                int pendingAdd = CharacterBosses.Core.NinjaPreviewBonus.Additive(dealer, cardSource, victim);
+                if (pendingAdd > 0) value += pendingAdd;
+            }
+            catch { /* 纯预览 */ }
+
             // ★ v0.2.1002（用户 2026-11-28：「让施加易伤意图后的后续 boss 的攻击考虑新施加的易伤」）：
             //   原版管道只知道「现在」的能力状态 ⇒ 同一个敌方回合里排在前面的 Boss 待会儿先挂上的易伤
             //   它看不见，于是后面那记群攻的预览偏低（养手骨第 4 回合「击掌」群体易伤 + 巨石战「彼岸咆哮」群攻）。

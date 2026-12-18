@@ -689,7 +689,12 @@ public static class BossScriptPlanner
                 //   伤害 = **出手那一刻**的格挡；而且它自己的忍术还会**先**给 6（升级 9）点格挡 ⇒ 一并算进去。
                 bodySlamBlock: SafeEntry(card) == "BODY_SLAM"
                     ? simBlock
-                    : (SafeEntry(card) == "LEX_NINJA2_CARD_MONK_HAND" ? simBlock + MonkHandNinjutsuBlock(card) : -1),
+                    // ★★ v0.2.1401（用户 2026-12-18：「罗汉手 显示 26 实际 19」）：
+                    //   罗汉手**不再**在这里把「她此刻的格挡 + 忍术格挡」烤死 ——
+                    //   它的意图现在是 `LiveBlockAttackIntent`（每帧重算），这里只递
+                    //   **计划里排在它前面的牌会先给的格挡**（`simBlock`），其余三项（当前格挡 / 忍术含敏捷 /
+                    //   木乃伊格挡）都由 `NinjaPreviewBonus.LiveBlockBase` 每帧现场读。
+                    : (SafeEntry(card) == "LEX_NINJA2_CARD_MONK_HAND" ? simBlock : -1),
                 // 她自己的力量（奥斯提的牌不吃，见 IntentsFor 里的说明）
                 strengthBonus: inTurnStrength + pendingBruise,   // 后者 = 瘀伤（每段固定加值）
                 // ★ 2026-11-05：烟囱 / 开信刀的伤害挂在**触发它的这张牌**底下（不再进左侧独立列）；

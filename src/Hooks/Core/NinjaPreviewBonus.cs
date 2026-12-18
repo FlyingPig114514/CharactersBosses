@@ -46,6 +46,95 @@ internal static class NinjaPreviewBonus
            || entry == "LEX_NINJA2_CARD_GAMMA_BLAST"
            || entry == "SHOCKWAVE" || entry == "BREAK" || entry == "SQUASH" || entry == "METEOR_SHOWER";
 
+    /// <summary>
+    /// **还没到账的「加法」加伤**（在易伤倍率**之前**加进 `Hook.ModifyDamage` 的结果里）。
+    ///
+    /// 现在只有一条：**神力大耶稣**（`POWER_JESUS`）在本回合计划里排在前面 ⇒
+    /// 它把「你的每种正面效果」翻倍 ⇒ 她当前的力量 S 会变 2S ⇒ 这张攻击牌多打 S 那一下。
+    /// 实证（v0.2.1401）：力量 7 → 翻倍 14，`(13+7)×1.5 + 7 = 37`（错）／`(13+14)×1.5 = 40`（对）。
+    /// </summary>
+    internal static int Additive(Creature? dealer, CardModel? cardSource, Creature? victim)
+    {
+        try
+        {
+            if (cardSource == null) return 0;
+            var boss = dealer?.Monster as CharBossMonster;
+            if (boss == null || !NinjaBossRules.IsNinjaFamilyBoss(boss)) return 0;
+            string entry = string.Empty;
+            try { entry = cardSource.Id.Entry; } catch { entry = string.Empty; }
+            if (string.IsNullOrEmpty(entry) || entry == EntryPowerJesus) return 0;
+            return PendingStrengthDoubling(boss, cardSource);
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>
+    /// **罗汉手（`MONK_HAND`）打出那一刻的格挡值**（= 它的伤害牌面），每帧重算用（v0.2.1401）：
+    /// <list type="number">
+    ///   <item>她**此刻**的格挡（`owner.Block`，玩家回合里会被打掉 ⇒ 必须每帧读）；</item>
+    ///   <item>计划里排在它**前面**的牌会先给的格挡（`plannedAdd`，规划期算好的冻结值）；</item>
+    ///   <item>忍术付得起（蕾克拉 ≥ 忍术费用）时那笔忍术格挡 —— 卡面 `Block` **+ 敏捷**；</item>
+    ///   <item>「啊木乃伊啊木乃伊」的能力（`MummyPower`）：**花蕾克拉时**给 `MummyPower.Amount` 点格挡 ——
+    ///         忍术触发就会花 1 点蕾克拉 ⇒ 这笔在这张牌结算前到账。</item>
+    /// </list>
+    /// 日志实证（2026-12-18 手忍第 2 回合）：她的格挡 7 →（啊木乃伊 花蕾克拉）+4 = 11 →（忍术 6+敏捷 1）+7 = 18
+    /// ⇒ 实际伤害 = 18 + 力量 1 = **19**；旧预览是「预览时格挡 18 + 忍术 6 + 1」= 25 → 26。
+    /// </summary>
+    internal static int LiveBlockBase(CardModel? card, Creature? owner, int plannedAdd)
+    {
+        try
+        {
+            int total = Math.Max(0, plannedAdd);
+            if (owner != null) total += Math.Max(0, owner.Block);
+
+            // 忍术付得起吗（每帧读蕾克拉）
+            var player = card?.Owner ?? owner?.Player;
+            int ninjutsuCost = 0;
+            try { ninjutsuCost = NinjaKela.NinjutsuCost(card); } catch { ninjutsuCost = 0; }
+            bool canNinjutsu = false;
+            if (ninjutsuCost > 0 && player != null)
+            {
+                int kela = NinjaKela.ReadKela(player);
+                canNinjutsu = kela >= ninjutsuCost;
+            }
+            if (canNinjutsu)
+            {
+                int blockVar = 0;
+                try
+                {
+                    if (card != null && card.DynamicVars.TryGetValue("Block", out var v) && v != null)
+                        blockVar = (int)Math.Round(v.BaseValue);
+                }
+                catch { blockVar = 0; }
+                if (blockVar <= 0) blockVar = 6;                 // 罗汉手 的兜底（未升级 6 / 升级 9）
+                int dex = 0;
+                try { dex = Math.Max(0, (int)owner?.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.DexterityPower>()); }
+                catch { dex = 0; }
+                total += blockVar + dex;
+
+                // 木乃伊（啊木乃伊的能力）：花蕾克拉时给格挡 ⇒ 忍术这一花就会到账
+                try
+                {
+                    int mummy = 0;
+                    if (owner != null)
+                    {
+                        foreach (var p in owner.Powers)
+                        {
+                            if (p == null) continue;
+                            if (p.GetType().Name != "MummyPower") continue;
+                            mummy = (int)Math.Round((double)p.Amount);
+                            break;
+                        }
+                    }
+                    if (mummy > 0) total += mummy;
+                }
+                catch { /* 忽略 */ }
+            }
+            return Math.Max(0, total);
+        }
+        catch { return Math.Max(0, plannedAdd); }
+    }
+
     internal static decimal Apply(Creature? dealer, CardModel? cardSource, decimal value, Creature? victim)
     {
         try
@@ -73,15 +162,9 @@ internal static class NinjaPreviewBonus
                 if (!has) value *= 1.5m;
             }
 
-            // ③ ★ v0.2.1398（用户 2026-12-18）：「这里伽马伽马刀的伤害预览要考虑神力大耶稣增加的力量」
-            //   神力大耶稣（`POWER_JESUS`）把「你的每种正面效果」翻倍 ⇒ 她当前的力量 S 会变 2S，
-            //   排在它后面的攻击牌因此**多打 S 那一下**。意图是玩家回合算的（那时它还没打出去），
-            //   所以按她 `Plan` 里排在前面那张神力大耶稣补上（她已经带着那份力量时管道自己会算，这里不补）。
-            if (entry != EntryPowerJesus)
-            {
-                int addStr = PendingStrengthDoubling(boss, cardSource);
-                if (addStr > 0) value += addStr;
-            }
+            // ③ 神力大耶稣的「力量翻倍」那一下**不在这里**加 —— 它是一笔**加法**，
+            //   必须在易伤倍率**之前**加（见 `Additive`）；以前加在这里 ⇒ 少了易伤的 1.5 倍
+            //   （用户 2026-12-18：「伽马伽马刀 显示 37 实际 40」）。
         }
         catch { /* 纯预览 */ }
         return value;

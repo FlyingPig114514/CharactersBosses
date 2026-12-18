@@ -209,6 +209,83 @@ internal sealed class LiveSingleAttackIntent : SingleAttackIntent
 }
 
 /// <summary>
+/// **「伤害 = 当前格挡」那类牌的单段意图**（罗汉手 `MONK_HAND`）—— **每帧按她此刻的格挡重算**。
+///
+/// 为什么不能像别的牌那样把牌面烤死（用户 2026-12-18：「罗汉手 显示 26 实际 19」）：
+/// 她的格挡会在**玩家回合里**被她自己打掉（日志实证：预览时 18 → 她出手时只剩 7），
+/// 而她本回合要打的牌里还有「先给格挡」的（啊木乃伊的木乃伊格挡 +4、沙防掩意手 +19…）。
+/// 于是「牌面」= ①她**此刻**的格挡（每帧读） + ②计划里排在它前面的牌会先给的格挡（规划期算好的冻结值）
+/// + ③忍术付得起时的忍术格挡（含敏捷） + ④木乃伊（啊木乃伊的能力）在花蕾克拉时给的格挡。
+/// 这四项合起来才等于「她打出去那一刻的格挡」。
+/// </summary>
+internal sealed class LiveBlockAttackIntent : SingleAttackIntent
+{
+    private readonly MegaCrit.Sts2.Core.Models.CardModel _card;
+    private readonly int _plannedAdd;
+    private readonly int _plannedStance;
+
+    private int _cacheFrame = -1;
+    private int _cache;
+
+    public LiveBlockAttackIntent(MegaCrit.Sts2.Core.Models.CardModel card, int plannedBlockAdd)
+        : base(0)
+    {
+        _card = card;
+        _plannedAdd = Math.Max(0, plannedBlockAdd);
+        _plannedStance = BossIntentBuilder.StanceBake;
+    }
+
+    public override int GetTotalDamage(System.Collections.Generic.IEnumerable<Creature> targets, Creature owner)
+        => Value(targets, owner);
+
+    public override LocString GetIntentLabel(System.Collections.Generic.IEnumerable<Creature> targets, Creature owner)
+    {
+        var format = IntentLabelFormat;
+        format.Add("Damage", (decimal)Value(targets, owner));
+        return format;
+    }
+
+    private int Value(System.Collections.Generic.IEnumerable<Creature>? targets, Creature? owner)
+    {
+        int frame;
+        try { frame = (int)Godot.Engine.GetFramesDrawn(); }
+        catch { frame = -1; }
+        if (frame >= 0 && frame == _cacheFrame) return _cache;
+
+        try
+        {
+            Creature? victim = null;
+            try
+            {
+                foreach (var t in targets ?? Array.Empty<Creature>())
+                {
+                    if (t == null) continue;
+                    if (t.Monster != null) continue;
+                    victim = t;
+                    break;
+                }
+            }
+            catch { /* 忽略 */ }
+
+            int baseLive = Core.NinjaPreviewBonus.LiveBlockBase(_card, owner, _plannedAdd);
+            _cache = BossDamagePredictor.ScaleToPlannedStance(
+                _card, _card?.Owner?.Creature,
+                Math.Max(0, BossDamagePredictor.FinalDamage(_card, baseLive, victim)),
+                _plannedStance);
+            if (Core.InterceptPreview.LocalIsCovered(owner?.CombatState ?? victim?.CombatState)) _cache = 0;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 格挡类意图重算失败（保留上一次的数）: " + e.Message);
+        }
+        _cacheFrame = frame;
+        return _cache;
+    }
+
+    public override string ToString() => $"LiveBlockAttackIntent({_cache})";
+}
+
+/// <summary>
 /// 「每次渲染都重算」的**单段**攻击意图 —— 数字由调用方给的**委托**算（同一帧内缓存）。
 ///
 /// 为什么需要它（用户 2026-11-04 截图：「玩家有易伤，刀刃之舞还是 4×3」）：

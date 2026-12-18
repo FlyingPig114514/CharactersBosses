@@ -42,6 +42,8 @@ public static class LexHandNinjaDef
     internal const string CYiCut = "YiCut";
     internal const string CSwallowSteps = "SwallowSteps";
     internal const string CMonkHand = "MonkHand";
+    /// <summary>「受伤」= 原版状态牌 <c>Injury</c>（打不出，只能摆在手里）。用户 2026-12-18 加进第 6 / 11 回合。</summary>
+    internal const string CInjury = "Injury";
 
     internal static readonly string[] DeckCards =
     {
@@ -171,7 +173,9 @@ public static class LexHandNinjaDef
         turns.Add(Turn("T5 神力大耶稣+伽马伽马刀", P(CPowerJesus), Free(CGammaBlade), P(CStrikeNinja)));
         // ★ v0.2.1398：第 6 回合改成 沙防掩意手+ / 罗汉手 / 打击
         // ★ v0.2.1400（用户 2026-12-18）：「第 6 回合改为 打击、打击、沙防掩意手+」
-        turns.Add(Turn("T6 打击+打击+沙防", P(CStrikeNinja), P(CStrikeNinja), P(CSandDefendHand, true)));
+        // ★ v0.2.1401（用户 2026-12-18）：「第六回合的第二张打击换成受伤」——「受伤」= 原版状态牌 `Injury`
+        //   （打不出；`NinjaTypes.Any("Injury")` 走原版优先，能找到）。多出来那张打击留在手牌里不出。
+        turns.Add(Turn("T6 打击+受伤+沙防", P(CStrikeNinja), P(CInjury), P(CSandDefendHand, true)));
         turns.Add(Turn("T7 蓄能", P(CShakeShakeHands, true), P(CDarknessCrawl, true), Hold(CStrikeNinja)));
         // ★ v0.2.1399（用户 2026-12-18）：「第八回合改成 打击、一字切、防御」
         turns.Add(Turn("T8 打击+一字切+防御", P(CStrikeNinja), P(CYiCut), P(CDefendNinja)));
@@ -179,8 +183,11 @@ public static class LexHandNinjaDef
         //   伽马伽马刀 = 科学忍具 ⇒ 费用被当前蕾克拉抵到 0（同第 5 回合）⇒ 写 `CostThisTurn = 0`。
         turns.Add(Turn("T9 伽马伽马刀+防御", Free(CGammaBlade), P(CDefendNinja), P(CDefendNinja)));
         // ★ v0.2.1399（用户 2026-12-18）：「第 10 回合改成和第 6 回合一样」
-        turns.Add(Turn("T10 沙防+罗汉+打击", P(CSandDefendHand, true), P(CMonkHand), P(CStrikeNinja)));
-        turns.Add(Turn("T11 守", P(CStrikeNinja), P(CDefendNinja), P(CDefendNinja)));
+        // ★ v0.2.1401（用户 2026-12-18）：「第 10 回合改为 沙防掩意手+、防御、防御」
+        turns.Add(Turn("T10 沙防+防御+防御", P(CSandDefendHand, true), P(CDefendNinja), P(CDefendNinja)));
+        // ★ v0.2.1401（用户 2026-12-18）：「第 11 回合改为 罗汉手、打击、受伤（不出）」
+        //   受伤（`Injury`，状态牌）本来就打不出 ⇒ 它天然是「不出」那张。
+        turns.Add(Turn("T11 罗汉+打击+受伤", P(CMonkHand), P(CStrikeNinja), P(CInjury)));
 
         return new BossScript { Turns = turns, LoopFrom = 7, LoopLength = 5 };
     }

@@ -700,7 +700,16 @@ public static class BossIntentBuilder
         }
         else if (damage > 0)
         {
-            if (xHits > 0)
+            // ★★ v0.2.1401（用户 2026-12-18：「罗汉手 显示 26 实际 19」）：
+            //   罗汉手的伤害 = **她出手那一刻的格挡**，而那个数在玩家回合里会变（她自己被打掉格挡）
+            //   且她本回合还会先拿格挡 ⇒ 牌面**不能烤死**。改用 `LiveBlockAttackIntent`：
+            //   每帧按「此刻格挡 + 计划里前面那些牌会先给的格挡 + 忍术格挡(含敏捷) + 木乃伊格挡」重算。
+            if (string.Equals(entry, "LEX_NINJA2_CARD_MONK_HAND", StringComparison.Ordinal))
+            {
+                intents.Add(new LiveBlockAttackIntent(card, bodySlamBlock));
+                Logger.Log($"[CharBoss] 罗汉手意图：每帧按格挡重算（计划里先给的格挡 {bodySlamBlock}）");
+            }
+            else if (xHits > 0)
             {
                 // X 费牌（根除）：段数 = X（＝本回合花掉的能量），必须用 Raw 多段意图才画得出「10×4」；
                 // 原版 MultiAttackIntent 的可见文字内部走 GetSingleDamage，在这个手牌栏里只有一段。

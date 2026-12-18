@@ -11599,3 +11599,15 @@ Chronological action log.
 | 2026-12-18 12:51 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
 | 2026-12-18 12:51 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
 | 2026-12-18 12:53 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-18 13:06 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
+| 2026-12-18 13:06 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
+| 2026-12-18 13:06 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
+| 2026-12-18 13:06 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
+| 2026-12-18 13:06 | edit | `src/Hooks/Core/BossDamagePredictor.cs` | ok | 0 |
+| 2026-12-18 13:07 | edit | `src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-18 13:07 | edit | `src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-18 13:08 | edit | `src/Hooks/Core/RawAttackIntent.cs` | ok | 0 |
+| 2026-12-18 13:08 | edit | `src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-18 13:08 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-18 13:08 | edit | `src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-18 13:08 | edit | `src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |

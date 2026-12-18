@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-18 12:52",
+  "generatedAt": "2026-12-18 13:09",
   "cardNameMisses": [],
   "runtimeLoc": {
     "CHEF_NINJA_BOSS.name": "蕾忍",
@@ -11759,7 +11759,7 @@
                 ]
               },
               {
-                "note": "T6 打击+打击+沙防",
+                "note": "T6 打击+受伤+沙防",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
@@ -11775,15 +11775,16 @@
                     "played": true
                   },
                   {
-                    "name": "打击",
-                    "type": "StrikeNinja",
-                    "cost": 1,
-                    "cardType": "Attack",
+                    "name": "受伤",
+                    "type": "Injury",
+                    "cost": -1,
+                    "cardType": "Curse",
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
-                    "played": true
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
                   },
                   {
                     "name": "沙防掩意手",
@@ -11928,7 +11929,7 @@
                 ]
               },
               {
-                "note": "T10 沙防+罗汉+打击",
+                "note": "T10 沙防+防御+防御",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
@@ -11944,6 +11945,35 @@
                     "UpgradeMinAscension": 0,
                     "played": true
                   },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
+                    "name": "防御",
+                    "type": "DefendNinja",
+                    "cost": 1,
+                    "cardType": "Skill",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  }
+                ]
+              },
+              {
+                "note": "T11 罗汉+打击+受伤",
+                "energy": 3,
+                "shuffle": false,
+                "cards": [
                   {
                     "name": "罗汉手",
                     "type": "MonkHand",
@@ -11965,46 +11995,18 @@
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
                     "played": true
-                  }
-                ]
-              },
-              {
-                "note": "T11 守",
-                "energy": 3,
-                "shuffle": false,
-                "cards": [
-                  {
-                    "name": "打击",
-                    "type": "StrikeNinja",
-                    "cost": 1,
-                    "cardType": "Attack",
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
                   },
                   {
-                    "name": "防御",
-                    "type": "DefendNinja",
-                    "cost": 1,
-                    "cardType": "Skill",
+                    "name": "受伤",
+                    "type": "Injury",
+                    "cost": -1,
+                    "cardType": "Curse",
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
-                    "played": true
-                  },
-                  {
-                    "name": "防御",
-                    "type": "DefendNinja",
-                    "cost": 1,
-                    "cardType": "Skill",
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
                   }
                 ]
               }
