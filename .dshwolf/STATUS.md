@@ -1,3 +1,39 @@
+# 状态（2026-12-18，v0.2.1398 —— 手忍大改：去蛋 / 降级 5 张 / T1T2 2 费 / T4T5T6 重排 + 科学忍具减费 + 核子炎龙回蕾克拉 + 耶稣翻倍预览）
+
+## ✅ 本版（v0.2.1398）
+
+用户 2026-12-18 逐条（手忍 `LEXNINJA_HAND`）：
+
+| 用户原话 | 落点（`src\Hooks\Core\LexHandNinjaDef.cs`） |
+| --- | --- |
+| 移除其冻结之蛋；移除其火焰之蛋 | `RelicNames` 去掉 `FrozenEgg` / `MoltenEgg` ⇒ 现役遗物 = 藕盒 / 毒素之蛋 / 佩尔之肉 / 闪亮口红 |
+| 降级 啊木乃伊啊木乃伊、好男人也没的身手；降级 一字切、罗汉手（+ 第 5 回合的伽马伽马刀也不带 +） | 剧本里 5 张的 `Upgraded` 改 false；**并把它们从 `HandUpgradeEntries` 删掉**（那张表每回合开头会把手里这些牌补升级，不删会被当场升回去）⇒ 表里只剩 SHAKE / DARKNESS_CRAWL / PLASMA_HAND / SAND_DEFEND_HAND / NUCLEAR_DRAGON |
+| 1、2 回合应该是 2 费 | 新加 `Turn(note, energy, cards)` 重载（`BossTurn.Energy` 是 init-only ⇒ 必须新建对象）；T1、T2 = **2** |
+| 第 4 回合 = 核子炎龙+、离子手+、打击、一字切、防御（没费） | T4 改成这 5 张，能量 **2**（一字切是 **0 费**牌，2 点蕾克拉的忍术 ⇒ 0+1+1+0 = 2，防御 1 费正好打不出）。⚠ 写 3 的话防御就打得出去了 |
+| 第 5 回合 = 神力大耶稣、伽马伽马刀（科学忍具 ⇒ 耗能减到 0）、打击（没费） | T5 改成这 3 张；伽马伽马刀用 `CostThisTurn = 0`（新 `Free()` 助手）⇒ 卡面/意图/实扣都是 0 |
+| 伽马伽马刀的伤害预览要考虑神力大耶稣增加的力量 | `NinjaPreviewBonus` 加第 ③ 条：计划里排在前面的 `POWER_JESUS` 会把她的力量 S 翻倍 ⇒ 后面那张攻击牌多打 S（`PendingStrengthDoubling`，纯同步状态） |
+| 第 6 回合 = 沙防掩意手+、罗汉手、打击 | T6 改成这 3 张 |
+
+**两条机制层修复（用户实测的两个 bug）**：
+
+1. **科学忍具减费**：`LexNinja2.ScienceSingleton.TryModifyEnergyCostInCombat` = `modifierCost = 原费 − 当前蕾克拉`
+   （所以 6 费的伽马伽马刀在蕾克拉 ≥6 时是 0 费）。那条钩子对**影子玩家的剧本手牌**不生效 ⇒
+   `BossScriptPlanner` 加 `kelaPlan` 记账：起点 = 她此刻真实蕾克拉，随剧本顺序累加
+   （`POWER_JESUS` → ×2；`DynamicVars.LexKela()` 的张数；X 费牌 ×X；忍术牌扣掉 `NinjutsuCost`），
+   科学忍具牌的费用按 `max(0, cost − kelaPlan)` 记。新助手：`NinjaKela.IsScienceCard` / `KelaGainOf`（复用 `HasHandCard` 那套关键字反射）。
+2. **核子炎龙不涨蕾克拉**：`NuclearDragonPower` 的两笔分别挂在 `BeforeHandDraw`（玩家**抽牌**前）与
+   `AfterSideTurnEnd`（侧回合结束）—— 后者对影子玩家**会**跑（清空真的发生了），
+   但我们的手牌是剧本每回合重建、**根本不抽牌** ⇒ `BeforeHandDraw` 永远不触发 ⇒ +N 从来没发生。
+   `NinjaKela.TurnStart` 里自己补 `GrantNuclearDragon`（读 `NuclearDragonPower` 的 Amount，每回合只补一次），
+   并在 `TurnStart` 末尾补一次 `Mirror(boss)` —— 用户那句「清空后徽章没立刻同步 0」也是同一段流程的观感（徽章原本等下一帧）。
+
+**验证**：三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1398  OK`；已装机 + 重启（12:26，PID 10640）。
+百科重生成（`LEXNINJA_HAND` 那节）：遗物 4 件、T1/T2 能量 2、T4 = 核子炎龙+/离子手+/打击/一字切 + 防御（没费）、
+T5 = 神力大耶稣 + 伽马伽马刀（0费）+ 打击（没费）、T6 = 沙防掩意手+/罗汉手/打击。
+⚠ **没上传创意工坊**。
+
+---
+
 # 状态（2026-12-18，v0.2.1397 —— 修回手忍恐惧模式的额外遗物：金刚杵 + 意外光滑的石头）
 
 ## ✅ 本版（v0.2.1397）

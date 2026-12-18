@@ -336,6 +336,14 @@ internal static class NinjaKela
         TurnsSeen.TryGetValue(boss, out var seen);
         TurnsSeen[boss] = seen + 1;
 
+        // ⓑ″ ★ v0.2.1398（用户 2026-12-18：「他似乎并没有通过核子炎龙正常的获得蕾克拉」）：
+        //   核子炎龙的 `NuclearDragonPower` 是「回合开始 +N 蕾克拉、回合结束清空蕾克拉」。
+        //   原版那两笔分别写在 `BeforeHandDraw`（玩家抽牌前）与 `AfterSideTurnEnd`（侧回合结束）上：
+        //   · `AfterSideTurnEnd` 对影子玩家**会**跑（清空是真发生了 —— 用户实测看见了）；
+        //   · `BeforeHandDraw` 是**玩家抽牌**那条流水线的钩子，而我们的手牌是剧本每回合重建的、**根本不打抽牌**
+        //     ⇒ 那 +N 从来没发生。这里在「她回合开始」时自己补一次（每回合只补一次）。
+        GrantNuclearDragon(shadow, boss);
+
         // ⓒ 上一回合没花过蕾克拉 ⇒ +1（官方文案：「若本回合没有使用蕾克拉，回合结束时获得 1 点」）
         int now = ReadKela(shadow);
         if (TurnStartKela.TryGetValue(boss, out var before) && before >= 0 && now >= 0)
@@ -349,6 +357,86 @@ internal static class NinjaKela
             }
         }
         TurnStartKela[boss] = now;
+        // ★ v0.2.1398：本轮蕾克拉变动（藕盒 / 核子炎龙 / 返还）之后立刻把徽章数字对齐 ——
+        //   原来只能等下一帧的 `Mirror`，用户看着像「没立刻同步」。
+        try { Mirror(boss); } catch { /* 纯显示 */ }
+    }
+
+    /// <summary>
+    /// **核子炎龙的能力**（`NuclearDragonPower`）：她回合开始时获得「能力层数」点蕾克拉。
+    /// 只对「身上真有这颗 Power」的 Boss 生效；同一个 Boss 同一回合只补一次。
+    /// </summary>
+    private static void GrantNuclearDragon(Player shadow, CharBossMonster boss)
+    {
+        try
+        {
+            PowerModel? power = null;
+            var creature = boss.Creature;
+            if (creature != null)
+            {
+                foreach (var p in creature.Powers)
+                {
+                    if (p == null) continue;
+                    if (p.GetType().Name != "NuclearDragonPower") continue;
+                    power = p;
+                    break;
+                }
+            }
+            if (power == null) return;
+            int amount = 0;
+            try { amount = (int)power.Amount; } catch { amount = 0; }
+            if (amount <= 0) return;
+            if (NuclearDragonGranted.TryGetValue(boss, out var lastTurn) && lastTurn == TurnsSeen.GetValueOrDefault(boss)) return;
+            NuclearDragonGranted[boss] = TurnsSeen.GetValueOrDefault(boss);
+
+            int before = ReadKela(shadow);
+            Gain(shadow, amount, power);
+            Log($"核子炎龙：回合开始 +{amount} 点蕾克拉（{before} → {ReadKela(shadow)}）");
+        }
+        catch (Exception e) { Log("核子炎龙 +蕾克拉失败: " + e.Message); }
+    }
+
+    /// <summary>「核子炎龙的 +蕾克拉」这一回合补过没有（每只 Boss 记上一次补的是第几回合）。</summary>
+    private static readonly Dictionary<CharBossMonster, int> NuclearDragonGranted = new();
+
+    // ── ④ 科学忍具（Science 关键字）：费用 = 原费 − 当前蕾克拉 ────────────────
+    private static readonly Dictionary<string, object?> NinjaKeywords = new(StringComparer.Ordinal);
+
+    /// <summary>这张牌带不带蕾忍模组的某个关键字（`Science` / `Hand` / `Blade` / `RenShu`）。</summary>
+    private static bool HasNinjaKeyword(CardModel? card, string field)
+    {
+        try
+        {
+            if (card == null) return false;
+            if (!NinjaKeywords.TryGetValue(field, out var kw) || kw == null)
+            {
+                var t = NinjaTypes.T("NinjaKeyword");
+                kw = t?.GetField(field, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(null);
+                NinjaKeywords[field] = kw;
+            }
+            if (kw == null) return false;
+            var keywords = card.Keywords;
+            if (keywords == null) return false;
+            foreach (var k in keywords) if (k != null && k.Equals(kw)) return true;
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    /// <summary>「科学忍具」（`NinjaKeyword.Science`）—— 这类牌的费用会被当前蕾克拉抵掉。</summary>
+    internal static bool IsScienceCard(CardModel? card) => HasNinjaKeyword(card, "Science");
+
+    /// <summary>这张牌自己会给多少点蕾克拉（`DynamicVars.LexKela()`；X 费牌是「每次 1 点」，调用方乘 X）。</summary>
+    internal static int KelaGainOf(CardModel? card)
+    {
+        try
+        {
+            EnsureReflection();
+            if (card == null || _lexKelaExt == null) return 0;
+            int v = ExtVarInt(card.DynamicVars, _lexKelaExt);
+            return v > 0 ? v : 0;
+        }
+        catch { return 0; }
     }
 
     /// <summary>把附属 `NinjaBossState.Cooldown` 清零并把能力层数写回 0（战斗开始时用）。</summary>

@@ -423,7 +423,7 @@ footer.page code{color:#a2968a}
 <script>
 window.BOSS_DATA = {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-18 10:56",
+  "generatedAt": "2026-12-18 12:25",
   "cardNameMisses": [],
   "runtimeLoc": {
     "CHEF_NINJA_BOSS.name": "蕾忍",
@@ -11882,9 +11882,9 @@ window.BOSS_DATA = {
           "deck": [
             "握握手，握握双手+",
             "暗秽爬行+",
-            "啊木乃伊啊木乃伊+",
+            "啊木乃伊啊木乃伊",
             "打击",
-            "好男人也没的身手+",
+            "好男人也没的身手",
             "防御"
           ],
           "deckRegistered": [
@@ -11909,8 +11909,6 @@ window.BOSS_DATA = {
           "relics": [
             "藕盒",
             "毒素之蛋",
-            "冻结之蛋",
-            "熔火之蛋",
             "佩尔之肉",
             "闪亮口红"
           ],
@@ -11931,15 +11929,15 @@ window.BOSS_DATA = {
             "deckFromScript": [
               "握握手，握握双手+",
               "暗秽爬行+",
-              "啊木乃伊啊木乃伊+",
+              "啊木乃伊啊木乃伊",
               "打击",
-              "好男人也没的身手+",
+              "好男人也没的身手",
               "防御"
             ],
             "turns": [
               {
                 "note": "T1 握手+暗秽",
-                "energy": 3,
+                "energy": 2,
                 "shuffle": false,
                 "cards": [
                   {
@@ -11986,7 +11984,7 @@ window.BOSS_DATA = {
               },
               {
                 "note": "T2 木乃伊+打击",
-                "energy": 3,
+                "energy": 2,
                 "shuffle": false,
                 "cards": [
                   {
@@ -11994,7 +11992,6 @@ window.BOSS_DATA = {
                     "type": "MummyMummy",
                     "cost": 1,
                     "cardType": "Power",
-                    "Upgraded": true,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
@@ -12039,7 +12036,6 @@ window.BOSS_DATA = {
                     "type": "ManTooWeak",
                     "cost": 2,
                     "cardType": "Power",
-                    "Upgraded": true,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
@@ -12075,8 +12071,8 @@ window.BOSS_DATA = {
                 ]
               },
               {
-                "note": "T4 炎龙+一字切+寒泥+打击防御",
-                "energy": 3,
+                "note": "T4 炎龙+离子+打击一字切",
+                "energy": 2,
                 "shuffle": false,
                 "cards": [
                   {
@@ -12092,21 +12088,9 @@ window.BOSS_DATA = {
                     "played": true
                   },
                   {
-                    "name": "一字切",
-                    "type": "YiCut",
-                    "cost": 0,
-                    "cardType": "Attack",
-                    "Upgraded": true,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "played": true
-                  },
-                  {
-                    "name": "寒泥挪燕步",
-                    "type": "SwallowSteps",
-                    "cost": 0,
+                    "name": "离子手",
+                    "type": "PlasmaHand",
+                    "cost": 1,
                     "cardType": "Skill",
                     "Upgraded": true,
                     "DamageOverride": 0,
@@ -12127,6 +12111,17 @@ window.BOSS_DATA = {
                     "played": true
                   },
                   {
+                    "name": "一字切",
+                    "type": "YiCut",
+                    "cost": 0,
+                    "cardType": "Attack",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
                     "name": "防御",
                     "type": "DefendNinja",
                     "cost": 1,
@@ -12135,12 +12130,13 @@ window.BOSS_DATA = {
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
-                    "played": true
+                    "played": false,
+                    "reason": "没费"
                   }
                 ]
               },
               {
-                "note": "T5 神力大耶稣",
+                "note": "T5 神力大耶稣+伽马伽马刀",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
@@ -12156,45 +12152,39 @@ window.BOSS_DATA = {
                     "played": true
                   },
                   {
+                    "name": "伽马伽马刀",
+                    "type": "GammaBlade",
+                    "cost": 6,
+                    "cardType": "Attack",
+                    "CostThisTurn": 0,
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": true
+                  },
+                  {
                     "name": "打击",
                     "type": "StrikeNinja",
                     "cost": 1,
                     "cardType": "Attack",
-                    "DisplayOnly": true,
-                    "NotDrawn": true,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
-                    "ReasonOverride": "no_energy",
                     "played": false,
-                    "reason": "no_energy"
-                  },
-                  {
-                    "name": "防御",
-                    "type": "DefendNinja",
-                    "cost": 1,
-                    "cardType": "Skill",
-                    "DisplayOnly": true,
-                    "NotDrawn": true,
-                    "DamageOverride": 0,
-                    "BlockOverride": 0,
-                    "ExtraAoe": 0,
-                    "UpgradeMinAscension": 0,
-                    "ReasonOverride": "no_energy",
-                    "played": false,
-                    "reason": "no_energy"
+                    "reason": "没费"
                   }
                 ]
               },
               {
-                "note": "T6 离子+防御打击",
+                "note": "T6 沙防+罗汉+打击",
                 "energy": 3,
                 "shuffle": false,
                 "cards": [
                   {
-                    "name": "离子手",
-                    "type": "PlasmaHand",
+                    "name": "沙防掩意手",
+                    "type": "SandDefendHand",
                     "cost": 1,
                     "cardType": "Skill",
                     "Upgraded": true,
@@ -12205,10 +12195,10 @@ window.BOSS_DATA = {
                     "played": true
                   },
                   {
-                    "name": "防御",
-                    "type": "DefendNinja",
+                    "name": "罗汉手",
+                    "type": "MonkHand",
                     "cost": 1,
-                    "cardType": "Skill",
+                    "cardType": "Attack",
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
@@ -12285,7 +12275,6 @@ window.BOSS_DATA = {
                     "type": "YiCut",
                     "cost": 0,
                     "cardType": "Attack",
-                    "Upgraded": true,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
@@ -12297,7 +12286,6 @@ window.BOSS_DATA = {
                     "type": "GammaBlade",
                     "cost": 6,
                     "cardType": "Attack",
-                    "Upgraded": true,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
@@ -12372,7 +12360,6 @@ window.BOSS_DATA = {
                     "type": "MonkHand",
                     "cost": 1,
                     "cardType": "Attack",
-                    "Upgraded": true,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,

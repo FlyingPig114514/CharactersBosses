@@ -248,6 +248,14 @@ public static class BossScriptPlanner
         //   所以必须自己按剧本顺序记账，否则它永远被判成「3 费打不起」而跳过。
         int attacksPlannedThisTurn = 0;
 
+        // ★ v0.2.1398（用户 2026-12-18）：「伽马伽马刀因为它是科学忍具，所以耗能会被减到 0」
+        //   ⇒ 蕾忍模组的 `ScienceSingleton.TryModifyEnergyCostInCombat`：**科学忍具牌的费用 = 原费 − 当前蕾克拉**。
+        //   原版那条钩子对**影子玩家的剧本手牌**不生效（我们不走原版出牌管线），所以这里自己按同一语义记账：
+        //   `kelaPlan` 起点 = 她此刻真实的蕾克拉，然后随剧本顺序一路上涨/翻倍/扣掉
+        //   （`神力大耶稣` 会**翻倍**蕾克拉 —— 用户第 5 回合就靠这个把 6 费的伽马伽马刀打出去）。
+        int kelaPlan = -1;
+        try { kelaPlan = CharacterBosses.Core.NinjaKela.ReadKela(boss.Shadow); } catch { kelaPlan = -1; }
+
         // ★ v0.2.302（用户 2026-11-02：①「第二回合的第二张打击（被惊逃打出的）没有算预备打击的临时力量」、
         //   ②「第三回合的第 4 张踩踏没有计算手里剑」）：
         //   本回合**还没到账**的临时力量。两种来源：
@@ -544,6 +552,15 @@ public static class BossScriptPlanner
                         skipped.Add($"{card.Id.Entry}(预借时间 +{borrowed}：{before}->{cost})");
                 }
             }
+            // ★ v0.2.1398：**科学忍具**（`NinjaKeyword.Science`）—— 费用 = 原费 − 当前蕾克拉
+            //   （`LexNinja2.ScienceSingleton.TryModifyEnergyCostInCombat`；用户第 5 回合的伽马伽马刀 6 → 0）。
+            if (kelaPlan > 0 && CharacterBosses.Core.NinjaKela.IsScienceCard(card))
+            {
+                int beforeSci = cost;
+                cost = Math.Max(0, cost - kelaPlan);
+                if (cost != beforeSci)
+                    skipped.Add($"{card.Id.Entry}(科学忍具减费 {beforeSci} − 蕾克拉 {kelaPlan} = {cost})");
+            }
             if (cost > energy || starCost > stars)
             {
                 // ⚠ 这条消息**也覆盖星费不足**（原来只写 `cost>energy`，看不出到底是费还是星不够 ——
@@ -556,6 +573,28 @@ public static class BossScriptPlanner
             if (target == null) { skipped.Add(card.Id.Entry + "(没目标)"); continue; }
 
             used.Add(card);
+
+            // ★ v0.2.1398：把这张牌对**蕾克拉**的影响记进 `kelaPlan`（给后面的科学忍具牌算费用用）。
+            //   · 神力大耶稣（`POWER_JESUS`）：「你的每种正面效果和蕾克拉**翻倍**」⇒ kelaPlan ×2；
+            //   · 握握手 / 离子手：`DynamicVars.LexKela()` 那个数；暗秽爬行是 X 费牌 ⇒ 那个数 × X；
+            //   · 忍术牌（一字切 / 罗汉手 / 沙防掩意手）：够就扣掉它的忍术费用。
+            if (kelaPlan >= 0)
+            {
+                try
+                {
+                    string kelaEntry = SafeEntry(card);
+                    if (kelaEntry == "LEX_NINJA2_CARD_POWER_JESUS") kelaPlan *= 2;
+                    int kelaGain = CharacterBosses.Core.NinjaKela.KelaGainOf(card);
+                    if (kelaGain > 0)
+                    {
+                        if (IsXCost(card) || entry.SpendsAllEnergy) kelaGain *= Math.Max(1, cost);
+                        kelaPlan += kelaGain;
+                    }
+                    int kelaSpend = CharacterBosses.Core.NinjaKela.NinjutsuCost(card);
+                    if (kelaSpend > 0 && kelaPlan >= kelaSpend) kelaPlan -= kelaSpend;
+                }
+                catch { /* 记账失败就当不知道 */ }
+            }
             // ★ v0.2.339（用户 2026-11-03：「伤害预览没有计算致死性的加成」）：
             //   「致死性」（`LethalityPower`）只让**每回合第一张攻击牌**增伤 50%，而它判定
             //   「是不是第一张」靠的是战斗历史（`History.CardPlaysStarted`）—— 规划期历史里一张牌都没打，

@@ -28,6 +28,8 @@ internal static class NinjaPreviewBonus
 {
     private const string EntryLanBlade = "LEX_NINJA2_CARD_LAN_BLADE";
     private const string EntrySharp = "LEX_NINJA2_CARD_SHARPEN_TO_KILL";
+    /// <summary>神力大耶稣（`PowerJesus`）：把她的**所有正面效果与蕾克拉翻倍**（力量、敏捷…都 ×2）。</summary>
+    private const string EntryPowerJesus = "LEX_NINJA2_CARD_POWER_JESUS";
 
     /// <summary>刀系忍术（吃 `BladePowerUp` 的那些牌）。</summary>
     private static bool IsBladeCard(string entry)
@@ -69,6 +71,16 @@ internal static class NinjaPreviewBonus
                 bool has = false;
                 try { has = BossDamagePredictor.HasVulnerable(victim); } catch { has = false; }
                 if (!has) value *= 1.5m;
+            }
+
+            // ③ ★ v0.2.1398（用户 2026-12-18）：「这里伽马伽马刀的伤害预览要考虑神力大耶稣增加的力量」
+            //   神力大耶稣（`POWER_JESUS`）把「你的每种正面效果」翻倍 ⇒ 她当前的力量 S 会变 2S，
+            //   排在它后面的攻击牌因此**多打 S 那一下**。意图是玩家回合算的（那时它还没打出去），
+            //   所以按她 `Plan` 里排在前面那张神力大耶稣补上（她已经带着那份力量时管道自己会算，这里不补）。
+            if (entry != EntryPowerJesus)
+            {
+                int addStr = PendingStrengthDoubling(boss, cardSource);
+                if (addStr > 0) value += addStr;
             }
         }
         catch { /* 纯预览 */ }
@@ -115,6 +127,45 @@ internal static class NinjaPreviewBonus
         }
         catch { /* 忽略 */ }
         return 0;
+    }
+
+    /// <summary>
+    /// 计划里排在这张牌**前面**的「神力大耶稣」会把她的力量翻倍 ⇒ 这张牌多打「她当前力量」那一下。
+    ///
+    /// 判据都是同步状态：`boss.Plan`（本回合的出牌计划）+ 她身上此刻的 `StrengthPower`。
+    /// 注意：**已经打出去之后**（力量真的翻倍了）就不再补 —— 那时 `Plan` 里不再有它，管道自己会算。
+    /// </summary>
+    private static int PendingStrengthDoubling(CharBossMonster boss, CardModel card)
+    {
+        try
+        {
+            var plan = boss.Plan;
+            if (plan == null) return 0;
+            bool pending = false;
+            foreach (var play in plan)
+            {
+                var planned = play?.Card;
+                if (planned == null) continue;
+                if (ReferenceEquals(planned, card)) break;
+                string e = string.Empty;
+                try { e = planned.Id.Entry; } catch { e = string.Empty; }
+                if (e == EntryPowerJesus) { pending = true; break; }
+            }
+            if (!pending) return 0;
+
+            decimal strength = 0m;
+            var creature = boss.Creature;
+            if (creature == null) return 0;
+            foreach (var p in creature.Powers)
+            {
+                if (p == null) continue;
+                if (p.GetType().Name != "StrengthPower") continue;
+                try { strength = p.Amount; } catch { strength = 0m; }
+                break;
+            }
+            return strength > 0m ? (int)strength : 0;
+        }
+        catch { return 0; }
     }
 
     private static bool PendingVulnerable(CharBossMonster boss, CardModel card)

@@ -359,7 +359,10 @@
         "T8 导弹+离子手+握握手": "T8 Missile + Plasma Hand + Shake Both Hands",
         "T9 防卫+升龙+佛和神呐+攻防": "T9 Guard + Rising Dragon + The Deities + Offense/Defense",
         "T10 紊乱升龙+龙火拳+佛和神呐+香蕉": "T10 Chaos Rising Dragon + Firedrake Punch + The Deities + Banana",
-        "T11 守+握握手+佛和神呐+勒里酥": "T11 Hold + Shake Both Hands + The Deities + Pastry"
+        "T11 守+握握手+佛和神呐+勒里酥": "T11 Hold + Shake Both Hands + The Deities + Pastry",
+        "T4 炎龙+离子+打击一字切": "T4 Nuclear Dragon + Plasma Hand + Strike + Ichi Blade",
+        "T5 神力大耶稣+伽马伽马刀": "T5 Power Jesus + Gamma Blade",
+        "T6 沙防+罗汉+打击": "T6 Sand Guard + Arhat Hand + Strike"
     },
     "phrases": {
         "次": "times",

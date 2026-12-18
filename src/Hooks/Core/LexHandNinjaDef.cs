@@ -12,8 +12,10 @@ namespace CharacterBosses.Core;
 /// 数值 / 剧本 / 遗物 / 优先序照作者（雨烟）`CharBossesNinja` v0.10.22 原样：
 /// <list type="bullet">
 ///   <item>11 回合剧本、第 7 回合起 5 回合循环；</item>
-///   <item>遗物：藕盒 / 毒素之蛋 / 冻结之蛋 / 熔火之蛋 / 佩尔之肉 / 闪亮口红（+ 涅奥的祝福）；</item>
-///   <item>能量 3、手牌 5；血量走**涅奥口径**：68 + 120 + 180 = **368**（作者的 213 / 进阶 9 的 223 不再生效）。</item>
+///   <item>遗物：藕盒 / 毒素之蛋 / 佩尔之肉 / 闪亮口红（+ 涅奥的祝福）
+///         —— ★ v0.2.1398（用户 2026-12-18）**去掉了冻结之蛋与火焰之蛋**；</item>
+///   <item>能量 3、手牌 5（★ v0.2.1398：**第 1、2 回合是 2 费**）；血量走**涅奥口径**：68 + 120 + 180 = **368**
+///         （作者的 213 / 进阶 9 的 223 不再生效）。</item>
 /// </list>
 ///
 /// 专属机制「**得到所有手**」在 <see cref="LexHandNinjaMechanics"/>（每 10 张手系忍术偷 1 张；
@@ -50,7 +52,10 @@ public static class LexHandNinjaDef
 
     internal static readonly string[] RelicNames =
     {
-        "LotusBox", "ToxicEgg", "FrozenEgg", "MoltenEgg", "PaelsFlesh", "SparklingRouge",
+        // ★ v0.2.1398（用户 2026-12-18：「移除其冻结之蛋」「移除其火焰之蛋」）：
+        //   冻结之蛋（FrozenEgg，把能力牌升级）与火焰之蛋（MoltenEgg，把攻击牌升级）都去掉了
+        //   ⇒ 现役遗物：藕盒 / 毒素之蛋 / 佩尔之肉 / 闪亮口红（+ 涅奥的祝福）。
+        "LotusBox", "ToxicEgg", "PaelsFlesh", "SparklingRouge",
     };
 
     internal static readonly string[] PriorityCards =
@@ -59,11 +64,17 @@ public static class LexHandNinjaDef
         CYiCut, CSwallowSteps, CMonkHand, CStrikeNinja, CDefendNinja,
     };
 
-    /// <summary>手忍回合开始会被我们「补升级」的牌（作者 `UpgradeHandNinjaHand` 那张表）。</summary>
+    /// <summary>
+    /// 手忍回合开始会被我们「补升级」的牌（作者 `UpgradeHandNinjaHand` 那张表）。
+    ///
+    /// ★ v0.2.1398（用户 2026-12-18）：「降级 啊木乃伊啊木乃伊、好男人也没的身手」+
+    ///   「降级 一字切和罗汉手」+ 第 5 回合的伽马伽马刀也不再是升级版
+    ///   ⇒ 这 5 张从表里去掉（**这张表会在每回合开头把手里这些牌补成升级版**，不去掉的话
+    ///   剧本里写「未升级」也会被它当场升回去）。
+    /// </summary>
     internal static readonly string[] HandUpgradeEntries =
     {
-        "SHAKE", "DARKNESS_CRAWL", "MUMMY", "PLASMA_HAND", "GAMMA_BLADE", "MAN_TOO_WEAK",
-        "SAND_DEFEND_HAND", "NUCLEAR_DRAGON", "YI_CUT", "MONK_HAND",
+        "SHAKE", "DARKNESS_CRAWL", "PLASMA_HAND", "SAND_DEFEND_HAND", "NUCLEAR_DRAGON",
     };
 
     private static readonly Lazy<BossDefinition> _def = new(Build, isThreadSafe: true);
@@ -125,22 +136,33 @@ public static class LexHandNinjaDef
         return def;
     }
 
-    // ── 剧本：11 回合、循环 7~11（作者原样）────────────────────────────────
+    // ── 剧本：11 回合、循环 7~11（作者原样 + 用户 2026-12-18 的一批改动）──────
     private static BossScript BuildScript()
     {
         var turns = new List<BossTurn>();
 
-        turns.Add(Turn("T1 握手+暗秽", P(CShakeShakeHands, true), P(CDarknessCrawl, true), Hold(CDefendNinja)));
-        turns.Add(Turn("T2 木乃伊+打击", P(CMummyMummy, true), P(CStrikeNinja), Hold(CDefendNinja)));
-        turns.Add(Turn("T3 身手+防御", P(CManTooWeak, true), P(CDefendNinja), Hold(CStrikeNinja)));
-        turns.Add(Turn("T4 炎龙+一字切+寒泥+打击防御",
-            P(CNuclearDragon, true), P(CYiCut, true), P(CSwallowSteps, true), P(CStrikeNinja), P(CDefendNinja)));
-        turns.Add(Turn("T5 神力大耶稣", P(CPowerJesus), Hold(CStrikeNinja), Hold(CDefendNinja)));
-        turns.Add(Turn("T6 离子+防御打击", P(CPlasmaHand, true), P(CDefendNinja), P(CStrikeNinja)));
+        // ★ v0.2.1398（用户 2026-12-18）：**第 1、2 回合是 2 费**（涅奥的祝福 −1 ⇒ 3−1=2），
+        //   之前写死成 3 ⇒ 暗秽爬行（X 费）会吃掉 3 点而不是 2 点、蕾克拉也多算了 1。
+        turns.Add(Turn("T1 握手+暗秽", 2, P(CShakeShakeHands, true), P(CDarknessCrawl, true), Hold(CDefendNinja)));
+        turns.Add(Turn("T2 木乃伊+打击", 2, P(CMummyMummy), P(CStrikeNinja), Hold(CDefendNinja)));
+        turns.Add(Turn("T3 身手+防御", P(CManTooWeak), P(CDefendNinja), Hold(CStrikeNinja)));
+        // ★ v0.2.1398：第 4 回合改成 核子炎龙+ / 离子手+ / 打击 / 一字切 / 防御（防御没费）
+        //   ⚠ 能量写 **2**：一字切是 **0 费**牌（2 点蕾克拉的忍术）⇒ 核子炎龙+(0) + 离子手+(1) + 打击(1) + 一字切(0) = 2，
+        //     防御（1 费）正好打不出来 —— 和用户的「防御（没费）」一致（写 3 的话防御就打得出去了）。
+        turns.Add(Turn("T4 炎龙+离子+打击一字切", 2,
+            P(CNuclearDragon, true), P(CPlasmaHand, true), P(CStrikeNinja), P(CYiCut), P(CDefendNinja)));
+        // ★ v0.2.1398：第 5 回合改成 神力大耶稣 / 伽马伽马刀 / 打击（没费）。
+        //   伽马伽马刀是**科学忍具**（`NinjaKeyword.Science`）：费用 = 原费 6 − 当前蕾克拉
+        //   （`ScienceSingleton.TryModifyEnergyCostInCombat`）⇒ 这一回合她的蕾克拉是 6 以上、再被神力大耶稣翻倍
+        //   ⇒ 实付 **0**。这里直接写 `CostThisTurn = 0`（卡面 / 意图 / 实扣三者一致，同「趁势打击」那一套）；
+        //   至于「科学忍具减费」本身我们也按同语义接进了规划期（见 `BossScriptPlanner` 的 `kelaPlan`）。
+        turns.Add(Turn("T5 神力大耶稣+伽马伽马刀", P(CPowerJesus), Free(CGammaBlade), P(CStrikeNinja)));
+        // ★ v0.2.1398：第 6 回合改成 沙防掩意手+ / 罗汉手 / 打击
+        turns.Add(Turn("T6 沙防+罗汉+打击", P(CSandDefendHand, true), P(CMonkHand), P(CStrikeNinja)));
         turns.Add(Turn("T7 蓄能", P(CShakeShakeHands, true), P(CDarknessCrawl, true), Hold(CStrikeNinja)));
-        turns.Add(Turn("T8 一字切+伽马+防御", P(CYiCut, true), P(CGammaBlade, true), P(CDefendNinja)));
+        turns.Add(Turn("T8 一字切+伽马+防御", P(CYiCut), P(CGammaBlade), P(CDefendNinja)));
         turns.Add(Turn("T9 防御打击", P(CDefendNinja), P(CStrikeNinja), Hold(CDefendNinja)));
-        turns.Add(Turn("T10 罗汉+沙防+打击", P(CMonkHand, true), P(CSandDefendHand, true), P(CStrikeNinja)));
+        turns.Add(Turn("T10 罗汉+沙防+打击", P(CMonkHand), P(CSandDefendHand, true), P(CStrikeNinja)));
         turns.Add(Turn("T11 守", P(CStrikeNinja), P(CDefendNinja), P(CDefendNinja)));
 
         return new BossScript { Turns = turns, LoopFrom = 7, LoopLength = 5 };
@@ -153,11 +175,27 @@ public static class LexHandNinjaDef
         return new BossTurn { Note = note, Cards = list };
     }
 
+    /// <summary>带显式能量的回合（0 = 不覆盖，按该幕默认能量走）。`BossTurn.Energy` 是 init-only ⇒ 只能建新对象。</summary>
+    private static BossTurn Turn(string note, int energy, params ScriptCard?[] cards)
+    {
+        var list = new List<ScriptCard>();
+        foreach (var c in cards) if (c != null) list.Add(c);
+        return new BossTurn { Note = note, Cards = list, Energy = energy };
+    }
+
     private static ScriptCard? P(string name, bool upgraded = false)
     {
         var t = NinjaTypes.Any(name);
         if (t == null) { NinjaTypes.NoteMissing("牌 " + name); return null; }
         return new ScriptCard { Card = t, Upgraded = upgraded };
+    }
+
+    /// <summary>**0 费**打出（`CostThisTurn = 0` 改的是这一张实例的 `EnergyCost` ⇒ 卡面 / 意图 / 实扣一致）。</summary>
+    private static ScriptCard? Free(string name)
+    {
+        var t = NinjaTypes.Any(name);
+        if (t == null) { NinjaTypes.NoteMissing("牌 " + name); return null; }
+        return new ScriptCard { Card = t, CostThisTurn = 0 };
     }
 
     /// <summary>摆手里不出（作者的 `Hold&lt;T&gt;`）。</summary>
