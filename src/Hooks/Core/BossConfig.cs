@@ -81,7 +81,8 @@ public static class BossConfig
         /// <summary>
         /// ★ v0.2.1393：「5 只蕾忍 Boss 已经补进老勾选里了」的一次性标志（见
         /// <c>Core/BossSelection.MigrateNinjaPicks</c>）。
-        /// 勾选是白名单 ⇒ 老存档里没有 `LEXNINJA_*` 会把新加的 5 只整个滤掉；
+        /// 勾选是白名单 ⇒ 老存档里没有任何蕾忍 Key（那时叫 `LEXNINJA_*`，v0.2.1405 起 `NINJA_*`）
+        /// 会把新加的 5 只整个滤掉；
         /// 补过一次就置 true，以后玩家**故意**取消蕾忍也不会被重新加回来。
         /// </summary>
         [JsonPropertyName("ninjaPicksMigrated")] public bool NinjaPicksMigrated { get; set; }

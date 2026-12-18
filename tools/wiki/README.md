@@ -68,8 +68,8 @@ powershell -ExecutionPolicy Bypass -File tools\wiki\make-xlsx.ps1
 
 ## 三之二、蕾忍那 5 只（2026-12-17 / v0.2.1392 追加）
 
-5 只蕾忍 Boss（刀忍 `LEXNINJA_BLADE` / 手忍 `LEXNINJA_HAND` / 姆忍 `LEXNINJA_MU` /
-嘉豪 `LEXNINJA_JIAHAO` / 厨忍 `LEXNINJA_CHEF`）现在也在百科里（一层 1 只、二层 2 只、三层 2 只 ⇒ 全表 48 套）。
+5 只蕾忍 Boss（刀忍 `NINJA_BLADE` / 手忍 `NINJA_HAND` / 姆忍 `NINJA_MU` /
+嘉豪忍 `NINJA_JIAHAO` / 厨忍 `NINJA_CHEF`；v0.2.1405 起 Key 从 `LEXNINJA_*` 改成 `NINJA_*`）现在也在百科里（一层 1 只、二层 2 只、三层 2 只 ⇒ 全表 48 套）。
 它们和原版角色有几处**不一样**，改导出时注意：
 
 | 差异 | 说明 |

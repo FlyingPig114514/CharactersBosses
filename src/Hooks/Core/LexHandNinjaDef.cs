@@ -6,7 +6,7 @@ using CharacterBosses.Monsters;
 namespace CharacterBosses.Core;
 
 /// <summary>
-/// 第二只蕾忍 Boss：**手忍**（`LEXNINJA_HAND`，第二幕）—— v0.2.1385 起**本模组自己的实现**
+/// 第二只蕾忍 Boss：**手忍**（`NINJA_HAND`，第二幕）—— v0.2.1385 起**本模组自己的实现**
 /// （native port 阶段 B-3，见 `docs/plans/ninja-native-port.md`）。
 ///
 /// 数值 / 剧本 / 遗物 / 优先序照作者（雨烟）`CharBossesNinja` v0.10.22 原样：
@@ -23,7 +23,7 @@ namespace CharacterBosses.Core;
 /// </summary>
 public static class LexHandNinjaDef
 {
-    public const string Key = "LEXNINJA_HAND";
+    public const string Key = "NINJA_HAND";
 
     public const int CharacterBaseHp = 68;
 

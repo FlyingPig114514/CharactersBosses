@@ -6,7 +6,7 @@ using CharacterBosses.Monsters;
 namespace CharacterBosses.Core;
 
 /// <summary>
-/// 第三只蕾忍 Boss：**姆忍**（`LEXNINJA_MU`，第二幕）—— v0.2.1386 起**本模组自己的实现**
+/// 第三只蕾忍 Boss：**姆忍**（`NINJA_MU`，第二幕）—— v0.2.1386 起**本模组自己的实现**
 /// （native port 阶段 B-4，见 `docs/plans/ninja-native-port.md`）。
 ///
 /// 她是 5 只里最特别的一只：**没有逐回合剧本**，靠 **48 张牌库 + 优先级表**由通用 AI 贪心出牌。
@@ -26,7 +26,7 @@ namespace CharacterBosses.Core;
 /// </summary>
 public static class LexMuNinjaDef
 {
-    public const string Key = "LEXNINJA_MU";
+    public const string Key = "NINJA_MU";
 
     public const int CharacterBaseHp = 68;
 

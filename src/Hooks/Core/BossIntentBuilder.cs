@@ -2822,7 +2822,7 @@ public static class BossIntentBuilder
         {
             var boss = card?.Owner?.Creature?.Monster as Monsters.CharBossMonster;
             if (boss == null) return 0;
-            if (boss.Def?.Key != "LEXNINJA_JIAHAO") return 0;
+            if (boss.Def?.Key != "NINJA_JIAHAO") return 0;
 
             string entry = string.Empty;
             try { entry = card!.Id.Entry; } catch { entry = string.Empty; }

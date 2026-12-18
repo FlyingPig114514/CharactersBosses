@@ -859,17 +859,17 @@ public static class DownfallCollectibleCompat
     /// </summary>
     private static readonly Dictionary<string, string> NinjaLootFullName = new(StringComparer.Ordinal)
     {
-        ["LEXNINJA_BLADE"]  = "LexNinja2.LexNinja2Code.Cards.Rares.ReaperFlameBlade",   // 刀忍 → 死神火焰刀
-        ["LEXNINJA_HAND"]   = "LexNinja2.LexNinja2Code.Cards.Rares.PowerJesus",         // 手忍 → 神力大耶稣
-        ["LEXNINJA_JIAHAO"] = "LexNinja2.LexNinja2Code.Cards.Events.AlanWalker",        // 嘉豪 → 艾伦·沃克
+        ["NINJA_BLADE"]  = "LexNinja2.LexNinja2Code.Cards.Rares.ReaperFlameBlade",   // 刀忍 → 死神火焰刀
+        ["NINJA_HAND"]   = "LexNinja2.LexNinja2Code.Cards.Rares.PowerJesus",         // 手忍 → 神力大耶稣
+        ["NINJA_JIAHAO"] = "LexNinja2.LexNinja2Code.Cards.Events.AlanWalker",        // 嘉豪 → 艾伦·沃克
     };
 
     /// <summary>同上，按**遭遇名**兜底（`SpawnVariantKey` 没钉上时用）。</summary>
     private static readonly Dictionary<string, string> NinjaLootByEncounter = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["NINJA_BLADE_BOSS_ENCOUNTER"]  = "LEXNINJA_BLADE",
-        ["NINJA_HAND_BOSS_ENCOUNTER"]   = "LEXNINJA_HAND",
-        ["NINJA_JIAHAO_BOSS_ENCOUNTER"] = "LEXNINJA_JIAHAO",
+        ["NINJA_BLADE_BOSS_ENCOUNTER"]  = "NINJA_BLADE",
+        ["NINJA_HAND_BOSS_ENCOUNTER"]   = "NINJA_HAND",
+        ["NINJA_JIAHAO_BOSS_ENCOUNTER"] = "NINJA_JIAHAO",
     };
 
     /// <summary>LexNinja2 卡牌类型缓存（**只缓存找到的** —— 那个模组可能晚加载）。</summary>

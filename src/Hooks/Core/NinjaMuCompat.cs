@@ -11,7 +11,7 @@ using CharacterBosses.Monsters;
 namespace CharacterBosses.Core;
 
 /// <summary>
-/// **姆忍（`LEXNINJA_MU`）专项兼容**（用户 2026-12-17 第二批）。
+/// **姆忍（`NINJA_MU`）专项兼容**（用户 2026-12-17 第二批）。
 ///
 /// 这一批里属于「运行时行为」的三件事，数据改造在 <see cref="NinjaBossOverrides.PatchMu"/> 里：
 /// <list type="number">
@@ -25,7 +25,7 @@ namespace CharacterBosses.Core;
 /// </summary>
 internal static class NinjaMuCompat
 {
-    internal const string MuKey = "LEXNINJA_MU";
+    internal const string MuKey = "NINJA_MU";
 
     /// <summary>用户 2026-12-17 定的新「特殊效果」文案（`monsters.NINJA_MU_BOSS.special`）。</summary>
     private const string SpecialText =

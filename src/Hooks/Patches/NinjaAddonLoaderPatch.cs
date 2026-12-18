@@ -80,7 +80,7 @@ internal static class NinjaNativeSelfCheck
                 Logger.Log("[CharBoss] 蕾忍自检：未检测到蕾忍模组（LexNinja2）⇒ 5 只蕾忍 Boss 均不启用（也不进候选池）");
                 return;
             }
-            var keys = new[] { "LEXNINJA_BLADE", "LEXNINJA_HAND", "LEXNINJA_MU", "LEXNINJA_JIAHAO", "LEXNINJA_CHEF" };
+            var keys = new[] { "NINJA_BLADE", "NINJA_HAND", "NINJA_MU", "NINJA_JIAHAO", "NINJA_CHEF" };
             var parts = new System.Collections.Generic.List<string>();
             int ok = 0;
             foreach (var k in keys)

@@ -1,3 +1,12 @@
+v0.2.1405 —— 蕾忍 5 只的“阵容 Key”也统一成 NINJA_*
+上一版（v0.2.1403）把 5 只蕾忍 Boss 的遭遇 id / 怪物 id 改成了 NINJA_<名字>_BOSS_ENCOUNTER 这种格式，
+但模组内部用的“阵容 Key”（设置界面里那些勾选项背后的名字）还留着旧写法 LEXNINJA_BLADE 等 ⇒ 现在一并改成：
+· 刀忍 NINJA_BLADE / 手忍 NINJA_HAND / 姆忍 NINJA_MU / 嘉豪忍 NINJA_JIAHAO / 厨忍 NINJA_CHEF
+（和其它角色的 Boss 一套规则：Key = 遭遇 id 去掉 _BOSS_ENCOUNTER 后缀）
+· 老存档里「每张地图允许遇到哪些 Boss」的勾选会自动改名迁移（一次），日志里会写一行“旧蕾忍 Key 改名成 NINJA_*”，
+  你之前勾好的蕾忍 Boss 不会丢；设置界面的显示名和勾选状态都不受影响。
+· 百科页 / 意图表 / Excel / 控制台攻略（docs/bosses.md）里的 Key 同步改名。
+
 v0.2.1403 —— 蕾忍 5 只 Boss 的内部名字改成和其它角色一套（控制台指令变了）
 === 控制台指令（开发者用）===
 以前蕾忍那 5 只的遭遇 id 长成 JIAHAO_NINJA_ENCOUNTER 这样（名字在前、没有 BOSS 字样），和其它角色的 NECROBINDER_OSTY_BOSS_ENCOUNTER 对不上。现在统一成「角色在前 + 带 _BOSS_」：

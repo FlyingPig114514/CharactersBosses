@@ -70,12 +70,12 @@ internal static class WikiDump
         //   它们**一只就是一只**（不像原版角色那样「一幕一个主设计」）⇒ 每个 key 只在它真正
         //   出场的那一幕登记一行；`fight` 指令用的是遭遇模型 id（`NINJA_CHEF_BOSS_ENCOUNTER` 等，
         //   和 `fight NINJA_CHEF_BOSS_ENCOUNTER` 完全一致）。
-        ["LEXNINJA_BLADE|1"] = ("刀忍", "NINJA_BLADE_BOSS_ENCOUNTER"),
-        ["LEXNINJA_HAND|2"] = ("手忍", "NINJA_HAND_BOSS_ENCOUNTER"),
-        ["LEXNINJA_MU|2"] = ("姆忍", "NINJA_MU_BOSS_ENCOUNTER"),
+        ["NINJA_BLADE|1"] = ("刀忍", "NINJA_BLADE_BOSS_ENCOUNTER"),
+        ["NINJA_HAND|2"] = ("手忍", "NINJA_HAND_BOSS_ENCOUNTER"),
+        ["NINJA_MU|2"] = ("姆忍", "NINJA_MU_BOSS_ENCOUNTER"),
         // ⚠ 用户 2026-12-18：「嘉豪应该显示为嘉豪忍」（和刀忍/手忍/姆忍/厨忍 一样带「忍」字）
-        ["LEXNINJA_JIAHAO|3"] = ("嘉豪忍", "NINJA_JIAHAO_BOSS_ENCOUNTER"),
-        ["LEXNINJA_CHEF|3"] = ("厨忍", "NINJA_CHEF_BOSS_ENCOUNTER"),
+        ["NINJA_JIAHAO|3"] = ("嘉豪忍", "NINJA_JIAHAO_BOSS_ENCOUNTER"),
+        ["NINJA_CHEF|3"] = ("厨忍", "NINJA_CHEF_BOSS_ENCOUNTER"),
     };
 
     /// <summary>
@@ -87,11 +87,11 @@ internal static class WikiDump
     /// </summary>
     private static readonly (string TypeName, string Key, int ActIndex)[] NinjaDefs =
     {
-        ("CharacterBosses.Core.LexBladeNinjaDef", "LEXNINJA_BLADE", 0),
-        ("CharacterBosses.Core.LexHandNinjaDef", "LEXNINJA_HAND", 1),
-        ("CharacterBosses.Core.LexMuNinjaDef", "LEXNINJA_MU", 1),
-        ("CharacterBosses.Core.LexJiahaoNinjaDef", "LEXNINJA_JIAHAO", 2),
-        ("CharacterBosses.Core.ChefNinjaDef", "LEXNINJA_CHEF", 2),
+        ("CharacterBosses.Core.LexBladeNinjaDef", "NINJA_BLADE", 0),
+        ("CharacterBosses.Core.LexHandNinjaDef", "NINJA_HAND", 1),
+        ("CharacterBosses.Core.LexMuNinjaDef", "NINJA_MU", 1),
+        ("CharacterBosses.Core.LexJiahaoNinjaDef", "NINJA_JIAHAO", 2),
+        ("CharacterBosses.Core.ChefNinjaDef", "NINJA_CHEF", 2),
     };
 
     private static readonly Dictionary<string, string> VariantName = new(StringComparer.Ordinal)
@@ -1669,7 +1669,9 @@ internal static class WikiDump
         if (defKey.StartsWith("WATCHER", StringComparison.Ordinal)) return "观者";
         // ★ 2026-12-17（v0.2.1391）：蕾忍 5 只 —— 它们的 `CharacterType` 是蕾忍模组的角色类型
         //   （`LexNinja2Code.Character.LexNinja2` 之类），没装/没预加载时是占位符 ⇒ 一律按 key 认。
-        if (defKey.StartsWith("LEXNINJA", StringComparison.Ordinal)) return "蕾忍";
+        // ★ v0.2.1405：Key 改叫 `NINJA_*`（旧的 `LEXNINJA_*` 一并认，跨版本数据也能读）
+        if (defKey.StartsWith("NINJA_", StringComparison.Ordinal)
+            || defKey.StartsWith("LEXNINJA", StringComparison.Ordinal)) return "蕾忍";
         string n = t?.Name ?? "";
         switch (n)
         {

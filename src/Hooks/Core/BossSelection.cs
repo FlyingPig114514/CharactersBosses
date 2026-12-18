@@ -56,6 +56,7 @@ internal static class BossSelection
         try
         {
             string? entry = mapEntry ?? CurrentMapEntry();
+            try { RenameLegacyNinjaPickKeys(); } catch { /* 改名迁移，失败就算了 */ }
             try { MigrateNinjaPicks(); } catch { /* 一次性迁移，失败就算了 */ }
 
             // ★★ v0.2.535（用户 2026-11-09：「多人时所有 boss 都只用房主勾选的」）：
@@ -91,10 +92,47 @@ internal static class BossSelection
     }
 
     /// <summary>
+    /// **把勾选里的旧设计 Key 改名成新 Key**（v0.2.1405）。
+    ///
+    /// 蕾忍 5 只的 Key 从 `LEXNINJA_BLADE` 等改成 `NINJA_BLADE` 等（和 vanilla 一套命名）。
+    /// 老存档 `bossPicks` 里写的是旧 Key ⇒ 白名单对不上 ⇒ 5 只全被滤掉。
+    /// 这里就地把 `Current.BossPicks` 里的列表改写一遍（同一个 List 引用，改完落盘）。
+    /// 幂等：改过一次后面就没有旧 Key 了，不再落盘。
+    /// </summary>
+    private static void RenameLegacyNinjaPickKeys()
+    {
+        if (!NinjaTypes.Available) return;               // 没装蕾忍时别碰这些 Key
+        var picks = BossConfig.AllBossPicks();
+        if (picks == null || picks.Count == 0) return;
+
+        int renamedTotal = 0, maps = 0;
+        foreach (var kv in picks)
+        {
+            var list = kv.Value;
+            if (list == null || list.Count == 0) continue;
+            bool changed = false;
+            for (int i = 0; i < list.Count; i++)
+            {
+                string now = BossKeys.NormalizePickKey(list[i]);
+                if (string.Equals(now, list[i], StringComparison.Ordinal)) continue;
+                list[i] = now;
+                renamedTotal++;
+                changed = true;
+            }
+            if (changed) maps++;
+        }
+
+        if (renamedTotal <= 0) return;
+        Logger.Log($"[CharBoss] Boss 选择：{maps} 张地图的勾选里 {renamedTotal} 个旧蕾忍 Key（LEXNINJA_*）改名成 NINJA_*");
+        try { BossConfig.SaveBossPicksAfterMigration(); } catch { /* 忽略 */ }
+    }
+
+    /// <summary>
     /// **一次性迁移**：把 5 只蕾忍 Boss 补进老存档的勾选里（v0.2.1393）。
     ///
     /// 为什么需要：勾选是**白名单**（`BossConfig.BossPicks` 存的是「允许遇到的 Key」），
-    /// 玩家在装蕾忍 mod 之前存过一份勾选 ⇒ 那里面没有任何 `LEXNINJA_*` ⇒
+    /// 玩家在装蕾忍 mod 之前存过一份勾选 ⇒ 那里面没有任何蕾忍 Key（当时叫 `LEXNINJA_*`，
+    /// v0.2.1405 起改叫 `NINJA_*`，旧 Key 由 <see cref="RenameLegacyNinjaPickKeys"/> 改名）⇒
     /// `FilterByPicks` 会把新加的 5 只**整个滤掉**（设置里勾上、跑起来却永远遇不到，很难发现）。
     /// 所以第一次拿到可用勾选时，把本幕候补里的蕾忍 Key 补进每一张地图的勾选，
     /// 并用 `BossConfig.NinjaPicksMigrated` 记住「补过了」——
@@ -128,7 +166,8 @@ internal static class BossSelection
             bool alreadyHasNinja = false;
             foreach (var key in BossKeys.RosterFor(act))
             {
-                if (!key.StartsWith("LEXNINJA_", StringComparison.Ordinal)) continue;
+                // ★ v0.2.1405：蕾忍的 Key 改成 `NINJA_*`（和 vanilla 的「Key = 遭遇 id 前缀」一致）
+                if (!key.StartsWith("NINJA_", StringComparison.Ordinal)) continue;
                 ninja.Add(key);
                 if (list.Contains(key)) alreadyHasNinja = true;
             }
@@ -159,7 +198,9 @@ internal static class BossSelection
         foreach (var key in picks)
         {
             if (string.IsNullOrWhiteSpace(key)) continue;
-            if (Array.IndexOf(full, key) >= 0) keep.Add(key);
+            // ★ v0.2.1405：`LEXNINJA_*`（旧设计 Key）⇒ `NINJA_*`，见 `BossKeys.NormalizePickKey`
+            string k = BossKeys.NormalizePickKey(key);
+            if (Array.IndexOf(full, k) >= 0) keep.Add(k);
             else unknown.Add(key);
         }
         if (unknown.Count > 0)

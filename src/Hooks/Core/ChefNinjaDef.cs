@@ -6,7 +6,7 @@ using CharacterBosses.Monsters;
 namespace CharacterBosses.Core;
 
 /// <summary>
-/// 第五只蕾忍 Boss：**厨忍**（`LEXNINJA_CHEF`，第三幕）。
+/// 第五只蕾忍 Boss：**厨忍**（`NINJA_CHEF`，第三幕）。
 ///
 /// ★ v0.2.1382 起**本模组自己的实现**（native port 阶段 A，见 `docs/plans/ninja-native-port.md`）：
 /// 数值 / 剧本 / 遗物 / 优先序全部逐条照作者（雨烟）的 `CharBossesChef` v0.1.0 源码搬过来
@@ -32,7 +32,7 @@ namespace CharacterBosses.Core;
 /// </remarks>
 public static class ChefNinjaDef
 {
-    public const string Key = "LEXNINJA_CHEF";
+    public const string Key = "NINJA_CHEF";
 
     /// <summary>作者那一版的版本号（日志里报出来，方便对照）。</summary>
     public const string AuthorVersion = "0.1.0";

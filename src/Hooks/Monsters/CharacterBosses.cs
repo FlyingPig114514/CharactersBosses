@@ -71,7 +71,7 @@ public class WatcherBoss : CharBossMonster
 #endif
 
 /// <summary>
-/// **刀忍**（`LEXNINJA_BLADE`，第一幕）—— v0.2.1383 起**本模组自己的实现**（native port 阶段 B-1）。
+/// **刀忍**（`NINJA_BLADE`，第一幕）—— v0.2.1383 起**本模组自己的实现**（native port 阶段 B-1）。
 ///
 /// 血量走**涅奥口径**（`NinjaBossRules.HpFor` = 角色基础 68 + 涅奥的祝福 120 = 188）；
 /// 作者的 144 / 进阶 9 的 166 不再生效（用户 2026-12-17 口径）。
@@ -91,7 +91,7 @@ public class NinjaBladeBoss : CharBossMonster
 }
 
 /// <summary>
-/// **嘉豪**（`LEXNINJA_JIAHAO`，第三幕）—— v0.2.1384 起**本模组自己的实现**（native port 阶段 B-2）。
+/// **嘉豪**（`NINJA_JIAHAO`，第三幕）—— v0.2.1384 起**本模组自己的实现**（native port 阶段 B-2）。
 ///
 /// 血量走**涅奥口径**（68 + 120 + 180×2 = **548**）；作者的 300 / 进阶 9 的 333 不再生效。
 /// 「I SEE YOU」与「佛和神呐固定给食物」在 `Core/LexJiahaoMechanics`。
@@ -109,7 +109,7 @@ public class NinjaJiahaoBoss : CharBossMonster
 }
 
 /// <summary>
-/// **手忍**（`LEXNINJA_HAND`，第二幕）—— v0.2.1385 起**本模组自己的实现**（native port 阶段 B-3）。
+/// **手忍**（`NINJA_HAND`，第二幕）—— v0.2.1385 起**本模组自己的实现**（native port 阶段 B-3）。
 ///
 /// 血量走**涅奥口径**（68 + 120 + 180 = **368**）；作者的 213 / 进阶 9 的 223 不再生效。
 /// 「得到所有手」（偷牌 / 还牌 / 说明框清单）在 `Core/LexHandNinjaMechanics`；
@@ -127,7 +127,7 @@ public class NinjaHandBoss : CharBossMonster
 }
 
 /// <summary>
-/// **姆忍**（`LEXNINJA_MU`，第二幕）—— v0.2.1386 起**本模组自己的实现**（native port 阶段 B-4）。
+/// **姆忍**（`NINJA_MU`，第二幕）—— v0.2.1386 起**本模组自己的实现**（native port 阶段 B-4）。
 ///
 /// 她**没有逐回合剧本**：48 张牌库 + 优先级表 ⇒ 通用 AI 贪心出牌。
 /// 血量走**涅奥口径**（68 + 120 + 180 = **368**）；作者的 300 / 进阶 9 的 350 / 恐惧 400 不再生效。
@@ -145,7 +145,7 @@ public class NinjaMuBoss : CharBossMonster
 }
 
 /// <summary>
-/// **厨忍**（`LEXNINJA_CHEF`，第三幕，第五只蕾忍）—— v0.2.1382 起**本模组自己的实现**
+/// **厨忍**（`NINJA_CHEF`，第三幕，第五只蕾忍）—— v0.2.1382 起**本模组自己的实现**
 /// （native port 阶段 A，见 `docs/plans/ninja-native-port.md`）。
 ///
 /// 数值 / 剧本 / 遗物 / 机制全部照作者（雨烟）的 `CharBossesChef` v0.1.0 搬过来（原文在 `.tmp/chef-src/`），

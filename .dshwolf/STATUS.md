@@ -1,3 +1,33 @@
+# 状态（2026-12-18，v0.2.1405 —— 蕾忍 5 只的“设计 Key”也统一成 `NINJA_*`，老勾选自动改名）
+
+## ✅ 本版（v0.2.1405）
+
+用户 2026-12-18 对上一版留下的那个口子（「设计 Key 还是 `LEXNINJA_*`，要不要也改成 `NINJA_*`？」）回答：**改**。
+
+**改动**（21 个文件里 38 处 `LEXNINJA_(BLADE|HAND|MU|JIAHAO|CHEF)` → `NINJA_*`，一次性脚本 `.tmp\rename-ninja-keys.py`）：
+
+- `src\Hooks\Core\BossKeys.cs`：`All` 表里 5 条 Key、`DesignNames`、`NinjaRoster`、`EncounterOf` 的 switch 全改成 `NINJA_*`；
+  `EncounterKeyAlias` 现在是**自映射**（`NINJA_BLADE` → `NINJA_BLADE`），历史别名（`CHEF_NINJA` / `LEX_BLADE_NINJA` …）保留；
+  新增 `BossKeys.NormalizePickKey(string)`：`LEXNINJA_X` → `NINJA_X`（认不出来原样返回）。
+- `src\Hooks\Core\BossSelection.cs`：`MigrateNinjaPicks` 里判前缀的 `StartsWith("LEXNINJA_")` → `StartsWith("NINJA_")`
+  （**这是全脚本唯一一处前缀判断，忘了改就整只被滤掉**）；`FilterByPicks` 每读一个勾选 Key 先过 `NormalizePickKey`；
+  新增 `RenameLegacyNinjaPickKeys()`（在 `AvailableForCore` 里排在 `MigrateNinjaPicks` 之前）：就地把老 `bossPicks`
+  里的 `LEXNINJA_*` 改写成 `NINJA_*` 并落盘，日志一行「N 张地图的勾选里 M 个旧蕾忍 Key（LEXNINJA_*）改名成 NINJA_*」。幂等。
+- 配置界面（勾选框列表）读的是 `BossKeys.RosterFor(act)` ⇒ 自动跟着新 Key 走，显示名不变。
+- `tools\wiki-dump\WikiDump.cs`：`CharacterName` 里那条 `defKey.StartsWith("LEXNINJA")` 差点漏掉（第一批脚本只替换了完整 Key）⇒
+  **新 Key 没被认成「蕾忍」⇒ 导出的 character 变成 `LexNinja2`** ⇒ `make-markdown-en.ps1` 报
+  `$Missing[$section]` 空引用（`chars` 表里只有「蕾忍」）。改成 `NINJA_` 前缀（旧前缀一并认）后重跑，48 套正常。
+- 百科流水线全跑了一遍：`docs\wiki\{index.html,boss-table.md,boss-table.en.md}`、`docs\bosses.md`（48 档：一层 13 / 二层 15 / 三层 20）、
+  `玩家角色当Boss——Boss意图表.v2.xlsx`（48 行；剧本行 99/115/227）、`tools\wiki\data.json`。
+- 三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1405  OK`；已装机 + 重启（15:17，PID 26664）。
+- 实机日志（mod_log.txt 15:17）：
+  `蕾忍自检：5/5 只蕾忍 Boss 的遭遇模型已进 ModelDb（NINJA_BLADE=已登记 / NINJA_HAND=已登记 / NINJA_MU=已登记 / NINJA_JIAHAO=已登记 / NINJA_CHEF=已登记）`、
+  `蕾忍 id：NINJA_BLADE → NINJA_BLADE_BOSS_ENCOUNTER / …`、`蕾忍「普通战斗房版」id：NINJA_BLADE_BOSS_NORMAL_ENCOUNTER / …`；
+  `失败补丁类 13 个` 全是没装对应 mod 的旧已知项（BossStealVfx / ColosseumSceneEffectSkip / WuppyRedirectTracePatch …）。
+- ⚠ **没上传创意工坊**（用户：我不说别上传）。
+
+---
+
 # 状态（2026-12-18，v0.2.1404 —— 蕾忍补齐「普通战斗房版」遭遇，id 集合和其它 boss 完全同构）
 
 ## ✅ 本版（v0.2.1404）

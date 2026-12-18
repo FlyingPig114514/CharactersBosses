@@ -23,7 +23,7 @@
 | 铁甲 2 号 | 打击战 | `IRONCLAD_STRIKE` | 痛击 | `fight IRONCLAD_STRIKE_BOSS_ENCOUNTER` |
 | 观者 1 号 | 预见观 | `WATCHER_FORESIGHT` | 每当观者触发[gold]先见之明[/… | `fight WATCHER_FORESIGHT_BOSS_ENCOUNTER` |
 | 观者 2 号 | 疾风观 | `WATCHER_FLURRY` | 每当观者将[gold]疾风连击[/g… | `fight WATCHER_FLURRY_BOSS_ENCOUNTER` |
-| 蕾忍 1 号 | 刀忍 | `LEXNINJA_BLADE` | 我们谁也别还手：在你的回合结束时，若… | `fight NINJA_BLADE_BOSS_ENCOUNTER` |
+| 蕾忍 1 号 | 刀忍 | `NINJA_BLADE` | 我们谁也别还手：在你的回合结束时，若… | `fight NINJA_BLADE_BOSS_ENCOUNTER` |
 
 ## 二层（15 个）
 
@@ -42,8 +42,8 @@
 | 铁甲 2 号 | 杂耍战 | `IRONCLAD_JUGGLER` | 燃烧契约 | `fight IRONCLAD_JUGGLER_BOSS_ENCOUNTER` |
 | 观者 1 号 | 印牌观 | `WATCHER_CREATE` | 每当你在战斗中生成卡牌时，该牌会被[… | `fight WATCHER_CREATE_BOSS_ENCOUNTER` |
 | 观者 2 号 | 保留观 | `WATCHER_RETAIN` | 在你的回合结束时，你随机一张耗能小于… | `fight WATCHER_RETAIN_BOSS_ENCOUNTER` |
-| 蕾忍 1 号 | 手忍 | `LEXNINJA_HAND` | 得到所有手：蕾忍每打出 10 张手系… | `fight NINJA_HAND_BOSS_ENCOUNTER` |
-| 蕾忍 2 号 | 姆忍 | `LEXNINJA_MU` | 蕾忍的[gold]蕾克拉[/gold… | `fight NINJA_MU_BOSS_ENCOUNTER` |
+| 蕾忍 1 号 | 手忍 | `NINJA_HAND` | 得到所有手：蕾忍每打出 10 张手系… | `fight NINJA_HAND_BOSS_ENCOUNTER` |
+| 蕾忍 2 号 | 姆忍 | `NINJA_MU` | 蕾忍的[gold]蕾克拉[/gold… | `fight NINJA_MU_BOSS_ENCOUNTER` |
 
 ## 三层（20 个）
 
@@ -67,8 +67,8 @@
 | 观者 1 号 | 神格观 | `WATCHER_DIVINITY` | 你每打出一张牌，观者获得 1 层[g… | `fight WATCHER_DIVINITY_BOSS_ENCOUNTER` |
 | 观者 2 号 | 欧米伽观 | `WATCHER_OMEGA` | 欧米伽改为隔一回合触发 1 次。 | `fight WATCHER_OMEGA_BOSS_ENCOUNTER` |
 | 观者 3 号 | 红蓝观 | `WATCHER_RUSHDOWN` | 每当观者打出 12 张牌，她就会强制… | `fight WATCHER_RUSHDOWN_BOSS_ENCOUNTER` |
-| 蕾忍 1 号 | 厨忍 | `LEXNINJA_CHEF` | 每当蕾忍在拥有格挡时将要失去生命，改… | `fight NINJA_CHEF_BOSS_ENCOUNTER` |
-| 蕾忍 2 号 | 嘉豪忍 | `LEXNINJA_JIAHAO` | I SEE YOU：每当蕾忍生成牌（… | `fight NINJA_JIAHAO_BOSS_ENCOUNTER` |
+| 蕾忍 1 号 | 厨忍 | `NINJA_CHEF` | 每当蕾忍在拥有格挡时将要失去生命，改… | `fight NINJA_CHEF_BOSS_ENCOUNTER` |
+| 蕾忍 2 号 | 嘉豪忍 | `NINJA_JIAHAO` | I SEE YOU：每当蕾忍生成牌（… | `fight NINJA_JIAHAO_BOSS_ENCOUNTER` |
 
 ## 两类调试用遭遇（一般用不上）
 
@@ -98,7 +98,7 @@ fight NINJA_CHEF_BOSS_NORMAL_ENCOUNTER
 2. 内部名字分 4 层，别混：
    - 怪物模型 id `MONSTER.*` —— 每个设计一个：`MONSTER.<角色>_<设计>_BOSS`（`MONSTER.DEFECT_DARK_BOSS`、`MONSTER.WATCHER_OMEGA_BOSS`、5 只蕾忍 `MONSTER.NINJA_<名字>_BOSS`），角色级那只（`MONSTER.DEFECT_BOSS`）仍在；
    - 阵容 Key（上表的 Key）—— 决定「用哪一套设计」，48 个；
-   - 遭遇 id —— 上表的对战指令：原版角色 = `<Key>_BOSS_ENCOUNTER`；5 只蕾忍 = `NINJA_<名字>_BOSS_ENCOUNTER`（`LEXNINJA_CHEF` → `NINJA_CHEF_BOSS_ENCOUNTER`）；
+   - 遭遇 id —— 上表的对战指令：原版角色 = `<Key>_BOSS_ENCOUNTER`；5 只蕾忍 = `NINJA_<名字>_BOSS_ENCOUNTER`（`NINJA_CHEF` → `NINJA_CHEF_BOSS_ENCOUNTER`）；
    - C# 类 —— `Monsters.DefectBoss` 之类，12 个（7 个原版角色含愚者 / 观者 + 5 只蕾忍）。
 3. 缺本地化文案的遭遇会在战斗顶部/败北提示里直接显示 `encounters.XXX` 原文（发现了就补 `content/localization/<语言>/encounters.json`）。
 

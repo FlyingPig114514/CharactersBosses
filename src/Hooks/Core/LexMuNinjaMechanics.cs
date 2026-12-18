@@ -257,7 +257,7 @@ internal static class LexMuNinjaMechanics
             foreach (var c in combat.Creatures)
             {
                 if (c?.Monster == null) continue;
-                if (c.Monster is NinjaMuBoss || string.Equals(SafeKey(c.Monster), "LEXNINJA_MU", StringComparison.Ordinal))
+                if (c.Monster is NinjaMuBoss || string.Equals(SafeKey(c.Monster), "NINJA_MU", StringComparison.Ordinal))
                 {
                     hasMu = true;
                     break;
@@ -277,7 +277,7 @@ internal static class LexMuNinjaMechanics
             foreach (var c in combat.Creatures)
             {
                 if (c == null || c.IsPet) continue;
-                if (c.Monster != null && string.Equals(SafeKey(c.Monster), "LEXNINJA_MU", StringComparison.Ordinal)) continue;
+                if (c.Monster != null && string.Equals(SafeKey(c.Monster), "NINJA_MU", StringComparison.Ordinal)) continue;
                 if (c.Monster is NinjaMuBoss) continue;
                 targets.Add(c);
             }

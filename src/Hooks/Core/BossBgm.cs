@@ -357,7 +357,7 @@ public static class BossBgm
             //   必须放在最前面（下面全是「接管哪一首」的分支，进来就 return 才干净）。
             if (string.Equals(encounterEntry, NinjaJiahaoBossEncounter, StringComparison.Ordinal))
             {
-                Logger.Log("[CharBoss] BGM：嘉豪（LEXNINJA_JIAHAO）本场**不接管** —— 交给「艾伦·沃克」自己那张牌的音乐");
+                Logger.Log("[CharBoss] BGM：嘉豪（NINJA_JIAHAO）本场**不接管** —— 交给「艾伦·沃克」自己那张牌的音乐");
                 return;
             }
 
@@ -1791,7 +1791,7 @@ public static class BossBgm
     /// <summary>四段自制曲目只给这一场用（神格观）。</summary>
     private const string WatcherEncounter = "WATCHER_DIVINITY_BOSS_ENCOUNTER";
 
-    /// <summary>嘉豪（三层蕾忍 `LEXNINJA_JIAHAO`）的遭遇 —— 本场**不接管** BGM（见 <see cref="OnCombatStart"/>）。</summary>
+    /// <summary>嘉豪（三层蕾忍 `NINJA_JIAHAO`）的遭遇 —— 本场**不接管** BGM（见 <see cref="OnCombatStart"/>）。</summary>
     private const string NinjaJiahaoBossEncounter = "NINJA_JIAHAO_BOSS_ENCOUNTER";
 
     private const int WatcherRate = 44100;

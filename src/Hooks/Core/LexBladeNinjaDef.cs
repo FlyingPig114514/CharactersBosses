@@ -6,7 +6,7 @@ using CharacterBosses.Monsters;
 namespace CharacterBosses.Core;
 
 /// <summary>
-/// 第一只蕾忍 Boss：**刀忍**（`LEXNINJA_BLADE`，第一幕）。
+/// 第一只蕾忍 Boss：**刀忍**（`NINJA_BLADE`，第一幕）。
 ///
 /// ★ v0.2.1383 起**本模组自己的实现**（native port 阶段 B-1，见 `docs/plans/ninja-native-port.md`）。
 /// 数值 / 剧本 / 遗物 / 优先序 = 作者（雨烟）`CharBossesNinja` v0.10.22 的原版**加上我们之前的那些改造**：
@@ -27,7 +27,7 @@ namespace CharacterBosses.Core;
 /// </summary>
 public static class LexBladeNinjaDef
 {
-    public const string Key = "LEXNINJA_BLADE";
+    public const string Key = "NINJA_BLADE";
 
     /// <summary>角色基础血量（蕾忍 `LexNinja2` 角色 `StartingHp`）—— 涅奥口径的起点。</summary>
     public const int CharacterBaseHp = 68;

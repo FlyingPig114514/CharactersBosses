@@ -140,7 +140,7 @@ public sealed class WatcherOmegaBossNormalEncounter : WatcherOmegaBossEncounter
 }
 
 /// <summary>
-/// **姆忍**的遭遇（`LEXNINJA_MU`，第二幕）—— v0.2.1386 起本模组自己的实现（native port 阶段 B-4）。
+/// **姆忍**的遭遇（`NINJA_MU`，第二幕）—— v0.2.1386 起本模组自己的实现（native port 阶段 B-4）。
 /// 模型 id：`ENCOUNTER.NINJA_MU_BOSS_ENCOUNTER`（v0.2.1403 起和其它 boss 同一套格式）。
 /// </summary>
 public class NinjaMuBossEncounter : CharBossEncounterBase<NinjaMuBoss>
@@ -167,7 +167,7 @@ public class NinjaMuBossEncounter : CharBossEncounterBase<NinjaMuBoss>
 }
 
 /// <summary>
-/// **手忍**的遭遇（`LEXNINJA_HAND`，第二幕）—— v0.2.1385 起本模组自己的实现（native port 阶段 B-3）。
+/// **手忍**的遭遇（`NINJA_HAND`，第二幕）—— v0.2.1385 起本模组自己的实现（native port 阶段 B-3）。
 /// 模型 id：`ENCOUNTER.NINJA_HAND_BOSS_ENCOUNTER`（v0.2.1403 起和其它 boss 同一套格式）。
 /// </summary>
 public class NinjaHandBossEncounter : CharBossEncounterBase<NinjaHandBoss>
@@ -194,7 +194,7 @@ public class NinjaHandBossEncounter : CharBossEncounterBase<NinjaHandBoss>
 }
 
 /// <summary>
-/// **嘉豪**的遭遇（`LEXNINJA_JIAHAO`，第三幕）—— v0.2.1384 起本模组自己的实现（native port 阶段 B-2）。
+/// **嘉豪**的遭遇（`NINJA_JIAHAO`，第三幕）—— v0.2.1384 起本模组自己的实现（native port 阶段 B-2）。
 /// 模型 id：`ENCOUNTER.NINJA_JIAHAO_BOSS_ENCOUNTER`（v0.2.1403 起和其它 boss 同一套格式）。
 /// </summary>
 public class NinjaJiahaoBossEncounter : CharBossEncounterBase<NinjaJiahaoBoss>
@@ -221,7 +221,7 @@ public class NinjaJiahaoBossEncounter : CharBossEncounterBase<NinjaJiahaoBoss>
 }
 
 /// <summary>
-/// **刀忍**的遭遇（`LEXNINJA_BLADE`，第一幕）—— v0.2.1383 起本模组自己的实现（native port 阶段 B-1）。
+/// **刀忍**的遭遇（`NINJA_BLADE`，第一幕）—— v0.2.1383 起本模组自己的实现（native port 阶段 B-1）。
 ///
 /// ⚠ 模型 id 由类名推出来 ⇒ `ENCOUNTER.NINJA_BLADE_BOSS_ENCOUNTER`（v0.2.1403 起和其它 boss 同一套格式）。
 /// </summary>
@@ -253,7 +253,7 @@ public class NinjaBladeBossEncounter : CharBossEncounterBase<NinjaBladeBoss>
 }
 
 /// <summary>
-/// **厨忍**的遭遇（`LEXNINJA_CHEF`，第三幕，第五只蕾忍）：v0.2.1382 起的**本模组实现**。
+/// **厨忍**的遭遇（`NINJA_CHEF`，第三幕，第五只蕾忍）：v0.2.1382 起的**本模组实现**。
 ///
 /// ⚠ 类名必须是 `NinjaChefBossEncounter` —— 模型 id 由类名推出来（`ENCOUNTER.NINJA_CHEF_BOSS_ENCOUNTER`），
 ///   而本地化 / 控制台指令 / 败北彩蛋（`NINJA_CHEF_BOSS_ENCOUNTER.loss_cooked`）全认这个 id。

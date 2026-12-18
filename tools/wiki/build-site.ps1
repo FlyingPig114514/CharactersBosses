@@ -155,11 +155,11 @@ $hpTable = @{
     'WATCHER_DIVINITY' = 72
     # ★ 2026-12-17（v0.2.1391）：5 只蕾忍 Boss。前四只的基础血量是 68（和兰尔‘涅奥的祝福’口径：68+120+180×(幕−1)）；
     # 厨忍血量是**固定 650**（不吃祝福加成）⇒ 这里填 650-120-180×2=170，算出来正好 650。
-    'LEXNINJA_BLADE'   = 68
-    'LEXNINJA_HAND'    = 68
-    'LEXNINJA_MU'      = 68
-    'LEXNINJA_JIAHAO'  = 68
-    'LEXNINJA_CHEF'    = 170
+    'NINJA_BLADE'   = 68
+    'NINJA_HAND'    = 68
+    'NINJA_MU'      = 68
+    'NINJA_JIAHAO'  = 68
+    'NINJA_CHEF'    = 170
 }
 
 $blessingPickup = 120

@@ -6,7 +6,7 @@ using CharacterBosses.Monsters;
 namespace CharacterBosses.Core;
 
 /// <summary>
-/// 第四只蕾忍 Boss：**嘉豪**（`LEXNINJA_JIAHAO`，第三幕）—— v0.2.1384 起**本模组自己的实现**
+/// 第四只蕾忍 Boss：**嘉豪**（`NINJA_JIAHAO`，第三幕）—— v0.2.1384 起**本模组自己的实现**
 /// （native port 阶段 B-2，见 `docs/plans/ninja-native-port.md`）。
 ///
 /// 数值 / 剧本 / 遗物 / 优先序 = 作者（雨烟）`CharBossesNinja` v0.10.22 的原版 ＋ 我们之前的改造：
@@ -22,7 +22,7 @@ namespace CharacterBosses.Core;
 /// </summary>
 public static class LexJiahaoNinjaDef
 {
-    public const string Key = "LEXNINJA_JIAHAO";
+    public const string Key = "NINJA_JIAHAO";
 
     public const int CharacterBaseHp = 68;
 

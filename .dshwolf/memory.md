@@ -11629,3 +11629,17 @@ Chronological action log.
 | 2026-12-18 15:05 | write | `.tmp/fix-encounter-comments.py` | ok | 0 |
 | 2026-12-18 15:06 | write | `.tmp/patch-bosses-md-normal.py` | ok | 0 |
 | 2026-12-18 15:07 | edit | `src/Hooks/Patches/NinjaAddonLoaderPatch.cs` | ok | 0 |
+| 2026-12-18 15:13 | write | `.tmp/rename-ninja-keys.py` | ok | 0 |
+| 2026-12-18 15:13 | edit | `src/Hooks/Core/BossSelection.cs` | ok | 0 |
+| 2026-12-18 15:13 | edit | `src/Hooks/Core/BossKeys.cs` | ok | 0 |
+| 2026-12-18 15:13 | edit | `src/Hooks/Core/BossSelection.cs` | ok | 0 |
+| 2026-12-18 15:13 | edit | `src/Hooks/Core/BossSelection.cs` | ok | 0 |
+| 2026-12-18 15:14 | edit | `src/Hooks/Core/BossSelection.cs` | ok | 0 |
+| 2026-12-18 15:14 | edit | `src/Hooks/Core/BossSelection.cs` | ok | 0 |
+| 2026-12-18 15:14 | edit | `src/Hooks/Core/BossConfig.cs` | ok | 0 |
+| 2026-12-18 15:14 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-18 15:14 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-18 15:14 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-18 15:16 | edit | `tools/wiki-dump/WikiDump.cs` | ok | 0 |
+| 2026-12-18 15:16 | edit | `tools/wiki/README.md` | ok | 0 |
+| 2026-12-18 15:17 | edit | `workshop/changenote.txt` | ok | 0 |
