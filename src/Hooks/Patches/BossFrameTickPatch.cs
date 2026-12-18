@@ -1273,8 +1273,14 @@ public static class BossFrameTick
                 if (Core.BossDefs.Watcher.CharacterType == Core.BossDefs.PlaceholderCharacterType)
                 {
                     Core.BossDefs.RefreshWatcherCharacterType();
-                    Core.BossDefs.RefreshWatcherExtras();
                 }
+                // ★ v0.2.1396：**进阶 9 的手摇鼓**要单独重试（不再挂在上面那个 if 里面）——
+                //   实机日志（10:53:25）实证：`BossDefValidator` 那一跑**早于观者模组加载**
+                //   （`观者引用层：暂未发现观者模组`），而 16 秒后 `使用 3747526116（Boninall）` 才解析出来。
+                //   以前只有「角色类型还是占位」那条分支会重试；一旦角色类型先被别处解析掉，
+                //   手摇鼓那一行就**永远不会被加进 `AscensionRelicsByAct`** ⇒ 进阶 9 白白少一件遗物。
+                //   这里无条件重试（它自己幂等、只在真的加上那一行时打一条日志，不刷屏）。
+                Core.BossDefs.RefreshWatcherExtras();
             }
             catch { /* 忽略 */ }
 #endif

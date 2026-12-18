@@ -1,3 +1,36 @@
+# 状态（2026-12-18，v0.2.1396 —— 增强神格观：进阶 9 改回「手摇鼓」而非升级「虔信」）
+
+## ✅ 本版（v0.2.1396）
+
+用户 2026-12-18：「**增强神格观，进阶 9 改为获得手摇鼓而非升级虔信**」——把 v0.2.1014 那次削弱改回来。
+
+| 改什么 | 改前（v0.2.1014 起） | 改后 |
+| --- | --- | --- |
+| 进阶 9 | 升级「虔信」（`WatcherCards.Devotion`） | **获得遗物「手摇鼓」**（`WatcherCards.Damaru` = `WatcherMod.Damaru`，你的回合开始时 +1 层真言） |
+
+- `BossDefs.Watcher.AscensionUpgradesByAct`：删掉 `(9, 3, WatcherCards.Devotion)`；进阶 8 那三条（警惕 / 旋身 / 欺瞒现实）不动。
+- `BossDefs.RefreshWatcherExtras()`：恢复 v0.2.1014 之前的行为 —— 运行期解析到 `WatcherCards.Damaru` 后
+  往 `Watcher.AscensionRelicsByAct` 追加 `(9, 3, damaru, null)`（幂等，先查再加）。
+  **必须在运行期加**：`Damaru` 是反射解析的（编译期没有观者模组类型），静态初始化时可能是 null。
+- `AscensionDisplay` → `"8: 警惕, 8: 旋身, 8: 欺瞒现实, 9: 手摇鼓"`。
+- ⚠ **顺手发现并修掉一个老坑**：实机日志 10:53:25 显示 `BossDefValidator` 那一跑**早于观者模组加载**
+  （`观者引用层：暂未发现观者模组`，16 秒后才有 `使用 3747526116（Boninall）`），而慢车道里
+  `RefreshWatcherExtras()` 以前挂在 `if (Watcher.CharacterType == Placeholder)` **里面** ⇒ 只要角色类型先被
+  别处解析掉，手摇鼓那一行**永远不会被加上**。现在：
+  - `BossFrameTickPatch` 慢车道里改成**无条件**重试（幂等、只在真加上时打一条日志）；
+  - `ShadowPlayerFactory` 在遍历 `AscensionRelicsByAct` **之前**对 `WATCHER_*` 定义当场再调一次（开战那一瞬保证有）。
+  - ⚠ 注意 `TickInner` 在 `boss == null` 就早退 ⇒ 主界面/菜单里慢车道根本不跑（这就是没重启前日志里没有那行的原因）。
+- `tools/wiki-dump`：导出前反射调一次 `BossDefs.RefreshWatcherExtras()`，百科才拿得到那件运行期遗物。
+  重生成后神格观那节：`进阶 / 恐惧改动：进阶 8: 旋身；进阶 8: 欺瞒现实；进阶 8: 警惕；进阶 9: 手摇鼓`
+  （data.json：`ascensionRelics: ['9: 手摇鼓']`、`ascensionUpgrades: ['8: 旋身','8: 欺瞒现实','8: 警惕']`）。
+- 手摇鼓的**效果**本来就还在（`BossDevotionPower.ProjectTurnStartChange` 里 `if (WatcherCards.HasDamaru(shadow)) gain += 1;`，
+  真言 +1 走原版遗物钩子 `AfterPlayerTurnStart`）——这次只是把「进阶 9 发不发它」改回来。
+- 设计文档：`docs\plans\boss-watcher-divinity.md` 末尾加「第 N 轮（v0.2.1396）」一节。
+- 验证：三目标 115/113/111 各 **0 错误**；`[verify] 3 份实现的版本串都是 v0.2.1396  OK`；已装机 + 重启（10:55，PID 16624）。
+- ⚠ **没上传创意工坊**（用户 2026-12-18：「我不说别上传创意工坊」）；工坊仍停在 v0.2.1393。
+
+---
+
 # 状态（2026-12-18，v0.2.1395 —— 削弱黑球机：去数据磁盘 / 飞跃→防御 / 进阶 8 只剩不安油灯）
 
 ## ✅ 本版（v0.2.1395）

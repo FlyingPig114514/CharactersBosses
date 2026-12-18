@@ -11564,3 +11564,10 @@ Chronological action log.
 | 2026-12-18 10:37 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
 | 2026-12-18 10:38 | edit | `docs/plans/boss-defect-dark-orb.md` | ok | 0 |
 | 2026-12-18 10:38 | write | `.tmp/bump-1395.py` | ok | 0 |
+| 2026-12-18 10:50 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-18 10:51 | edit | `src/Hooks/Core/BossDefs.cs` | ok | 0 |
+| 2026-12-18 10:52 | edit | `docs/plans/boss-watcher-divinity.md` | ok | 0 |
+| 2026-12-18 10:52 | write | `.tmp/bump-1396.py` | ok | 0 |
+| 2026-12-18 10:54 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-18 10:54 | edit | `src/Hooks/Core/ShadowPlayerFactory.cs` | ok | 0 |
+| 2026-12-18 10:56 | edit | `tools/wiki-dump/WikiDump.cs` | ok | 0 |

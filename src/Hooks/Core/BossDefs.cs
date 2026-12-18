@@ -1382,12 +1382,16 @@ public static class BossDefs
         Key = "WATCHER_DIVINITY",
                 // ★ v0.2.1014（用户 2026-11-30：「削弱神格观，进阶 9 改为升级虔信（不再会获得手摇鼓）」）：
                 //   进阶 9 的遗物「手摇鼓」删掉，改成升级她的「虔信」（`WatcherCards.Devotion`）。
-                AscensionDisplay = new List<string> { "8: 警惕, 8: 旋身, 8: 欺瞒现实, 9: 虔信" },
+                // ★★ v0.2.1396（用户 2026-12-18：「**增强神格观，进阶 9 改为获得手摇鼓而非升级虔信**」）：
+                //   把 v0.2.1014 那次削弱**改回来** ⇒ 进阶 9 = 遗物「手摇鼓」（`Damaru`），不再升级「虔信」。
+                //   手摇鼓那一条要写在运行期（`RefreshWatcherExtras`）：`WatcherCards.Damaru` 是反射解析的，
+                //   静态初始化时可能是 null。
+                AscensionDisplay = new List<string> { "8: 警惕, 8: 旋身, 8: 欺瞒现实, 9: 手摇鼓" },
                 // ★ v0.2.875（用户：「欧米伽错误的获得了神格观进阶增强的手摇鼓」）：这里必须用**按幕**的表 ——
                 //   红蓝观 / Ω观 是挂在 Watcher 主定义底下的变体，而**不带幕的** AscensionUpgrades/Relics`r
                 //   在 VariantTakesOver 时照旧生效 ⇒ 神格观的进阶 8 升级与进阶 9 手摇鼓会漏给那两只。
                 //   按幕的表在 ShadowPlayerFactory 里带 if (def.VariantTakesOver(act)) continue; 闸门，正好。
-                AscensionUpgradesByAct = new List<(int, int, Type)> { (8, 3, WatcherCards.Vigilance), (8, 3, WatcherCards.Swivel), (8, 3, WatcherCards.DeceiveReality), (9, 3, WatcherCards.Devotion) },
+                AscensionUpgradesByAct = new List<(int, int, Type)> { (8, 3, WatcherCards.Vigilance), (8, 3, WatcherCards.Swivel), (8, 3, WatcherCards.DeceiveReality) },
                 AscensionRelicsByAct = new List<(int, int, Type, Type?)>(),
         VisualScene = "watcher",
         CharacterType = PlaceholderCharacterType,   // 占位，运行期会被替换
@@ -1574,17 +1578,30 @@ public static class BossDefs
     };
 
     /// <summary>
-    /// **★ v0.2.1014（用户 2026-11-30：「削弱神格观，进阶 9 改为升级虔信（不再会获得手摇鼓）」）**：
-    /// 这里以前在运行期给神格观追加「进阶 9 = 手摇鼓（`Damaru`）」—— 现在**整条删掉**，
-    /// 进阶 9 改成在 `AscensionUpgradesByAct` 里升级她的「虔信」（`WatcherCards.Devotion`）。
+    /// **★ v0.2.1396（用户 2026-12-18：「增强神格观，进阶 9 改为获得手摇鼓而非升级虔信」）**：
+    /// 恢复 v0.2.1014 之前那条 —— 神格观**进阶 9 = 遗物「手摇鼓」**（`Damaru`，观者模组的遗物；
+    /// 「你的回合开始时获得 1 层真言」）。`AscensionUpgradesByAct` 里的「虔信」升级已经删掉。
     ///
-    /// 保留这个方法名只是为了让调用点不用改（现在它什么都不做，只打一行日志便于核对日志）。
+    /// 为什么必须在**运行期**加这一行：`WatcherCards.Damaru` 是反射解析出来的
+    /// （编译期不知道观者模组的类型），静态字段初始化那一刻可能是 null ⇒ 不能写进
+    /// `AscensionRelicsByAct` 的初始化式。没装观者 mod 时它一直是 null，这里直接返回即可
+    /// （那种情况下神格观本来也不会进候选表）。
+    ///
+    /// ⚠ 幂等：本方法被 `BossDefValidator` / `CharBossMonster.Descriptor` / `BossFrameTickPatch`
+    ///   三处反复调用 ⇒ 先查有没有这一行再加。
     /// </summary>
     internal static void RefreshWatcherExtras()
     {
         try
         {
-            Logger.Log("[CharBoss] 观者 Boss：进阶 9 现在升级「虔信」（v0.2.1014 起不再发手摇鼓）");
+            if (WatcherCards.Damaru is not Type drum) return;      // 没装观者 mod ⇒ 什么都不用做
+            var rows = Watcher.AscensionRelicsByAct;
+            foreach (var row in rows)
+            {
+                if (row.Relic == drum) return;                     // 已经加过了
+            }
+            rows.Add((9, 3, drum, null));                          // 进阶 9 · 第三幕 · 手摇鼓
+            Logger.Log("[CharBoss] 观者 Boss：神格观进阶 9 = 获得遗物「手摇鼓」（v0.2.1396 起恢复；不再升级「虔信」）");
         }
         catch { /* 忽略 */ }
     }

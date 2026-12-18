@@ -117,6 +117,14 @@ public static class ShadowPlayerFactory
             }
         }
         // 进阶遗物（按幕）：InsertBefore 用来控制状态条上的显示顺序
+        // ★ v0.2.1396：观者系（神格观进阶 9 = 手摇鼓）那一行是**运行期**加的（`WatcherCards.Damaru`
+        //   只能反射解析）⇒ 读表之前当场再解析一次。没装观者 / 不是观者 Boss 时它是空操作。
+        try
+        {
+            if (!string.IsNullOrEmpty(def.Key) && def.Key.StartsWith("WATCHER_", StringComparison.Ordinal))
+                BossDefs.RefreshWatcherExtras();
+        }
+        catch { /* 忽略 */ }
         foreach (var (minAsc, byAct, relicType, insertBefore) in def.AscensionRelicsByAct)
         {
             if (ascension < minAsc) continue;

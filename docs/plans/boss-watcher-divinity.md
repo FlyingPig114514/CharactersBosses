@@ -787,6 +787,29 @@ v0.2.695 把「计划倍率」登记进字典（`SetPlannedStance`），但**只
 
 **验证**：107 / 111 均 0 错误；`[verify] 两份实现的版本串都是 v0.2.699 OK`；已安装。
 
+## 第 N 轮（2026-12-18，v0.2.1396）—— 增强神格观：进阶 9 改回「手摇鼓」
+
+用户原话：「**增强神格观，进阶 9 改为获得手摇鼓而非升级虔信**」。
+
+| 改什么 | 改前（v0.2.1014 起） | 改后（v0.2.1396） |
+| --- | --- | --- |
+| 进阶 9 | 升级她的「虔信」（`WatcherCards.Devotion`） | **获得遗物「手摇鼓」**（`Damaru`，观者模组的遗物：你的回合开始时 +1 层真言） |
+
+落点：
+
+- `BossDefs.Watcher.AscensionUpgradesByAct` —— 删掉 `(9, 3, WatcherCards.Devotion)`；
+  进阶 8 那三条（警惕 / 旋身 / 欺瞒现实）**不动**。
+- `BossDefs.RefreshWatcherExtras()` —— 恢复 v0.2.1014 之前的行为：运行期解析到 `WatcherCards.Damaru`
+  之后往 `Watcher.AscensionRelicsByAct` 追加 `(9, 3, damaru, null)`。**必须在运行期加**：
+  `WatcherCards.Damaru` 是反射解析的（编译期没有观者模组的类型），静态初始化那一刻它可能是 null。
+  这个方法被 `BossDefValidator` / `CharBossMonster.Descriptor` / `BossFrameTickPatch` 反复调用 ⇒ 幂等（先查再加）。
+- `AscensionDisplay` → `"8: 警惕, 8: 旋身, 8: 欺瞒现实, 9: 手摇鼓"`（百科 / 展示用的那一行文字）。
+- 手摇鼓的**效果**本来就还在：`BossDevotionPower.ProjectTurnStartChange` 里
+  `if (WatcherCards.HasDamaru(shadow)) gain += 1;`（光辉伤害预览按它算），
+  真言 +1 走原版遗物钩子 `AfterPlayerTurnStart`（v0.2.875~1014 那套，一直没动）。
+- `WatcherScript.AscensionRelics()`（返回手摇鼓那个方法）这次**仍然不用**：必须走 `AscensionRelicsByAct`
+  （按幕 + `VariantTakesOver` 闸门），否则手摇鼓会漏给 Ω观 / 红蓝观 —— 那正是 v0.2.875 改成按幕表的原因。
+
 
 
 

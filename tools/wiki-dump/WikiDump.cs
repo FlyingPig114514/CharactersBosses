@@ -181,6 +181,21 @@ internal static class WikiDump
         try { impl = Assembly.LoadFrom(implPath); }
         catch (Exception e) { Console.Error.WriteLine("load impl failed: " + e); return 3; }
         LoadRuntimeLoc(impl);
+        // ★ v0.2.1396：观者系（神格观进阶 9 = 手摇鼓）那条进阶遗物是**运行期**加进
+        //   `Watcher.AscensionRelicsByAct` 的（`WatcherCards.Damaru` 只能反射解析）⇒
+        //   导出前先调一次 `BossDefs.RefreshWatcherExtras()`，否则百科里少那一件。
+        try
+        {
+            var defsType = FindType(impl, "CharacterBosses.Core.BossDefs");
+            var refresh = defsType?.GetMethod("RefreshWatcherExtras",
+                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            if (refresh != null)
+            {
+                refresh.Invoke(null, null);
+                Console.WriteLine("[INFO] 已调 BossDefs.RefreshWatcherExtras()（观者系运行期进阶遗物）");
+            }
+        }
+        catch (Exception e) { Console.Error.WriteLine("[WARN] RefreshWatcherExtras 调用失败（忽略）: " + e.GetBaseException().Message); }
 
         // ★ 2026-12-17（v0.2.1391）：`--probe-ninja` —— 诊断「蕾忍模组类型到底解析出来没有」。
         //   用法：wiki-dump <impl.dll> <gameDir> <out.json> <root> --probe-ninja <蕾忍mod目录>

@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-18 10:39",
+  "generatedAt": "2026-12-18 10:56",
   "cardNameMisses": [],
   "runtimeLoc": {
     "CHEF_NINJA_BOSS.name": "蕾忍",
@@ -28401,10 +28401,11 @@
           "ascensionUpgrades": [
             "8: 旋身",
             "8: 欺瞒现实",
-            "8: 警惕",
-            "9: 虔信"
+            "8: 警惕"
           ],
-          "ascensionRelics": [],
+          "ascensionRelics": [
+            "9: 手摇鼓"
+          ],
           "ascensionDisplay": [],
           "multiplayerSwaps": [],
           "dreadSwaps": [],
