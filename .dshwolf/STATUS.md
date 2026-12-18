@@ -1,6 +1,24 @@
 # 状态（2026-12-18，v0.2.1408 —— 手忍：罗汉手预览改按「打出时的格挡」+ 削弱（奥义升龙）+ 进阶 8/9）
 
 ## ✅ 本版（v0.2.1408）
+### 发布（2026-12-18 · v0.2.1408：**打包 / 工坊 / GitHub / wiki 全部做了**）
+
+用户：「打包，上传创意工坊和 github，更新 wiki」。
+
+- **打包**：`.dist\CharacterBosses-v0.2.1408.zip` = 132,335,665 B（126.2 MB；`.dist\CharacterBosses` 与 `workshop\content\CharacterBosses`
+  各 7 个文件：dll 17920 / Impl111 2754560 / Impl113 2850816 / Impl115 2850816 / json 905 / pck 139894988 / 安装说明）。
+- **创意工坊**：`mk-workshop-json.ps1` 重建 `workshop\workshop.json`（changeNote = v0.2.1408 那条，10845 字）
+  → `upload-workshop.ps1` 上传成功（条目 **3830639796**，末行 `Successfully uploaded '玩家角色Boss / Characters Bosses'` + `UPLOAD OK`）。
+- **GitHub**：`main` 已推到 `d6c7e84`；新建 **Release v0.2.1408**（id 488134851）并挂上 zip
+  （asset 901853368，132,335,665 B，state=uploaded），`releases/latest` 实测指向 **v0.2.1408**
+  （上一个 Release 还停在 v0.2.1106 —— 11 个版本没发过 GitHub Release）。
+  凭据：`.tmp\gh-token.txt`（40 字符 `gho_…`，从 Windows 凭据管理器读的）用完已删；
+  ⚠ `curl.exe` 直接传要加 `--ssl-no-revoke`（否则 `schannel: CRYPT_E_NO_REVOCATION_CHECK`）。
+- **wiki**：全链路重跑（`wiki-dump` → `build-site` → `make-markdown` → `make-bosses-md` → `make-markdown-en` → `make-xlsx`）：
+  `bosses=13 acts=25 designs=49`、`all strings translated`、`docs\bosses.md` 49 档。
+  ⚠ **不要跑 `tools\wiki\apply-overrides.ps1`** —— 它是过时的订正脚本，跑完 index.html 从 1.29 MB 缩到 567 KB
+  还多出 2 条缺译（`痛击（被变化为巨石）`/`打击（被变化为巨石）`）；这次已 `git checkout` 回滚并重跑干净链路。
+
 
 用户 2026-12-18 打了一场手忍（23:30–23:34，`fight NINJA_HAND_BOSS_ENCOUNTER`）后给了 4 条：
 
