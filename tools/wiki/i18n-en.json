@@ -365,7 +365,9 @@
         "T6 沙防+罗汉+打击": "T6 Sand Guard + Arhat Hand + Strike",
         "T8 打击+一字切+防御": "T8 Strike + Ichi Blade + Defend",
         "T9 伽马伽马刀+防御": "T9 Gamma Blade + Defend",
-        "T10 沙防+罗汉+打击": "T10 Sand Guard + Arhat Hand + Strike"
+        "T10 沙防+罗汉+打击": "T10 Sand Guard + Arhat Hand + Strike",
+        "T2 木乃伊+罗汉手": "T2 Mummified + Arhat Hand",
+        "T6 打击+打击+沙防": "T6 Strike + Strike + Sand Guard"
     },
     "phrases": {
         "次": "times",

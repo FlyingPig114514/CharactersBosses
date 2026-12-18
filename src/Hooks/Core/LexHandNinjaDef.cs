@@ -155,7 +155,8 @@ public static class LexHandNinjaDef
         // ★ v0.2.1398（用户 2026-12-18）：**第 1、2 回合是 2 费**（涅奥的祝福 −1 ⇒ 3−1=2），
         //   之前写死成 3 ⇒ 暗秽爬行（X 费）会吃掉 3 点而不是 2 点、蕾克拉也多算了 1。
         turns.Add(Turn("T1 握手+暗秽", 2, P(CShakeShakeHands, true), P(CDarknessCrawl, true), Hold(CDefendNinja)));
-        turns.Add(Turn("T2 木乃伊+打击", 2, P(CMummyMummy), P(CStrikeNinja), Hold(CDefendNinja)));
+        // ★ v0.2.1400（用户 2026-12-18）：「第 2 回合改为 啊木乃伊啊木乃伊、罗汉手、防御（不出）」
+        turns.Add(Turn("T2 木乃伊+罗汉手", 2, P(CMummyMummy), P(CMonkHand), Hold(CDefendNinja)));
         turns.Add(Turn("T3 身手+防御", P(CManTooWeak), P(CDefendNinja), Hold(CStrikeNinja)));
         // ★ v0.2.1398：第 4 回合改成 核子炎龙+ / 离子手+ / 打击 / 一字切 / 防御（防御没费）
         //   ⚠ 能量写 **2**：一字切是 **0 费**牌（2 点蕾克拉的忍术）⇒ 核子炎龙+(0) + 离子手+(1) + 打击(1) + 一字切(0) = 2，
@@ -169,7 +170,8 @@ public static class LexHandNinjaDef
         //   至于「科学忍具减费」本身我们也按同语义接进了规划期（见 `BossScriptPlanner` 的 `kelaPlan`）。
         turns.Add(Turn("T5 神力大耶稣+伽马伽马刀", P(CPowerJesus), Free(CGammaBlade), P(CStrikeNinja)));
         // ★ v0.2.1398：第 6 回合改成 沙防掩意手+ / 罗汉手 / 打击
-        turns.Add(Turn("T6 沙防+罗汉+打击", P(CSandDefendHand, true), P(CMonkHand), P(CStrikeNinja)));
+        // ★ v0.2.1400（用户 2026-12-18）：「第 6 回合改为 打击、打击、沙防掩意手+」
+        turns.Add(Turn("T6 打击+打击+沙防", P(CStrikeNinja), P(CStrikeNinja), P(CSandDefendHand, true)));
         turns.Add(Turn("T7 蓄能", P(CShakeShakeHands, true), P(CDarknessCrawl, true), Hold(CStrikeNinja)));
         // ★ v0.2.1399（用户 2026-12-18）：「第八回合改成 打击、一字切、防御」
         turns.Add(Turn("T8 打击+一字切+防御", P(CStrikeNinja), P(CYiCut), P(CDefendNinja)));
