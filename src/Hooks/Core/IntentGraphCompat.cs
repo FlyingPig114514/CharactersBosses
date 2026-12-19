@@ -933,7 +933,14 @@ internal static class IntentGraphCompat
                         pendingStatusCards: statusesThisTurn,
                         etherealBefore: etherealPlanned,
                         starHits: SafeEntryOf(card) == "RADIATE" ? starsGainedThisTurn : -1,
-                        xHits: IsXCost(card) ? Math.Max(1, orbEnergy) : 0);
+                        xHits: IsXCost(card) ? Math.Max(1, orbEnergy) : 0,
+                        // ★ v0.2.1430（用户 2026-12-19：「没有考虑**弹幕齐射**的段数，类似散射炮」）：
+                        //   `Barrage` 的段数 = **她此刻场上充能球数**，由原版 `CalculatedHits` 乘子读
+                        //   **真实球队列**算 —— `BossOrbSim` 的模拟没参与 ⇒ 图上拿到的是「此刻」的球数。
+                        //   这里把「模拟到这张牌时的球数 − 此刻球数」的差补进 `extraHits`（`hits += extraHits`）。
+                        //   ⚠ 只补正差：模拟后球变少（被激发）时 `extraHits` 会被 `Math.Max(0,…)` 夹掉，
+                        //   那种回合仍会高估（下轮再改成直接覆盖 `hits`）。
+                        extraHits: BarrageDelta(card, orbSim));
                 if (playedHere) playOrd++;
                 // 充能球（激发 / 生成）—— 照 `BossScriptPlanner` 同一套模拟，把球伤挂到这张牌底下
                 // （**当前回合用的就是规划器那份**，球伤已经在里面了，再加就双份 ⇒ 跳过 AppendIntents，
@@ -1152,9 +1159,26 @@ internal static class IntentGraphCompat
         catch { return false; }
     }
 
+    /// <summary>
+    /// 「弹幕齐射」（`Barrage`）的段数修正量 = **模拟到这张牌时的球数 − 此刻真实球数**。
+    /// 段数本身是原版 `CalculatedHits` 读真实球队列算的，`BossOrbSim` 的模拟没参与。
+    /// </summary>
+    private static int BarrageDelta(CardModel? card, BossOrbSim? orbSim)
+    {
+        try
+        {
+            if (orbSim == null || SafeEntryOf(card) != "BARRAGE") return 0;
+            int simOrbs = orbSim.RemainingOrbs.Count;
+            int realOrbs = 0;
+            try { realOrbs = card?.Owner?.PlayerCombatState?.OrbQueue?.Orbs?.Count ?? 0; } catch { realOrbs = 0; }
+            return Math.Max(0, simOrbs - realOrbs);
+        }
+        catch { return 0; }
+    }
+
     private static List<AbstractIntent> SafeIntents(CardModel card, Creature? target, Creature? owner,
         int smokePerHit = 0, int smokeHits = 0, int letterOpenerHit = 0, int pendingStatusCards = 0,
-        int etherealBefore = 0, int starHits = -1, int xHits = 0)
+        int etherealBefore = 0, int starHits = -1, int xHits = 0, int extraHits = 0)
     {
         try
         {
@@ -1163,6 +1187,7 @@ internal static class IntentGraphCompat
                 smokePerHit: smokePerHit, smokeHits: smokeHits,
                 letterOpenerHit: letterOpenerHit, pendingStatusCards: pendingStatusCards,
                 etherealBefore: etherealBefore, starHits: starHits, xHits: xHits,
+                extraHits: extraHits,
                 aoeFromCaller: true);
             if ((list == null || list.Count == 0) && _intentErrLogged.Count < 40)
             {
