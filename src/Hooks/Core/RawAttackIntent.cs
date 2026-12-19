@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -50,11 +50,8 @@ internal static class AttackIntent
 /// 图标取自 <c>GetTexture(...)</c>，两者内部都用 <c>GetTotalDamage</c> →
 /// 覆盖它就同时修好了「数字」和「图标档位」，而且用的仍是原版意图节点。
 /// </summary>
-internal sealed class RawAttackIntent : SingleAttackIntent, IAllTargetsIntent
+internal sealed class RawAttackIntent : SingleAttackIntent
 {
-    /// <summary>「打所有人」标记，见 <see cref="BossIntentAoE"/>。null = 不接管（按原版多人判断）。</summary>
-    public bool? HitsAllTargets { get; set; }
-
     private readonly int _damage;
 
     /// <summary>
@@ -98,11 +95,8 @@ internal sealed class RawAttackIntent : SingleAttackIntent, IAllTargetsIntent
 /// 所以这里直接覆盖 <c>GetIntentLabel</c>（拿同一份 <c>FORMAT_DAMAGE_MULTI</c> 模板）
 /// 与 <c>GetTotalDamage</c>（决定图标档位）两者，数字就是（单次伤害 × 次数）。
 /// </summary>
-internal sealed class RawMultiAttackIntent : MultiAttackIntent, IAllTargetsIntent
+internal sealed class RawMultiAttackIntent : MultiAttackIntent
 {
-    /// <summary>「打所有人」标记，见 <see cref="BossIntentAoE"/>。null = 不接管（按原版多人判断）。</summary>
-    public bool? HitsAllTargets { get; set; }
-
     private readonly int _perHit;
     private readonly int _times;
 
@@ -142,11 +136,8 @@ internal sealed class RawMultiAttackIntent : MultiAttackIntent, IAllTargetsInten
 /// 跑**一次**原版管道，然后把结果原样交给意图节点（<c>GetTotalDamage</c>/<c>GetIntentLabel</c>
 /// 都覆盖掉，节点不再二次加工）。于是「预览 = 实伤管道的一次结果」，不再有第二遍。
 /// </summary>
-internal sealed class LiveSingleAttackIntent : SingleAttackIntent, IAllTargetsIntent
+internal sealed class LiveSingleAttackIntent : SingleAttackIntent
 {
-    /// <summary>「打所有人」标记，见 <see cref="BossIntentAoE"/>。null = 不接管（按原版多人判断）。</summary>
-    public bool? HitsAllTargets { get; set; }
-
     private readonly MegaCrit.Sts2.Core.Models.CardModel _card;
     private readonly int _base;
 
@@ -227,11 +218,8 @@ internal sealed class LiveSingleAttackIntent : SingleAttackIntent, IAllTargetsIn
 /// + ③忍术付得起时的忍术格挡（含敏捷） + ④木乃伊（啊木乃伊的能力）在花蕾克拉时给的格挡。
 /// 这四项合起来才等于「她打出去那一刻的格挡」。
 /// </summary>
-internal sealed class LiveBlockAttackIntent : SingleAttackIntent, IAllTargetsIntent
+internal sealed class LiveBlockAttackIntent : SingleAttackIntent
 {
-    /// <summary>「打所有人」标记，见 <see cref="BossIntentAoE"/>。null = 不接管（按原版多人判断）。</summary>
-    public bool? HitsAllTargets { get; set; }
-
     private readonly MegaCrit.Sts2.Core.Models.CardModel _card;
     private readonly int _plannedAdd;
     private readonly int _plannedStance;
@@ -308,11 +296,8 @@ internal sealed class LiveBlockAttackIntent : SingleAttackIntent, IAllTargetsInt
 ///   （否则「隐秘匕首」2 把刀会显示成 16、7×1 —— 用户 2026-10-28 实测过）。
 ///   所以补这一个「带委托的单段」版本。
 /// </summary>
-internal sealed class LiveDelegateSingleAttackIntent : SingleAttackIntent, IAllTargetsIntent
+internal sealed class LiveDelegateSingleAttackIntent : SingleAttackIntent
 {
-    /// <summary>「打所有人」标记，见 <see cref="BossIntentAoE"/>。null = 不接管（按原版多人判断）。</summary>
-    public bool? HitsAllTargets { get; set; }
-
     private readonly Func<System.Collections.Generic.IEnumerable<Creature>?, Creature?, int> _calc;
 
     /// <summary>造意图那一刻烤进来的姿态倍率（见 <see cref="LiveSingleAttackIntent"/>）。</summary>
@@ -386,11 +371,8 @@ internal sealed class LiveDelegateSingleAttackIntent : SingleAttackIntent, IAllT
 /// 第三方再跑一遍它那边的伤害管道，结果与我们的手牌栏对得上。
 /// ⚠ 传进来的必须是**未加成**的牌面值（对方会自己再算一次易伤/力量，传成品会双算）。
 /// </summary>
-internal sealed class LiveMultiAttackIntent : MultiAttackIntent, IAllTargetsIntent
+internal sealed class LiveMultiAttackIntent : MultiAttackIntent
 {
-    /// <summary>「打所有人」标记，见 <see cref="BossIntentAoE"/>。null = 不接管（按原版多人判断）。</summary>
-    public bool? HitsAllTargets { get; set; }
-
     private readonly Func<IEnumerable<Creature>?, Creature?, (int PerHit, int Times)> _calc;
 
     /// <summary>造意图那一刻烤进来的姿态倍率（见 <see cref="LiveSingleAttackIntent"/>）。</summary>

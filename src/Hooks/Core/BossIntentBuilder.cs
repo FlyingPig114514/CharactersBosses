@@ -140,17 +140,6 @@ public static class BossIntentBuilder
                     built.RemoveAll(i => i is MegaCrit.Sts2.Core.MonsterMoves.Intents.BuffIntent);
             }
             catch { /* 纯显示 */ }
-            // ★★ v0.2.1410（用户 2026-12-18）：描述里的「所有人」**按单体 / 群体判定，不再取决于是否多人**。
-            //   这里给这一张牌造出来的所有攻势意图打上标记（`SourcelessAttackIntent` 在构造时已经定死，
-            //   `Mark` 不会覆盖 ⇒ 群蛇形态 / 遗忘之魂 永远是单体，哪怕那张牌本身是群攻）。
-            //   判定标准就是原版牌面的目标：`TargetType.AllEnemies`（另含万象斩 / 刀扇后的小刀）。
-            try
-            {
-                bool aoe = aoeFromCaller || IsAoE(card);
-                BossIntentAoE.Mark(built, aoe);
-                if (built.Count > 0) BossIntentAoE.LogOnce(SafeEntry(card), aoe);
-            }
-            catch { /* 纯显示 */ }
             return built;
         }
         finally { StanceBake = savedBake; }
@@ -549,10 +538,7 @@ public static class BossIntentBuilder
                 //   B 版的点穴带 `PowerVar<MarkPower>` ⇒ `ClassifyPowers` 自己也会补一条「策略」，
                 //   和我们这条重复。这里挂一个开关，让后面的通用减益意图本节跳过（A 版无影响）。
                 if (pressureDamage > 0)
-                    // ★ v0.2.1410（用户 2026-12-18）：印记的掉血是**能力伤害**（不吃力量/虚弱/易伤）
-                    //   ⇒ 走新的「无来源攻势」意图；点穴打的是「所有带印记的敌人」⇒ 全体。
-                    intents.Add(new SourcelessAttackIntent(
-                        BossDamagePredictor.ExtraRowDamage(card, pressureDamage), 1, aoe: true));
+                    intents.Add(new RawAttackIntent(BossDamagePredictor.ExtraRowDamage(card, pressureDamage)));
                 intents.Add(new MegaCrit.Sts2.Core.MonsterMoves.Intents.DebuffIntent(false));
                 suppressGenericDebuff = true;
             }
@@ -987,16 +973,16 @@ public static class BossIntentBuilder
         {
             // ★ v0.2.812：附加行不吃原版管道 ⇒ 自己跑一遍「上限」阶段（无实体 = 1）
             int smokeShown = BossDamagePredictor.ExtraRowDamage(card, smokePerHit);
-            // ★ v0.2.1410：烟囱是**能力伤害**（无来源、打全体）⇒ 新的「无来源攻势」意图。
-            intents.Add(new SourcelessAttackIntent(smokeShown, smokeHits, aoe: true));
+            intents.Add(smokeHits > 1
+                ? new RawMultiAttackIntent(smokeShown, smokeHits)
+                : new RawAttackIntent(smokeShown));
             Logger.Log($"[CharBoss] 牌底下挂全体伤害：{entry} → {smokeShown}×{smokeHits} 点" +
                        $"（烟囱：本牌生成 {smokeHits} 张状态牌）");
         }
         if (letterOpenerHit > 0)
         {
             int letterShown = BossDamagePredictor.ExtraRowDamage(card, letterOpenerHit);
-            // ★ v0.2.1410：开信刀也是无来源的全员伤害（用户点名「无来源伤害」一律走新意图）。
-            intents.Add(new SourcelessAttackIntent(letterShown, 1, aoe: true));
+            intents.Add(new RawAttackIntent(letterShown));
             Logger.Log($"[CharBoss] 牌底下挂全体伤害：{entry} → {letterShown} 点（开信刀）");
         }
         // ★ 2026-11-15（用户：「群蛇形态的伤害怎么把这些卡原本的意图给替换掉了？群蛇形态给这些牌是
@@ -1034,10 +1020,8 @@ public static class BossIntentBuilder
             else if (doom > 0)
             {
                 bool groupDoom = entry == "DEATHBRINGER" || IsAoE(card);
-                // ★ v0.2.1410（用户 2026-12-18：「施加灾厄的层数」也是无来源伤害 ⇒ 走新的「无来源攻势」意图）。
-                //   数值就是会施加的层数，「所有人」按群体 / 单体（`groupDoom`）判。
-                if (!groupDoom && aimedElsewhere) intents.Add(new SourcelessAttackIntent(0, 1, aoe: false));
-                else intents.Add(new SourcelessAttackIntent(doom, 1, aoe: groupDoom));
+                if (!groupDoom && aimedElsewhere) intents.Add(new RawAttackIntent(0));
+                else intents.Add(new RawAttackIntent(doom));
                 if (DoomIntentLogs++ < 20)
                     Logger.Log($"[CharBoss] 灾厄牌 {entry}：会施加 {doom} 层灾厄 ⇒ 额外一条" +
                                $"{(groupDoom ? "群体" : "单体")}攻势意图 {doom}（不吃力量/虚弱/易伤）");
@@ -1108,9 +1092,7 @@ public static class BossIntentBuilder
             bool serpentElsewhere = serpentDamage > 0 && RandomAimIsElsewhere(card);
             int serpent = serpentElsewhere ? 0 : BossDamagePredictor.ExtraRowDamage(card, serpentDamage);
             // 被打两遍的牌会让群蛇形态**也触发两次** ⇒ 画成「4×2」
-            // ★ v0.2.1410（用户 2026-12-18 点名）：群蛇形态是**无来源伤害** ⇒ 新的「无来源攻势」意图。
-            //   它是随机攻击、在本模组里被收窄成她锁定的那位 ⇒ 单体。
-            intents.Add(new SourcelessAttackIntent(serpent, plays, aoe: false));
+            intents.Add(plays > 1 ? new RawMultiAttackIntent(serpent, plays) : new RawAttackIntent(serpent));
             if (serpentElsewhere)
             {
                 Logger.Log($"[CharBoss] 群蛇形态：{entry} 的「打 {serpentDamage}」是随机攻击，她锁的不是本地玩家 → 对本地显示 0");
@@ -1137,9 +1119,7 @@ public static class BossIntentBuilder
             if (ashesPerHit > 0)
             {
                 int ashesTotal = ashesPerHit * exhausts;
-                // ★ v0.2.1410：卡戎之灰是遗物伤害（无来源、打全体）⇒ 新的「无来源攻势」意图。
-                intents.Add(new SourcelessAttackIntent(
-                    BossDamagePredictor.ExtraRowDamage(card, ashesTotal), 1, aoe: true));
+                intents.Add(new RawAttackIntent(BossDamagePredictor.ExtraRowDamage(card, ashesTotal)));
                 Logger.Log($"[CharBoss] 卡戎之灰意图：{SafeEntry(card)} 这一次会消耗 {exhausts} 张牌" +
                            $" ⇒ 群伤 {ashesTotal}（{ashesPerHit}×{exhausts}）");
             }
@@ -1155,9 +1135,7 @@ public static class BossIntentBuilder
             if (soulPerHit > 0)
             {
                 int soulTotal = soulPerHit * exhausts;
-                // ★ v0.2.1410：遗忘之魂同样是无来源伤害（只打她锁定的那位 ⇒ 单体）。
-                intents.Add(new SourcelessAttackIntent(
-                    BossDamagePredictor.ExtraRowDamage(card, soulTotal), 1, aoe: false));
+                intents.Add(new RawAttackIntent(BossDamagePredictor.ExtraRowDamage(card, soulTotal)));
                 Logger.Log($"[CharBoss] 遗忘之魂意图：{SafeEntry(card)} 这一次会消耗 {exhausts} 张牌" +
                            $" ⇒ 单体 {soulTotal}（{soulPerHit}×{exhausts}，打她锁定的那位）");
             }
@@ -1168,10 +1146,7 @@ public static class BossIntentBuilder
         // 反编译：`BlackHolePower` 每次「花费或获得辉星」都对 `HittableEnemies` 造成 `Amount` 点
         // `Unpowered` 伤害 ⇒ 不吃力量/虚弱，用 Raw 意图显示原样数字。
         int blackHole = BlackHoleDamageOf(card);
-        // ★ v0.2.1410：黑洞是能力伤害（`Unpowered`、打全体）⇒ 新的「无来源攻势」意图。
-        if (blackHole > 0)
-            intents.Add(new SourcelessAttackIntent(
-                BossDamagePredictor.ExtraRowDamage(card, blackHole), 1, aoe: true));
+        if (blackHole > 0) intents.Add(new RawAttackIntent(BossDamagePredictor.ExtraRowDamage(card, blackHole)));
 
         // ── 速行者（`SpeedsterPower`）：每抽 1 张牌 → 对所有敌人造成 `Amount` 点伤害 ──
         // 用户 2026-10-26（一层「奇巧猎」）：「给所有抽牌卡加上抽牌数 × 2 的群伤（速行者的伤害），
@@ -1192,9 +1167,8 @@ public static class BossIntentBuilder
             if (perDraw > 0)
             {
                 intents.Add(drawCount > 1
-                    // ★ v0.2.1410：速行者 = 能力伤害（无来源、每抽一张打一次全体）⇒ 新的「无来源攻势」意图。
-                    ? new SourcelessAttackIntent(BossDamagePredictor.ExtraRowDamage(card, perDraw), drawCount, aoe: true)
-                    : new SourcelessAttackIntent(BossDamagePredictor.ExtraRowDamage(card, perDraw), 1, aoe: true));
+                    ? new RawMultiAttackIntent(BossDamagePredictor.ExtraRowDamage(card, perDraw), drawCount)
+                    : new RawAttackIntent(BossDamagePredictor.ExtraRowDamage(card, perDraw)));
                 Logger.Log($"[CharBoss] 速行者：{entry} 会抽 {drawCount} 张 → 补 {perDraw}×{drawCount} 的群伤意图" +
                            "（真实伤害由原版 SpeedsterPower 结算，这里只是显示）");
             }
@@ -1613,8 +1587,7 @@ public static class BossIntentBuilder
         try
         {
             int aw = AlanWalkerExtra(card);
-            // ★ v0.2.1410：艾伦·沃克重复的那 6 点是**无来源伤害**（用户原话「类似群蛇形态」）⇒ 新意图，单体。
-            if (aw > 0) intents.Add(new SourcelessAttackIntent(aw, 1, aoe: false));
+            if (aw > 0) intents.Add(new RawAttackIntent(aw));
         }
         catch { /* 纯预览 */ }
 

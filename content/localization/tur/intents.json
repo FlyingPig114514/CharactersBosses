@@ -1,10 +1,8 @@
 {
-    "SACRIFICE.title": "Kurban",
-    "SACRIFICE.description": "Bu düşman, güçlü bir etki kazanmak için bir bedel ödeyecektir.",
-    "TEMPTATION.title": "Baştan Çıkarma",
-    "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
-    "JUDGEMENT.title": "Hüküm",
-    "JUDGEMENT.description": "This enemy will kill you immediately.",
-    "INTENT_SOURCELESS_ATTACK.title": "Kaynaksız saldırı",
-    "INTENT_SOURCELESS_ATTACK.description": "Bu düşman [gold]saldırmayı[/gold] planlıyor{IsAoE: (herkes)|}: [blue]{Damage}[/blue] hasar{Repeat:plural:| [blue]{}[/blue] kez} [gold]kaynaksız hasar[/gold]. Bu hasarı başka birimler üstlenemez."
+  "SACRIFICE.title": "Kurban",
+  "SACRIFICE.description": "Bu düşman, güçlü bir etki kazanmak için bir bedel ödeyecektir.",
+    "TEMPTATION.title":  "Baştan Çıkarma",
+    "TEMPTATION.description":  "This enemy will give you a positive effect in exchange for a powerful effect.",
+    "JUDGEMENT.title":  "Hüküm",
+    "JUDGEMENT.description":  "This enemy will kill you immediately."
 }

@@ -1,8 +1,77 @@
-﻿# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚，现在是干净基线 v0.2.1412**）
 
-**v0.2.1410（新意图「无来源攻势」+「所有人」按单群体）实机有严重回归**（用户 2026-12-18 截图反馈）：
-意图整排错位 / 烟囱的无来源伤害不显示 / 单体也写成「所有人」/ 罗汉手预览被低估 4 / 屏幕经常闪 / 自造图标与字体。
-**建议先 `git revert d9515e2` 回滚，再按交接报告逐条重做**（该报告含现状、改动清单、怀疑根因、必须保留的兼容、命令与约束）。
+**v0.2.1410 的新意图 +「所有人」判定已经整体回滚**（见下面 v0.2.1412 那节）。
+交接报告里的待办（重做新意图 / 罗汉手 4 点 / 闪烁 / 「所有人」白名单）**还没做**，照它逐条来。
+
+---
+# 状态（2026-12-19，v0.2.1412 —— 回滚 v0.2.1410 + 修意图状态机面板被撑到 5 万像素）
+
+## ✅ 本版（v0.2.1412，已装机，三目标 0 错误）
+
+用户 2026-12-19 两条：①「先回滚到 v0.2.1408 那个干净基线，版本号提到 v0.2.1411，确认回滚后画面恢复」；
+②「**意图状态机好像有问题，窗口特别大**」。
+
+### ① 回滚（`git checkout 33dfd90 -- src content workshop`）
+
+- `d9515e2`（v0.2.1410）的**全部**改动撤掉：删 `Core\SourcelessAttackIntent.cs`、`Core\BossIntentAoE.cs`；
+  `RawAttackIntent` / `BossIntentBuilder` / `BossOrbSim` / `BossPotionRow` / `BossHandPanel.Extra` /
+  `CharBossMonster.Turn` / 16 语言 `intents.json` 的 `INTENT_SOURCELESS_ATTACK.*` 全部回到 `33dfd90` 状态。
+- 基线 = **v0.2.1408 的战斗行为 + v0.2.1409 的 `IntentGraphCompat.cs`**（那个只加了一个独立文件 + 一行安装调用）。
+- 保留验证（实机 v0.2.1411 启动日志，全在）：
+  `意图状态机（Intent Graph）兼容：已挂上 2 个入口…` /
+  `群蛇形态：已挂 1 个状态机…` / `暗黑充能球：已挂 1 个 Evoke 状态机…` /
+  `薄荷尖塔兼容：已给她血条上的「←N」补上…无来源伤害…` /
+  `随机数预测兼容：已挂载…` / `AI 顾问（SpireAdvisor）词表别名：已挂载 42 条映射` /
+  `AI 顾问（SpireAdvisor）目标过滤：已挂上…`。
+
+### ② 意图状态机的面板「特别大」—— **单位填错，不是它自己的 bug，是我们 `IntentGraphCompat` 的锅**
+
+反编译 `D:\SteamLibrary\steamapps\workshop\content\2868840\3747528152\intentgraph2core.dll` 拿到原文：
+
+```csharp
+// IntentGraph2.Scenes.NIntentGraph —— Graph 的 setter
+CustomMinimumSize = new Vector2(80f * graph?.Width, 80f * graph?.Height) * graphScale;
+
+// IntentGraph2.Scenes.NIntentGraphCanvas._Draw —— 图标 / 标签 / 箭头全按 80 像素一格算
+DrawTextureRect(iconTexture, new Rect2(icon.X * 80f + 4f, icon.Y * 80f + 4f, 72f, 72f), …);
+new Vector2(label.X * 80f, label.Y * 80f);
+num6 = num2 * 80f - 5f;   // 箭头
+```
+
+⇒ **`Graph.Width/Height` 与所有 `Move/Icon/Label/Arrow` 的 X/Y 单位是「格」，1 格 = 80 px**，
+原版 `IntentGraphGenerator.GetMoveWidth(iconCount) = iconCount + (iconCount-1) * (-0.33f)`（图标重叠 0.33 格）。
+
+v0.2.1409 那版我们填的是**像素**（`NodeW = 130f`、`Width = 5*130+80 = 730`）⇒ 面板 = 80 × 730 = **58,400 px 宽**：
+- 面板盖住整屏（用户截图里那块巨大的深色面板）；
+- 它被塞进 `NCombatRoom.Instance.Ui` ⇒ 战斗 UI 布局一起被撑飞；
+- `IntentGraphHost.OnIntentGraphPanelResized` 里 `Math.Clamp(num2 - Size.X/2f, 0f, viewportX - Size.X)`
+  拿到负数上限 ⇒ `godot.log` 每帧刷 `System.ArgumentException: '0' cannot be greater than -56552`（1708 - 58400 ≈ -56692，对得上）。
+
+**修法**（`src\Hooks\Core\IntentGraphCompat.cs`）：全部改回**格**——
+`IconStep = 0.67f`（= 1 − 0.33）/ `BlockGap = 0.35f` / `RowStep = 1.5f` / `MaxRowWidth = 7f` /
+标签放 `(x + 宽/2, y + 0.2)`、`Align="center"`、字号 15（= 原版 `AddMoveName` 写法）/ 箭头改折线（格坐标）；
+`Width = maxX + 0.2`、`Height = maxY`。
+实机 v0.2.1412 `godot.log`：`[INFO] [IntentGraph] Finished generating intent graph for monster: 故障机器人 in 17 ms.`，
+**`cannot be greater than` 那条错误一条都没有了**（剩下的 2 条 ERROR 是 `STS2_MCP` 的 `NFastModeHoverTip` 反射 setter，与本模组无关）。
+
+### ③ ⚠ 重要环境发现：这台机器 **150% DPI 缩放**，`.tmp\capture.ps1` 以前**只抓到左上角 2/3**
+
+游戏 `settings.save`：`"fullscreen": true` + `"window_size": {"X": 2560, "Y": 1600}`，显示器物理 2560×1600，
+但 PowerShell（DPI 不感知）看到的是 1707×1067。旧 `capture.ps1` 用缩放坐标 `GetWindowRect` +
+`CopyFromScreen` ⇒ 抓到的永远是**左上角 1707×1067**，于是「看不见手牌、Boss 在屏幕外、玩家被放大」——
+**全是截图假象**，游戏画面本身一直正常（2026-12-19 一度误判成「战斗画面坏了」）。
+修法：脚本开头先 `SetProcessDPIAware()` + `SetThreadDpiAwarenessContext(PER_MONITOR_AWARE_V2)`，
+现在 `window rect 0,0 2562x1600`，抓到的就是完整一屏。**以后所有截图/点击脚本都要带这两句。**
+鼠标点击坐标同理要按物理像素算。
+
+### 实机验证（v0.2.1412，控制台 `fight DEFECT_STATUS_BOSS_ENCOUNTER`，状态机 / 故障机器人 555 HP）
+
+- 完整一屏：玩家 54/68、Boss 555/555、手牌 5 张（防御/打击/防御/进阶灾…/防御）、能量 3/3、
+  「结束第2回合」、Boss 的 3 张牌 + 下面那一排意图 `⚔5×3 ⚔5 ⚔5 📄1 🛡 🛡 ⚔4` —— **没有错位、没有裸 BBCode**。
+- MCP 第 1 回合的意图表：强化 / 守势 / **攻势 label=5×2** / 策略 2 / 牺牲 / 攻势 4 ⇒ **烟囱那 5×2 回来了**。
+
+**⚠ 这一版没做（交给下一轮，照交接报告）**：新意图「无来源攻势」重做、「所有人」白名单、
+罗汉手被低估 4 点、屏幕闪烁。**都还没碰。**
 
 ---
 # 状态（2026-12-18，v0.2.1410 —— 新意图「无来源攻势」+ 「所有人」按 单体/群体 判定）

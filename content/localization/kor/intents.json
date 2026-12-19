@@ -1,10 +1,8 @@
 {
-    "SACRIFICE.title": "희생",
-    "SACRIFICE.description": "이 적은 대가를 치르고 강력한 효과를 얻습니다.",
-    "TEMPTATION.title": "유혹",
-    "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
-    "JUDGEMENT.title": "심판",
-    "JUDGEMENT.description": "This enemy will kill you immediately.",
-    "INTENT_SOURCELESS_ATTACK.title": "출처 없는 공격",
-    "INTENT_SOURCELESS_ATTACK.description": "이 적은 [gold]공격[/gold]{IsAoE: (전체)|}하려 합니다: [blue]{Damage}[/blue] 피해{Repeat:plural:| [blue]{}[/blue]회}의 [gold]출처 없는 피해[/gold]. 다른 유닛이 대신 받을 수 없습니다."
+  "SACRIFICE.title": "희생",
+  "SACRIFICE.description": "이 적은 대가를 치르고 강력한 효과를 얻습니다.",
+    "TEMPTATION.title":  "유혹",
+    "TEMPTATION.description":  "This enemy will give you a positive effect in exchange for a powerful effect.",
+    "JUDGEMENT.title":  "심판",
+    "JUDGEMENT.description":  "This enemy will kill you immediately."
 }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -281,9 +281,7 @@ public static class BossPotionRow
         if (type == typeof(FirePotion) || type == typeof(ExplosiveAmpoule))
         {
             int damage = DirectDamage(potion!);
-            // ★ v0.2.1410（用户 2026-12-18）：药水伤害也是**无来源伤害**（`Unpowered`，不吃力量/虚弱/易伤）
-            //   ⇒ 走新的「无来源攻势」意图；「所有人」按单体 / 群体（爆裂安瓿 = 全体，火焰药水 = 单体）。
-            return new SourcelessAttackIntent(damage > 0 ? damage : 20, 1, aoe: HitsAllPlayers(potion));
+            return new RawAttackIntent(damage > 0 ? damage : 20);
         }
 
         if (type == typeof(CunningPotion))

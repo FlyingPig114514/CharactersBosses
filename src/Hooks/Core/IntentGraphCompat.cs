@@ -178,10 +178,25 @@ internal static class IntentGraphCompat
     }
 
     // ── 建图 ────────────────────────────────────────────────────────────────
-    private const float NodeW = 130f;
-    private const float NodeH = 120f;
-    private const float IconGap = 34f;
-    private const int PerRow = 5;
+    // ⚠⚠ v0.2.1412（2026-12-19）：**图里的坐标 / Width / Height 一律是「格」，不是像素！**
+    //   Intent Graph 2 的 `NIntentGraph.Graph` setter 与 `NIntentGraphCanvas._Draw` 都这么算（反编译原文）：
+    //     CustomMinimumSize = new Vector2(80f * graph.Width, 80f * graph.Height) * graphScale;   // NIntentGraph
+    //     icon.X * 80f + 4f, icon.X * 80f + 4f, 72f, 72f                                        // 图标 72px 画在 1 格里
+    //     label.X * 80f, label.Y * 80f                                                          // 标签
+    //     arrow.Path 也是格（num * 80f - 5f）
+    //   v0.2.1409 那版把 `NodeW = 130f` 这种**像素**当格填进去 ⇒ 面板 = 80 × 730 = **58,400 px 宽**，
+    //   盖住整屏、还把战斗 UI 的布局撑飞；`IntentGraphHost.OnIntentGraphPanelResized` 里
+    //   `Math.Clamp(..., 0f, x - Size.X)` 拿到负数上限 ⇒ godot.log 每帧刷
+    //   `'0' cannot be greater than -56552`。这就是用户说的「意图状态机窗口特别大」。
+    //   下面全部改回**格**，并照原版 `IntentGraphLayouter` 的间距口径：
+    //     图标间距 1 + IconPaddingInMove(-0.33) = 0.67；回合之间空 0.35；行距 1.5；回合名标签
+    //     放在 (x + 宽/2, y + 0.2)，Align="center"、字号 15（= 原版 AddMoveName 的写法）。
+    private const float IconStep = 0.67f;        // 原版 IconPaddingInMove = -0.33f
+    private const float BlockGap = 0.35f;        // 两个回合之间的空隙（格）
+    private const float RowStep = 1.5f;          // 行距（格）
+    private const float LabelOffset = 0.2f;      // 回合名标签相对回合格子的 Y 偏移
+    private const float MaxRowWidth = 7f;        // 一行的最大宽度（格）⇒ 560 px
+    private const float PadRight = 0.2f;         // 图宽右留白（格）
 
     /// <summary>一个图标的规格（聚合产物）。</summary>
     private struct IconSpec
@@ -206,52 +221,97 @@ internal static class IntentGraphCompat
         if (turns.Count == 0) return null;
 
         int n = turns.Count;
+
+        // ① 先把每个回合的图标聚合出来（布局要用到每回合的宽度）
+        var specsByTurn = new List<List<IconSpec>>(n);
+        for (int i = 0; i < n; i++) specsByTurn.Add(Aggregate(boss, turns[i]));
+
+        // ② 布局（单位 = 格）：一行放不下就换行
+        var pos = new (float X, float Y, float W)[n];
+        float cursorX = 0f, maxX = 0f, maxY = 0f;
+        int row = 0;
+        for (int i = 0; i < n; i++)
+        {
+            float w = MoveWidth(specsByTurn[i].Count);
+            if (cursorX > 0f && cursorX + w > MaxRowWidth) { row++; cursorX = 0f; }
+            float y = row * RowStep;
+            pos[i] = (cursorX, y, w);
+            cursorX += w + BlockGap;
+            if (cursorX > maxX) maxX = cursorX;
+            if (y + RowStep > maxY) maxY = y + RowStep;
+        }
+
         var moves = new List<object>(n);
         var arrows = new List<object>();
         var labels = new List<object>();
-
-        var pos = new (float X, float Y)[n];
-        for (int i = 0; i < n; i++)
-        {
-            int row = i / PerRow, col = i % PerRow;
-            pos[i] = (col * NodeW + 40f, row * NodeH + 70f);
-        }
-
         for (int i = 0; i < n; i++)
         {
             var turn = turns[i];
-            var specs = Aggregate(boss, turn);
+            var specs = specsByTurn[i];
             var icons = MakeIcons(specs, pos[i].X, pos[i].Y);
             string id = TurnLabel(i, script.LoopFrom, script.LoopLength);
             var move = MakeMove(id, turn.Note ?? id, pos[i].X, pos[i].Y, icons);
             if (move != null) moves.Add(move);
-            var label = MakeLabel(pos[i].X, pos[i].Y - 22f, id + (string.IsNullOrEmpty(turn.Note) ? "" : "· " + turn.Note));
-            if (label != null) labels.Add(label);
+            string text = id + (string.IsNullOrEmpty(turn.Note) ? "" : "· " + turn.Note);
+            float labelX = pos[i].X + pos[i].W / 2f;
+            var label = MakeLabel(labelX, pos[i].Y + LabelOffset, text);
+            if (label != null)
+            {
+                labels.Add(label);
+                float right = labelX + LabelWidth(text) / 2f;
+                if (right > maxX) maxX = right;
+            }
         }
 
-        // 箭头：顺序链 + 循环回边（R1）
-        for (int i = 0; i + 1 < n; i++) AddArrow(arrows, pos[i], pos[i + 1], i + 1 < n - 1 ? i + 1 : -1);
+        // 箭头：顺序链 + 循环回边（R1）—— 坐标同样是「格」
+        for (int i = 0; i + 1 < n; i++)
+        {
+            AddArrow(arrows, pos[i], pos[i + 1]);
+        }
         int loopFrom = script.LoopFrom, loopLen = script.LoopLength;
         if (loopFrom > 0 && loopLen > 0)
         {
             int from = Math.Min(n - 1, loopFrom + loopLen - 2);
             int to = loopFrom - 1;
-            if (from >= 0 && to >= 0 && from < n && to < n && from != to) AddArrow(arrows, pos[from], pos[to], to);
+            if (from >= 0 && to >= 0 && from < n && to < n && from != to)
+            {
+                // 循环回边：从「from」格子底边走一格下行，横着回到「to」格子底下再上去
+                float fx = pos[from].X + pos[from].W / 2f, fy = pos[from].Y + 1f;
+                float tx = pos[to].X + pos[to].W / 2f, ty = pos[to].Y + 1f;
+                float rail = Math.Max(fy, ty) + 0.35f;
+                AddArrowPath(arrows, new[] { fx, fy, fx, rail, tx, rail, tx, ty });
+                if (rail + 0.2f > maxY) maxY = rail + 0.2f;
+            }
         }
 
         try
         {
             var graph = Activator.CreateInstance(_tGraph);
             if (graph == null) return null;
-            int rows = (n + PerRow - 1) / PerRow;
-            SetProp(graph, "Width", PerRow * NodeW + 80f);
-            SetProp(graph, "Height", rows * NodeH + 140f);
+            SetProp(graph, "Width", Math.Max(1f, maxX + PadRight));
+            SetProp(graph, "Height", Math.Max(1f, maxY));
             SetList(graph, "Moves", _tMove!, moves);
             SetList(graph, "Arrows", _tArrow, arrows);
             SetList(graph, "Labels", _tLabel, labels);
             return graph;
         }
         catch { return null; }
+    }
+
+    /// <summary>一个回合占的宽度（格）。照原版 <c>GetMoveWidth</c>：图标重叠 0.33 格。</summary>
+    private static float MoveWidth(int iconCount)
+    {
+        if (iconCount <= 0) return 1f;
+        return iconCount + (iconCount - 1) * -0.33f;
+    }
+
+    /// <summary>标签文字大致占多宽（格）。字号 15：中文约 15px/字、西文约 8px/字。</summary>
+    private static float LabelWidth(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return 0f;
+        float px = 0f;
+        foreach (char c in text) px += c > 0x2E80 ? 15f : 8f;
+        return px / 80f;
     }
 
     private static string TurnLabel(int index, int loopFrom, int loopLength)
@@ -265,24 +325,29 @@ internal static class IntentGraphCompat
         return "T" + turn;
     }
 
-    private static void AddArrow(List<object> arrows, (float X, float Y) from, (float X, float Y) to, int toIndexOut)
+    /// <summary>相邻两个回合之间的箭头（格坐标）：同一行画直线，换行就折下去。</summary>
+    private static void AddArrow(List<object> arrows, (float X, float Y, float W) from, (float X, float Y, float W) to)
     {
-        if (_cArrow == null) return;
+        float x1 = from.X + from.W, y1 = from.Y + 0.5f;
+        float x2 = to.X, y2 = to.Y + 0.5f;
+        if (Math.Abs(from.Y - to.Y) < 0.01f)
+        {
+            AddArrowPath(arrows, new[] { x1, y1, x2, y2 });
+        }
+        else
+        {
+            // 换行：从「from」右边出来 → 往下到下一行的中线 → 再向右进「to」左边
+            float midX = x1 + 0.15f;
+            AddArrowPath(arrows, new[] { x1, y1, midX, y1, midX, y2, x2, y2 });
+        }
+    }
+
+    private static void AddArrowPath(List<object> arrows, float[] path)
+    {
+        if (_cArrow == null || path == null || path.Length < 4) return;
         try
         {
-            // Arrow(float[] Path, string? RelativeTo)：折线（起 → 折点 → 终）
-            bool sameRow = Math.Abs(from.Y - to.Y) < 1f;
-            float[] path;
-            if (sameRow)
-            {
-                path = new[] { from.X, from.Y, to.X, to.Y };
-            }
-            else
-            {
-                float midX = from.X + NodeW * 0.5f;
-                float midY = to.Y + NodeH * 0.5f;
-                path = new[] { from.X, from.Y, midX, midY, to.X, to.Y };
-            }
+            // Arrow(float[] Path, string? RelativeTo)：折线（成对的 {x,y}，单位 = 格）
             var ps = _cArrow.GetParameters();
             var args = new object?[ps.Length];
             for (int i = 0; i < ps.Length; i++)
@@ -334,8 +399,8 @@ internal static class IntentGraphCompat
                 if (name == "X") args[i] = x;
                 else if (name == "Y") args[i] = y;
                 else if (name == "Text") args[i] = text;
-                else if (name == "Align") args[i] = "left";
-                else if (name == "FontSize") args[i] = 14;
+                else if (name == "Align") args[i] = "center";   // 原版 AddMoveName 就是这么写的
+                else if (name == "FontSize") args[i] = 15;
                 else args[i] = pt.IsValueType ? Activator.CreateInstance(pt) : null;
             }
             return _cLabel.Invoke(args);
@@ -360,8 +425,8 @@ internal static class IntentGraphCompat
                     string name = ps[k].Name ?? string.Empty;
                     switch (name)
                     {
-                        case "X": args[k] = baseX + i * IconGap; break;
-                        case "Y": args[k] = baseY + 40f; break;
+                        case "X": args[k] = baseX + i * IconStep; break;
+                        case "Y": args[k] = baseY; break;
                         case "IntentType": args[k] = s.Type; break;
                         case "Value": args[k] = s.Value; break;
                         case "Times": args[k] = s.Times; break;

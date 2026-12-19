@@ -1,10 +1,8 @@
 {
-    "SACRIFICE.title": "Poświęcenie",
-    "SACRIFICE.description": "Ten przeciwnik zapłaci cenę, aby zyskać potężny efekt.",
-    "TEMPTATION.title": "Pokusa",
-    "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
-    "JUDGEMENT.title": "Wyrok",
-    "JUDGEMENT.description": "This enemy will kill you immediately.",
-    "INTENT_SOURCELESS_ATTACK.title": "Atak bez źródła",
-    "INTENT_SOURCELESS_ATTACK.description": "Ten wróg zamierza [gold]zaatakować[/gold] {IsAoE:wszystkich |}za [blue]{Damage}[/blue] obrażeń{Repeat:plural:| [blue]{}[/blue] razy} [gold]obrażeń bez źródła[/gold], których nie mogą przejąć inne jednostki."
+  "SACRIFICE.title": "Poświęcenie",
+  "SACRIFICE.description": "Ten przeciwnik zapłaci cenę, aby zyskać potężny efekt.",
+    "TEMPTATION.title":  "Pokusa",
+    "TEMPTATION.description":  "This enemy will give you a positive effect in exchange for a powerful effect.",
+    "JUDGEMENT.title":  "Wyrok",
+    "JUDGEMENT.description":  "This enemy will kill you immediately."
 }
