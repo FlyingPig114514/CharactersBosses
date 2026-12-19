@@ -1,8 +1,9 @@
 {
-  "SACRIFICE.title": "牺牲",
-  "SACRIFICE.description": "这个敌人会付出代价来换取强力效果。",
-    "TEMPTATION.title":  "诱惑",
-    "TEMPTATION.description":  "这名敌人将以给予你正面效果为代价换取强力效果。",
-    "JUDGEMENT.title":  "审判",
-    "JUDGEMENT.description":  "这名敌人将立刻使你死亡。"
+    "SACRIFICE.title": "牺牲",
+    "SACRIFICE.description": "这个敌人会付出代价来换取强力效果。",
+    "TEMPTATION.title": "诱惑",
+    "TEMPTATION.description": "这名敌人将以给予你正面效果为代价换取强力效果。",
+    "JUDGEMENT.title": "审判",
+    "JUDGEMENT.description": "这名敌人将立刻使你死亡。",
+    "SOURCELESS_ATTACK.description": "这个敌人将要[gold]攻击[/gold]{IsAoE:所有人|}造成[blue]{Damage}[/blue]点伤害{Repeat:choose(1):|[blue]{}[/blue]次}的[gold]无来源伤害[/gold]，该伤害不能由其它单位代替承担。"
 }

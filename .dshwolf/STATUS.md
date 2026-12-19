@@ -1,6 +1,39 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1416**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1417**）
 
 ---
+# 状态（2026-12-19，v0.2.1417 —— **重做「无来源攻势」新意图**：只接了烟囱一处，先验证）
+
+用户 2026-12-19 立长任务：「做新意图四项，一直做，直到做完」；新意图要点：
+**属于攻势的一种（名字显示为攻势）、描述不同、图标 = 原版攻势图标（按伤害分档）+ 左下角原版「为你而死」buff 图标 + 一道红斜杠；用原版素材，不要自己造。**
+
+## 这一版做对的几件事（每条都有实机截图）
+
+- **素材全部原版**：`.recon\dump_intent_art.gd`（Godot headless + `load_resource_pack`）从游戏 PCK 里导出
+  `res://images/packed/intents/attack/intent_attack_1..5.png`（144×144）与 `power_atlas` 里
+  `die_for_you_power` 那一格（60×64，`.tres` 的 region 是 `Rect2(568, 925, 60, 64)`——`.recon\project` 里那份
+  `Rect2(504,1387,60,64)` 是旧版本的，**别用**）。
+  `.tmp\make-sourceless-icons.ps1` 离线拼 5 档（**纯 ASCII，不能写中文注释**，PS 5.1 会按 ANSI 解码把脚本搞炸），
+  `tools\art\register-intent-icon.ps1` 导入 + 往 `pck_extras.txt` 追加 15 行 ⇒ `res://CharacterBosses/images/intents/sourceless_attack_{1..5}.png`。
+- **⚠ 图标尺寸是 72×72 不是 144**：`NIntent` 的 `_intentSprite` 是 `Sprite2D` **原尺寸贴图**；
+  `packed/intents` 那套 144 是给 IntentGraph 用的（它自己缩到 72）。第一版直接丢 144 ⇒ 比旁边图标大一倍。
+- **⚠ 真正决定图标的不是 `GetTexture`**：反编译 `NIntent.UpdateVisuals`：
+  `_intentSprite.Texture = _animationFrames[num]`（帧来自 `IntentAnimData.GetAnimationFrame(GetAnimation(...), i)`），
+  而 `_intentParticle.Texture = _intent.GetTexture(...)` **只喂给粒子**。
+  ⇒ 必须**往 `IntentAnimData._data`（私有静态 Dictionary<string,InternalData>）里注册动画**
+  （反射建 `InternalData`、把 `frames` 设成我们的 png），并让 `GetAnimation` 返回 `sourceless_attack_N`。
+  日志：`无来源攻势意图：往 IntentAnimData 注册了 5 个动画（sourceless_attack_1..5 …）`。
+- **继承 `RawAttackIntent` / `RawMultiAttackIntent`**（把它们从 `sealed` 改成 `internal class`），
+  **只覆盖 `GetTexture` / `GetAnimation` / `GetIntentDescription`**；`IntentPrefix` 不动（仍 `ATTACK`）
+  ⇒ 标题仍是原版「攻势」、数字标签/分档/动画链路照样走原版。
+- 文案：`content\localization\*\intents.json` 只加 **`SOURCELESS_ATTACK.description`**（16 语言，
+  复用 v0.2.1410 那批翻译，脚本 `.tmp\add-sourceless-desc-loc.py`；**title 不要**，标题用原版 `ATTACK.title`）。
+- 实机（状态机第 1 回合）：意图排 `⬆ ⚔5×2 📄2 ⬇ 🛡`，`⚔5×2` 是**新图标**（原版剑 + 左下灰墓碑玫瑰 + 红斜杠），
+  悬停提示：标题「**攻势**」+「这个敌人将要攻击**所有人**造成5点伤害2次的无来源伤害，该伤害不能由其它单位代替承担。」
+
+**这一版只接了「烟囱」一处**（`BossIntentBuilder` 的 `smokePerHit/smokeHits` 分支 → `SourcelessAttack.Make(…, aoe: true)`）。
+**下一批**：开信刀 / 卡戎之灰 / 遗忘之魂 / 黑洞 / 速行者 / 艾伦·沃克 / 点穴 / 灾厄层数 / 群蛇形态 / 玻璃球 / 药水 / 独立意图合计
+（**闪电球与暗黑球保持 `RawAttackIntent`**）。然后才是「所有人」白名单、罗汉手 4 点、闪烁。
+
 # 状态（2026-12-19，v0.2.1415 + v0.2.1416 —— 意图状态机面板：不截断 / 标签补卡名 / 散射炮段数 / 塞状态牌张数）
 
 user 2026-12-19 又三条：

@@ -973,9 +973,10 @@ public static class BossIntentBuilder
         {
             // ★ v0.2.812：附加行不吃原版管道 ⇒ 自己跑一遍「上限」阶段（无实体 = 1）
             int smokeShown = BossDamagePredictor.ExtraRowDamage(card, smokePerHit);
-            intents.Add(smokeHits > 1
-                ? new RawMultiAttackIntent(smokeShown, smokeHits)
-                : new RawAttackIntent(smokeShown));
+            // ★ v0.2.1417（用户 2026-12-19 重做）：烟囱这条是**无来源伤害** ⇒ 换成新意图「无来源攻势」
+            //   （原版攻势图标 + 左下角「为你而死」徽章 + 红斜杠；名字仍是「攻势」，只有描述不同）。
+            //   烟囱打全体 ⇒ aoe: true。
+            intents.Add(Core.SourcelessAttack.Make(smokeShown, smokeHits, aoe: true));
             Logger.Log($"[CharBoss] 牌底下挂全体伤害：{entry} → {smokeShown}×{smokeHits} 点" +
                        $"（烟囱：本牌生成 {smokeHits} 张状态牌）");
         }

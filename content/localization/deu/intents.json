@@ -1,8 +1,9 @@
 {
-  "SACRIFICE.title": "Opferung",
-  "SACRIFICE.description": "Dieser Gegner zahlt einen Preis, um einen mächtigen Effekt zu erlangen.",
-    "TEMPTATION.title":  "Verlockung",
-    "TEMPTATION.description":  "Dieser Gegner gibt dir einen positiven Effekt, um einen starken Effekt zu erhalten.",
-    "JUDGEMENT.title":  "Urteil",
-    "JUDGEMENT.description":  "Dieser Gegner tötet dich sofort."
+    "SACRIFICE.title": "Opferung",
+    "SACRIFICE.description": "Dieser Gegner zahlt einen Preis, um einen mächtigen Effekt zu erlangen.",
+    "TEMPTATION.title": "Verlockung",
+    "TEMPTATION.description": "Dieser Gegner gibt dir einen positiven Effekt, um einen starken Effekt zu erhalten.",
+    "JUDGEMENT.title": "Urteil",
+    "JUDGEMENT.description": "Dieser Gegner tötet dich sofort.",
+    "SOURCELESS_ATTACK.description": "Dieser Gegner möchte {IsAoE:alle |}für [blue]{Damage}[/blue] Schaden{Repeat:plural:| [blue]{}[/blue] Mal}[gold]quellenlosen Schaden[/gold] [gold]angreifen[/gold], der nicht von anderen Einheiten übernommen werden kann."
 }

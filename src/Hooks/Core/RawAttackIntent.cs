@@ -50,7 +50,7 @@ internal static class AttackIntent
 /// 图标取自 <c>GetTexture(...)</c>，两者内部都用 <c>GetTotalDamage</c> →
 /// 覆盖它就同时修好了「数字」和「图标档位」，而且用的仍是原版意图节点。
 /// </summary>
-internal sealed class RawAttackIntent : SingleAttackIntent
+internal class RawAttackIntent : SingleAttackIntent
 {
     private readonly int _damage;
 
@@ -95,7 +95,7 @@ internal sealed class RawAttackIntent : SingleAttackIntent
 /// 所以这里直接覆盖 <c>GetIntentLabel</c>（拿同一份 <c>FORMAT_DAMAGE_MULTI</c> 模板）
 /// 与 <c>GetTotalDamage</c>（决定图标档位）两者，数字就是（单次伤害 × 次数）。
 /// </summary>
-internal sealed class RawMultiAttackIntent : MultiAttackIntent
+internal class RawMultiAttackIntent : MultiAttackIntent
 {
     private readonly int _perHit;
     private readonly int _times;

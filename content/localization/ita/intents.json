@@ -1,8 +1,9 @@
 {
-  "SACRIFICE.title": "Immolazione",
-  "SACRIFICE.description": "Questo nemico pagherà un prezzo per ottenere un effetto potente.",
-    "TEMPTATION.title":  "Tentazione",
-    "TEMPTATION.description":  "This enemy will give you a positive effect in exchange for a powerful effect.",
-    "JUDGEMENT.title":  "Giudizio",
-    "JUDGEMENT.description":  "This enemy will kill you immediately."
+    "SACRIFICE.title": "Immolazione",
+    "SACRIFICE.description": "Questo nemico pagherà un prezzo per ottenere un effetto potente.",
+    "TEMPTATION.title": "Tentazione",
+    "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
+    "JUDGEMENT.title": "Giudizio",
+    "JUDGEMENT.description": "This enemy will kill you immediately.",
+    "SOURCELESS_ATTACK.description": "Questo nemico intende [gold]attaccare[/gold] {IsAoE:tutti |}per [blue]{Damage}[/blue] danni{Repeat:plural:| [blue]{}[/blue] volte} di [gold]danno senza fonte[/gold], che non può essere assorbito da altre unità."
 }

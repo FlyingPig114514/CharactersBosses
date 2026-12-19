@@ -1,8 +1,9 @@
 {
-  "SACRIFICE.title": "Sacrifício",
-  "SACRIFICE.description": "Este inimigo pagará um preço para obter um efeito poderoso.",
-    "TEMPTATION.title":  "Tentação",
-    "TEMPTATION.description":  "This enemy will give you a positive effect in exchange for a powerful effect.",
-    "JUDGEMENT.title":  "Julgamento",
-    "JUDGEMENT.description":  "This enemy will kill you immediately."
+    "SACRIFICE.title": "Sacrifício",
+    "SACRIFICE.description": "Este inimigo pagará um preço para obter um efeito poderoso.",
+    "TEMPTATION.title": "Tentação",
+    "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
+    "JUDGEMENT.title": "Julgamento",
+    "JUDGEMENT.description": "This enemy will kill you immediately.",
+    "SOURCELESS_ATTACK.description": "Este inimigo pretende [gold]atacar[/gold] {IsAoE:todos |}por [blue]{Damage}[/blue] de dano{Repeat:plural:| [blue]{}[/blue] vezes} de [gold]dano sem fonte[/gold], que não pode ser absorvido por outras unidades."
 }
