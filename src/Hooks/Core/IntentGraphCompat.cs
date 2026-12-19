@@ -243,7 +243,20 @@ internal static class IntentGraphCompat
                 if (v == null) continue;
                 var pi = v.GetType().GetProperty("IntentGraphPanel",
                     BindingFlags.Public | BindingFlags.Instance);
-                if (pi?.GetValue(v) is Godot.Node panel && !_panels.Contains(panel)) _panels.Add(panel);
+                if (pi?.GetValue(v) is Godot.Node panel && !_panels.Contains(panel))
+                {
+                    _panels.Add(panel);
+                    // ★ v0.2.1463 诊断（用户：「嘉豪忍 / 辉星储 **没有意图状态机**」）：
+                    //   面板到底建没建、在哪、多大、可见不可见 —— 每次登记时打一行。
+                    try
+                    {
+                        if (_panelLogs++ < 40 && panel is Godot.Control c0)
+                            Logger.Log($"[CharBoss] 意图状态机面板：pos={c0.Position} size={c0.Size} " +
+                                       $"visible={c0.Visible} inTree={c0.IsVisibleInTree()} " +
+                                       $"parent={(c0.GetParent()?.Name ?? "?")} z={c0.ZIndex}");
+                    }
+                    catch { /* 纯诊断 */ }
+                }
             }
         }
         catch { /* 纯显示 */ }
@@ -573,6 +586,7 @@ internal static class IntentGraphCompat
     }
 
     private static int _sizeLogs;
+    private static int _panelLogs;
 
     /// <summary>一个回合占的宽度（格）。照原版 <c>GetMoveWidth</c>：图标重叠 0.33 格。</summary>
     private static float MoveWidth(int iconCount)
