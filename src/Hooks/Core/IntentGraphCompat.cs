@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -470,6 +470,24 @@ internal static class IntentGraphCompat
                 if (xx - BlockGap > maxX) maxX = xx - BlockGap;
             }
             cursorY = iconY + 1f + RowGap;
+            // ★★ v0.2.1467（用户截图：「还是不太对」——自环箭头压到**下一行的标签**上）：
+            //   自环要往下多占半格多（出去 → 折回 → 朝上指回自己），而游标只按「一格 + RowGap」推进
+            //   ⇒ 下一行的卡名标签正好长在那个小圈里。这一行有自环就多留一点空。
+            try
+            {
+                bool selfLoopHere = false;
+                if (graphRows != null)
+                {
+                    foreach (var r in graphRows)
+                    {
+                        if (r.LoopTo != r.To) continue;
+                        int idx = r.To - 1;
+                        if (idx >= rowStart && idx < rowEnd) { selfLoopHere = true; break; }
+                    }
+                }
+                if (selfLoopHere) cursorY += 0.75f;
+            }
+            catch { /* 忽略 */ }
             if (cursorY > maxY) maxY = cursorY;
             rowStart = rowEnd;
         }
@@ -525,11 +543,12 @@ internal static class IntentGraphCompat
                     //   **在最下面朝上**指回同一格**（箭头尖必须落在格子正下方中线）。
                     //   以前这条路径最后一竖落在 `cx + 0.8`（格子右侧）⇒ 箭头尖斜着指向右边，看着没指回自己。
                     float cx = pos[from].X + pos[from].W / 2f, cy = pos[from].IconY + 1f;
-                    float rail1 = cy + RowGap * 0.5f + 0.25f;        // 第一层横轨（从格子底下出去）
-                    float rail2 = rail1 + 0.28f;                     // 第二层横轨（折回来那条）
-                    // 编码 = [Y, X, Y, X, Y]（先竖后横交替）：下 → 右 → 再下 → 左 → **朝上回格子**
-                    AddArrowPath(arrows, cx, cy, new[] { rail1, cx + 0.85f, rail2, cx, cy });
-                    if (rail2 + 0.3f > maxY) maxY = rail2 + 0.3f;
+                    float rail = cy + RowGap * 0.5f + 0.35f;         // 底下那条横轨
+                    // ★ v0.2.1467（用户又贴了仪式兽的图：「还是不太对」）——
+                    //   照仪式兽的样子：**从格子右下方出去 → 往右 → 往下 → 往左拉一条长的 → 最后在**左下方朝上**。
+                    //   编码必须先竖后横 ⇒ 头一截给个 0 长的竖段（和 `AddArrow` 那条链一样）。
+                    AddArrowPath(arrows, cx + 0.35f, cy, new[] { cy, cx + 0.85f, rail, cx - 0.45f, cy });
+                    if (rail + 0.3f > maxY) maxY = rail + 0.3f;
                 }
                 else
                 {

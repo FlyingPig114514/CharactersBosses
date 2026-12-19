@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1465 / 2026-12-19（意图状态机图：轰击储第 2 行改成「击晕 → x+1 → x+2」，图的回合标签认 LoopLabelOffset）";
+    public const string Tag = "v0.2.1466 / 2026-12-19（意图状态机图：冰寒球数按玩家方单位总数算；有自环的那一行多留 0.75 格，别让箭头的圈压到下一行标签）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

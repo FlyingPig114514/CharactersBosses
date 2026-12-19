@@ -181,6 +181,34 @@ public static class BossOrbMath
             return count > 0;
         }
 
+        // ★★ v0.2.1466（用户第 2 条：「**这只的多人/单人意图表要分开**（多人时球位上**没电球** ——
+        //   第一回合被**冰寒**挤掉，且会打一心化万加后续伤害）」）：
+        //   「冰寒」（`CHILL`）生成的球数 = **玩家方单位总数**（真人玩家 + 他们的召唤物）——
+        //   单人 = 1（所以单人局的数与以前一样），多人 2 人 = 2 个冰球 ⇒ 第 1 回合就把原来的电球挤掉。
+        //   以前这里写死 1 ⇒ 多人局图的球列从第 1 回合就是错的。
+        if (string.Equals(entry, "CHILL", StringComparison.Ordinal))
+        {
+            orbType = typeof(FrostOrb);
+            int n = 1;
+            try
+            {
+                var combat = card.Owner?.Creature?.CombatState;
+                if (combat != null)
+                {
+                    int units = 0;
+                    foreach (var e in combat.HittableEnemies)
+                    {
+                        if (e == null) continue;
+                        try { if (e.IsAlive) units++; } catch { /* 忽略 */ }
+                    }
+                    if (units > 0) n = units;
+                }
+            }
+            catch { n = 1; }
+            count = n;
+            return true;
+        }
+
         if (!Channels.TryGetValue(entry, out var channel)) return false;
         orbType = channel.Orb;
         count = channel.Count;
