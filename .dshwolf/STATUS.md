@@ -15,10 +15,27 @@
   素剑无徽章，符合「闪电/暗黑球用普通攻势意图」。日志：`牌底下挂全体伤害：HOLOGRAM → 5 点（开信刀）`
   （开信刀是 5，不是那个 3）。
 
+## 「段数取决于状态」的牌普查（2026-12-19 做完，只读）
+
+`BossIntentBuilder` 里所有按状态算段数的分支：
+
+| 牌 | 段数来源 | 规划器传的参数 | 图上（非当前回合） |
+|---|---|---|---|
+| 散射炮 `FLAK_CANNON` | 她牌堆里状态牌张数 | `pendingStatusCards` | ✅ 已在 `Aggregate` 里累计 |
+| 辐射 `RADIATE` | 本回合获得过的辉星数 | `starHits` | ❌ |
+| 亡魂牵引 `PULL_FROM_BELOW` | 本场打出的虚无牌数 | `etherealBefore` | ❌ |
+| 猛晃 `RATTLE` | 1 + 本回合奥斯提攻击次数 | `extraHits`（内部也会数 `Plan`） | 部分（内部数 Plan，非当前回合 Plan 空） |
+| 根除 / 暴风雨等 X 费 | X＝本回合花掉/剩余能量 | `xHits` | ❌ |
+| 碰撞连击 `WATCHER_BOWLING_BASH` | 真人玩家数 | 在 `IntentsFor` 里自己算 | ✅（不依赖上下文） |
+| （某张）`hits = 1 + 这会杀死的玩家方单位数` | 场面 | 内部算 | ✅ |
+
+**结论**：要让非当前回合也准，就得把 `extraHits` / `xHits` / `starHits` / `etherealBefore`
+这几个累计量照 `BossScriptPlanner` 的写法补进 `Aggregate`（`Aggregate` 已经抄了
+`smStackThisTurn` / `statusesThisTurn` / `skillsThisTurn` 三份，照着加即可）。
+
 ## 还没做
 
-- **非当前回合**的 冰雹风暴 / 雷霆 / 弹幕齐射段数 仍缺（要么把这批累计量抄进 `Aggregate`，要么接受近似）。
-- 剧本里「段数取决于状态」的牌还没普查（弹幕齐射之外还有哪些）。
+- **非当前回合**的 冰雹风暴 / 雷霆 / 上面那几张段数 仍缺（要么把这批累计量抄进 `Aggregate`，要么接受近似）。
 
 # ⏳ 待办（2026-12-19，用户看图提的 **5 条意图状态机图** 问题，**还没动手**）
 
