@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -309,7 +309,7 @@ internal static class IntentGraphCompat
             int n = moves.Count;
             if (turn < 0) turn = 0;
             if (turn >= n) turn = n - 1;
-            string id = TurnLabel(turn, script.LoopFrom, script.LoopLength);
+            string id = TurnLabel(turn, script.LoopFrom, script.LoopLength, script.LoopLabelOffset);
 
             foreach (var m in moves)
             {
@@ -431,7 +431,7 @@ internal static class IntentGraphCompat
         {
             specsByTurn.Add(Aggregate(boss, turns[i], i,
                 i < buffsByTurn.Count ? buffsByTurn[i] : null, sharedOrbSim));
-            string id = TurnLabel(i, script.LoopFrom, script.LoopLength);
+            string id = TurnLabel(i, script.LoopFrom, script.LoopLength, script.LoopLabelOffset);
             var lines = BuildLabelLines(id, turns[i], boss, i);
             labelLines.Add(lines);
             float lw = 0f;
@@ -495,7 +495,7 @@ internal static class IntentGraphCompat
         {
             var turn = turns[i];
             var icons = MakeIcons(specsByTurn[i], pos[i].X, pos[i].IconY);
-            string id = TurnLabel(i, script.LoopFrom, script.LoopLength);
+            string id = TurnLabel(i, script.LoopFrom, script.LoopLength, script.LoopLabelOffset);
             var move = MakeMove(id, id, pos[i].X, pos[i].IconY, icons);
             if (move != null) moves.Add(move);
             // 标签左对齐（原版多行 + center 会把整段宽算错），X 自己居中到回合块上
@@ -905,12 +905,14 @@ internal static class IntentGraphCompat
         catch { return string.Empty; }
     }
 
-    private static string TurnLabel(int index, int loopFrom, int loopLength)
+    private static string TurnLabel(int index, int loopFrom, int loopLength, int labelOffset = 0)
     {
         int turn = index + 1;
         if (loopFrom > 0 && loopLength > 0 && turn >= loopFrom)
         {
-            int offset = turn - loopFrom;
+            // ★ v0.2.1465（用户：「轰击储第二行是**击晕 → x+1 → x+2**」）：`LoopLabelOffset`
+            //   （剧本里本来就有这个字段，只是图里没用）把循环段第一格的标签从 `x` 挪成 `x+1`。
+            int offset = turn - loopFrom + Math.Max(0, labelOffset);
             return offset == 0 ? "x" : ("x+" + offset);
         }
         return "T" + turn;

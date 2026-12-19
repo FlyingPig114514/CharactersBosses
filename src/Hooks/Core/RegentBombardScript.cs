@@ -78,16 +78,19 @@ public static class RegentBombardScript
             {
                 new() { Note = "1. 被击晕（环绕轨道）", Cards = new List<ScriptCard>(), Stunned = true },
                 turnBombard,
+                // ★ v0.2.1465（用户：「第二行是**击晕** → x+1 → x+2」）：唤醒前那一段「被击晕（等无色牌回合）」
+                //   也补进静态表，这样第 2 行开头就是那一格击晕（否则第 2 行直接从唤醒 A 开始）。
+                new() { Note = "被击晕（等无色牌回合）", Cards = new List<ScriptCard>(), Stunned = true },
                 wakeA,
                 wakeB,
             },
-            LoopFrom = 3,
+            LoopFrom = 4,
             LoopLength = 2,
             // ★★ v0.2.1457（用户 2026-12-19：「轰击储：写法参考仪式兽，**分为 2 行**」）：
             //   第 1 行「击晕 → 轰击 →（箭头指回轰击自己）」；第 2 行「击晕 → x+1 → x+2 →（箭头指回 x+1）」。
             //   恐惧模式第 1 回合就打轰击（没有开场击晕）⇒ 第 1 行只有轰击自己（自环）。
-            GraphRows = new[] { (1, 2, 2), (3, 4, 3) },
-            GraphRowsDread = new[] { (1, 1, 1), (2, 3, 2) },
+            GraphRows = new[] { (1, 2, 2), (3, 5, 4) },
+            GraphRowsDread = new[] { (1, 2, 2), (3, 5, 4) },
             // ★ 2026-11-26（用户：「把那两个回合改成 x+1 和 x+2，能力面板不动」）：
             //   能力面板里的记法是「x = 最后一次被击晕的回合」，所以循环第一回合（唤醒 A）= **x+1**、
             //   唤醒 B = x+2。这个字段只影响百科的回合列，不影响战斗。
