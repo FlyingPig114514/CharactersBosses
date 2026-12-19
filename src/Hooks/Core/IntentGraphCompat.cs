@@ -1027,6 +1027,8 @@ internal static class IntentGraphCompat
                 sim.Accuracy = Math.Max(sim.Accuracy, buffs.Accuracy);
                 sim.Phantom = Math.Max(sim.Phantom, buffs.Phantom);
                 sim.Thunder = Math.Max(sim.Thunder, buffs.Thunder);
+                // ★ v0.2.1447：烟囱跨回合（前面某回合打出来的能力，后面每回合都挂这条伤害）
+                if (buffs.Smokestack > smStackThisTurn) smStackThisTurn = buffs.Smokestack;
             }
             catch { /* 忽略 */ }
         }
@@ -1933,6 +1935,14 @@ internal static class IntentGraphCompat
         internal int Accuracy;     // 精准：小刀 +N
         internal int Phantom;      // 幻影之刃：每回合第一把小刀 +N
         internal int Thunder;      // 雷霆：每次激发闪电球额外 +N
+
+        /// <summary>
+        /// **烟囱**（`SmokestackPower`）：每生成一张状态牌打全体 N 点。
+        /// ★ v0.2.1447（用户第 6 条：「除第 1 回合，其余回合**烟囱**不显示」）：
+        ///   它是**前面某回合打出的能力牌**，能力一上身就一直生效 ⇒ 后面每个回合都要挂这条伤害。
+        ///   图建在第 1 回合时还没这层 Power，只能按剧本顺序推。
+        /// </summary>
+        internal int Smokestack;
     }
 
     /// <summary>这张牌会给多少层 <paramref name="powerType"/>（读牌面的 `PowerVar&lt;T&gt;`，读不到 0）。</summary>
@@ -1976,8 +1986,14 @@ internal static class IntentGraphCompat
         try
         {
             int serpent = 0, mul = 1, hail = 0;
-            int calcify = 0, accuracy = 0, phantom = 0, thunder = 0;
+            int calcify = 0, accuracy = 0, phantom = 0, thunder = 0, smoke = 0;
             bool corrupt = false;
+            try
+            {
+                var smp = boss.Creature?.GetPower<MegaCrit.Sts2.Core.Models.Powers.SmokestackPower>();
+                if (smp != null) smoke = Math.Max(0, (int)Math.Round((double)smp.Amount));
+            }
+            catch { smoke = 0; }
             try
             {
                 calcify = Math.Max(0, (int)Math.Round((double)(boss.Creature?
@@ -2012,6 +2028,7 @@ internal static class IntentGraphCompat
                 {
                     Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail,
                     Calcify = calcify, Accuracy = accuracy, Phantom = phantom, Thunder = thunder,
+                    Smokestack = smoke,
                 });
                 foreach (var sc in script.Turns[i].Cards)
                 {
@@ -2032,6 +2049,9 @@ internal static class IntentGraphCompat
                             accuracy += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.AccuracyPower));
                             phantom += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.PhantomBladesPower));
                             thunder += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.ThunderPower));
+                            // 烟囱：从它打出的那一回合起，后面每个回合都生效
+                            if (Core.StatusBossMath.IsSmokestackCard(card))
+                                smoke = Math.Max(smoke, Core.StatusBossMath.CardSmokestackDamage(card));
                         }
                     }
                     catch { /* 忽略 */ }

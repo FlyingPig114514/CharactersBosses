@@ -59,6 +59,21 @@
 | 13 钙化 / 16 磨刀 / 全局规则里的 精准·幻影之刃·致死性 | ⬜ 待修 | 这些是**能力牌**，要跨回合把 buff 层数喂进伤害管道（现在只推了 群蛇形态 / 姿态倍率 / 腐化） |
 | 18 轰击储 2 阶段 | ⬜ 待修 | 剧本要参考仪式兽重写 |
 
+## v0.2.1447（已装机 + 已实机核对）
+- **第 6 条后半「除第 1 回合，其余回合**烟囱**不显示」**：烟囱（`SmokestackPower`）是**前面某回合打出的能力牌**，
+  一上身就每回合都生效 ⇒ 图里以前只在「同一回合打了烟囱」的那一回合挂这条伤害。
+  现在 `TurnBuffs.Smokestack`（从她现场层数起算、按剧本顺序累）每回合开局就塞进 `smStackThisTurn`。
+  实机（1447，`DEFECT_BOSS:SMOKESTACK#2` 状态机）：
+  `T1=[StatusCard 2,Buff,Defend,Attack 5×2,Attack 3] T2=[StatusCard 2,Attack 5×3,Attack 5,…] T3=[Attack 13,Buff,Attack 3] T4=[…,Attack 9×4,…] T9=[…,Attack 9×5,…]`
+  ⇒ **T1～T9 每一回合都挂着烟囱那条 5 点** ✓
+- 实机顺带确认：**血肉骨**（`NECROBINDER_BOSS:SLEIGHT_OF_FLESH#0`）的图现在每条攻势都有数
+  （`T3=[Attack 6,Buff,Debuff,Attack 9]`、`T4=[…,Attack 9,Attack 7]`），第 15 条「一堆没数值的小刀」已不再出现。
+- ⚠ **手忍 T2 的「罗汉手」现在整条不见了**（第 17 条还有尾巴）：能量账是
+  `MUMMY_MUMMY(费1→余1) → MONK_HAND(费1→余0) → DEFEND(打不出)` ⇒ 罗汉手**确实会打出**，
+  但它是「伤害 = 出手那一刻的格挡」那类（`LiveBlockAttackIntent`），而图里 `sim.SimBlock` 起算值
+  （`TurnStartBlockOf` = 绛红披风 + 自成粘土 + 壁垒）对这只 Boss 是 0，木乃伊那张牌也不给 Block 变量
+  ⇒ 基数 0 ⇒ 建造器不画那条攻势。要修得把 `NinjaPreviewBonus.LiveBlockBase` 那套「实时格挡基数」也搬进图里。
+
 ## v0.2.1445 / 1446（已装机 + 已实机核对）
 - **猛晃段数多 1（用户 2026-12-19）**：`BossIntentBuilder` 里「猛晃」那段会按 `boss.Plan` 再数一遍
   「本回合奥斯提攻击过几次」（`OstyAttacksBefore`）—— 规划期 `Plan` 是空的所以没事，
