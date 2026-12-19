@@ -1010,9 +1010,19 @@ internal static class IntentGraphCompat
             try { sim.PlannedStanceMul = Math.Max(sim.PlannedStanceMul, buffs.StanceMul); } catch { /* 忽略 */ }
             try { if (buffs.Corruption) ledger.Corruption = true; } catch { /* 忽略 */ }
             try { sim.HailstormStacks = Math.Max(sim.HailstormStacks, buffs.Hailstorm); } catch { /* 忽略 */ }
+            try
+            {
+                sim.Calcify = Math.Max(sim.Calcify, buffs.Calcify);
+                sim.Accuracy = Math.Max(sim.Accuracy, buffs.Accuracy);
+                sim.Phantom = Math.Max(sim.Phantom, buffs.Phantom);
+                sim.Thunder = Math.Max(sim.Thunder, buffs.Thunder);
+            }
+            catch { /* 忽略 */ }
         }
         try { sim.StormDiscards = StormDiscardsOf(boss, turn); } catch { sim.StormDiscards = 0; }
 
+        // ★ v0.2.1444：图里的「钙化」推演值先清一次（上一次调用万一中途抛异常也不会漏下来）
+        BossDamagePredictor.VirtualCalcifyBonus = 0;
         foreach (var sc in turn.Cards)
         {
             if (sc == null || sc.Card == null) continue;
@@ -1133,6 +1143,13 @@ internal static class IntentGraphCompat
                 bool minionSummonHere = false;
                 try { minionSummonHere = BossScriptPlanner.IsMinionSummonHere(card, boss, ref sim.PlannedMinions); }
                 catch { minionSummonHere = false; }
+                // ★ v0.2.1444：把这一回合的跨回合推演值喂进伤害计算
+                try
+                {
+                    BossDamagePredictor.VirtualCalcifyBonus = sim.Calcify;
+                    if (orbSim != null) orbSim.VirtualThunder = sim.Thunder;
+                }
+                catch { /* 忽略 */ }
                 var intents = !playedHere
                     ? new List<AbstractIntent>()
                     : usedExact
@@ -1145,6 +1162,8 @@ internal static class IntentGraphCompat
                         strengthBonus: sim.InTurnStrength + sim.PendingBruise,
                         stanceMul: sim.PlannedStanceMul,
                         pendingMarks: sim.PlannedMarks,
+                        pendingAccuracy: sim.Accuracy,   // ★ v0.2.1444：精准（小刀 +N）
+                        shivBonus: sim.Phantom,          // ★ v0.2.1444：幻影之刃（每回合第一把小刀 +N）
                         serpentDamage: 0,     // ★ v0.2.1442：整回合合成一条（见下面 `serpentTurnValue`）
                         playCount: echoPlayCount,
                         playsBeforeThisTurn: sim.Played,
@@ -1364,6 +1383,17 @@ internal static class IntentGraphCompat
             }
             catch { /* 纯显示 */ }
         }
+        // ★★ v0.2.1444（用户第 9 条：「这类的遗物伤害（**开信刀 / 水银沙漏 / 抱抱先生 / 遗忘之魂 / 招架盾**）
+        //   都要用「无来源攻势」新意图」）：
+        //   手牌栏那两排「独立意图」（最左列 + 回合结束那一排）里的**不靠牌**的伤害，图里以前一条都没有。
+        //   这里按同一批函数算一遍（水银沙漏 / 抱抱先生 / 塔罗愚的滚石）。
+        try
+        {
+            int extras = TurnSourcelessExtras(boss, turnIndex, exact != null);
+            if (extras > 0)
+                specs.Add(new IconSpec { Type = IntentType.Attack, Value = extras, Times = 1 });
+        }
+        catch { /* 纯显示 */ }
         // ★★ v0.2.1442（用户 2026-12-19：「同一个能力造成的伤害应该写成多段，而不是那一大堆 5」）：
         //   「群蛇形态」的伤害**整回合合成一条** `伤害×触发次数`，不再每张牌下面各挂一个 5。
         if (serpentTurnTriggers > 0 && serpentTurnValue > 0)
@@ -1441,6 +1471,9 @@ internal static class IntentGraphCompat
                 Times = 1,
             });
         }
+        // ★ v0.2.1444：推演值用完必须清掉（否则实战预览会跟着多吃一份钙化 / 雷霆）
+        BossDamagePredictor.VirtualCalcifyBonus = 0;
+        if (orbSim != null) orbSim.VirtualThunder = 0;
         return specs;
     }
 
@@ -1632,6 +1665,59 @@ internal static class IntentGraphCompat
         catch { /* 忽略 */ }
     }
 
+    /// <summary>
+    /// 这一回合**不靠牌**就会造成、且不在任何一张牌意图里的伤害合计（用户第 9 条）。
+    /// 口径与手牌栏 `BossHandPanel.BuildExtraIntents` 的「最左列 / 回合结束那一排」一致：
+    ///   · **水银沙漏**（`MERCURY_HOURGLASS`）：她回合开始对全体 `Damage`（默认 3）点 —— 每回合都有；
+    ///   · **抱抱先生**（`MR_STRUGGLES`）：她回合开始对全体造成「她的回合号」点；
+    ///   · **塔罗愚的滚石**：第 12 回合起每回合 20 点（卡面 `RollingBoulder.Damage`）。
+    /// ⚠ `isCurrentTurn` 时，已经结算过的那一笔要撤掉（照面板的 `…FiredForTurn` 闸门）。
+    /// </summary>
+    private static int TurnSourcelessExtras(CharBossMonster boss, int turnIndex, bool isCurrentTurn)
+    {
+        int total = 0;
+        int turn = turnIndex + 1;
+        try
+        {
+            int hg = 0;
+            try { hg = UI.BossHandPanel.MercuryHourglassDamage(boss); } catch { hg = 0; }
+            if (isCurrentTurn && boss.TurnNumber <= boss.HourglassFiredForTurn) hg = 0;
+            total += Math.Max(0, hg);
+        }
+        catch { /* 忽略 */ }
+        try
+        {
+            int cud = 0;
+            if (Core.MrStrugglesPlays.Has(boss))
+            {
+                cud = Math.Max(0, turn);
+                if (isCurrentTurn && boss.TurnNumber <= boss.MrStrugglesFiredForTurn) cud = 0;
+            }
+            total += cud;
+        }
+        catch { /* 忽略 */ }
+        try
+        {
+            bool fool = false;
+            try { fool = boss.Def?.Key == "FOOL_BOSS"; } catch { fool = false; }
+            if (fool && turn >= 12)
+            {
+                int boulder = 0;
+                try
+                {
+                    var canon = MegaCrit.Sts2.Core.Models.ModelDb
+                        .Card<MegaCrit.Sts2.Core.Models.Cards.RollingBoulder>();
+                    if (canon != null) boulder = (int)Math.Round(canon.DynamicVars.Damage.BaseValue);
+                }
+                catch { boulder = 0; }
+                if (boulder <= 0) boulder = 20;
+                total += boulder;
+            }
+        }
+        catch { /* 忽略 */ }
+        return total;
+    }
+
     private static readonly HashSet<string> _budgetLogs = new(StringComparer.Ordinal);
     private static int _suspiciousLogs;
     private static int _attackLogs;
@@ -1754,6 +1840,8 @@ internal static class IntentGraphCompat
         internal int Played;
         internal int HailstormStacks;      // 回合开始时身上已有的冰雹风暴层数（含跨回合推演）
         internal int HailstormThisTurn;    // 本回合剧本里打出的冰雹风暴累计层数
+        // ★ v0.2.1444：增强自己伤害的能力牌（跨回合推演值）
+        internal int Calcify, Accuracy, Phantom, Thunder;
     }
 
     // ★★ v0.2.1437：**跨回合的 buff 层数**（用户全局规则：「计算其它 boss 增强自己伤害的能力牌
@@ -1776,6 +1864,36 @@ internal static class IntentGraphCompat
         /// 牌是剧本里前面某回合打的 ⇒ 图建在第 1 回合时她身上还没有这层 Power，只能按剧本顺序累出来。
         /// </summary>
         internal int Hailstorm;
+
+        // ★★ v0.2.1444（用户全局规则：「计算其它 boss **增强自己伤害的能力牌**（比如精准、幻影之刃、
+        //   **钙化**、冰雹风暴、**雷霆**、致死性等）」）——
+        //   这些都是**能力牌**，前几回合才打出去 ⇒ 图建在第 1 回合时她身上还没有，
+        //   后面整整一串回合的数值全少算。这里按剧本顺序把它们累出来。
+        internal int Calcify;      // 钙化：奥斯提的攻击额外 +N
+        internal int Accuracy;     // 精准：小刀 +N
+        internal int Phantom;      // 幻影之刃：每回合第一把小刀 +N
+        internal int Thunder;      // 雷霆：每次激发闪电球额外 +N
+    }
+
+    /// <summary>这张牌会给多少层 <paramref name="powerType"/>（读牌面的 `PowerVar&lt;T&gt;`，读不到 0）。</summary>
+    private static int PowerGainOf(CardModel? card, Type powerType)
+    {
+        try
+        {
+            if (card == null) return 0;
+            foreach (var v in card.DynamicVars.Values)
+            {
+                if (v == null) continue;
+                var vt = v.GetType();
+                if (!vt.IsGenericType) continue;
+                if (vt.GetGenericTypeDefinition()
+                    != typeof(MegaCrit.Sts2.Core.Localization.DynamicVars.PowerVar<>)) continue;
+                if (vt.GetGenericArguments()[0] != powerType) continue;
+                return Math.Max(0, (int)Math.Round((double)v.BaseValue));
+            }
+        }
+        catch { /* 忽略 */ }
+        return 0;
     }
 
     /// <summary>一张「冰雹风暴」牌给多少层（卡面 `PowerVar&lt;HailstormPower&gt;`，读不到按 6）。</summary>
@@ -1798,7 +1916,26 @@ internal static class IntentGraphCompat
         try
         {
             int serpent = 0, mul = 1, hail = 0;
+            int calcify = 0, accuracy = 0, phantom = 0, thunder = 0;
             bool corrupt = false;
+            try
+            {
+                calcify = Math.Max(0, (int)Math.Round((double)(boss.Creature?
+                    .GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.CalcifyPower>() ?? 0)));
+            }
+            catch { calcify = 0; }
+            try
+            {
+                accuracy = Math.Max(0, (int)Math.Round((double)(boss.Creature?
+                    .GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.AccuracyPower>() ?? 0)));
+            }
+            catch { accuracy = 0; }
+            try
+            {
+                var tp = boss.Creature?.GetPower<MegaCrit.Sts2.Core.Models.Powers.ThunderPower>();
+                if (tp != null) thunder = Math.Max(0, (int)Math.Round((double)tp.Amount));
+            }
+            catch { thunder = 0; }
             try { serpent = BossScriptPlanner.SerpentStacksOf(boss.Creature); } catch { /* 忽略 */ }
             try { mul = Math.Max(1, BossIntentBuilder.StanceMultiplierOf(boss.Creature)); } catch { mul = 1; }
             try { corrupt = BossScriptPlanner.HasPower<MegaCrit.Sts2.Core.Models.Powers.CorruptionPower>(boss); }
@@ -1811,7 +1948,11 @@ internal static class IntentGraphCompat
             catch { hail = 0; }
             for (int i = 0; i < script.Turns.Count; i++)
             {
-                list.Add(new TurnBuffs { Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail });
+                list.Add(new TurnBuffs
+                {
+                    Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail,
+                    Calcify = calcify, Accuracy = accuracy, Phantom = phantom, Thunder = thunder,
+                });
                 foreach (var sc in script.Turns[i].Cards)
                 {
                     if (sc?.Card == null) continue;
@@ -1826,6 +1967,11 @@ internal static class IntentGraphCompat
                             if (string.Equals(SafeEntryOf(card), "CORRUPTION", StringComparison.Ordinal))
                                 corrupt = true;
                             hail += HailstormStacksOf(card);
+                            // ★ v0.2.1444：增强自己伤害的能力牌（跨回合累）
+                            calcify += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.CalcifyPower));
+                            accuracy += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.AccuracyPower));
+                            phantom += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.PhantomBladesPower));
+                            thunder += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.ThunderPower));
                         }
                     }
                     catch { /* 忽略 */ }
@@ -1962,6 +2108,11 @@ internal static class IntentGraphCompat
             // 铸造 / 剑圣（君王之剑）
             int forge = Math.Max(0, (int)Math.Round(ReadVar(card, "Forge")));
             s.HailstormThisTurn += HailstormStacksOf(card);
+            // ★ v0.2.1444：本回合里打出的能力牌也算（后面的牌就吃得到）
+            s.Calcify += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.CalcifyPower));
+            s.Accuracy += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.AccuracyPower));
+            s.Phantom += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.PhantomBladesPower));
+            s.Thunder += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.ThunderPower));
             if (forge > 0 && card.Type != MegaCrit.Sts2.Core.Entities.Cards.CardType.Power) s.BladeDamage += forge;
             if (string.Equals(e, "SWORD_SAGE", StringComparison.Ordinal))
                 s.BladeHits += Math.Max(0, (int)Math.Round(ReadVar(card, "SwordSagePower")));
@@ -2097,6 +2248,7 @@ internal static class IntentGraphCompat
         int shivOverride = 0,
         int pendingMarks = 0,
         int pendingAccuracy = 0,
+        int shivBonus = 0,
         bool minionSummon = false)
     {
         try
@@ -2110,6 +2262,7 @@ internal static class IntentGraphCompat
                 extraHits: extraHits,
                 bodySlamBlock: bodySlamBlock,
                 strengthBonus: strengthBonus,
+                shivBonus: shivBonus,
                 stanceMul: stanceMul,
                 pendingMarks: pendingMarks,
                 pendingAccuracy: pendingAccuracy,

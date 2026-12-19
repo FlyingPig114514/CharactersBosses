@@ -1739,12 +1739,23 @@ public static class BossDamagePredictor
     /// <summary>钙化（<c>CalcifyPower</c>）层数 —— 给「卡面预览」那条路也要用，所以是 public。</summary>
     public static int OstyCalcifyBonus(CardModel? card) => CalcifyOf(card);
 
+    /// <summary>
+    /// ★★ v0.2.1444（用户全局规则：「要算**增强自己伤害的能力牌**…比如…**钙化**…」；
+    ///   清单第 13 条：「根除骨 / 养手骨 开了**钙化**后奥斯提攻击牌伤害没增加」）：
+    ///   意图状态机图是一口气把**所有回合**都算出来的，而「钙化」是前几回合才打出的能力牌 ——
+    ///   图建在第 1 回合时她身上还没有这层 Power ⇒ 后面所有奥斯提牌都少了 +N。
+    ///   这里留一个「推演值」：只由 `IntentGraphCompat` 在图里设置（算完立刻清 0），
+    ///   平时是 0 ⇒ 不影响任何实战预览。
+    /// </summary>
+    internal static int VirtualCalcifyBonus;
+
     private static int CalcifyOf(CardModel? card)
     {
         try
         {
-            return card?.Owner?.Creature?
+            int live = card?.Owner?.Creature?
                 .GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.CalcifyPower>() ?? 0;
+            return Math.Max(live, VirtualCalcifyBonus);
         }
         catch { return 0; }
     }

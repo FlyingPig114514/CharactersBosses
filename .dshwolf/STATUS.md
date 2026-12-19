@@ -59,6 +59,20 @@
 | 13 钙化 / 16 磨刀 / 全局规则里的 精准·幻影之刃·致死性 | ⬜ 待修 | 这些是**能力牌**，要跨回合把 buff 层数喂进伤害管道（现在只推了 群蛇形态 / 姿态倍率 / 腐化） |
 | 18 轰击储 2 阶段 | ⬜ 待修 | 剧本要参考仪式兽重写 |
 
+## v0.2.1444（已装机 + 已实机核对）
+- **第 9 条：不靠牌的遗物无来源伤害**（用户：「这类遗物伤害都要用『无来源攻势』新意图」）
+  ⇒ 图里每回合补一条：**水银沙漏**（`MERCURY_HOURGLASS`，全体 3）、**抱抱先生**（`MR_STRUGGLES`，全体 = 她的回合号）、
+  **塔罗愚的滚石**（第 12 回合起 20/回合）。已结算过的那一回合用 `…FiredForTurn` 撤掉。
+  实机（1444）：`FOOL_BOSS#2 T1=[Buff,Attack 3]`（原来只有 Buff）、`T12..T16 多出 Attack 23 = 3+20`。
+  ⚠ 还差：**招架盾**（血肉骨，读实时格挡）、**黑洞**（下回合辉星）、**炸弹 / 欧米伽**。
+- **全局规则里的能力牌增伤（跨回合）**：`TurnBuffs` + `PowerGainOf(card, PowerVar<T>)` 现在累
+  **钙化**（`CalcifyPower`）、**精准**（`AccuracyPower`）、**幻影之刃**（`PhantomBladesPower`）、**雷霆**（`ThunderPower`）。
+  钙化走 `BossDamagePredictor.VirtualCalcifyBonus`（静态推演值，Aggregate 里设、返回前清 0）；
+  雷霆走 `BossOrbSim.VirtualThunder`；精准 / 幻影直接喂 `IntentsFor(pendingAccuracy/shivBonus)`。
+  实机（1444，`NECROBINDER_BOSS#2` 根除骨）：T3 打钙化 ⇒ **T4 起奥斯提牌 6→10、12→16（正好 +4）**。
+- ⚠ `LogSpecsOnce` / `_budgetLogs` 的 key 是 `Def.Key#幕`，而**同一幕有多个同名 Key**
+  （故障机器人那几只都是 `DEFECT_BOSS`）⇒ 只有第一只打日志。要核对第二只得先把 key 加上变体名。
+
 ## v0.2.1442 / 1443（用户两条新反馈，已修 + 已实机核对）
 - **「塔罗愚的所有伤害数值都大了 1」** ⇒ 根因是她戴的遗物**贤者之石**（所有单位 +1 力量），
   而 `Live*AttackIntent` 取数走原版伤害管道 ⇒ 每条攻势都多算这 1 点**永久力量**。

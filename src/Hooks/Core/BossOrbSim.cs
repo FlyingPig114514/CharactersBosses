@@ -76,6 +76,13 @@ internal sealed class BossOrbSim
     private readonly Creature? _bossCreature;
 
     /// <summary>
+    /// ★ v0.2.1444（用户全局规则：「要算增强自己伤害的能力牌…**雷霆**…」；第 5 条：「彩虹机…没显示…雷霆的额外伤害」）：
+    /// 「雷霆」（`ThunderPower`）是前几回合才打出的能力牌 ⇒ 图建在第 1 回合时她身上还没有，
+    /// 后面那些激发的额外伤害就全丢了。图里把这个推演值塞进来（平时 0 ⇒ 不影响实战预览）。
+    /// </summary>
+    internal int VirtualThunder;
+
+    /// <summary>
     /// 本回合**会被激发**的球（真实队列里的实例；模拟中新建的球不在里面，它们此刻还没画在屏幕上）。
     /// 球位 UI 用它决定哪些球显示「待激发」的蓝色激发值。
     /// </summary>
@@ -387,6 +394,8 @@ internal sealed class BossOrbSim
                 var thunder = _bossCreature?.GetPower<MegaCrit.Sts2.Core.Models.Powers.ThunderPower>();
                 int amount = 0;
                 if (thunder != null) amount = (int)Math.Round((double)thunder.Amount);
+                // ★ v0.2.1444：图里的跨回合推演值（前几回合才打出的「雷霆」）
+                amount = Math.Max(amount, VirtualThunder);
                 if (amount > 0) result.AddDamage(amount, times);
             }
             catch (Exception e) { Logger.Log("[CharBoss] 雷霆伤害计入激发意图失败: " + e.Message); }
