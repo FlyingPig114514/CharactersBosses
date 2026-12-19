@@ -48,6 +48,25 @@ internal static class NinjaPreviewBonus
 
     private static int _blockPartsLogs;
     private static string _blockPartsKey = string.Empty;
+    private static int _blockPartsLogs2;
+    private static string _blockPartsKey2 = string.Empty;
+
+    /// <summary>她此刻身上 `MummyPower` 的层数（没有就 0）—— 只给诊断行用。</summary>
+    private static int CurrentMummyPower(Creature? owner)
+    {
+        try
+        {
+            if (owner == null) return 0;
+            foreach (var p in owner.Powers)
+            {
+                if (p == null) continue;
+                if (p.GetType().Name != "MummyPower") continue;
+                return (int)Math.Round((double)p.Amount);
+            }
+        }
+        catch { /* 忽略 */ }
+        return 0;
+    }
 
     /// <summary>罗汉手基数四段拆分（每只 Boss 每回合只打一行）。</summary>
     private static void LogBlockParts(CardModel? card, Creature? owner, int plannedAdd, bool herTurn,
@@ -159,6 +178,7 @@ internal static class NinjaPreviewBonus
             }
             if (canNinjutsu)
             {
+                int mummyAdded = 0;
                 int blockVar = 0;
                 try
                 {
@@ -173,6 +193,11 @@ internal static class NinjaPreviewBonus
                 total += blockVar + dex;
 
                 // 木乃伊（啊木乃伊的能力）：花蕾克拉时给格挡 ⇒ 忍术这一花就会到账
+                // ★★ v0.2.1420（用户 2026-12-18：「罗汉手的伤害预览被低估了 4」）：
+                //   预览是在**玩家回合**里算的，那时「啊木乃伊啊木乃伊」**还没打出去** ⇒ 她身上
+                //   根本还没有 `MummyPower` ⇒ 这一段恒为 0 ⇒ 正好少 4 点（`MummyPower` 的基数就是 4）。
+                //   现在：此刻没有就按**计划里排在这张牌前面**的那张去补（同一套 `boss.Plan` 口径，
+                //   和 `PendingStrengthDoubling` / `PendingVulnerable` 一致）。
                 try
                 {
                     int mummy = 0;
@@ -186,9 +211,28 @@ internal static class NinjaPreviewBonus
                             break;
                         }
                     }
-                    if (mummy > 0) total += mummy;
+                    if (mummy <= 0) mummy = PendingMummyBlock(card, owner);
+                    if (mummy > 0) { total += mummy; mummyAdded = mummy; }
                 }
                 catch { /* 忽略 */ }
+                // 诊断：忍术 / 木乃伊各自加了多少（每只 Boss 每回合一行）
+                try
+                {
+                    string ce = card?.Id?.Entry ?? string.Empty;
+                    if (ce == "LEX_NINJA2_CARD_MONK_HAND")
+                    {
+                        int turn = (owner?.Monster as CharBossMonster)?.TurnNumber ?? 0;
+                        string key = "sum:" + (owner?.GetHashCode() ?? 0) + "@" + turn;
+                        if (!string.Equals(key, _blockPartsKey2, StringComparison.Ordinal) && _blockPartsLogs2++ < 40)
+                        {
+                            _blockPartsKey2 = key;
+                            Logger.Log($"[CharBoss] 罗汉手预览合计 {total}：计划先给 {plannedAdd} " +
+                                       $"+ 忍术 {blockVar}+敏捷 {dex} + 木乃伊 {mummyAdded}" +
+                                       $"（她此刻 MummyPower = {CurrentMummyPower(owner)}）");
+                        }
+                    }
+                }
+                catch { /* 纯诊断 */ }
             }
             return Math.Max(0, total);
         }
@@ -309,6 +353,52 @@ internal static class NinjaPreviewBonus
             return strength > 0m ? (int)strength : 0;
         }
         catch { return 0; }
+    }
+
+    /// <summary>
+    /// 计划里排在这张牌**前面**的「啊木乃伊啊木乃伊」（`MummyMummy`）会给的 `MummyPower` 层数。
+    ///
+    /// v0.2.1420：罗汉手的预览是在**玩家回合**算的 —— 那时那张能力牌还没打出去、`MummyPower`
+    /// 还没上身 ⇒ `LiveBlockBase` 里读「她此刻的 MummyPower」恒为 0 ⇒ 预览正好少 4 点
+    /// （`MummyPower` 的基数 = 4，用户实测「被低估了 4」）。这里按 `boss.Plan` 把还没到账的那一笔补上；
+    /// 已经打出去之后 `Plan` 里不再有它、而她身上已经有 `MummyPower` ⇒ 两条路径互斥，不会双算。
+    /// </summary>
+    private static int PendingMummyBlock(CardModel? card, Creature? owner)
+    {
+        try
+        {
+            var boss = owner?.Monster as CharBossMonster;
+            var plan = boss?.Plan;
+            if (plan == null || card == null) return 0;
+            foreach (var play in plan)
+            {
+                var planned = play?.Card;
+                if (planned == null) continue;
+                if (ReferenceEquals(planned, card)) break;         // 只看排在它前面的
+                string e = string.Empty;
+                try { e = planned.Id.Entry ?? string.Empty; } catch { e = string.Empty; }
+                if (e.IndexOf("MUMMY_MUMMY", StringComparison.Ordinal) < 0) continue;
+
+                int amt = 0;
+                try
+                {
+                    var dv = planned.DynamicVars;
+                    if (dv != null)
+                    {
+                        foreach (var kv in dv)
+                        {
+                            if (kv.Key == null || kv.Key.IndexOf("Mummy", StringComparison.Ordinal) < 0) continue;
+                            amt = (int)kv.Value.BaseValue;
+                            break;
+                        }
+                    }
+                }
+                catch { amt = 0; }
+                return amt > 0 ? amt : 4;                          // 卡面读不到就按原版基数 4
+            }
+        }
+        catch { /* 忽略 */ }
+        return 0;
     }
 
     private static bool PendingVulnerable(CharBossMonster boss, CardModel card)

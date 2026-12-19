@@ -1,6 +1,27 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1419**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1420**）
 
 ---
+# 状态（2026-12-19，v0.2.1420 —— ③罗汉手伤害预览「被低估 4 点」已定位并修）
+
+**根因**：预览是在**玩家回合**里算的 —— 那时「啊木乃伊啊木乃伊」**还没打出去** ⇒ 她身上根本还没有
+`MummyPower` ⇒ `NinjaPreviewBonus.LiveBlockBase` 里读「她此刻的 MummyPower」恒为 **0** ⇒ 正好少 **4** 点
+（`MummyPower` 的基数就是 4）。
+
+**修法**（`Core\NinjaPreviewBonus.cs`）：此刻没有 `MummyPower` 就按**计划里排在这张牌前面**的
+「啊木乃伊啊木乃伊」补上（新助手 `PendingMummyBlock`，走 `boss.Plan`，和 `PendingStrengthDoubling` /
+`PendingVulnerable` 同一套口径；已经打出去之后 `Plan` 里不再有它、而 power 已上身 ⇒ 两条路互斥不双算）。
+顺带把诊断拆细：新增 `罗汉手预览合计 N：计划先给 X + 忍术 B+敏捷 D + 木乃伊 M（她此刻 MummyPower = P）`。
+
+实机（v0.2.1420，手忍第 2 回合，`fight NINJA_HAND_BOSS_ENCOUNTER`）：
+```
+[CharBoss] 罗汉手基数：计划先给 0 + 此刻格挡 18（玩家回合，回合开始会清空 ⇒ 不计入）+ 忍术/木乃伊 = 合计 0
+[CharBoss] 罗汉手预览合计 14：计划先给 0 + 忍术 9+敏捷 1 + 木乃伊 4（她此刻 MummyPower = 0）
+```
+⇒ 木乃伊 **4** 现在是算进去的（修之前那一段是 0）；牌上显示的伤害是 **⚔15**（14 + 力量 1），
+和「以前少 4」对得上。
+
+**还没做**：④屏幕闪烁。
+
 # 状态（2026-12-19，v0.2.1419 —— ②「所有人」按单体/群体 判定，**白名单式**重做）
 
 原版 `intents.ATTACK.description` 里的 `{IsMultiplayer:所有人|}` 由 `AbstractIntent.GetIntentDescription` 填成
