@@ -1,9 +1,12 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Relics;
 
 namespace CharacterBosses.Core;
+
+// ★ v0.2.1475（用户 2026-12-19：日志里那一大堆「虔信」）：同一条只打一次。
+internal static class BossDefLogOnce { internal static bool WatcherAsc9; }
 
 /// <summary>
 /// Boss 定义的登记表。★用户设计 Boss 主要编辑这里。
@@ -1589,7 +1592,7 @@ public static class BossDefs
     {
         try
         {
-            Logger.Log("[CharBoss] 观者 Boss：进阶 9 = 升级「虔信」（v0.2.1402 起不再发手摇鼓）");
+            if (!BossDefLogOnce.WatcherAsc9) { BossDefLogOnce.WatcherAsc9 = true; Logger.Log("[CharBoss] 观者 Boss：进阶 9 = 升级「虔信」（v0.2.1402 起不再发手摇鼓）"); }
         }
         catch { /* 忽略 */ }
     }
