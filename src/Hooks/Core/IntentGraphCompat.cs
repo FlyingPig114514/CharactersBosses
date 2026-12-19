@@ -1030,6 +1030,25 @@ internal static class IntentGraphCompat
                     specs.Add(new IconSpec { Type = IntentType.Attack, Value = passiveAoe, Times = 1 });
                 if (passiveSingle > 0)
                     specs.Add(new IconSpec { Type = IntentType.Attack, Value = passiveSingle, Times = 1 });
+
+                // ★ v0.2.1428（用户 2026-12-19：「意图似乎没考虑**冰雹风暴**…这些条件攻击能力的伤害」）：
+                //   冰雹风暴（`HailstormPower`）也是**回合结束**那一下、不在任何一张牌下面
+                //   （原版画在「独立意图」行）⇒ 和球被动一样，这一回合单独补一个图标。
+                //   条件照 `BossHandPanel.HailstormDamage`：有冰球才打，伤害 = 层数。
+                try
+                {
+                    var hp = owner?.GetPower<MegaCrit.Sts2.Core.Models.Powers.HailstormPower>();
+                    int hs = hp == null ? 0 : (int)Math.Round((double)hp.Amount);
+                    if (hs > 0)
+                    {
+                        int frost = 0;
+                        foreach (var orb in orbSim.RemainingOrbs)
+                            if (orb is MegaCrit.Sts2.Core.Models.Orbs.FrostOrb) frost++;
+                        if (frost > 0)
+                            specs.Add(new IconSpec { Type = IntentType.Attack, Value = hs, Times = 1 });
+                    }
+                }
+                catch { /* 纯显示 */ }
             }
             catch { /* 纯显示 */ }
         }

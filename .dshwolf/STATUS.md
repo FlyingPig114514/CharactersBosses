@@ -1,6 +1,25 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；四项已做完，现在是 v0.2.1426**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1428**）
 
 ---
+# 状态（2026-12-19，v0.2.1427 + v0.2.1428 —— 意图状态机图接上规划器上下文）
+
+- **v0.2.1427**：`Aggregate` 加 `turnIndex`；**当前回合**（`turnIndex == boss.TurnNumber - 1`）直接用
+  `boss.Plan` 里每个 `PlannedPlay.Intents` —— 那已经是带全套「本回合累计」上下文的意图
+  （临时集中 / 临时力量 / 冰雹风暴 / 雷霆 / 弹幕齐射段数 / 开信刀 / 烟囱）；
+  用 exact 的那张牌**不再** `BossOrbSim.AppendIntents`（否则球伤双份），但 `Predict` 照跑（算球被动要用）。
+  **其余回合仍是近似**（没有对应的 `PlayerCombatState`）。
+  另：`IconSpec` 加 `ImagePath`，无来源攻势的那一格填 `Icon.ImageResourcePath` + `MoveDetailType=Power`
+  ⇒ `NIntentGraphCanvas.TryDrawDetailedIconIntent` 会照它画**我们自己的图标**（已实机看到）。
+- **v0.2.1428**：每回合补上**冰雹风暴**那一下（`HailstormPower.Amount`，且 `orbSim.RemainingOrbs` 里有冰球）。
+- 顺手澄清：图上每回合那个 `⚔3` **不是 bug** —— 是**闪电球被动**（状态机带破损核心），
+  素剑无徽章，符合「闪电/暗黑球用普通攻势意图」。日志：`牌底下挂全体伤害：HOLOGRAM → 5 点（开信刀）`
+  （开信刀是 5，不是那个 3）。
+
+## 还没做
+
+- **非当前回合**的 冰雹风暴 / 雷霆 / 弹幕齐射段数 仍缺（要么把这批累计量抄进 `Aggregate`，要么接受近似）。
+- 剧本里「段数取决于状态」的牌还没普查（弹幕齐射之外还有哪些）。
+
 # ⏳ 待办（2026-12-19，用户看图提的 **5 条意图状态机图** 问题，**还没动手**）
 
 用户原话（逐条）：
