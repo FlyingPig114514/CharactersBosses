@@ -155,6 +155,19 @@ public partial class BossHandPanel : Control
             }
             catch { /* 读不到就按原来的流程走 */ }
 
+            // ★★ v0.2.1469（用户：「嘉豪忍 / Ω观 / 辉星储 意图状态机还是坏的」）：
+            //   那三只的图**建出来了但被我们这块手牌栏压住**（它们手里牌多、面板更宽）。
+            //   两者互斥：**意图状态机面板一出来，手牌栏整块让位**；图收了自动回来。
+            try
+            {
+                if (Core.IntentGraphCompat.AnyPanelVisible())
+                {
+                    if (Visible) Visible = false;
+                    return;
+                }
+            }
+            catch { /* 纯显示 */ }
+
             if (_layoutDirty) LayoutCells();
             else FollowBoss();
 

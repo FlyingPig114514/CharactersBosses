@@ -262,6 +262,29 @@ internal static class IntentGraphCompat
         catch { /* 纯显示 */ }
     }
 
+    /// <summary>
+    /// ★★ v0.2.1469（用户 2026-12-19 截图：**嘉豪忍 / Ω观 / 辉星储** 三只的意图状态机「看不见」）：
+    ///   日志证明图面板**建出来了**（`visible=True inTree=True`），但屏幕上只看到**我们自己的手牌栏**
+    ///   （图被它压在下面）。这三只的共同点是「手里牌多、手牌栏大」。
+    ///   ⇒ 两者互斥：**图面板可见时，把手牌栏整块藏起来**（图一收就自动回来）。
+    /// </summary>
+    internal static bool AnyPanelVisible()
+    {
+        try
+        {
+            for (int i = _panels.Count - 1; i >= 0; i--)
+            {
+                var p = _panels[i];
+                if (p == null || !Godot.GodotObject.IsInstanceValid(p)) { _panels.RemoveAt(i); continue; }
+                if (p is not Godot.CanvasItem ci) { _panels.RemoveAt(i); continue; }
+                try { if (ci.IsVisibleInTree()) return true; }
+                catch { _panels.RemoveAt(i); }
+            }
+        }
+        catch { /* 纯显示 */ }
+        return false;
+    }
+
     /// <summary>每帧调一次：把意图状态机的面板提到最上层。没有面板时是一句空判断。</summary>
     internal static void KeepPanelOnTop()
     {
