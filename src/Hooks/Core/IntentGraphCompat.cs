@@ -507,11 +507,16 @@ internal static class IntentGraphCompat
                 if (to < 0 || from < 0 || from >= n || to >= n) continue;
                 if (from == to)
                 {
-                    // 自环：从格底出去、绕一个小圈回来
+                    // ★★ v0.2.1459（用户 2026-12-19 截图：「轰击储一阶段那个轰击指向自己的箭头**没有完全指向自己**，
+                    //   参考仪式兽」）—— 原版仪式兽那种自环是：**从格子底下出去 → 往右 → 下折一层 → 再往左 →
+                    //   **在最下面朝上**指回同一格**（箭头尖必须落在格子正下方中线）。
+                    //   以前这条路径最后一竖落在 `cx + 0.8`（格子右侧）⇒ 箭头尖斜着指向右边，看着没指回自己。
                     float cx = pos[from].X + pos[from].W / 2f, cy = pos[from].IconY + 1f;
-                    float rail = cy + RowGap * 0.5f + 0.3f;
-                    AddArrowPath(arrows, cx, cy, new[] { rail, cx + 0.8f, rail, cx + 0.8f, cy + 0.35f });
-                    if (rail + 0.4f > maxY) maxY = rail + 0.4f;
+                    float rail1 = cy + RowGap * 0.5f + 0.25f;        // 第一层横轨（从格子底下出去）
+                    float rail2 = rail1 + 0.28f;                     // 第二层横轨（折回来那条）
+                    // 编码 = [Y, X, Y, X, Y]（先竖后横交替）：下 → 右 → 再下 → 左 → **朝上回格子**
+                    AddArrowPath(arrows, cx, cy, new[] { rail1, cx + 0.85f, rail2, cx, cy });
+                    if (rail2 + 0.3f > maxY) maxY = rail2 + 0.3f;
                 }
                 else
                 {
@@ -644,6 +649,12 @@ internal static class IntentGraphCompat
             if (NoteMentionsAnyCard(text, turn)) text = cards;
             else text = text.Length == 0 ? cards : text + "\n" + cards;
         }
+        // ★★ v0.2.1458（用户 2026-12-19：「**炼药猎**应该要写她**喝的药水**，并且注明在喝**混沌药水**的回合
+        //   如果她没有瓶中精灵则会酿一瓶并喝掉」）：把这一回合要喝的药水名字写进标签。
+        string potionText = string.Empty;
+        try { potionText = PotionNote(turn); } catch { potionText = string.Empty; }
+        if (potionText.Length > 0)
+            text = text.Length == 0 ? potionText : text + "\n" + potionText;
         if (text.Length == 0) return lines;
 
         foreach (var seg in text.Split('\n'))
@@ -753,6 +764,58 @@ internal static class IntentGraphCompat
             return true;
         }
         catch { return true; }
+    }
+
+    /// <summary>一瓶药水的显示名（读不到就空串）。</summary>
+    private static string PotionTitle(Type? potion)
+    {
+        try
+        {
+            if (potion == null) return string.Empty;
+            var id = ModelDb.GetId(potion);
+            if (id == null) return string.Empty;
+            var canon = ModelDb.GetById<MegaCrit.Sts2.Core.Models.PotionModel>(id);
+            string t = string.Empty;
+            // ★ v0.2.1459：`Title` 是 **LocString**，直接 `ToString()` 会拿到
+            //   「LocString table potions entry CLARITY.title」这种原始键（用户截图里那一串）
+            //   ⇒ 必须走 `GetFormattedText()` 才是真正的显示名。
+            try { if (canon?.Title != null) t = canon.Title.GetFormattedText() ?? string.Empty; }
+            catch { t = string.Empty; }
+            if (t.Length > 0) return t;
+            return potion.Name ?? string.Empty;
+        }
+        catch { return string.Empty; }
+    }
+
+    /// <summary>
+    /// 这一回合她**先喝的药水**（`BossTurn.Potions`，炼药猎那套「药水先、牌后」）。
+    /// 喝**混沌药水**（`EntropicBrew`）的那回合再补一句：没有瓶中精灵就会先酿一瓶并喝掉。
+    /// </summary>
+    private static string PotionNote(BossTurn? turn)
+    {
+        try
+        {
+            var potions = turn?.Potions;
+            if (potions == null || potions.Count == 0) return string.Empty;
+            var names = new List<string>();
+            bool chaos = false;
+            foreach (var p in potions)
+            {
+                var type = p?.Potion;
+                if (type == null) continue;
+                bool isChaos = string.Equals(type.Name, "EntropicBrew", StringComparison.OrdinalIgnoreCase);
+                string t = PotionTitle(type);
+                if (t.Length == 0) t = isChaos ? "混沌药水" : (type.Name ?? string.Empty);
+                if (t.Length == 0) continue;
+                if (isChaos) chaos = true;
+                names.Add(t);
+            }
+            if (names.Count == 0) return string.Empty;
+            string s = "药水：" + string.Join("、", names);
+            if (chaos) s += "（喝混沌药水这回合：若她没有瓶中精灵，会先酿一瓶并喝掉）";
+            return s;
+        }
+        catch { return string.Empty; }
     }
 
     /// <summary>一张剧本牌的中文名（升级带 `+`）。</summary>
