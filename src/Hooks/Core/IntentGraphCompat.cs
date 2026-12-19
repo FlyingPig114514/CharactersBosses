@@ -537,8 +537,17 @@ internal static class IntentGraphCompat
         //   所以现在把**这一回合的卡牌名字**也补进去：备注里已经点过名的不重复加，
         //   没点过的（空备注 / 只写了特殊效果的那几回合）就另起一行补上。
         string cards = NoteFromCards(turn);
-        if (cards.Length > 0 && !NoteCoversCards(text, turn))
-            text = text.Length == 0 ? cards : text + "\n" + cards;
+        // ★★ v0.2.1423（用户 2026-12-19：「有牌的名字被简写了，我希望都是完整名字」）：
+        //   剧本备注里的卡名是**简称**（「握手+暗秽」「沙防」「炎龙+离子」「一字切」）——
+        //   玩家要的是**完整卡名**。所以：
+        //     · 备注在讲牌 ⇒ **整条换成完整卡名表**（不再重复、也不留简写）；
+        //     · 备注不是讲牌（状态机第 6 回合那种「洗牌：大～抱抱…」）⇒ 保留备注、另起一行补完整卡名；
+        //     · 备注为空 ⇒ 直接就是完整卡名。
+        if (cards.Length > 0)
+        {
+            if (NoteMentionsAnyCard(text, turn)) text = cards;
+            else text = text.Length == 0 ? cards : text + "\n" + cards;
+        }
         if (text.Length == 0) return lines;
 
         foreach (var seg in text.Split('\n'))
@@ -562,23 +571,73 @@ internal static class IntentGraphCompat
         return lines;
     }
 
-    /// <summary>备注里是不是已经把这一回合的牌都点过名了（点过就不再重复追加一行卡名）。</summary>
-    private static bool NoteCoversCards(string note, BossTurn? turn)
+    /// <summary>
+    /// 备注里是不是**已经在讲牌**了。是 ⇒ 不再追加卡表（用户 2026-12-19：「有的卡牌写了 2 遍」——
+    /// 剧本备注爱用简称（「木乃伊+罗汉手」「炎龙+离子+打击一字切」），以前逐张比全名比不出来，
+    /// 就整条卡表又追加了一遍）。
+    ///
+    /// 判据放宽成「**点到任意一张牌就算讲牌**」：
+    ///   · 手忍 `T2 木乃伊+罗汉手` 里含「罗汉手」⇒ 讲牌 ⇒ 只显示备注；
+    ///   · 状态机第 6 回合 `洗牌：大～抱抱将一张煤灰…` 一张牌名都没提 ⇒ 不是讲牌 ⇒ 补一行卡表。
+    /// </summary>
+    private static bool NoteMentionsAnyCard(string note, BossTurn? turn)
     {
         try
         {
             if (string.IsNullOrEmpty(note) || turn?.Cards == null || turn.Cards.Count == 0) return false;
-            int seen = 0;
             foreach (var sc in turn.Cards)
             {
                 string one = CardTitle(sc);
                 if (one.Length == 0) continue;
-                seen++;
-                if (note.IndexOf(one, StringComparison.Ordinal) < 0) return false;
+                string bare = one.TrimEnd('+');
+                if (bare.Length < 2) continue;
+                if (note.IndexOf(bare, StringComparison.Ordinal) >= 0) return true;
+                // 备注爱用简称：「握手+暗秽」对不上「握握手」「暗秽爬行+」——
+                // 再拿**两字窗口**比一次（「握手」在「握握手」里），比得中就算讲牌。
+                for (int i = 0; i + 1 < bare.Length; i++)
+                {
+                    string gram = bare.Substring(i, 2);
+                    if (note.IndexOf(gram, StringComparison.Ordinal) >= 0) return true;
+                }
             }
-            return seen > 0;
+            return false;
         }
         catch { return false; }
+    }
+
+    /// <summary>
+    /// 这张剧本牌**会不会被打出去**（用户 2026-12-19：「只应该写会被打出的卡牌」）。
+    /// 不会打的四种：留到下回合（`HoldInstead`）、被丢掉（`DiscardInstead*`）、被烧掉（`Burned`）、
+    /// 纯展示牌（`DisplayOnly` 且没写 `AutoPlayed`）。
+    /// </summary>
+    private static bool WillBePlayed(ScriptCard? sc)
+    {
+        try
+        {
+            if (sc == null) return false;
+            if (sc.HoldInstead) return false;
+            if (sc.DiscardInstead || sc.DiscardInsteadWhenMultiplayer || sc.DiscardInsteadSingleOnly) return false;
+            if (sc.Burned) return false;
+            if (sc.DisplayOnly && !sc.AutoPlayed) return false;
+            // ★ v0.2.1424（用户 2026-12-19：「为什么有受伤」）：
+            //   「受伤」（`Injury`）这类牌**打不出来**（`CardKeyword.Unplayable`），剧本里就是拿它
+            //   充当「这一手有一张不出的牌」⇒ 它不该进「会被打出的牌」那张表。
+            //   判据沿用 `BossScriptPlanner` / `BossPlanner` 那一套：`card.Keywords.Contains(Unplayable)`。
+            try
+            {
+                var id = ModelDb.GetId(sc.Card);
+                if (id != null)
+                {
+                    var proto = ModelDb.GetById<CardModel>(id);
+                    if (proto?.Keywords != null
+                        && proto.Keywords.Contains(MegaCrit.Sts2.Core.Entities.Cards.CardKeyword.Unplayable))
+                        return false;
+                }
+            }
+            catch { /* 取不到就按会打出处理 */ }
+            return true;
+        }
+        catch { return true; }
     }
 
     /// <summary>一张剧本牌的中文名（升级带 `+`）。</summary>
@@ -601,7 +660,7 @@ internal static class IntentGraphCompat
         return one;
     }
 
-    /// <summary>这一回合的卡牌名字（`强撑、防御`）。</summary>
+    /// <summary>这一回合**真会被打出**的卡牌名字（`强撑、防御`）—— 留手 / 被丢 / 被烧 / 纯展示的不列。</summary>
     private static string NoteFromCards(BossTurn? turn)
     {
         try
@@ -610,6 +669,7 @@ internal static class IntentGraphCompat
             var names = new List<string>();
             foreach (var sc in turn.Cards)
             {
+                if (!WillBePlayed(sc)) continue;
                 string one = CardTitle(sc);
                 if (one.Length > 0) names.Add(one);
             }

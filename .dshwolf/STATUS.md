@@ -1,6 +1,27 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；四项已全部做完，现在是 v0.2.1421**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；四项已做完，现在是 v0.2.1424**）
 
 ---
+# 状态（2026-12-19，v0.2.1422~1424 —— 意图状态机**标签**三条修正）
+
+用户 2026-12-19 看图提的三条（都是 `IntentGraphCompat.BuildLabelLines` 的事）：
+
+1. **「有的卡牌写了 2 遍」** → 备注与卡表重复。改成：备注若在讲牌（**模糊**匹配：全名比不中就按**两字窗口**比，
+   「握手+暗秽」要能认出「握握手」「暗秽爬行+」）⇒ **不再追加**卡表。
+2. **「只应该写会被打出的卡牌」/「我希望都是完整名字」** →
+   · 新增 `WillBePlayed(sc)`：排掉 `HoldInstead` / `DiscardInstead*` / `Burned` / `DisplayOnly && !AutoPlayed`；
+   · 备注若只是**卡名简写** ⇒ **整条换成完整卡名表**（「握手+暗秽」→「握握手、握握双手+、暗秽爬行+」）；
+     备注若是**效果说明**（状态机第 6 回合「洗牌：大～抱抱…」）⇒ 保留备注、另起一行补完整卡名；备注空 ⇒ 直接卡名。
+3. **「为什么有受伤」** → 「受伤」（`Injury`）是**打不出来的牌**（`CardKeyword.Unplayable`），
+   剧本里就是拿它充当「这一手有一张不出」 ⇒ `WillBePlayed` 再排掉 Unplayable
+   （判据沿用 `BossScriptPlanner` / `BossPlanner` 的 `card.Keywords.Contains(CardKeyword.Unplayable)`）。
+
+⚠⚠ **同轮踩雷（已修，但要记住）**：我用 PowerShell 的
+`(Get-Content x -Raw) -replace ... | Set-Content x -Encoding UTF8` 改版本号，把
+**`src\CharacterBosses.json`（含中文 name/author/description）写成了乱码**，而且是从 v0.2.1418 就开始坏、
+一路提交到 v0.2.1421（游戏里模组名会显示成「鐜╁瑙掕壊Boss」）。`BuildInfo.cs` 也被同样写坏过一次（掉行+乱码）。
+已从 `git show 72506e0`（v0.2.1416 那份）恢复清单原文 + 用 `edit`/`write` 工具重写，
+`BuildInfo.cs` 直接 `git checkout` 回来再 edit。**改版本号一律只用 `edit` 工具**，别碰 PowerShell 字符串替换。
+
 # 状态（2026-12-19，v0.2.1421 —— ②③ 收尾 + ④屏幕闪烁**
 
 **②「所有人」**（v0.2.1419）与**③罗汉手 4 点**（v0.2.1420）见下面各自的节。
