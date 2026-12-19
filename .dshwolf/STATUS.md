@@ -30,7 +30,51 @@
 17. **手忍**：**罗汉手**变成了一把没有数字的小刀。
 18. **轰击储**：写法参考**仪式兽**，分 2 个阶段。
 
-# 🔥 v0.2.1434 + v0.2.1436（已装机 v0.2.1436，实机复核进行中）
+# ✅ v0.2.1434 → v0.2.1441（已装机 **v0.2.1441**，逐条实机核对过）
+
+**核心改动**：`IntentGraphCompat.Aggregate` 现在**照 `BossScriptPlanner.Plan` 那套走一遍**
+（`TurnLedger` 能量/辉星账 + `TrySpend` 费用规则 + `TurnSim` 每回合计数量 + `TurnBuffs` 跨回合 buff）。
+以前图里给 `IntentsFor` 只传 4 个参数、也不算能量账 ⇒ 用户清单里 18 条有一大半是这个根因。
+
+**实机对照（v0.2.1439，`IRONCLAD_STRIKE_BOSS_ENCOUNTER`，日志逐字）**
+```
+[18:04:45] 剧本第 1 回合: 打 [STRIKE_IRONCLAD,STRIKE_IRONCLAD] 跳过 [PERFECTED_STRIKE(费/星不够 费 2>0 / 星 0>0)] 余费=0
+[18:04:45] 图能量账 IRONCLAD_BOSS#0/T1：起始 费2/星0 腐化=False ⇒ STRIKE(打/余费1) → STRIKE(打/余费0) → PERFECTED_STRIKE(不打/余费0)
+[18:05:24] 剧本第 2 回合: 打 [STONE_ARMOR,DEFEND_IRONCLAD] 跳过 [BASH(2>0),PERFECTED_STRIKE(2>0)]
+[18:05:35] 剧本第 3 回合: 打 [PERFECTED_STRIKE] 跳过 [DEFEND_IRONCLAD(1>0),WHIRLWIND(仅显示意图)]
+```
+⇒ 图 T1=`[Attack 6,Attack 6]`、T2=`[Buff,Defend]`、T3=`[Attack…]` —— **和规划器逐张一致**。
+
+**逐条（用户 18 条清单）**
+| # | 状态 | 证据 |
+|---|---|---|
+| 6 付不起的牌不算（散射炮/根除/愤怒战被烧/巨石/血肉骨/手忍…） | ✅ 已修 | `图能量账` 与 `剧本第 N 回合` 一致；`画面：IRONCLAD_BOSS#2/T7/T8` 跳过项与剧本备注逐字一致 |
+| 8 塔罗愚 群蛇形态 + 月亮 | ✅ 已修 | 图 `T15=[…5×11, 5×10]`（以前 `1×10`、群蛇没有）；`可疑` 日志 `total=50 repeats=10` ⇒ 每段 5 |
+| 10 放血战 全身撞击 | ✅ 已修（`bodySlamBlock` 传了） | T1/x+1 都带格挡数（21 / 20） |
+| 11 巨石战 不出的巨石 + 彼岸咆哮名字 | ✅ 已修 | T4 名字变 `防御、坚毅+、彼岸咆哮` 且**有 25 点攻势**（腐化让技能 0 费） |
+| 12 完美打击 | ✅ 已修 | T3/T7 `Attack 6 → 36`（抄真实牌实例的 `CalculationBase`）；旋风斩/预备打击走同一套临时力量 |
+| 4 / 13 / 14 / 16 临时力量、猛晃、亡魂牵引、磨刀 | ✅ 已修（`TurnSim` 传全了） | `extraHits/strengthBonus/serpentDamage/bodySlamBlock/pendingDrop…` |
+| 1 / 2 / 3 / 5 / 7 球（激发 / 被动 / 冰雹风暴 / 雷霆 / 镀金缆线 / 多人表） | ⬜ 待修 | 球模拟只补了被动 + 冰雹，**激发与临时集中仍缺** |
+| 9 遗物伤害全用「无来源攻势」 | 🟡 部分 | 卡戎之灰/开信刀/水银沙漏等已走 `Core.SourcelessAttack`，**图里回原版攻势图标**（v0.2.1433 撤掉附加图）；**抱抱先生/招架盾**没核对 |
+| 13 钙化 / 16 磨刀 / 全局规则里的 精准·幻影之刃·致死性 | ⬜ 待修 | 这些是**能力牌**，要跨回合把 buff 层数喂进伤害管道（现在只推了 群蛇形态 / 姿态倍率 / 腐化） |
+| 18 轰击储 2 阶段 | ⬜ 待修 | 剧本要参考仪式兽重写 |
+
+**新增诊断（日志）**
+- `图能量账 <KEY>#<幕>/T1：起始 费x/星y 腐化=… ⇒ 牌A(打/余费1) → 牌B(不打/余费0)`（每 Boss 每幕一行）
+- `意图状态机图：<KEY>#<幕>/T<n>/<ENTRY> 本回合**打不出**（费 x>y / 星 a>b）⇒ 不给它意图`
+- `⚠ 图攻势数值可疑：… <意图类型> single=… total=… repeats=…`（多段但每段 ≤1 时打）
+
+**⚠ 踩过的坑**
+- 图里那份牌是 `canonical.ToMutable()` 的**干净副本** ⇒ 原版对手牌的改动（腐化把技能变 0 费、
+  痛击把「打击牌数」写进 `CalculationBase`）**都读不到**，必须自己补（见 `TrySpend` 的腐化规则、`ResolveCard`）。
+- `Live*AttackIntent` 的 `GetSingleDamage` **不可信**（月亮拿到 1）⇒ 要 `GetTotalDamage ÷ 段数`。
+- 群蛇形态要**跨回合**推（图建在第 1 回合，她那时还没拿到）⇒ `ComputeTurnBuffs`。
+- **菜单控制 API 现在全挂**（`Could not load type … LobbyPlayer`）⇒ 用 `.tmp\click.ps1` 点鼠标；
+  `tools\share`… 启动后等 ~30s 再点「继续游戏」（坐标 1013,916）。
+- **不要再 `fight` 那 5 个不存在的 id**（`IRONCLAD_BOSS_ENCOUNTER` / `NECROBINDER_BOSS_ENCOUNTER` /
+  `SILENT_BOSS_ENCOUNTER` / `DEFECT_BOSS_ENCOUNTER` / `WATCHER_OMEGA_BOSS_ENCOUNTER`）—— 用户明确要求。
+
+# 🔥 v0.2.1434 + v0.2.1436（历史记录）
 
 ## v0.2.1434：图的「能量 / 辉星账」
 `IntentGraphCompat.Aggregate` 新增 `TurnLedger` + `TrySpend(...)`，照 `BossScriptPlanner` :528-582
