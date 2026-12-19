@@ -555,7 +555,12 @@ internal static class IntentGraphCompat
             float xx = 0f;
             for (int i = rowStart; i < rowEnd; i++)
             {
-                pos[i] = (xx, labelY, iconY, turnWidth[i]);
+                // ★ v0.2.1474（用户截图：「这里为啥要空一块」——短标签下面是空的）：
+                //   图标仍按本行最高的标签对齐；每格标签贴着自己那格的图标往上放，行数少的就不再留空白。
+                float lines_i = Math.Max(1, labelLines[i].Count) * LabelLinePx / 80f;
+                float labelYi = iconY - LabelLineGap - lines_i;
+                if (labelYi < labelY) labelYi = labelY;
+                pos[i] = (xx, labelYi, iconY, turnWidth[i]);
                 xx += turnWidth[i] + BlockGap;
                 if (xx - BlockGap > maxX) maxX = xx - BlockGap;
             }
