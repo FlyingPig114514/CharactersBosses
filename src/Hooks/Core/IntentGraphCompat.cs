@@ -1180,6 +1180,7 @@ internal static class IntentGraphCompat
     }
 
     private static readonly HashSet<string> _intentErrLogged = new(StringComparer.Ordinal);
+    private static int _perCardLogs;
 
     /// <summary>牌面 entry（读不到就空串）—— 给 `Aggregate` 里判「辐射」这类特例用。</summary>
     private static string SafeEntryOf(CardModel? card)

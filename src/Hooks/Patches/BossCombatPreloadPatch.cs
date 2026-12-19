@@ -182,6 +182,17 @@ internal static class BossPreloadAssets
                 }
             }
 
+            // ★★ v0.2.1432（用户 2026-12-19：「原版+为你而死+红杠的那个图标不见了，只剩 44」）：
+            //   `NIntent.UpdateVisuals` 画图标走的是
+            //     `PreloadManager.Cache.GetTexture2D(IntentAnimData.GetAnimationFrame(动画名, i))`
+            //   而那个 cache **只认被预载过的资源** —— 我们往 `IntentAnimData` 注册的 5 张
+            //   `sourceless_attack_N.png` 从来没进过预载清单 ⇒ 取到 null
+            //   （godot.log：`[WARN] Asset not cached: res://CharacterBosses/images/intents/sourceless_attack_3.png`）
+            //   ⇒ `_intentSprite.Texture` 为空 ⇒ **图标空白、只剩数字**（两个「4」挨在一起就成了「44」）。
+            //   这里把它们加进战斗预载清单。
+            for (int intentTier = 1; intentTier <= 5; intentTier++)
+                AddOne(paths, "res://CharacterBosses/images/intents/sourceless_attack_" + intentTier + ".png");
+
             Note(encounterEntry, $"key={key} 角色资产={afterCharacter} 牌表={deck.Count}张" +
                                  $"（解析到 {fromDeck}、取不到 {missingCards}）牌面候选路径={rawDeckPaths}" +
                                  $" → 过滤后合计 {paths.Count} 条");
