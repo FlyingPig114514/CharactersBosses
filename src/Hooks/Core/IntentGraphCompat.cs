@@ -1649,7 +1649,14 @@ internal static class IntentGraphCompat
         why = string.Empty;
         try
         {
-            int cost = sc.CostOverride >= 0 ? sc.CostOverride : BossPlanner.CostOf(card);
+            // ★★ v0.2.1453（用户 2026-12-19 亲口：「第三回合**吸引仇恨の耗能被书签降至了 0**，所以都能打」）：
+            //   剧本里「本回合实际费用」有两种写法：`CostOverride`（全程）和 **`CostThisTurn`**（只本回合）。
+            //   规划器手上是**真实手牌**（剧本已经把 `CostThisTurn` 写进 `EnergyCost`），所以 `CostOf` 读到的是改过的费；
+            //   图里是 `ToMutable()` 的干净副本 ⇒ 读到的是原费（吸引仇恨 2 费）⇒ 把 0 费那一步算成 2 费、
+            //   费被吃光 ⇒ 后面的「友谊 / 出击」被误判成打不出（用户第 13 条「让出击要显示最低伤害 7」就卡在这）。
+            int cost = sc.CostOverride >= 0 ? sc.CostOverride
+                     : sc.CostThisTurn >= 0 ? sc.CostThisTurn
+                     : BossPlanner.CostOf(card);
             if (sc.StampedePlay) cost = 0;                      // 惊逃打出的那张不花能量
             if (SafeEntryOf(card) == "STOMP" && ledger.AttacksPlanned > 0)
                 cost = Math.Max(0, cost - ledger.AttacksPlanned);
