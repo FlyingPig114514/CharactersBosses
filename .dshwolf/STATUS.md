@@ -33,9 +33,21 @@
 这几个累计量照 `BossScriptPlanner` 的写法补进 `Aggregate`（`Aggregate` 已经抄了
 `smStackThisTurn` / `statusesThisTurn` / `skillsThisTurn` 三份，照着加即可）。
 
-## 还没做
+## 还没做（下一轮照着抄就行，行号已核）
 
-- **非当前回合**的 冰雹风暴 / 雷霆 / 上面那几张段数 仍缺（要么把这批累计量抄进 `Aggregate`，要么接受近似）。
+把 `Aggregate` 里缺的四个累计量按 `BossScriptPlanner.Plan` 的写法补上（都在那一个循环里）：
+
+| 累计量 | 规划器里的位置 | 怎么累 |
+|---|---|---|
+| `etherealPlanned` | 声明 `:288`、使用 `:763`、自增 `:865-871` | 本回合打到虚无牌就 `++`，传给 `etherealBefore`（亡魂牵引用） |
+| `xHits` | `:653` `XHitBonus(card, cost)`、`:726` 传 `extraHits` | X 费牌的本回合段数加成 |
+| `starsGainedThisTurn` | 自增 `:1005` | 传给 `starHits`（辐射用） |
+| `extraHits` 的其余组成 | `:726-728`（`pendingBladeHits` / `HelixExtraHits` / `RATTLE` 的 `ostyAttacksThisTurn`） | 逐条抄 |
+
+`Aggregate` 已经抄了 `smStackThisTurn` / `statusesThisTurn` / `skillsThisTurn` 三份，加这四份是同一套写法。
+另外：**非当前回合**的冰雹风暴 / 雷霆还要再确认一遍（雷霆在 `BossOrbSim.AppendIntents` 里，
+`sourceless`/普通两条路都走它，非当前回合应该有；冰雹风暴 v0.2.1428 已经按「有冰球就加」每回合都有了）。
+
 
 # ⏳ 待办（2026-12-19，用户看图提的 **5 条意图状态机图** 问题，**还没动手**）
 
