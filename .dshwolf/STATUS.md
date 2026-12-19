@@ -1,4 +1,40 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1433**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1491**）
+
+---
+
+# ✅ 本版（v0.2.1491，2026-12-20 已装机 / 已推 GitHub `584cc0b` / 已上传工坊 3830639796 / 百科页已重生成）
+
+用户这一轮的口头需求 → 落点（全部实机验过）：
+
+1. **新意图「这个敌人将会给你 X 张牌」**（`docs/plans/intentgraph-compat.md` 的 R8）：
+   `Core/GiveCardsIntent.cs`（`GiveCardsIntent : StatusIntent`，只换图标 + 描述；图标 = 原版塞状态牌那张卡**去紫焰、卡面变白**，
+   `tools\art\import_proj\CharacterBosses\images\intents\give_cards.png`，由 `.tmp\make-give-cards.ps1` 从原版 `intent_status_card.png` 重画成圆角白卡）
+   + `Core/GiveCardsMath.cs`（谁会用到它）+ `BossIntentBuilder`（在塞状态牌那段后面发意图；`IntentFamily` 里 **必须排在 `StatusIntent` 之前**）
+   + 16 语言 `GIVE_CARDS.description` + 战斗预载 + `IntentGraphCompat` 的图里白卡（走 `DrawNormalIconPrefix` 整格 72px 自己画，
+   ⚠ `ImageResourcePath` 是**叠图**换不掉底图）。
+   用到它的三处：华丽猎·华丽收场 3 张小刀 / 愤怒战·愤怒（群情激奋）1 张 / 嘉豪忍印出来的牌（佛和神呐的食物、双持 2 张、拿盐的变化牌）。
+2. **嘉豪忍 I SEE YOU 只发过艾伦·沃克**（用户：「艾伦沃克能正常塞，其它都不塞」）：
+   食物牌（`EnsureGodFoodAsync` 走「沿用手里已有的」分支时以前直接 return ⇒ 一次印牌都没发生）+
+   变化牌（`SaltStealth.OnPlay` 走 `CardCmd.TransformToRandom`，不进印牌管线 ⇒ 以前抓不到；
+   由 `Patches/NinjaBossNoDrawPrintPatch.cs` 里新增的 `NinjaBossTransformCopyPatch` 接）
+   ⇒ 现在两条都走 `LexJiahaoMechanics.GivePrintedToPlayersAsync`。
+3. **第 5 回合黑暗紊乱升龙固定烧神力大耶稣**：反编译它是 `Rng.CombatCardSelection.NextItem(手牌)` **随机**烧一张；
+   剧本 T5 那格改成 `HoldInsteadd + Burned`（`LexJiahaoNinjaDef.HoldBurn`），
+   `Patches/NinjaHandRandomBurnPickPatch.cs` 在 `CardCmd.Exhaust` 上把目标换成点名那张（判据：牌主是我们的 Boss + 本回合有 Burned + 调用栈里有 `DarknessShoryuKen`）。
+   ⚠⚠ **绝不能给泛型方法（`Rng.NextItem<CardModel>`）打 Harmony 补丁** —— v0.2.1486 这么干过，启动就
+   `EntryPointNotFoundException` + 「Incompatible Mod Detected (Type Load Failed)」。
+4. **图里艾伦·沃克的无来源伤害整回合合成 `6×N`**（像群蛇形态）：`IntentGraphCompat.Aggregate` 里按**剧本顺序**自己数
+   （`AwPlayedInTurn`），不用 `boss.Plan` 前瞻（图里的 card 实例和 Plan 那个不是同一引用 ⇒ 会把艾伦·沃克之前的牌也算上）。
+   ⚠ **`exact![playOrd]` 要先拷一份**再交给图（`ExtractSerpentRows` 会从列表里删行 ⇒ 以前把规划器那份的 6 删没了，
+   手牌栏第 1 回合就看不到 6）。
+5. **第一回合的 6 只有艾伦·沃克自己有**：`AlanWalkerExtra` 的 Plan 前瞻在**规划期**拿不到这一回合的 plan ⇒
+   加了一条「按本回合剧本顺序」的前瞻。
+6. **无来源伤害图标**：图上那格 `IconSpec.Sourceless = true` ⇒ `ImageResourcePath` 当标记（`sourceless_attack_N.png`）
+   + `DrawNormalIconPrefix` 整格画（`SourcelessAttackIcon.ByTier`）。
+7. **致命：蕾忍系那几场一条预载都没有** ⇒ 手牌栏的无来源 / 给牌图标「只剩数字」（两个 6 挤成「666」）：
+   `BossCombatPreloadPatch` 的 `AddIntentIcons()` 挪到 `BossPreloadAssets.For()` **最开头**（角色下标 7 会提前 return）。
+
+> 已知未做（用户还没要求）：手牌栏里相邻两位数会贴得很近（纯排版）。
 
 ---
 # 📋 用户清单（2026-12-19，意图状态机图；**逐条待修**）
