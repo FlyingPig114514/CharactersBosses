@@ -268,7 +268,14 @@ internal static class IntentGraphCompat
     ///   （图被它压在下面）。这三只的共同点是「手里牌多、手牌栏大」。
     ///   ⇒ 两者互斥：**图面板可见时，把手牌栏整块藏起来**（图一收就自动回来）。
     /// </summary>
+    /// <summary>★ v0.2.1477：我们有没有为「当前这只 Boss」建出过图（`SkipDefKeys` 那几只建不出来）。</summary>
+    internal static bool GraphBuiltForCurrent;
+
     internal static bool AnyPanelVisible() => AnyPanelOverlapping(null);
+
+    /// <summary>★ v0.2.1477：只有**图真的建出来了**（华丽猎 / 姆忍 那几只我们跳过、图是空的）才让手牌栏让位，
+    /// 否则会出现「悬停一下所有意图都消失」。</summary>
+    internal static bool AnyPanelOverlappingWithGraph(Godot.Rect2? myRect) => GraphBuiltForCurrent && AnyPanelOverlapping(myRect);
 
     /// <summary>
     /// v0.2.1470（用户：「这个时候他的意图怎么不显示了？」）：上一版只要图可见就把整块手牌栏藏掉
@@ -421,6 +428,7 @@ internal static class IntentGraphCompat
 
     private static object? BuildGraph(CharBossMonster boss)
     {
+        GraphBuiltForCurrent = false;   // ★ v0.2.1477：先清，建成功才置 true
         if (_tGraph == null || _cMove == null || _cIcon == null) return null;
         var def = boss.Def;
         if (def == null) return null;
@@ -683,6 +691,7 @@ internal static class IntentGraphCompat
             SetList(graph, "Moves", _tMove!, moves);
             SetList(graph, "Arrows", _tArrow, arrows);
             SetList(graph, "Labels", _tLabel, labels);
+            GraphBuiltForCurrent = true;   // ★ v0.2.1477：图真建出来了
             // ★ v0.2.1454 诊断（用户：「嘉豪忍和辉星储**没有意图状态机**」）：把图的最终尺寸打出来，
             //   和能正常显示的 Boss（如塔罗愚）对比，就能看出是尺寸异常还是别的。
             try
