@@ -1,6 +1,28 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1428**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1431**）
 
 ---
+# 状态（2026-12-19，v0.2.1430 / 1431 —— 图的两处补齐：弹幕齐射段数 + 进阶/恐惧档位）
+
+用户 2026-12-19：「有 boss 恐惧模式下和普通模式下的意图是不一样的，进阶间的也不完全一样，可能需要分成几个档」。
+
+**根因**：`CharBossMonster.PrepareTurn` 造手牌时用的升级集是
+`script.UpgradeSetFor(script.CycleAt(回合号))`（循环升级）**+ `AscensionUpgradeTypes()`**（进阶升级，
+**恐惧模式下还含 `DreadUpgrades`**）+ `PersistentlyUpgradedTypes()`（常驻升级），
+而 `IntentGraphCompat` 里只看剧本牌自己的 `sc.Upgraded` ⇒ 进阶 / 恐惧带来的数值差一个都没体现。
+（剧本本体已经按档位取过：`def.ScriptForAct(act)` → `ActiveVariant(act)?.Script ?? ScriptByAct`。）
+
+**改法**（v0.2.1431）：`Aggregate` 里每回合按同一个公式算一份 `upgradesThisTurn`，
+回合作 `sc.Card` 命中就 `card.UpgradeInternal()`。
+`PersistentlyUpgradedTypes()` 是 protected 取不到（少这一项只影响「能量汲取」那种跨回合常驻升级）。
+
+**实机对照**（状态机，进阶 10，同一场）：
+- 改前（v0.2.1429）：`T2=[StatusCard 2,Attack 4×3,Buff,Defend,Attack 3]`
+- 改后（v0.2.1431）：`T2=[StatusCard 2,Attack 5×3,Buff,Defend,Attack 3]`
+（污秽攻击按进阶升级后 4 → 5，走了升级集）
+
+**v0.2.1430**：弹幕齐射 `Barrage` 段数 = 充能球数（原版 `CalculatedHits` 读**真实球列**）⇒
+`Aggregate` 里按 `模拟球数 − 此刻球数` 补进 `extraHits`。⚠ 只补正差；球被激发变少时仍会高估。
+
 # 状态（2026-12-19，v0.2.1427 + v0.2.1428 —— 意图状态机图接上规划器上下文）
 
 - **v0.2.1427**：`Aggregate` 加 `turnIndex`；**当前回合**（`turnIndex == boss.TurnNumber - 1`）直接用

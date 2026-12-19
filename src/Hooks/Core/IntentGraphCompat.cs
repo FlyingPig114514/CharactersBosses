@@ -898,6 +898,32 @@ internal static class IntentGraphCompat
         int etherealPlanned = 0;
         int starsGainedThisTurn = 0;
 
+        // ★★ v0.2.1431（用户 2026-12-19：「有的 boss 恐惧模式下和普通模式下的意图不一样，进阶间的也不完全一样，
+        //   可能需要分成几个档」）：
+        //   `CharBossMonster.PrepareTurn` 造手牌时用的升级集 =
+        //     `script.UpgradeSetFor(script.CycleAt(turnNumber))`（循环升级）
+        //   + `AscensionUpgradeTypes()`（进阶升级，**恐惧模式下还含 `DreadUpgrades`**）
+        //   + `PersistentlyUpgradedTypes()`（常驻升级）。
+        //   以前图里只看剧本牌自己的 `sc.Upgraded` ⇒ 进阶 / 恐惧带来的数值差**一个都没体现**。
+        Type[]? upgradesThisTurn = null;
+        try
+        {
+            var def2 = boss.Def;
+            var sc2 = def2?.ScriptForAct(boss.ActIndex);
+            if (sc2 != null)
+            {
+                var list = new List<Type>();
+                try { foreach (var t in sc2.UpgradeSetFor(sc2.CycleAt(Math.Max(1, turnIndex + 1)))) if (t != null) list.Add(t); }
+                catch { /* 忽略 */ }
+                try { foreach (var t in boss.AscensionUpgradeTypes()) if (t != null && !list.Contains(t)) list.Add(t); }
+                catch { /* 忽略 */ }
+                // ⚠ `PersistentlyUpgradedTypes()` 是 protected，这里取不到 —— 少这一项只影响
+                //   「跨回合常驻升级」那种牌（能量汲取），先不接。
+                if (list.Count > 0) upgradesThisTurn = list.ToArray();
+            }
+        }
+        catch { upgradesThisTurn = null; }
+
         // ★★ v0.2.1425（用户 2026-12-19：「故障机器人 boss 的意图中没有包含充能球的伤害」）：
         //   **充能球那一段不在 `IntentsFor` 里** —— 激发 / 生成球的伤害是 `BossScriptPlanner`
         //   用 `BossOrbSim` 按剧本逐张牌 `Predict` 再 `AppendIntents` 追加的，
@@ -921,6 +947,15 @@ internal static class IntentGraphCompat
             {
                 card = ResolveCard(sc, boss);
                 if (card == null) continue;
+                // 进阶 / 恐惧 / 循环升级作用到剧本牌上（`PrepareTurn` 的同一条口径）
+                if (upgradesThisTurn != null && !card.IsUpgraded)
+                {
+                    try
+                    {
+                        if (Array.IndexOf(upgradesThisTurn, sc.Card) >= 0) card.UpgradeInternal();
+                    }
+                    catch { /* 忽略 */ }
+                }
                 var before = statusCards;
                 bool playedHere = WillBePlayed(sc);
                 bool usedExact = exact != null && playedHere && playOrd < exact.Count;
