@@ -1,4 +1,4 @@
-using MegaCrit.Sts2.Core.Entities.Cards;
+﻿using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using CharacterBosses.Core;
@@ -249,6 +249,21 @@ public abstract partial class CharBossMonster
                     // ★ v0.2.1406：砂忍（第六只蕾忍，native port 阶段 F）
                     try { Core.SandNinjaDef.EnsureCharacterType(); }
                     catch { /* 解析不了就按占位符走 */ }
+                    // ★★ v0.2.1481（玩家「雨烟」实证 + 皮肤切换器作者的口径，2026-12-19）：
+                    //   `CharacterModel.CreateVisuals()` 这个入口被 **ATA-Silent / SkinChanger 一起改写**，
+                    //   而且 ATA 的 PCK **默认不全局挂载**（`[622] 已隔离皮肤提供者 忍者"阿塔": … 原 PCK 未全局挂载`）——
+                    //   只有「选中该皮肤、且走它的 CreateVisuals」才按需挂载它的视觉后处理。
+                    //   我们这只 Boss 走的不是那个入口 ⇒ 拿到一个**没被填充**的视觉节点 ⇒ 玩家看到「Boss 变成空气」。
+                    //   ⇒ 立绘**优先用原版骨架资源**（`Def.VisualScene` 那条 `res://scenes/creature_visuals/*.tscn`），
+                    //   它永远在原版包里、不受任何皮肤影响；只有原版路径真的不存在时才退回角色模型的路径。
+                    var vanillaPath = "res://scenes/creature_visuals/" + Def.VisualScene + ".tscn";
+                    if (!string.IsNullOrEmpty(Def.VisualScene)
+                        && Godot.ResourceLoader.Exists(vanillaPath))
+                    {
+                        _visualsPathCache = vanillaPath;
+                        Logger.Log($"[CharBoss] {Def.Key} 立绘用**原版骨架资源**：{vanillaPath}" +
+                                   "（不走角色模型的 VisualsPath，皮肤 mod 改不动它）");
+                    }
                     var character = ModelDb.GetById<CharacterModel>(ModelDb.GetId(Def.CharacterType));
                     // ⚠ `CharacterModel.VisualsPath` 是 protected，编译期读不到 ⇒ 走反射。
                     //   反射调用的是**运行时真正的 getter**，所以皮肤 mod 用 Harmony 改过它也能读到。

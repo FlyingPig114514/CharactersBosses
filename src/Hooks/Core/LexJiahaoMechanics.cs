@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -95,7 +95,9 @@ internal static class LexJiahaoMechanics
 
         state.FoodSeen = CountFoods(NinjaShared.ShadowOf(jiahao));
         // 作者在她的回合开始也扫一遍（copy: false = 只记账，不复制）
-        _ = ScanAsync(jiahao, copy: false);
+        // ★ v0.2.1480（用户：「嘉豪忍的特殊效果没有生效（没把他生成的牌给玩家）」）：`copy: true` ——
+        //   出牌那一瞬没扫到的新牌，这里也补一次（以前 copy:false 只记账，错过就永远不给了）。
+        _ = ScanAsync(jiahao, copy: true);
     }
 
     // ── ② 出牌：拍快照 → 出牌 → 补食物 → 扫一遍复制 ─────────────────────────
@@ -151,7 +153,11 @@ internal static class LexJiahaoMechanics
             {
                 try { await wait; } catch { /* 出牌本身出错就别再补 */ }
             }
+            // ★ v0.2.1480：等一小会儿再扫 —— 牌的效果是异步结算的，`wait` 回来那一刻
+            //   原版 `佛和神呐` 生成的菜可能还没进手牌（实机日志：打了佛和神呐两次，扫描仍然 新牌=0）。
+            try { await Task.Delay(160); } catch { /* 忽略 */ }
             await EnsureGodFoodAsync(boss, card);
+            try { await Task.Delay(60); } catch { /* 忽略 */ }
             await ScanAsync(boss, copy: true);
         }
         catch (Exception e) { Log("出牌后处理失败: " + e.Message); }
@@ -338,6 +344,12 @@ internal static class LexJiahaoMechanics
                     if (seen.Add(c)) fresh.Add(c);
                 }
             }
+            // v0.2.1479 诊断（用户：「嘉豪忍的特殊效果没有生效（没有把他生成的牌给玩家）」）
+            try
+            {
+                if (copy) Log($"I SEE YOU 扫描：她全部牌={cards.Count} 快照={(snap == null ? "无" : snap.Count.ToString())} 新牌={fresh.Count} 玩家={NinjaShared.RealPlayersOf(boss).Count}");
+            }
+            catch { /* 诊断 */ }
             if (!copy || fresh.Count == 0) return;
 
             foreach (var c in fresh)
