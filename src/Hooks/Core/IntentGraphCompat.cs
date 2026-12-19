@@ -432,7 +432,18 @@ internal static class IntentGraphCompat
         }
 
         // ★ 诊断（每只 Boss 每档只打一次）：图里到底聚合出了哪些图标
-        LogSpecsOnce(key, boss.ActIndex, turns, specsByTurn);
+        // ★ v0.2.1445：日志 tag 要带上**变体指纹** —— 同一幕里多只 Boss 共用 `Def.Key`
+        //   （故障机器人那几只都是 `DEFECT_BOSS`）⇒ 只按 `Key#幕` 去重的话，后面的 Boss 一条日志都不打。
+        string variant = string.Empty;
+        try
+        {
+            var firstTurn = turns[0];
+            if (firstTurn?.Cards != null && firstTurn.Cards.Count > 0)
+                variant = EntryOfScriptType(firstTurn.Cards[0]?.Card);
+        }
+        catch { variant = string.Empty; }
+        LogSpecsOnce(key + (variant.Length > 0 ? ":" + variant : string.Empty),
+            boss.ActIndex, turns, specsByTurn);
 
         var moves = new List<object>(n);
         var arrows = new List<object>();
@@ -1023,6 +1034,9 @@ internal static class IntentGraphCompat
 
         // ★ v0.2.1444：图里的「钙化」推演值先清一次（上一次调用万一中途抛异常也不会漏下来）
         BossDamagePredictor.VirtualCalcifyBonus = 0;
+        // ★ v0.2.1446：图构建期间，`IntentsFor` 不许再从 `boss.Plan` 里数「猛晃」的奥斯提攻击次数
+        //   （图里自己按剧本顺序数过一遍了，双算会让段数多 1）。
+        BossIntentBuilder.InGraphBuild = true;
         foreach (var sc in turn.Cards)
         {
             if (sc == null || sc.Card == null) continue;
@@ -1101,7 +1115,9 @@ internal static class IntentGraphCompat
                 if (budgetTrace.Count < 40)
                 {
                     string tn2 = SafeEntryOf(card);
-                    budgetTrace.Add($"{tn2}({(playedHere ? "打" : "不打")}/余费{ledger.Energy})");
+                    budgetTrace.Add($"{tn2}(费{ledger.LastCost}→余{ledger.Energy}" +
+                                    (playedHere ? string.Empty : "/打不出") +
+                                    (xValue > 0 ? $" X={xValue}" : string.Empty) + ")");
                 }
                 int echoPlayCount = echoPlayCountOut;
                 int serpentHere = 0, serpentForMoon = -1;
@@ -1301,13 +1317,15 @@ internal static class IntentGraphCompat
                         catch { /* 忽略 */ }
                         // ★ v0.2.1442 诊断（用户：「为什么塔罗愚的所有伤害数值都错误的大了 1？」）：
                         //   把这条攻势数值的每个加数都打出来，一眼看出是哪个 knob 多给了 1。
-                        if (_attackLogs < 80 && string.Equals(boss.Def?.Key, "FOOL_BOSS", StringComparison.Ordinal))
+                        if (_attackLogs < 120
+                            && (hits > 1 || string.Equals(boss.Def?.Key, "FOOL_BOSS", StringComparison.Ordinal)))
                         {
                             _attackLogs++;
-                            Logger.Log($"[CharBoss] 图攻势明细 FOOL/T{turnIndex + 1}/{SafeEntryOf(card)}" +
-                                       $" {it.GetType().Name} 值={dmg}×{hits}" +
+                            Logger.Log($"[CharBoss] 图攻势明细 {boss.Def?.Key}#{boss.ActIndex}/T{turnIndex + 1}" +
+                                       $"/{SafeEntryOf(card)} {it.GetType().Name} 值={dmg}×{hits}" +
                                        $" 牌面={ReadVar(card, "Damage")} 临时力量={sim.InTurnStrength}" +
-                                       $" 瘀伤={sim.PendingBruise} 额外={extraDamage}" +
+                                       $" 瘀伤={sim.PendingBruise} 额外伤害={extraDamage} 额外段={extraHitsSim}" +
+                                       $" 奥斯提攻击过={sim.OstyAttacks}" +
                                        $" drop={sim.PendingDrop} rise={sim.PendingRise} 姿态×{sim.PlannedStanceMul}");
                         }
                         // ★★ v0.2.1433（用户 2026-12-19 截图：「意图状态机界面里无来源伤害是有两把短剑」）：
@@ -1403,13 +1421,23 @@ internal static class IntentGraphCompat
                 Value = serpentTurnValue,
                 Times = Math.Max(1, serpentTurnTriggers),
             });
-        // ★ v0.2.1438 诊断：第 1 回合的逐张「能量账」打一行（查「为什么某张牌被判成打不出」用）
-        if (turnIndex == 0 && budgetTrace.Count > 0)
+        // ★ v0.2.1438 诊断：逐张「能量账」打一行（★ v0.2.1445：**每个回合**都打，不再只打 T1）
+        if (budgetTrace.Count > 0)
         {
             string key = (boss.Def?.Key ?? "?") + "#" + boss.ActIndex;
-            if (_budgetLogs.Count < 400 && _budgetLogs.Add("trace/" + key))
-                Logger.Log($"[CharBoss] 图能量账 {key}/T1：起始 费{TurnEnergyOf(boss, turn)}/星{TurnStarsOf(boss)}" +
-                           $" 腐化={ledger.Corruption} 蕾克拉={ledger.Kela} ⇒ " + string.Join(" → ", budgetTrace));
+            // ★ v0.2.1446：同一幕多只 Boss 共用 `Def.Key`（两只亡灵契约师都是 `NECROBINDER_BOSS`）
+            //   ⇒ 能量账 tag 也带上变体指纹，否则第二只的账会被第一只占掉。
+            try
+            {
+                var ft = turn?.Cards != null && turn.Cards.Count > 0
+                    ? EntryOfScriptType(turn.Cards[0]?.Card) : string.Empty;
+                if (ft.Length > 0) key += ":" + ft;
+            }
+            catch { /* 忽略 */ }
+            if (_budgetLogs.Count < 400 && _budgetLogs.Add("trace/" + key + "/T" + (turnIndex + 1)))
+                Logger.Log($"[CharBoss] 图能量账 {key}/T{turnIndex + 1}：起始 费{TurnEnergyOf(boss, turn)}" +
+                           $"/星{TurnStarsOf(boss)} 腐化={ledger.Corruption} 蕾克拉={ledger.Kela} ⇒ " +
+                           string.Join(" → ", budgetTrace));
         }
         // ★ v0.2.1426（用户 2026-12-19：「没显示这 4 点」——那 4 点是**回合结束的充能球被动**）：
         //   球被动不在任何一张牌下面（原版画在手牌栏的「独立意图」行）⇒ 图里那一回合单独补一个图标。
@@ -1474,6 +1502,7 @@ internal static class IntentGraphCompat
         // ★ v0.2.1444：推演值用完必须清掉（否则实战预览会跟着多吃一份钙化 / 雷霆）
         BossDamagePredictor.VirtualCalcifyBonus = 0;
         if (orbSim != null) orbSim.VirtualThunder = 0;
+        BossIntentBuilder.InGraphBuild = false;      // ★ v0.2.1446
         return specs;
     }
 
@@ -1505,6 +1534,9 @@ internal static class IntentGraphCompat
         /// 巨石战第 4 回合的「彼岸咆哮（3 费）」被误判成费不够、整张丢掉。这里自己补上这条规则。
         /// </summary>
         internal bool Corruption;
+
+        /// <summary>上一张牌实际记了多少费（诊断用）。</summary>
+        internal int LastCost;
     }
 
     /// <summary>这一回合她有多少能量（`turn.Energy` = 0 表示「不覆盖」，要用 `EnergyForAct`）。</summary>
@@ -1512,17 +1544,43 @@ internal static class IntentGraphCompat
     {
         try
         {
+            int declared;
             if (turn != null)
             {
                 if (turn.ForceZeroEnergy) return 0;
-                if (turn.Energy > 0) return turn.Energy;
+                declared = turn.Energy > 0
+                    ? turn.Energy
+                    : Math.Max(0, boss?.Def?.EnergyForAct(boss.ActIndex) ?? 3);
             }
-            var def = boss?.Def;
-            if (def != null) return Math.Max(0, def.EnergyForAct(boss!.ActIndex));
+            else
+            {
+                var def = boss?.Def;
+                declared = def != null ? Math.Max(0, def.EnergyForAct(boss!.ActIndex)) : 3;
+            }
+            // ★★ v0.2.1446（用户第 13 条：「**根除初始段数多 1**（怀疑误以为基础能量是 3）」）：
+            //   剧本里写的 `turn.Energy` 只是**作者的意图**，而她的真实能量上限受遗物影响
+            //   （涅奥的祝福 −1 之类）⇒ 剧本写 3、实际只有 2 ⇒ 根除（X 费）的 X 被多算 1（11×3 而不是 11×2）。
+            //   影子玩家的 `PlayerCombatState.MaxEnergy` 才是**真实上限**（规划器读的 `pcs.Energy` 也是它）
+            //   ⇒ 这里用 `MaxEnergy` 给剧本声明的值封顶。
+            try
+            {
+                var pcs = boss?.Shadow?.PlayerCombatState;
+                if (pcs != null && pcs.MaxEnergy > 0 && declared > pcs.MaxEnergy)
+                {
+                    if (_energyClampLogs++ < 40)
+                        Logger.Log($"[CharBoss] 图能量账：剧本声明 {declared} 费 > 她的真实上限 {pcs.MaxEnergy}" +
+                                   $"（遗物/能力改过）⇒ 按 {pcs.MaxEnergy} 算（回合 {boss!.TurnNumber}）");
+                    declared = pcs.MaxEnergy;
+                }
+            }
+            catch { /* 忽略 */ }
+            return Math.Max(0, declared);
         }
         catch { /* 忽略 */ }
         return 3;
     }
+
+    private static int _energyClampLogs;
 
     /// <summary>她此刻身上的辉星（不是当前回合时只能拿「现在的」，是个近似 —— 与其它非当前回合口径一致）。</summary>
     private static int TurnStarsOf(CharBossMonster boss)
@@ -1578,9 +1636,11 @@ internal static class IntentGraphCompat
             if (cost > ledger.Energy || starCost > ledger.Stars)
             {
                 why = $"费 {cost}>{ledger.Energy} / 星 {starCost}>{ledger.Stars}";
+                ledger.LastCost = cost;
                 return false;
             }
             if (xCost) xValue = Math.Max(1, ledger.Energy);
+            ledger.LastCost = cost;
 
             ledger.Energy -= cost;
             ledger.Stars -= starCost;

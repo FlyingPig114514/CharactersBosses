@@ -93,6 +93,15 @@ public static class BossIntentBuilder
     /// </summary>
     [ThreadStatic] internal static int StanceBake;
 
+    /// <summary>
+    /// ★★ v0.2.1446（用户：「**猛晃**的段数应该是 3 吧，怎么多了 1」）：
+    ///   意图状态机图是在**规划器已经把 `boss.Plan` 填好之后**才跑的，而下面「猛晃」那段会按
+    ///   `boss.Plan` 再数一遍「本回合奥斯提攻击过几次」（`OstyAttacksBefore`）——
+    ///   图里自己已经按剧本顺序数过一遍并通过 `extraHits` 传进来了 ⇒ **双算**（3 变 4）。
+    ///   这里给图一个开关：图构建期间置 true，`IntentsFor` 就**不再**从 `Plan` 里数那一次。
+    /// </summary>
+    internal static bool InGraphBuild;
+
     /// <summary>「造意图时的姿态倍率」日志计数器。</summary>
     private static int StanceBakeLogs;
 
@@ -411,7 +420,7 @@ public static class BossIntentBuilder
         //   规划期由 `BossScriptPlanner` 用本地计数器通过 `extraHits` 传进来；
         //   出牌期的重算（`BladesGrowth.RecomputeAll` / `RefreshPlannedIntents`）没有那段代码，
         //   所以这里按 `Plan` 顺序自己数一遍（规划期 `Plan` 是空的 ⇒ 不会和 extraHits 双算）。
-        if (entry == "RATTLE")
+        if (entry == "RATTLE" && !InGraphBuild)   // ★ v0.2.1446：图里自带那份计数，别再按 Plan 数一次
         {
             try
             {
