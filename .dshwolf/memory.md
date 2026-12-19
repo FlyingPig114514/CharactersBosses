@@ -12162,3 +12162,6 @@ Chronological action log.
 | 2026-12-19 19:13 | edit | `.tmp/boss-graph-tour.ps1` | ok | 0 |
 | 2026-12-19 19:13 | edit | `.tmp/boss-graph-tour.ps1` | ok | 0 |
 | 2026-12-19 20:02 | edit | `.tmp/boss-graph-tour.ps1` | ok | 0 |
+| 2026-12-19 20:02 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | error | 0 |
+| 2026-12-19 20:02 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 20:02 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |

@@ -499,10 +499,23 @@ internal static class IntentGraphCompat
             SetList(graph, "Moves", _tMove!, moves);
             SetList(graph, "Arrows", _tArrow, arrows);
             SetList(graph, "Labels", _tLabel, labels);
+            // ★ v0.2.1454 诊断（用户：「嘉豪忍和辉星储**没有意图状态机**」）：把图的最终尺寸打出来，
+            //   和能正常显示的 Boss（如塔罗愚）对比，就能看出是尺寸异常还是别的。
+            try
+            {
+                int iconsTotal = 0;
+                foreach (var s in specsByTurn) iconsTotal += s?.Count ?? 0;
+                if (_sizeLogs++ < 80)
+                    Logger.Log($"[CharBoss] 意图状态机图尺寸 {boss.Def?.Key}#{boss.ActIndex}：W={Math.Max(1f, maxX + PadRight):0.##}格 " +
+                               $"H={Math.Max(1f, maxY):0.##}格 回合={n} 图标={iconsTotal} moves={moves.Count} arrows={arrows.Count} labels={labels.Count}");
+            }
+            catch { /* 纯诊断 */ }
             return graph;
         }
         catch { return null; }
     }
+
+    private static int _sizeLogs;
 
     /// <summary>一个回合占的宽度（格）。照原版 <c>GetMoveWidth</c>：图标重叠 0.33 格。</summary>
     private static float MoveWidth(int iconCount)
