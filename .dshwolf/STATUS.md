@@ -43,9 +43,13 @@
 （星尘/辐射那种「段数 = 辉星」现在有数了）；`godot.log` 只有一直存在的两类旧错（`Property set method not found`
 = STS2_MCP、`Invalid Task ID` = Godot 线程池），本改动无新增错误。
 
-**仍未做的（可选项）**：`extraHits` 的其余组成（刀系 `pendingBladeHits` / `HelixExtraHits` / 猛晃的
-`ostyAttacksThisTurn`）还没抄 —— 那几张牌在非当前回合仍按 1 段画；X 费的 X 是用 `turn.Energy` 逐张扣减**估**的
-（规划器用的是真实 `cost`）。
+**仍未做的（可选项）**：
+- `extraHits` 的其余组成（刀系 `pendingBladeHits` / `HelixExtraHits` / 猛晃的 `ostyAttacksThisTurn`）还没抄 ——
+  那几张牌在非当前回合仍按 1 段画；X 费的 X 是用 `turn.Energy` 逐张扣减**估**的（规划器用的是真实 `cost`）。
+- **弹幕齐射**（用户点名的那张）：`grep BARRAGE|Barrage` 在 `BossIntentBuilder` / `BossOrbSim` 里**一处都没有**
+  ⇒ 它的段数是原版 `CalculatedHits` 乘子自己读 **真实球队列**算的，`BossOrbSim` 的模拟没参与
+  ⇒ 非当前回合拿到的是「此刻场上球数」。要修得给这张牌显式递段数（用 `extraHits` 传
+  「模拟球数 − 真实球数」的差，或者照散射炮那样单独覆盖 `hits`）。**当前回合是对的**（走 `boss.Plan`）。
 
 ## 还没做（下一轮照着抄就行，行号已核）
 
