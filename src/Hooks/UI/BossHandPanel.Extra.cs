@@ -309,8 +309,18 @@ public partial class BossHandPanel
                 if (node == null) continue;
                 // 必须先入树（_Ready 建好内部节点）再 UpdateIntent，否则空引用
                 row.AddChild(node);
-                node.UpdateIntent(new RawAttackIntent(damage), TargetsOf(boss), boss.Creature);
-                Logger.Log($"[CharBoss] 独立意图（{kind}）: {damage} 点");
+                // ★★ v0.2.1410（用户 2026-12-18）：除了**闪电 / 暗黑充能球**（它们已经改成先索敌奥斯提 / 瓦皮 ⇒
+                //   保持原来的攻势意图），其余**无来源伤害**一律改画新的「无来源攻势」意图
+                //   （攻势图标 + 左下角「为你而死」+ 红斜杠；描述里写明「不能由其它单位代替承担」）。
+                //   「所有人」按**单体 / 群体**决定：招架盾打的是被锁定的那一位 ⇒ 单体；其余都是全体。
+                bool orbTargeted = kind.StartsWith("充能球被动（单体）", StringComparison.Ordinal);
+                bool single = kind.StartsWith("招架盾", StringComparison.Ordinal);
+                MegaCrit.Sts2.Core.MonsterMoves.Intents.AbstractIntent intent = orbTargeted
+                    ? new RawAttackIntent(damage)
+                    : new SourcelessAttackIntent(damage, 1, aoe: !single);
+                node.UpdateIntent(intent, TargetsOf(boss), boss.Creature);
+                Logger.Log($"[CharBoss] 独立意图（{kind}）: {damage} 点" +
+                           (orbTargeted ? "（闪电/暗黑充能球：保持攻势意图）" : "（无来源攻势意图）"));
             }
 
             // 走原版伤害管道的那些（每次渲染重算，所以数字会随力量/易伤变化）

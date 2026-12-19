@@ -1,6 +1,7 @@
-# 新意图「无来源伤害（攻势型）」+ 攻击意图的「所有人」改按 单体/群体 判定
+﻿# 新意图「无来源伤害（攻势型）」+ 攻击意图的「所有人」改按 单体/群体 判定
 
-> 状态：**规格已记录，方案已定，代码待落地**（2026-12-18 用户口述）。
+> 状态：**已实现并装机（v0.2.1410）**，三目标 0 错误；运行时待实机验证（见 §7）。
+> 2026-12-18 用户口述；用户另确认两条：灾厄层数直接当新意图的数值填；`IntentType` 仍报 `Attack`。
 > 权威规格 = §1 的用户原话。
 
 ## 1. 用户原话（规格）
@@ -87,3 +88,25 @@
 - `IsMultiplayer` 在 `LocString` 里是占位符值；改它只影响文案，不动任何战斗逻辑（但要确认没有别的地方读它当「多人」判据）。
 - 新意图若 `IntentType = Attack`，第三方模组（薄荷尖塔 / 随机数预测 / AI 顾问）会把它当攻势算进「即将受到的伤害」——
   这与用户「它是攻势的一种」的口径一致，但要确认它们不会因此把它当「会被招架/格挡的攻击」。
+
+## 7. 落地记录（v0.2.1410）
+
+- **新意图**：`src\Hooks\Core\SourcelessAttackIntent.cs` —— `: AttackIntent, IAllTargetsIntent`；
+  文案键 `intents.INTENT_SOURCELESS_ATTACK.title/.description`（16 语言已加）；
+  `GetTotalDamage`/`GetIntentLabel` 原样数字；`GetTexture` 运行时合成（基类攻势分档图标 + 左下 `DieForYouPower.Icon` 46% + 红斜杠，
+  `ConditionalWeakTable<Texture2D,Texture2D>` 缓存）；`GetIntentDescription` 自带 `{IsAoE}`。
+- **「所有人」按单体/群体**：`src\Hooks\Core\BossIntentAoE.cs`
+  （`IAllTargetsIntent.HitsAllTargets`（`bool?`）+ `AttackIntent.GetIntentDescription` 后置覆盖 `IsMultiplayer` +
+  `Mark(...)` 不覆盖已定标记）；装在 `BuildInfo.LogOnce`。判定来源：`BossIntentBuilder.IntentsFor` 的
+  `IsAoE(card) || aoeFromCaller`（= `TargetType.AllEnemies`、万象斩、刀扇后的小刀），
+  以及各构造点自己给的：群蛇形态/遗忘之魂/火焰药水/闪电球/暗黑 = 单体，烟囱/开信刀/卡戎之灰/黑洞/速行者/点穴/玻璃球/爆裂安瓿/独立意图合计 = 全体。
+- **改用新意图的 12 处**（`RawAttackIntent|RawMultiAttackIntent` → `SourcelessAttackIntent`）：
+  `BossIntentBuilder`（点穴、烟囱、开信刀、灾厄层数、群蛇形态、卡戎之灰、遗忘之魂、黑洞、速行者、艾伦·沃克）、
+  `BossOrbSim.AppendIntents`（**玻璃球**激发，`Result.SourcelessKeys` 记账）、
+  `BossPotionRow.IntentFor`（火焰药水 / 爆裂安瓿）、`CharBossMonster.Turn.cs`（无来源合计那一条）、
+  `BossHandPanel.Extra.BuildIntentRow`（独立意图那一排）。
+  **闪电 / 暗黑充能球保持 `RawAttackIntent`**（`BossOrbSim` 里显式 `Mark(false)`）。
+- **不被眼部攻击当攻击**：沿用 `Patches\BossIntendsToAttackPatch`（按「会不会打出攻击牌」回答），新意图不影响它。
+- **待实机验证**：新图标合成是否出图、`{IsAoE}` 文案、后置是否生效
+  （日志：`「所有人」按单体/群体判定：已挂上 AttackIntent.GetIntentDescription 后置`、`「所有人」判定（按单体/群体，不看人数）`、
+  `独立意图（…）：…（无来源攻势意图）`）。

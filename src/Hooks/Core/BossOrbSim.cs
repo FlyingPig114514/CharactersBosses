@@ -34,10 +34,18 @@ internal sealed class BossOrbSim
         public int BlockHits { get; private set; }
         public int TotalDamage { get; private set; }
 
-        internal void AddDamage(int perHit, int times)
+        /// <summary>
+        /// ★ v0.2.1410（用户 2026-12-18）：这一档伤害是不是「**除闪电 / 暗黑充能球以外**的球来的」
+        /// —— 也就是**玻璃球**（它打全体）。玻璃球的激发要走新的「无来源攻势」意图；
+        /// 闪电 / 暗黑保持原样的攻势意图（它们已经改成先索敌奥斯提 / 瓦皮）。
+        /// </summary>
+        public HashSet<int> SourcelessKeys { get; } = new();
+
+        internal void AddDamage(int perHit, int times, bool sourceless = false)
         {
             if (perHit <= 0 || times <= 0) return;
             DamageHits[perHit] = DamageHits.TryGetValue(perHit, out var n) ? n + times : times;
+            if (sourceless) SourcelessKeys.Add(perHit);
             TotalDamage += perHit * times;
         }
 
@@ -198,11 +206,21 @@ internal sealed class BossOrbSim
         {
             int damage = Math.Max(0, perHit - pendingDrop);
             if (damage <= 0) continue;
+            // ★ v0.2.1410（用户 2026-12-18）：**玻璃球**（打全体）的激发改走新的「无来源攻势」意图；
+            //   闪电 / 暗黑充能球保持原样的攻势意图（它们已改成先索敌奥斯提 / 瓦皮 ⇒ 单体）。
+            //   `randomAimElsewhere`（随机攻击且没锁到本地玩家 ⇒ 显示 0）只对单体球成立，
+            //   所以玻璃球不受它清零。
+            if (result.SourcelessKeys.Contains(perHit))
+            {
+                intents.Add(new SourcelessAttackIntent(damage, times, aoe: true));
+                continue;
+            }
             if (randomAimElsewhere) damage = 0;      // 随机攻击且没锁到本地玩家 ⇒ 对本地显示 0
             // 分段显示（用户要求）：激发 2 次就是「14×2」，不是把总数 28 拍成一个数字。
             intents.Add(times > 1
                 ? new RawMultiAttackIntent(damage, times)
                 : new RawAttackIntent(damage));
+            BossIntentAoE.Mark(intents[^1], false);
         }
 
         // 冰球激发 = 格挡
@@ -290,7 +308,9 @@ internal sealed class BossOrbSim
         //（用户实测）。现在意图用的是 RawAttackIntent，它的数字取自 GetTotalDamage、
         // **不会**再被 Hook.ModifyDamage 加一次力量，所以可以放心把集中算进来。
         int baseDamage = BossOrbMath.EvokeDamageOf(orb, _startFocus);
-        result.AddDamage(baseDamage + _focus, times);
+        // ★ v0.2.1410：玻璃球的激发 = 「除闪电 / 暗黑球以外的无来源伤害」⇒ 打上 sourceless 标记，
+        //   由 `AppendIntents` 画成新的「无来源攻势」意图。
+        result.AddDamage(baseDamage + _focus, times, sourceless: orb is GlassOrb);
 
         // ★ v0.2.474（用户 2026-11-07：「激发电球似乎没有标注『雷霆』的伤害」）：
         //   「雷霆」(`Thunder`) 是一张能力牌，效果是「每当你**激发**闪电充能球时，

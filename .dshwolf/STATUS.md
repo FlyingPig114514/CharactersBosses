@@ -1,4 +1,34 @@
-# 状态（2026-12-18，v0.2.1409 —— 兼容「意图状态机」Intent Graph 2：片 1 落地）
+﻿# 状态（2026-12-18，v0.2.1410 —— 新意图「无来源攻势」+ 「所有人」按 单体/群体 判定）
+
+## ✅ 本版（v0.2.1410，**已装机**，三目标 0 错误）
+
+用户 2026-12-18 需求（原文见 `docs\plans\sourceless-attack-intent.md` §1）：
+> 新增一个意图，属于攻势的一种，包含除闪电和暗黑充能球外的所有无来源伤害（群蛇形态、炸弹等能力的伤害，
+> 施加灾厄的层数）；图标 = 攻势图标 + 左下角「为你而死」+ 红斜杠（随伤害分档）；描述「这个敌人将要攻击（所有人）
+> 造成 x 点伤害（y 次）的无来源伤害，该伤害不能由其它单位代替承担」；不会被眼部攻击判定为攻击、不吃力量/虚弱/易伤。
+用户补充确认：**灾厄层数**直接当「无来源伤害」的数值填进新意图；`IntentType` **仍报 Attack**（「它本来就应该被算做即将收到的伤害」）。
+
+**落地**：
+- `src\Hooks\Core\SourcelessAttackIntent.cs`（新）：`SourcelessAttackIntent : AttackIntent, IAllTargetsIntent`
+  文案键 `intents.INTENT_SOURCELESS_ATTACK.title/.description`；`GetTotalDamage/GetIntentLabel` 原样数字（不吃力量/虚弱/易伤）；
+  `GetTexture` 运行时合成：基类攻势图标（按伤害取档）+「为你而死」(`DieForYouPower.Icon`) 缩 46% 贴左下 + 红斜杠；`ConditionalWeakTable` 缓存。
+- `src\Hooks\Core\BossIntentAoE.cs`（新）：`IAllTargetsIntent.HitsAllTargets`（`bool?`，null = 不接管）+
+  `AttackIntent.GetIntentDescription` **后置**把 `IsMultiplayer` 覆盖成「打不打所有人」（`LocString.AddObj` 对同名键是覆盖）+
+  `BossIntentAoE.Mark(...)`（不覆盖已定的标记）。装在 `BuildInfo.LogOnce` 的「启动阶段 3/5」旁边。
+- 12 处改用新意图：`BossIntentBuilder`（点穴/烟囱/开信刀/灾厄/群蛇形态/卡戎之灰/遗忘之魂/黑洞/速行者/艾伦·沃克）、
+  `BossOrbSim`（**玻璃球**激发，`Result.SourcelessKeys` 记账）、`BossPotionRow.IntentFor`（火焰药水/爆裂安瓿）、
+  `CharBossMonster.Turn.cs` 的「无来源合计」那一条、`BossHandPanel.Extra.BuildIntentRow`（独立意图那一排）。
+  **闪电 / 暗黑充能球保持 `RawAttackIntent`**（它们已先索敌奥斯提 / 瓦皮）。
+- 「所有人」判定：`IntentsFor` 末尾按 `IsAoE(card) || aoeFromCaller` 打标（群蛇形态/遗忘之魂/火焰药水/闪电球在构造时就定成单体）。
+- 16 语言 `content\localization\*\intents.json` 已加两条键（脚本 `.tmp\add-sourceless-intent-loc.py`）。
+- 版本 v0.2.1410；**115/113/111 各 0 错误**；`install-mod.bat` → `[verify] 3 份实现的版本串都是 v0.2.1410 OK`（已装机）。
+
+**还没做 / 待验证**：
+- 运行时未验证：新图标合成（`GetTexture`）、描述 `{IsAoE:…}`、以及 `AttackIntent.GetIntentDescription` 后置是否生效
+  （看日志 `「所有人」按单体/群体判定：已挂上 AttackIntent.GetIntentDescription 后置`）。
+- Intent Graph 片 2 仍未做（R8「给牌」意图 / R6 合并 / R7 按球种 / 图鉴分支）。
+
+---
 
 ## ✅ 本版（v0.2.1409，**片 1：骨架 + 图标聚合；装机被"游戏在跑"挡住了**）
 
