@@ -818,6 +818,41 @@ internal static class IntentGraphCompat
         catch { return string.Empty; }
     }
 
+    /// <summary>
+    /// 这张牌会给多少**辉星**。★ v0.2.1461：除了 `Stars` / `Star` 两个老名字，
+    /// 还把**任何名字里带 star 的变量**（例如 `ChildOfTheStars` 那张牌自己的变量）也算进来 ——
+    /// 碎屑储第 3 回合的彗星差的那 1 颗星就是这么漏的。
+    /// </summary>
+    private static int StarGainOf(CardModel? card)
+    {
+        int n = 0;
+        try
+        {
+            if (card == null) return 0;
+            n += Math.Max(0, (int)Math.Round(ReadVar(card, "Stars")));
+            n += Math.Max(0, (int)Math.Round(ReadVar(card, "Star")));
+            try
+            {
+                foreach (var kv in card.DynamicVars)
+                {
+                    string k = kv.Key ?? string.Empty;
+                    if (k.Length == 0) continue;
+                    if (!k.Contains("star", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (string.Equals(k, "Stars", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (string.Equals(k, "Star", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (k.Contains("Cost", StringComparison.OrdinalIgnoreCase)) continue;
+                    var v = kv.Value;
+                    if (v == null) continue;
+                    int one = Math.Max(0, (int)Math.Round((double)v.BaseValue));
+                    if (one > n) n = Math.Max(n, one);
+                }
+            }
+            catch { /* 忽略 */ }
+        }
+        catch { /* 忽略 */ }
+        return Math.Max(0, n);
+    }
+
     /// <summary>一张剧本牌的中文名（升级带 `+`）。</summary>
     private static string CardTitle(ScriptCard? sc)
     {
@@ -1189,6 +1224,8 @@ internal static class IntentGraphCompat
                 // ★ v0.2.1455：君王之剑的跨回合「铸造 / 剑圣」—— 剑圣打出后，后面每一回合的君王之剑多打 1 次
                 if (buffs.BladeDamage > sim.BladeDamage) sim.BladeDamage = buffs.BladeDamage;
                 if (buffs.BladeHits > sim.BladeHits) sim.BladeHits = buffs.BladeHits;
+                // ★ v0.2.1461：这一回合**开始时**的辉星（跨回合攒的）—— 彗星要 5 颗星才打得出来
+                if (buffs.Stars > ledger.Stars) ledger.Stars = buffs.Stars;
             }
             catch { /* 忽略 */ }
         }
@@ -1267,6 +1304,19 @@ internal static class IntentGraphCompat
                     }
                     else
                     {
+                        // ★ v0.2.1460 诊断（用户：「**碎屑储的彗星**在意图状态机中不显示」）：
+                        //   打出是哪一条被否掉（`WillBePlayed` 的四种 / 不可打出 / 被预见丢弃）。
+                        try
+                        {
+                            string k3 = (boss.Def?.Key ?? "?") + "#" + boss.ActIndex + "/T" + (turnIndex + 1)
+                                        + "/" + SafeEntryOf(card);
+                            if (_budgetLogs.Count < 400 && _budgetLogs.Add("why/" + k3))
+                                Logger.Log($"[CharBoss] 意图状态机图：{k3} 不算「会打出」" +
+                                           $"（Hold={sc.HoldInstead} Discard={sc.DiscardInstead}/" +
+                                           $"{sc.DiscardInsteadWhenMultiplayer}/{sc.DiscardInsteadSingleOnly} " +
+                                           $"Burned={sc.Burned} DisplayOnly={sc.DisplayOnly}/{sc.AutoPlayed}）");
+                        }
+                        catch { /* 纯诊断 */ }
                         ApplySlyGain(sc, card, ledger);
                     }
                 }
@@ -2187,6 +2237,14 @@ internal static class IntentGraphCompat
         /// </summary>
         internal int BladeDamage;
         internal int BladeHits;
+
+        /// <summary>
+        /// **辉星**（`pcs.Stars`）在**这一回合开始时**该有多少。
+        /// ★★ v0.2.1461（用户 2026-12-19：「**碎屑储的彗星**在意图状态机中不显示」）：
+        ///   彗星要 **5 颗辉星**，而图里每个回合都直接用「她此刻的辉星」（3）⇒ 判成星不够、整条丢掉。
+        ///   辉星是**跨回合攒的**（星星/隐秘藏品这些牌会给），所以要按剧本顺序一路累下来。
+        /// </summary>
+        internal int Stars;
     }
 
     /// <summary>这张牌会给多少层 <paramref name="powerType"/>（读牌面的 `PowerVar&lt;T&gt;`，读不到 0）。</summary>
@@ -2232,7 +2290,9 @@ internal static class IntentGraphCompat
             int serpent = 0, mul = 1, hail = 0;
             int calcify = 0, accuracy = 0, phantom = 0, thunder = 0, smoke = 0;
             int bladeDamage = 0, bladeHits = 0;
+            int starsRun = 0;
             bool corrupt = false;
+            try { starsRun = TurnStarsOf(boss); } catch { starsRun = 0; }
             try { bladeDamage = BossScriptPlanner.PendingFurnaceForge(boss); } catch { bladeDamage = 0; }
             try
             {
@@ -2275,6 +2335,7 @@ internal static class IntentGraphCompat
                     Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail,
                     Calcify = calcify, Accuracy = accuracy, Phantom = phantom, Thunder = thunder,
                     Smokestack = smoke, BladeDamage = bladeDamage, BladeHits = bladeHits,
+                    Stars = starsRun,
                 });
                 foreach (var sc in script.Turns[i].Cards)
                 {
@@ -2298,6 +2359,15 @@ internal static class IntentGraphCompat
                             // 烟囱：从它打出的那一回合起，后面每个回合都生效
                             if (Core.StatusBossMath.IsSmokestackCard(card))
                                 smoke = Math.Max(smoke, Core.StatusBossMath.CardSmokestackDamage(card));
+                            // ★ v0.2.1461：辉星跨回合累计（花掉的扣、赚到的加）—— 彗星要 5 颗星
+                            try
+                            {
+                                starsRun += StarGainOf(card);
+                                int cost2 = 0;
+                                try { cost2 = BossPlanner.StarCostOf(card); } catch { cost2 = 0; }
+                                starsRun = Math.Max(0, starsRun - Math.Max(0, cost2));
+                            }
+                            catch { /* 忽略 */ }
                             // ★ v0.2.1455：君王之剑的跨回合「铸造 / 剑圣」（x+1 那一格的 2 段 + 铸造加成）
                             try
                             {

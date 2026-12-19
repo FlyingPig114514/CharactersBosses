@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1459 / 2026-12-19（意图状态机图：轰击储阶段一的自环箭头改成照仪式兽那样朝上指回自己；药水名改用 GetFormattedText 不再显示原始键）";
+    public const string Tag = "v0.2.1462 / 2026-12-19（意图状态机图：辉星累计认「名字里带 star 的变量」（星之子那种），碎屑储彗星要的 5 颗星才凑得齐）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
