@@ -314,7 +314,14 @@ public partial class BossHandPanel
                 // `CombatState.HittableEnemies`（全体）；只有 **招架盾**（`ParryingShield` 走
                 // `Rng.CombatTargets.NextItem(HittableEnemies)`）和**充能球被动（单体）**是单体。
                 bool aoe = !(kind.Contains("招架盾") || kind.Contains("（单体）"));
-                node.UpdateIntent(Core.SourcelessAttack.Make(damage, 1, aoe: aoe), TargetsOf(boss), boss.Creature);
+                // ★ v0.2.1426（用户 2026-12-19）：**闪电球 / 暗黑球的被动**（`充能球被动（单体）`）
+                //   用**普通攻势意图** —— 它们已经改成先索敌奥斯提 / 瓦皮，能被随从承担，
+                //   不该挂「不能被随从承担」那个徽章；**玻璃球**（`充能球被动（群体）`）仍是无来源攻势。
+                bool lightningPassive = kind.StartsWith("充能球被动") && kind.Contains("（单体）");
+                node.UpdateIntent(lightningPassive
+                        ? (MegaCrit.Sts2.Core.MonsterMoves.Intents.AbstractIntent)new RawAttackIntent(damage)
+                        : Core.SourcelessAttack.Make(damage, 1, aoe: aoe),
+                    TargetsOf(boss), boss.Creature);
                 Logger.Log($"[CharBoss] 独立意图（{kind}）: {damage} 点（无来源攻势意图，{(aoe ? "全体" : "单体")}）");
             }
 

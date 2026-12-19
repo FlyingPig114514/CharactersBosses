@@ -81,6 +81,11 @@ internal sealed class BossOrbSim
     /// </summary>
     public HashSet<OrbModel> Evoked { get; } = new();
 
+    /// <summary>
+    /// 模拟到此刻**场上还剩哪些球**（v0.2.1426，给意图状态机图算回合结束的「充能球被动」用）。
+    /// </summary>
+    internal IReadOnlyList<OrbModel> RemainingOrbs => _orbs;
+
     public BossOrbSim(Creature boss, OrbQueue? queue)
     {
         try
@@ -220,7 +225,9 @@ internal sealed class BossOrbSim
                 : new RawAttackIntent(damage));
         }
 
-        // **玻璃球**（无索敌）⇒ 无来源攻势新意图；它不吃 randomAimElsewhere（本来就不锁定谁）
+        // **玻璃球**（无索敌）⇒ 无来源攻势新意图；它不吃 randomAimElsewhere（本来就不锁定谁）。
+        // 闪电 / 暗黑球在上面那条普通 `RawAttackIntent` 里（用户 2026-12-19 口径：
+        // 「电球的激发与被动和黑球的激发都应该是使用正常的攻势意图」，玻璃球仍是无来源攻势）。
         foreach (var (perHit, times) in result.SourcelessHits)
         {
             int damage = Math.Max(0, perHit - pendingDrop);
@@ -313,8 +320,9 @@ internal sealed class BossOrbSim
         //（用户实测）。现在意图用的是 RawAttackIntent，它的数字取自 GetTotalDamage、
         // **不会**再被 Hook.ModifyDamage 加一次力量，所以可以放心把集中算进来。
         int baseDamage = BossOrbMath.EvokeDamageOf(orb, _startFocus);
-        // ★ v0.2.1418：**玻璃球**没有索敌 ⇒ 归「无来源伤害」（新意图）；闪电 / 暗黑球保持原样
-        //   （它们已经改成先索敌奥斯提 / 瓦皮，用户明确要求显示不变）。
+        // ★ v0.2.1418 / 用户 2026-12-19 再确认：**玻璃球**（没有索敌）⇒ 「无来源攻势」新意图；
+        //   **闪电球 / 暗黑球**保持普通 `RawAttackIntent`（它们已经改成先索敌奥斯提 / 瓦皮，
+        //   能被随从承担 ⇒ 不挂「不能被随从承担」那个徽章）。
         if (orb is GlassOrb) result.AddSourcelessDamage(baseDamage + _focus, times);
         else result.AddDamage(baseDamage + _focus, times);
 

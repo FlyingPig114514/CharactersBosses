@@ -334,7 +334,7 @@ internal static class IntentGraphCompat
     private const int MaxLabelHalfChars = 20;    // 标签每行最多「半角字数」（汉字算 2）⇒ 10 个汉字
     // ⚠ 不要给备注设长度上限（v0.2.1415）：用户 2026-12-19「为什么有的写一半就省略号了」——
     //   原版 `DrawLabel` 本来就支持 `\n` 多行，折行就够了，截断是我自己多加的，已去掉。
-    private const float MaxRowWidth = 10.5f;     // 一行的最大宽度（格）⇒ 840 px
+    private const float MaxRowWidth = 16f;       // 一行的最大宽度（格）⇒ 1280 px（v0.2.1426：10.5 时回合铺太多行，面板顶到屏幕外）
     private const float PadRight = 0.2f;         // 图宽右留白（格）
 
     // ⚠ v0.2.1413（用户 2026-12-19 截图：「这箭头不对吧」）：**`Arrow.Path` 不是 (x,y) 成对，是「交替拐点」**。
@@ -958,6 +958,29 @@ internal static class IntentGraphCompat
                 if (Core.StatusBossMath.IsSkill(card)) skillsThisTurn++;
                 if (smStackThisTurn <= 0 && Core.StatusBossMath.IsSmokestackCard(card))
                     smStackThisTurn = Core.StatusBossMath.CardSmokestackDamage(card);
+            }
+            catch { /* 纯显示 */ }
+        }
+        // ★ v0.2.1426（用户 2026-12-19：「没显示这 4 点」——那 4 点是**回合结束的充能球被动**）：
+        //   球被动不在任何一张牌下面（原版画在手牌栏的「独立意图」行）⇒ 图里那一回合单独补一个图标。
+        if (orbSim != null)
+        {
+            try
+            {
+                int passiveSingle = 0, passiveAoe = 0;
+                foreach (var orb in orbSim.RemainingOrbs)
+                {
+                    if (orb == null) continue;
+                    int v = 0;
+                    try { v = (int)Math.Round((double)orb.PassiveVal); } catch { v = 0; }
+                    if (v <= 0) continue;
+                    if (orb is MegaCrit.Sts2.Core.Models.Orbs.GlassOrb) passiveAoe += v;
+                    else if (orb is MegaCrit.Sts2.Core.Models.Orbs.LightningOrb) passiveSingle += v;
+                }
+                if (passiveAoe > 0)
+                    specs.Add(new IconSpec { Type = IntentType.Attack, Value = passiveAoe, Times = 1 });
+                if (passiveSingle > 0)
+                    specs.Add(new IconSpec { Type = IntentType.Attack, Value = passiveSingle, Times = 1 });
             }
             catch { /* 纯显示 */ }
         }
