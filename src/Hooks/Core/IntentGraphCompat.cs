@@ -334,7 +334,11 @@ internal static class IntentGraphCompat
     private const int MaxLabelHalfChars = 20;    // 标签每行最多「半角字数」（汉字算 2）⇒ 10 个汉字
     // ⚠ 不要给备注设长度上限（v0.2.1415）：用户 2026-12-19「为什么有的写一半就省略号了」——
     //   原版 `DrawLabel` 本来就支持 `\n` 多行，折行就够了，截断是我自己多加的，已去掉。
-    private const float MaxRowWidth = 16f;       // 一行的最大宽度（格）⇒ 1280 px（v0.2.1426：10.5 时回合铺太多行，面板顶到屏幕外）
+    // ★ v0.2.1441（用户 2026-12-19 截图：塔罗愚 x+2 那一行 19 个图标，**冲出面板右边界**）：
+    //   v0.2.1437 补上「群蛇形态」之后，一个回合最多能有近 20 个图标 ⇒ 一行 16 格放不下、
+    //   而布局又不会把「单独一个超宽回合」拆开 ⇒ 那一行直接铺到面板外面。
+    //   这里把上限提到 22 格（1760 px，仍在 2562 宽的窗口内），并把「单回合最宽的块」也当作上限基准。
+    private const float MaxRowWidth = 22f;
     private const float PadRight = 0.2f;         // 图宽右留白（格）
 
     // ⚠ v0.2.1413（用户 2026-12-19 截图：「这箭头不对吧」）：**`Arrow.Path` 不是 (x,y) 成对，是「交替拐点」**。
@@ -382,9 +386,10 @@ internal static class IntentGraphCompat
         var labelLines = new List<List<string>>(n);
         var turnWidth = new float[n];
         var labelWidth = new float[n];
+        var buffsByTurn = ComputeTurnBuffs(boss, script);      // ★ v0.2.1437：跨回合 buff
         for (int i = 0; i < n; i++)
         {
-            specsByTurn.Add(Aggregate(boss, turns[i], i));
+            specsByTurn.Add(Aggregate(boss, turns[i], i, i < buffsByTurn.Count ? buffsByTurn[i] : null));
             string id = TurnLabel(i, script.LoopFrom, script.LoopLength);
             var lines = BuildLabelLines(id, turns[i], boss, i);
             labelLines.Add(lines);
@@ -853,7 +858,8 @@ internal static class IntentGraphCompat
     }
 
     // ── 图标聚合（R2–R7）──────────────────────────────────────────────────
-    private static List<IconSpec> Aggregate(CharBossMonster boss, BossTurn turn, int turnIndex = -1)
+    private static List<IconSpec> Aggregate(CharBossMonster boss, BossTurn turn, int turnIndex = -1,
+        TurnBuffs? buffs = null)
     {
         // ★★ v0.2.1427（用户 2026-12-19）：**当前回合直接用规划器算好的那份意图**
         //   （`BossScriptPlanner.Plan` 的 `PlannedPlay.Intents` —— 带全套「本回合累计」上下文：
@@ -989,9 +995,20 @@ internal static class IntentGraphCompat
         try { ledger.IvoryTile = BossScriptPlanner.HasIvoryTile(boss); } catch { ledger.IvoryTile = false; }
         try { ledger.Subroutine = BossScriptPlanner.HasPower<MegaCrit.Sts2.Core.Models.Powers.SubroutinePower>(boss); }
         catch { ledger.Subroutine = false; }
+        try { ledger.Corruption = BossScriptPlanner.HasPower<MegaCrit.Sts2.Core.Models.Powers.CorruptionPower>(boss); }
+        catch { ledger.Corruption = false; }
 
         // ★★ v0.2.1436：这一回合的「意图推演状态」（照规划器同名局部变量抄）
         var sim = NewSim(boss, ledger.Energy);
+        var budgetTrace = new List<string>();      // ★ v0.2.1438 诊断：第 1 回合逐张牌的「能量账」
+        // ★★ v0.2.1437：跨回合 buff（群蛇形态层数 / 姿态倍率）—— 现场值与剧本推演值取**较大**那个
+        //   （推演从「此刻」的真值起算，所以两者同源不会互相翻倍）
+        if (buffs != null)
+        {
+            try { sim.SerpentNow = Math.Max(sim.SerpentNow, buffs.Serpent); } catch { /* 忽略 */ }
+            try { sim.PlannedStanceMul = Math.Max(sim.PlannedStanceMul, buffs.StanceMul); } catch { /* 忽略 */ }
+            try { if (buffs.Corruption) ledger.Corruption = true; } catch { /* 忽略 */ }
+        }
         try { sim.StormDiscards = StormDiscardsOf(boss, turn); } catch { sim.StormDiscards = 0; }
 
         foreach (var sc in turn.Cards)
@@ -1069,6 +1086,11 @@ internal static class IntentGraphCompat
                 //   （临时力量 / 回合格挡 / 姿态倍率 / 群蛇形态 / 铸造 / 奥斯提生命 / 爪击 / 丢弃张数 / 回响重打…）
                 string ent = SafeEntryOf(card);
                 echoPlayCountOut = sim.EchoCardsLeft > 0 ? 2 : 1;
+                if (budgetTrace.Count < 40)
+                {
+                    string tn2 = SafeEntryOf(card);
+                    budgetTrace.Add($"{tn2}({(playedHere ? "打" : "不打")}/余费{ledger.Energy})");
+                }
                 int echoPlayCount = echoPlayCountOut;
                 int serpentHere = 0, serpentForMoon = -1;
                 try
@@ -1178,6 +1200,40 @@ internal static class IntentGraphCompat
                         }
                         catch { dmg = 0; }
                         if (dmg <= 0) dmg = (int)Math.Round(ReadVar(card, "Damage"));
+                        // ★ v0.2.1438 诊断：**多段但每段 ≤ 1 点** ⇒ 一定是我们取数取错了
+                        //   （用户第 8 条：「月亮那个 1×10 是错的（小刀伤害 4、升级 6）」）。
+                        //   把小刀 / 群蛇这类「活算」意图（`Live*AttackIntent` 走委托）的类型与两种取数都打出来。
+                        if (hits > 1 && dmg <= 1 && _suspiciousLogs < 80)
+                        {
+                            _suspiciousLogs++;
+                            int total2 = 0;
+                            try
+                            {
+                                var ts2 = target != null ? new[] { target } : Array.Empty<Creature>();
+                                if (it is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent a2 && owner != null)
+                                    total2 = a2.GetTotalDamage(ts2, owner);
+                            }
+                            catch { total2 = -1; }
+                            Logger.Log($"[CharBoss] ⚠ 图攻势数值可疑：{boss.Def?.Key}#{boss.ActIndex}" +
+                                       $"/T{turnIndex + 1}/{SafeEntryOf(card)} {it.GetType().Name}" +
+                                       $" single={dmg} total={total2} repeats={hits}");
+                        }
+                        // ★★ v0.2.1440（用户第 8 条）：**活算意图只能信 `GetTotalDamage`**
+                        //   （小刀 / 群蛇这类 `Live*AttackIntent` 的每段伤害是渲染时才调委托算的，
+                        //    `GetSingleDamage` 那条路拿到的是 1 ⇒ 图上写成 `1×10`）。这里用
+                        //   `总伤害 ÷ 段数` 再校一次，取较大的那个。
+                        try
+                        {
+                            if (it is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent ai3
+                                && owner != null && hits >= 1)
+                            {
+                                var ts3 = target != null ? new[] { target } : Array.Empty<Creature>();
+                                int total3 = ai3.GetTotalDamage(ts3, owner);
+                                int per = total3 / Math.Max(1, hits);
+                                if (per > dmg) dmg = per;
+                            }
+                        }
+                        catch { /* 忽略 */ }
                         // ★★ v0.2.1433（用户 2026-12-19 截图：「意图状态机界面里无来源伤害是有两把短剑」）：
                         //   `Icon.ImageResourcePath` 在 Intent Graph 里是**叠在原版图标上的附加图**
                         //   （`DrawIcon` 先画按 IntentType 的原版图标，再 `TryDrawDetailedIconIntent` 画这张），
@@ -1250,6 +1306,14 @@ internal static class IntentGraphCompat
                     smStackThisTurn = Core.StatusBossMath.CardSmokestackDamage(card);
             }
             catch { /* 纯显示 */ }
+        }
+        // ★ v0.2.1438 诊断：第 1 回合的逐张「能量账」打一行（查「为什么某张牌被判成打不出」用）
+        if (turnIndex == 0 && budgetTrace.Count > 0)
+        {
+            string key = (boss.Def?.Key ?? "?") + "#" + boss.ActIndex;
+            if (_budgetLogs.Count < 400 && _budgetLogs.Add("trace/" + key))
+                Logger.Log($"[CharBoss] 图能量账 {key}/T1：起始 费{TurnEnergyOf(boss, turn)}/星{TurnStarsOf(boss)}" +
+                           $" 腐化={ledger.Corruption} 蕾克拉={ledger.Kela} ⇒ " + string.Join(" → ", budgetTrace));
         }
         // ★ v0.2.1426（用户 2026-12-19：「没显示这 4 点」——那 4 点是**回合结束的充能球被动**）：
         //   球被动不在任何一张牌下面（原版画在手牌栏的「独立意图」行）⇒ 图里那一回合单独补一个图标。
@@ -1325,6 +1389,14 @@ internal static class IntentGraphCompat
         internal bool WatcherCalm;
         internal bool IvoryTile;
         internal bool Subroutine;
+
+        /// <summary>
+        /// 腐化（<c>CorruptionPower</c>）：**技能牌耗能变 0**。
+        /// 原版靠 `ModifyEnergyCostInCombat` 改的是**真实手牌**的费用，而图里那份是
+        /// `canonical.ToMutable()` 的干净副本 ⇒ 读到的还是原费（1 费防御被当成 1 费）⇒
+        /// 巨石战第 4 回合的「彼岸咆哮（3 费）」被误判成费不够、整张丢掉。这里自己补上这条规则。
+        /// </summary>
+        internal bool Corruption;
     }
 
     /// <summary>这一回合她有多少能量（`turn.Energy` = 0 表示「不覆盖」，要用 `EnergyForAct`）。</summary>
@@ -1387,6 +1459,14 @@ internal static class IntentGraphCompat
             // 「科学忍具」：费用 = 原费 − 当前蕾克拉
             if (ledger.Kela > 0 && NinjaKela.IsScienceCard(card))
                 cost = Math.Max(0, cost - ledger.Kela);
+            // 腐化：技能牌耗能 0（图里那份是干净副本，读不到原版对手牌的费用修改）
+            try
+            {
+                if (cost > 0 && ledger.Corruption
+                    && card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Skill)
+                    cost = 0;
+            }
+            catch { /* 忽略 */ }
             if (cost > ledger.Energy || starCost > ledger.Stars)
             {
                 why = $"费 {cost}>{ledger.Energy} / 星 {starCost}>{ledger.Stars}";
@@ -1408,6 +1488,7 @@ internal static class IntentGraphCompat
             }
             catch { /* 忽略 */ }
             if (sc.SpendsAllEnergy) ledger.Energy = 0;
+            if (string.Equals(SafeEntryOf(card), "CORRUPTION", StringComparison.Ordinal)) ledger.Corruption = true;
             if (sc.EnchantSown) ledger.Energy += 1;
             if (cost >= 3 && ledger.IvoryTile) ledger.Energy += 1;
             if (ledger.Subroutine && card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Power)
@@ -1477,6 +1558,7 @@ internal static class IntentGraphCompat
     }
 
     private static readonly HashSet<string> _budgetLogs = new(StringComparer.Ordinal);
+    private static int _suspiciousLogs;
 
     /// <summary>
     /// 当前回合：在手牌栏那份「展示牌」名单（<c>boss.DisplayPlays</c>）里按 entry 找这张牌的意图。
@@ -1564,6 +1646,75 @@ internal static class IntentGraphCompat
         internal int OstyAttacks;
         internal int AttackCounter;
         internal int Played;
+    }
+
+    // ★★ v0.2.1437：**跨回合的 buff 层数**（用户全局规则：「计算其它 boss 增强自己伤害的能力牌
+    //   ……处于愤怒也算」）。
+    /// <summary>
+    /// 一回合**开始时**已经到手的跨回合状态（照剧本顺序从第 1 回合推过来）：
+    ///   · <c>Serpent</c>  —— 「群蛇形态」层数（用户清单第 8 条：塔罗愚第 15 回合月亮 4×10 完全没写；
+    ///     原因就是图建在她**还没拿到群蛇形态**的那一回合 ⇒ 现场层数 = 0）；
+    ///   · <c>StanceMul</c> —— 姿态倍率（**处于愤怒 ×2**）。观者的姿态会跨回合保持：
+    ///     前面某回合「暴怒 / 渐强 / 义愤填膺」进了愤怒，后面就一直是 ×2，直到某张牌退出/平静。
+    /// </summary>
+    private sealed class TurnBuffs
+    {
+        internal int Serpent;
+        internal int StanceMul = 1;
+        internal bool Corruption;
+    }
+
+    /// <summary>按剧本顺序推一遍「跨回合 buff」（第 i 项 = 第 i+1 回合**开始**时的值）。</summary>
+    private static List<TurnBuffs> ComputeTurnBuffs(CharBossMonster boss, BossScript script)
+    {
+        var list = new List<TurnBuffs>();
+        try
+        {
+            int serpent = 0, mul = 1;
+            bool corrupt = false;
+            try { serpent = BossScriptPlanner.SerpentStacksOf(boss.Creature); } catch { /* 忽略 */ }
+            try { mul = Math.Max(1, BossIntentBuilder.StanceMultiplierOf(boss.Creature)); } catch { mul = 1; }
+            try { corrupt = BossScriptPlanner.HasPower<MegaCrit.Sts2.Core.Models.Powers.CorruptionPower>(boss); }
+            catch { corrupt = false; }
+            for (int i = 0; i < script.Turns.Count; i++)
+            {
+                list.Add(new TurnBuffs { Serpent = serpent, StanceMul = mul, Corruption = corrupt });
+                foreach (var sc in script.Turns[i].Cards)
+                {
+                    if (sc?.Card == null) continue;
+                    if (!WillBePlayed(sc, boss, i)) continue;
+                    try
+                    {
+                        var card = ResolveCard(sc, boss);
+                        if (card != null)
+                        {
+                            int gain = BossScriptPlanner.SerpentGainOf(card);
+                            if (gain > 0) serpent += gain;
+                            if (string.Equals(SafeEntryOf(card), "CORRUPTION", StringComparison.Ordinal))
+                                corrupt = true;
+                        }
+                    }
+                    catch { /* 忽略 */ }
+                    try
+                    {
+                        string e = EntryOfScriptType(sc.Card);
+                        if (CharBossMonster.WatcherIdIs(e, "ERUPTION") || CharBossMonster.WatcherIdIs(e, "CRESCENDO")
+                            || CharBossMonster.WatcherIdIs(e, "INDIGNATION"))
+                            mul = 2;
+                        else if (CharBossMonster.WatcherIdIs(e, "TRANQUILITY") || CharBossMonster.WatcherIdIs(e, "MEDITATE")
+                                 || CharBossMonster.WatcherIdIs(e, "VIGILANCE")
+                                 || CharBossMonster.WatcherIdIs(e, "FEAR_NO_EVIL")
+                                 || CharBossMonster.WatcherIdIs(e, "INNER_PEACE")
+                                 || CharBossMonster.WatcherIdIs(e, "EMPTY_BODY")
+                                 || CharBossMonster.WatcherIdIs(e, "EMPTY_FIST"))
+                            mul = 1;
+                    }
+                    catch { /* 忽略 */ }
+                }
+            }
+        }
+        catch { /* 推不出来就空着（各回合按现场值） */ }
+        return list;
     }
 
     /// <summary>这一回合的推演起点（= 规划器 `Plan` 开头那几行）。</summary>
@@ -1732,6 +1883,19 @@ internal static class IntentGraphCompat
             try { if (sc.Upgraded && !probe.IsUpgraded) probe.UpgradeInternal(); } catch { /* 忽略 */ }
             try { if (sc.DamageOverride > 0) probe.DynamicVars.Damage.BaseValue = sc.DamageOverride; } catch { /* 忽略 */ }
             try { if (sc.BlockOverride > 0) probe.DynamicVars["Block"].BaseValue = sc.BlockOverride; } catch { /* 忽略 */ }
+            // ★★ v0.2.1440（用户 2026-12-19 第 12 条：「**完美打击**没算自己卡组里的打击数」）：
+            //   她的特殊效果「痛击」会把「你卡组里名字含打击的牌数」写进**真实牌实例**的
+            //   `CalculationBase`（`BossScript.ApplyBashToPerfectStrike`）—— 而图里这份是
+            //   `ToMutable()` 的干净副本 ⇒ 拿到的是基础值 6，实战面板是 45。这里把真实实例那个数抄过来。
+            try
+            {
+                if (boss != null && string.Equals(probe.Id?.Entry, "PERFECTED_STRIKE", StringComparison.Ordinal))
+                {
+                    int live = BossScriptRunner.BashCalcSnapshot(boss);
+                    if (live > 0) probe.DynamicVars["CalculationBase"].BaseValue = live;
+                }
+            }
+            catch { /* 忽略 */ }
             return probe;
         }
         catch { return null; }
