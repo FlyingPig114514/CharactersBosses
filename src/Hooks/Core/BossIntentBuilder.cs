@@ -588,7 +588,12 @@ public static class BossIntentBuilder
             //   （日志实证：`意图数值 UNLEASH: 显示 40（预补 8…）`，其中 8 = 奥斯提 +6 + 她的力量 +2，
             //   而真实公式是 6 + 1×26 = 32，正确预览应是 38）。
             if (!fromOsty) damage += Math.Max(0, strengthBonus);
-            hits += Math.Max(0, extraHits);
+            // ★★ v0.2.1442（用户第 5 条：「彩虹机**弹幕齐射**段数仍不对」）：
+            //   `extraHits` 现在**允许负数** —— 弹幕齐射的段数 = 出手那一刻场上球数，
+            //   而图里建在第 1 回合时读到的是「此刻」的球数；本回合前面那些牌若把球**激发掉**，
+            //   实际段数会比 `CalculatedHits` 读到的**少**（以前 `Math.Max(0, extraHits)` 把负差夹成 0 ⇒
+            //   段数只可能偏高、永远不会修正）。段数本身仍然至少 1 段。
+            hits = Math.Max(1, hits + extraHits);
             baseForHooks = damage;
             // ⚠ **不要在这里再手动乘虚弱**（用户 2026-10-26 截图实测：中和意图 6，玩家给她上虚弱后变 3，
             // 精确切击 23 → 12 —— 正好是 ×0.75 乘了两遍）。

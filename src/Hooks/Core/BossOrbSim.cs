@@ -239,6 +239,56 @@ internal sealed class BossOrbSim
         if (result.BlockHits > 0) intents.Add(new DefendIntent());
     }
 
+    /// <summary>
+    /// **回合结束那一刻**场上这些球的「被动」伤害（单体 / 群体分开），照
+    /// <c>BossHandPanel.OrbPassiveDamageCore</c> 的同一口径。
+    ///
+    /// ★★ v0.2.1442（用户 2026-12-19 第 1 / 2 / 5 / 7 条：
+    ///   「能力机很多回合没考虑冰雹风暴」「物理机球被动没考虑**镀金缆线**」
+    ///   「彩虹机没显示玻璃球被动 / 临时集中带来的球伤」「电球机的**被动**与激发严重低估，疑似只算了一个」）：
+    ///   意图状态机图以前自己写了个粗版 —— 只读 `orb.PassiveVal`（模拟新建的球是 0 ⇒ 整颗球被跳过）、
+    ///   不看**镀金缆线**（`Orbs[0]` 触发两次）、不加**本回合投射的集中**。
+    ///   现在和手牌栏那条「充能球被动」走同一套：`_startFocus` 已烘进球里，只用
+    ///   `_focus - _startFocus` 作为本回合的集中增量。
+    /// </summary>
+    /// <param name="cables">她有没有「镀金缆线」（最右侧那颗球被动触发两次）。</param>
+    /// <param name="bonusFocus">额外集中增量（例如特殊效果「彩虹」在第 3 / 8 回合的 +1）。</param>
+    internal (int Single, int Aoe) EndOfTurnPassive(bool cables, int bonusFocus = 0)
+    {
+        int single = 0, aoe = 0;
+        try
+        {
+            int focusDelta = (_focus - _startFocus) + bonusFocus;
+            for (int i = 0; i < _orbs.Count; i++)
+            {
+                var orb = _orbs[i];
+                if (orb == null) continue;
+                bool isGlass = orb is GlassOrb;
+                // 冰球被动是格挡、等离子是能量、暗黑球是涨激发值 ⇒ 都不造成伤害
+                if (!isGlass && !(orb is LightningOrb)) continue;
+                int per = 0;
+                try { per = Math.Max(0, (int)Math.Round(orb.PassiveVal)); } catch { per = 0; }
+                if (per <= 0)
+                {
+                    // 模拟器里新建的球没主人、没烘集中 ⇒ `PassiveVal` 是 0，退回原型实例 / 基础值
+                    try
+                    {
+                        var canonical = ModelDb.GetById<OrbModel>(ModelDb.GetId(orb.GetType()));
+                        if (canonical != null) per = Math.Max(0, (int)Math.Round(canonical.PassiveVal));
+                    }
+                    catch { /* 忽略 */ }
+                    if (per <= 0) per = isGlass ? 4 : 3;
+                }
+                per = Math.Max(0, per + focusDelta);
+                if (per <= 0) continue;
+                int triggers = 1 + ((cables && i == 0) ? 1 : 0);      // `Orbs[0]` = 最右侧那颗
+                if (isGlass) aoe += per * triggers; else single += per * triggers;
+            }
+        }
+        catch { /* 纯显示 */ }
+        return (single, aoe);
+    }
+
     /// <summary>按给定顺序把整份计划模拟一遍，返回结束时队列里的冰球数（冰雹风暴的触发条件）。</summary>
     public static int FrostOrbsAfter(Creature boss, OrbQueue? queue, IEnumerable<CardModel> cards)
     {

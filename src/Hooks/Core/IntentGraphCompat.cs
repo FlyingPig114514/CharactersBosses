@@ -1001,6 +1001,7 @@ internal static class IntentGraphCompat
         // ★★ v0.2.1436：这一回合的「意图推演状态」（照规划器同名局部变量抄）
         var sim = NewSim(boss, ledger.Energy);
         var budgetTrace = new List<string>();      // ★ v0.2.1438 诊断：第 1 回合逐张牌的「能量账」
+        int serpentTurnValue = 0, serpentTurnTriggers = 0;   // ★ v0.2.1442：群蛇形态（整回合合成一条）
         // ★★ v0.2.1437：跨回合 buff（群蛇形态层数 / 姿态倍率）—— 现场值与剧本推演值取**较大**那个
         //   （推演从「此刻」的真值起算，所以两者同源不会互相翻倍）
         if (buffs != null)
@@ -1008,6 +1009,7 @@ internal static class IntentGraphCompat
             try { sim.SerpentNow = Math.Max(sim.SerpentNow, buffs.Serpent); } catch { /* 忽略 */ }
             try { sim.PlannedStanceMul = Math.Max(sim.PlannedStanceMul, buffs.StanceMul); } catch { /* 忽略 */ }
             try { if (buffs.Corruption) ledger.Corruption = true; } catch { /* 忽略 */ }
+            try { sim.HailstormStacks = Math.Max(sim.HailstormStacks, buffs.Hailstorm); } catch { /* 忽略 */ }
         }
         try { sim.StormDiscards = StormDiscardsOf(boss, turn); } catch { sim.StormDiscards = 0; }
 
@@ -1143,7 +1145,7 @@ internal static class IntentGraphCompat
                         strengthBonus: sim.InTurnStrength + sim.PendingBruise,
                         stanceMul: sim.PlannedStanceMul,
                         pendingMarks: sim.PlannedMarks,
-                        serpentDamage: serpentForMoon >= 0 ? serpentForMoon : serpentHere,
+                        serpentDamage: 0,     // ★ v0.2.1442：整回合合成一条（见下面 `serpentTurnValue`）
                         playCount: echoPlayCount,
                         playsBeforeThisTurn: sim.Played,
                         discardsThisTurn: sim.DiscardsThisTurn,
@@ -1164,6 +1166,27 @@ internal static class IntentGraphCompat
                         //   那种回合仍会高估（下轮再改成直接覆盖 `hits`）。
                         extraHits: extraHitsSim + BarrageDelta(card, orbSim));
                 if (consumedPlan) playOrd++;
+                // ★★ v0.2.1442：群蛇形态——把这张牌下面那一行摘出来，整回合合成一条 `伤害×次数`
+                if (playedHere)
+                {
+                    try
+                    {
+                        int serpVal = serpentForMoon >= 0 ? serpentForMoon : serpentHere;
+                        if (serpVal > 0)
+                        {
+                            int capped = BossDamagePredictor.ExtraRowDamage(card, serpVal);
+                            if (Core.BossIntentBuilder.RandomAimIsElsewhere(card)) capped = 0;
+                            if (capped > 0)
+                            {
+                                serpentTurnValue = capped;
+                                serpentTurnTriggers += usedExact
+                                    ? ExtractSerpentRows(intents, capped, owner, target)
+                                    : Math.Max(1, echoPlayCount);
+                            }
+                        }
+                    }
+                    catch { /* 纯显示 */ }
+                }
                 // 充能球（激发 / 生成）—— 照 `BossScriptPlanner` 同一套模拟，把球伤挂到这张牌底下
                 // （**当前回合用的就是规划器那份**，球伤已经在里面了，再加就双份 ⇒ 跳过 AppendIntents，
                 //   但 `Predict` 还是要跑：下面算「回合结束的球被动」要用它。）
@@ -1234,6 +1257,40 @@ internal static class IntentGraphCompat
                             }
                         }
                         catch { /* 忽略 */ }
+                        // ★★ v0.2.1442（用户：「为什么塔罗愚的所有伤害数值都错误的大了 1？」）：
+                        //   根因 = 她身上的**永久力量**。塔罗愚戴遗物「贤者之石」（所有单位 +1 力量），
+                        //   而 `Live*AttackIntent` 的取数走的是**原版伤害管道**（`Hook.ModifyDamage`）
+                        //   ⇒ 每一条攻势都多算了这 1 点。
+                        //   用户口径（全局规则）：**不计算永久力量和集中**，只算本回合临时加成
+                        //   （临时力量由 `strengthBonus` 单独补）⇒ 这里把她的实时力量减回去。
+                        try
+                        {
+                            bool rawIntent = it is Core.SourcelessAttackIntent
+                                             || it.GetType().Name.StartsWith("Raw", StringComparison.Ordinal);
+                            if (!rawIntent && owner != null)
+                            {
+                                int liveStr = 0;
+                                try
+                                {
+                                    var sp = owner.GetPower<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>();
+                                    if (sp != null) liveStr = Math.Max(0, (int)Math.Round((double)sp.Amount));
+                                }
+                                catch { liveStr = 0; }
+                                if (liveStr > 0) dmg = Math.Max(0, dmg - liveStr);
+                            }
+                        }
+                        catch { /* 忽略 */ }
+                        // ★ v0.2.1442 诊断（用户：「为什么塔罗愚的所有伤害数值都错误的大了 1？」）：
+                        //   把这条攻势数值的每个加数都打出来，一眼看出是哪个 knob 多给了 1。
+                        if (_attackLogs < 80 && string.Equals(boss.Def?.Key, "FOOL_BOSS", StringComparison.Ordinal))
+                        {
+                            _attackLogs++;
+                            Logger.Log($"[CharBoss] 图攻势明细 FOOL/T{turnIndex + 1}/{SafeEntryOf(card)}" +
+                                       $" {it.GetType().Name} 值={dmg}×{hits}" +
+                                       $" 牌面={ReadVar(card, "Damage")} 临时力量={sim.InTurnStrength}" +
+                                       $" 瘀伤={sim.PendingBruise} 额外={extraDamage}" +
+                                       $" drop={sim.PendingDrop} rise={sim.PendingRise} 姿态×{sim.PlannedStanceMul}");
+                        }
                         // ★★ v0.2.1433（用户 2026-12-19 截图：「意图状态机界面里无来源伤害是有两把短剑」）：
                         //   `Icon.ImageResourcePath` 在 Intent Graph 里是**叠在原版图标上的附加图**
                         //   （`DrawIcon` 先画按 IntentType 的原版图标，再 `TryDrawDetailedIconIntent` 画这张），
@@ -1307,6 +1364,15 @@ internal static class IntentGraphCompat
             }
             catch { /* 纯显示 */ }
         }
+        // ★★ v0.2.1442（用户 2026-12-19：「同一个能力造成的伤害应该写成多段，而不是那一大堆 5」）：
+        //   「群蛇形态」的伤害**整回合合成一条** `伤害×触发次数`，不再每张牌下面各挂一个 5。
+        if (serpentTurnTriggers > 0 && serpentTurnValue > 0)
+            specs.Add(new IconSpec
+            {
+                Type = IntentType.Attack,
+                Value = serpentTurnValue,
+                Times = Math.Max(1, serpentTurnTriggers),
+            });
         // ★ v0.2.1438 诊断：第 1 回合的逐张「能量账」打一行（查「为什么某张牌被判成打不出」用）
         if (turnIndex == 0 && budgetTrace.Count > 0)
         {
@@ -1321,16 +1387,23 @@ internal static class IntentGraphCompat
         {
             try
             {
-                int passiveSingle = 0, passiveAoe = 0;
-                foreach (var orb in orbSim.RemainingOrbs)
+                // ★★ v0.2.1442（用户第 1 / 2 / 5 / 7 条）：球被动改走 `BossOrbSim.EndOfTurnPassive` ——
+                //   和手牌栏那条「充能球被动」同一口径（模拟新建的球不再被当成 0、**镀金缆线**翻倍、
+                //   本回合投射的集中算进来、玻璃球被动单独一条）。
+                bool cables = false;
+                try { cables = BossScriptPlanner.HasRelicOf(boss, "GOLD_PLATED_CABLES"); }
+                catch { cables = false; }
+                int bonusFocus = 0;
+                try
                 {
-                    if (orb == null) continue;
-                    int v = 0;
-                    try { v = (int)Math.Round((double)orb.PassiveVal); } catch { v = 0; }
-                    if (v <= 0) continue;
-                    if (orb is MegaCrit.Sts2.Core.Models.Orbs.GlassOrb) passiveAoe += v;
-                    else if (orb is MegaCrit.Sts2.Core.Models.Orbs.LightningOrb) passiveSingle += v;
+                    // 特殊效果「彩虹」：第 3 / 8 回合她生成够 5 颗球 ⇒ 回合结束的球被动按 +1 集中算
+                    //（和 `BossHandPanel.OrbPassiveDamageCore` 同一条口径）
+                    if (boss.Creature?.GetPower<CharacterBosses.Powers.BossRainbowPower>() != null
+                        && (turnIndex + 1 == 3 || turnIndex + 1 == 8))
+                        bonusFocus = 1;
                 }
+                catch { bonusFocus = 0; }
+                var (passiveSingle, passiveAoe) = orbSim.EndOfTurnPassive(cables, bonusFocus);
                 if (passiveAoe > 0)
                     specs.Add(new IconSpec { Type = IntentType.Attack, Value = passiveAoe, Times = 1 });
                 if (passiveSingle > 0)
@@ -1344,6 +1417,8 @@ internal static class IntentGraphCompat
                 {
                     var hp = owner?.GetPower<MegaCrit.Sts2.Core.Models.Powers.HailstormPower>();
                     int hs = hp == null ? 0 : (int)Math.Round((double)hp.Amount);
+                    // ★ v0.2.1442（用户第 1 条）：跨回合 + 本回合累计的层数（现场值和推演值取大的那个）
+                    hs = Math.Max(hs, sim.HailstormStacks) + sim.HailstormThisTurn;
                     if (hs > 0)
                     {
                         int frost = 0;
@@ -1559,6 +1634,37 @@ internal static class IntentGraphCompat
 
     private static readonly HashSet<string> _budgetLogs = new(StringComparer.Ordinal);
     private static int _suspiciousLogs;
+    private static int _attackLogs;
+
+    /// <summary>
+    /// 把「群蛇形态」那一行从这张牌的意图里摘出来（★ v0.2.1442）。
+    /// 用户口径：「**同一个能力造成的伤害应该写成多段**，而不是那一大堆 5」——
+    /// 摘出来的次数累加到一个回合一条的 `伤害×次数` 上。
+    /// 只有**当前回合**（用规划器那份意图）才需要摘：其余回合我们根本不传 `serpentDamage`。
+    /// </summary>
+    private static int ExtractSerpentRows(List<AbstractIntent>? intents, int expectedPerHit,
+        Creature? owner, Creature? target)
+    {
+        int triggers = 0;
+        try
+        {
+            if (intents == null || expectedPerHit <= 0 || owner == null) return 0;
+            var ts = target != null ? new[] { target } : Array.Empty<Creature>();
+            for (int i = intents.Count - 1; i >= 0; i--)
+            {
+                var it = intents[i];
+                if (it == null) continue;
+                if (it.IntentType != IntentType.Attack) continue;
+                if (!(it is Core.SourcelessAttackIntent)) continue;
+                if (!(it is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent ai)) continue;
+                if (ai.GetSingleDamage(ts, owner) != expectedPerHit) continue;
+                triggers += Math.Max(1, ai.Repeats);
+                intents.RemoveAt(i);
+            }
+        }
+        catch { /* 纯显示 */ }
+        return triggers;
+    }
 
     /// <summary>
     /// 当前回合：在手牌栏那份「展示牌」名单（<c>boss.DisplayPlays</c>）里按 entry 找这张牌的意图。
@@ -1646,6 +1752,8 @@ internal static class IntentGraphCompat
         internal int OstyAttacks;
         internal int AttackCounter;
         internal int Played;
+        internal int HailstormStacks;      // 回合开始时身上已有的冰雹风暴层数（含跨回合推演）
+        internal int HailstormThisTurn;    // 本回合剧本里打出的冰雹风暴累计层数
     }
 
     // ★★ v0.2.1437：**跨回合的 buff 层数**（用户全局规则：「计算其它 boss 增强自己伤害的能力牌
@@ -1662,6 +1770,25 @@ internal static class IntentGraphCompat
         internal int Serpent;
         internal int StanceMul = 1;
         internal bool Corruption;
+
+        /// <summary>
+        /// **冰雹风暴**（<c>HailstormPower</c>）层数 —— 用户第 1 条：「很多回合没考虑冰雹风暴（即使有冰球）」。
+        /// 牌是剧本里前面某回合打的 ⇒ 图建在第 1 回合时她身上还没有这层 Power，只能按剧本顺序累出来。
+        /// </summary>
+        internal int Hailstorm;
+    }
+
+    /// <summary>一张「冰雹风暴」牌给多少层（卡面 `PowerVar&lt;HailstormPower&gt;`，读不到按 6）。</summary>
+    private static int HailstormStacksOf(CardModel? card)
+    {
+        try
+        {
+            if (card == null) return 0;
+            if (!string.Equals(SafeEntryOf(card), "HAILSTORM", StringComparison.Ordinal)) return 0;
+            int n = (int)Math.Round(ReadVar(card, "HailstormPower"));
+            return n > 0 ? n : 6;
+        }
+        catch { return 0; }
     }
 
     /// <summary>按剧本顺序推一遍「跨回合 buff」（第 i 项 = 第 i+1 回合**开始**时的值）。</summary>
@@ -1670,15 +1797,21 @@ internal static class IntentGraphCompat
         var list = new List<TurnBuffs>();
         try
         {
-            int serpent = 0, mul = 1;
+            int serpent = 0, mul = 1, hail = 0;
             bool corrupt = false;
             try { serpent = BossScriptPlanner.SerpentStacksOf(boss.Creature); } catch { /* 忽略 */ }
             try { mul = Math.Max(1, BossIntentBuilder.StanceMultiplierOf(boss.Creature)); } catch { mul = 1; }
             try { corrupt = BossScriptPlanner.HasPower<MegaCrit.Sts2.Core.Models.Powers.CorruptionPower>(boss); }
             catch { corrupt = false; }
+            try
+            {
+                var hpp = boss.Creature?.GetPower<MegaCrit.Sts2.Core.Models.Powers.HailstormPower>();
+                if (hpp != null) hail = Math.Max(0, (int)Math.Round((double)hpp.Amount));
+            }
+            catch { hail = 0; }
             for (int i = 0; i < script.Turns.Count; i++)
             {
-                list.Add(new TurnBuffs { Serpent = serpent, StanceMul = mul, Corruption = corrupt });
+                list.Add(new TurnBuffs { Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail });
                 foreach (var sc in script.Turns[i].Cards)
                 {
                     if (sc?.Card == null) continue;
@@ -1692,6 +1825,7 @@ internal static class IntentGraphCompat
                             if (gain > 0) serpent += gain;
                             if (string.Equals(SafeEntryOf(card), "CORRUPTION", StringComparison.Ordinal))
                                 corrupt = true;
+                            hail += HailstormStacksOf(card);
                         }
                     }
                     catch { /* 忽略 */ }
@@ -1827,6 +1961,7 @@ internal static class IntentGraphCompat
             s.SimBlock += BossScriptPlanner.BlockGainOf(card);
             // 铸造 / 剑圣（君王之剑）
             int forge = Math.Max(0, (int)Math.Round(ReadVar(card, "Forge")));
+            s.HailstormThisTurn += HailstormStacksOf(card);
             if (forge > 0 && card.Type != MegaCrit.Sts2.Core.Entities.Cards.CardType.Power) s.BladeDamage += forge;
             if (string.Equals(e, "SWORD_SAGE", StringComparison.Ordinal))
                 s.BladeHits += Math.Max(0, (int)Math.Round(ReadVar(card, "SwordSagePower")));
@@ -1920,6 +2055,8 @@ internal static class IntentGraphCompat
     /// <summary>
     /// 「弹幕齐射」（`Barrage`）的段数修正量 = **模拟到这张牌时的球数 − 此刻真实球数**。
     /// 段数本身是原版 `CalculatedHits` 读真实球队列算的，`BossOrbSim` 的模拟没参与。
+    /// ★ v0.2.1442（用户第 5 条）：**可以为负** —— 本回合前面的牌把球激发掉时，
+    ///   实际段数比此刻少（`BossIntentBuilder` 那边已改成 `hits = Max(1, hits + extraHits)`）。
     /// </summary>
     private static int BarrageDelta(CardModel? card, BossOrbSim? orbSim)
     {
@@ -1929,7 +2066,7 @@ internal static class IntentGraphCompat
             int simOrbs = orbSim.RemainingOrbs.Count;
             int realOrbs = 0;
             try { realOrbs = card?.Owner?.PlayerCombatState?.OrbQueue?.Orbs?.Count ?? 0; } catch { realOrbs = 0; }
-            return Math.Max(0, simOrbs - realOrbs);
+            return simOrbs - realOrbs;
         }
         catch { return 0; }
     }
