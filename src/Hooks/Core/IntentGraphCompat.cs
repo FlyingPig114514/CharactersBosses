@@ -1799,6 +1799,41 @@ internal static class IntentGraphCompat
             total += cud;
         }
         catch { /* 忽略 */ }
+        // ★★ v0.2.1452（用户第 9 条剩下的几条）：**当前回合**再补上「招架盾 / 黑洞 / 炸弹 / 欧米伽」——
+        //   它们读的都是**此刻**的战斗状态（她的格挡、`TheBombPower` 的倒计时、辉星到账、斋戒的奇偶回合），
+        //   只有当前回合的数是准的；别的回合照旧不画（宁可少画也不写错数）。
+        if (isCurrentTurn)
+        {
+            try
+            {
+                int parry = 0;
+                try { parry = Core.FleshBone.ParryDamage(boss); } catch { parry = 0; }
+                total += Math.Max(0, parry);
+            }
+            catch { /* 忽略 */ }
+            try
+            {
+                int bh = 0;
+                try { bh = UI.BossHandPanel.BlackHoleAtTurnStart(boss); } catch { bh = 0; }
+                if (boss.TurnNumber <= boss.BlackHoleFiredForTurn) bh = 0;
+                total += Math.Max(0, bh);
+            }
+            catch { /* 忽略 */ }
+            try
+            {
+                int bomb = 0;
+                try { bomb = UI.BossHandPanel.BombDamage(boss); } catch { bomb = 0; }
+                total += Math.Max(0, bomb);
+            }
+            catch { /* 忽略 */ }
+            try
+            {
+                int omega = 0;
+                try { omega = UI.BossHandPanel.OmegaRowDamage(boss); } catch { omega = 0; }
+                total += Math.Max(0, omega);
+            }
+            catch { /* 忽略 */ }
+        }
         try
         {
             bool fool = false;
