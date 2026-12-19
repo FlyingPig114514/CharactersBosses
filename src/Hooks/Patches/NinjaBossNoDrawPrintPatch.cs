@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using HarmonyLib;
@@ -132,6 +132,8 @@ internal static class NinjaBossNoGeneratedCardPatch
 
             string entry;
             try { entry = card?.Id.Entry ?? "(null)"; } catch { entry = card?.GetType().Name ?? "(null)"; }
+            // ★ v0.2.1482：她印出来的牌 ⇒ **同一时机**给所有真人玩家一张一样的（嘉豪忍 I SEE YOU）
+            try { Core.LexJiahaoMechanics.OnPrinted(creator ?? card?.Owner, card); } catch { /* 忽略 */ }
             NinjaBossBlockLog.Note($"拦掉一次印牌：{entry}（{newPileType}）—— 要印的牌应写进剧本");
             __result = Task.FromResult(new CardPileAddResult
             {
@@ -175,6 +177,8 @@ internal static class NinjaBossNoGeneratedCardsPatch
             {
                 try { names.Add(c.Id.Entry); } catch { names.Add(c.GetType().Name); }
             }
+            // ★ v0.2.1482：同上 —— 她印出来的每一张都给玩家一份
+            try { foreach (var c in input) Core.LexJiahaoMechanics.OnPrinted(creator ?? c?.Owner, c); } catch { /* 忽略 */ }
             NinjaBossBlockLog.Note($"拦掉一次印牌：{input.Count} 张 [{string.Join(",", names)}]（{newPileType}）" +
                                    "—— 要印的牌应写进剧本");
 

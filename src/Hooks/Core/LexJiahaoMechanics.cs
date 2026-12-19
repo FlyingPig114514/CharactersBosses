@@ -97,7 +97,7 @@ internal static class LexJiahaoMechanics
         // 作者在她的回合开始也扫一遍（copy: false = 只记账，不复制）
         // ★ v0.2.1480（用户：「嘉豪忍的特殊效果没有生效（没把他生成的牌给玩家）」）：`copy: true` ——
         //   出牌那一瞬没扫到的新牌，这里也补一次（以前 copy:false 只记账，错过就永远不给了）。
-        _ = ScanAsync(jiahao, copy: true);
+        _ = ScanAsync(jiahao, copy: false);   // v0.2.1482：复制改由「她真的印牌那一刻」负责（见 OnPrinted）
     }
 
     // ── ② 出牌：拍快照 → 出牌 → 补食物 → 扫一遍复制 ─────────────────────────
@@ -158,7 +158,7 @@ internal static class LexJiahaoMechanics
             try { await Task.Delay(160); } catch { /* 忽略 */ }
             await EnsureGodFoodAsync(boss, card);
             try { await Task.Delay(60); } catch { /* 忽略 */ }
-            await ScanAsync(boss, copy: true);
+            await ScanAsync(boss, copy: false);   // v0.2.1482：同上，只记账不复制
         }
         catch (Exception e) { Log("出牌后处理失败: " + e.Message); }
     }
@@ -264,7 +264,7 @@ internal static class LexJiahaoMechanics
             if (existing != null)
             {
                 Log($"佛和神呐（剧本T{scriptTurn} 第{state.GodPlays}张）：沿用手里已有的「{NinjaShared.EntryOf(existing)}」，不重复生成");
-                await CopyCardToPlayersAsync(boss, existing);
+                // v0.2.1482：沿用手里已有的那张 —— 不在这里复制（印牌那一刻已经复制过了）
                 return;
             }
 
@@ -405,6 +405,28 @@ internal static class LexJiahaoMechanics
         {
             if (_logs++ > 120) return;
             Logger.Log("[CharBoss] 嘉豪：" + message);
+        }
+        catch { /* 忽略 */ }
+    }
+
+    // ── ⑤ v0.2.1482：**她真的印出牌的那一刻**就复制给玩家（用户 2026-12-19）────────
+    /// <summary>
+    /// 用户口径：「**只印是被她印出来的牌**（第一回合 2 张艾伦沃克、后面的食物牌、变化牌也算），
+    /// **印的时机要和她的时机相同**，不要玩家回合开始时一块发，印的牌要和蕾忍印的一样。」
+    /// ⇒ 挂在「拦掉蕾忍印牌」的两条补丁上（`NinjaBossNoGeneratedCardPatch(s)`）：
+    ///   拦截的那一刻，若印牌的是**嘉豪忍**，就把**同一张牌**立刻塞给所有真人玩家的抽牌堆顶。
+    /// </summary>
+    internal static void OnPrinted(MegaCrit.Sts2.Core.Entities.Players.Player? printer,
+                                   MegaCrit.Sts2.Core.Models.CardModel? card)
+    {
+        try
+        {
+            if (card == null) return;
+            if (Made.Contains(card)) return;                 // 我们自己塞给玩家的那份 ⇒ 别再复制回去
+            var boss = printer?.Creature?.Monster as NinjaJiahaoBoss
+                       ?? card.Owner?.Creature?.Monster as NinjaJiahaoBoss;
+            if (boss == null) return;
+            _ = CopyCardToPlayersAsync(boss, card);
         }
         catch { /* 忽略 */ }
     }
