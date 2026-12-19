@@ -1,3 +1,42 @@
+# 状态（2026-12-18，v0.2.1409 —— 兼容「意图状态机」Intent Graph 2：片 1 落地）
+
+## ✅ 本版（v0.2.1409，**片 1：骨架 + 图标聚合；装机被"游戏在跑"挡住了**）
+
+用户 2026-12-18（长规格，原文照录在 `docs\plans\intentgraph-compat.md` §1）：
+「兼容一下意图状态机mod，让其能正常显示本模组boss的意图；每回合为1个意图…」共 4 条规则（R1–R11）。
+
+**调研**（反编译 `intentgraph2core.dll` v1.8.1，全文见计划文档 §2）：
+Intent Graph 的图是**读怪物招式状态机**画的（`MonsterModel.MoveStateMachine` → 每个 `MoveState` 的 `Move.Intents`）。
+我们 `CharBossMonster.GenerateMoveStateMachine()` 只有 `BossThinkState` + 空的 `PlayState` ⇒ 它画出空壳（所以"显示不出来"）。
+它的扩展点：① `IntentGraphGenerator.GenerateGraph` / `GenerateAndCacheGraphForCreature` 可挂后置直接换图；
+② `IntentGraphMod.IntentDefinitions`（按**怪物类型全名**，我们同一角色多套设计没法用）；
+③ 资源约定 `res://<modId>/intentgraph.json` + `localization/<lang>/intentgraph.json`（→ `IntentGraphStrings`，**R8 那条自定义描述走这里**）；
+④ 模型 `Graph/Move/Icon/Arrow/Label` 都是 public record，可反射构造；⑤ 游戏 `IntentType` 枚举：Attack/Buff/Debuff/DebuffStrong/Defend/…/StatusCard/CardDebuff/DeathBlow/Unknown。
+
+**片 1 落地**（新文件 `src/Hooks/Core/IntentGraphCompat.cs`，反射 + 无硬依赖）：
+- `TryInstall()`（在 `BuildInfo.LogOnce` 的"启动阶段 3/5 兼容层探测"里调）：找 `IntentGraph2.Utils.GraphGenerator.IntentGraphGenerator`；
+  没装打一行日志退出；装了给 `GenerateGraph(MonsterModel,…)` 与 `GenerateAndCacheGraphForCreature(Creature)` 挂**后置**（`ref object __result`）。
+- `BuildGraph(CharBossMonster)`：跳过 `SILENT_GRAND_FINALE` / `NINJA_MU`（R11）；取 `Def.ScriptForAct(ActIndex)`；
+  每回合一个 `Move`（网格 5 个一行）+ `Label`（回合号 + 剧本 Note）+ `Arrow`（顺序链 + 循环回边）→ `Graph{Width,Height,Moves,Arrows,Labels}`。
+- `Aggregate(boss, turn)`：逐张牌跑 `BossIntentBuilder.IntentsFor(card, target, 0, 0)` 拿 `AbstractIntent` 列表再归并：
+  攻击 → 每张一个（`Repeats` 当次数、`GetSingleDamage` 当数值，读不到退回卡面 `Damage` 变量）；
+  `StatusCard` → **累加张数**（整回合一个图标，排最前）；其余按 `IntentType` **同类只留一个**（所以 Debuff 与 StatusCard 天然分开）。
+- 版本 → **v0.2.1409**；三目标 115/113/111 各 **0 错误**。
+
+**⚠ 没装上**：`install-mod.bat` 报
+`[verify] ✗ 部署版本不一致（期望 v0.2.1409）：CharacterBosses.Impl115.dll.bin=v0.2.1408`
+—— **游戏正开着**（pid 30124），copy 被文件占用；没有强关（用户可能在玩）。退出后重跑 `install-mod.bat` 即可。
+
+**还没做的（片 2，见计划文档 §4）**：
+- **R8 新意图「给牌」**（图标借 `StatusCard`、描述「这个敌人将会给你 x 张牌」）—— 需要 `res://CharacterBosses/localization/<lang>/intentgraph.json`（16 语言）
+  并在 `IntentGraphStrings` 里配键；用到它的：华丽猎·华丽收场（小刀）、愤怒战·愤怒；
+- **R6 无来源伤害**（群蛇形态 / 黑洞 合并、炸弹单独）与 **R7 充能球**（按球种分激发/被动）尚未接入 `Aggregate`；
+- 图鉴（`inBestiary`）分支未接管；AI 型 Boss（没剧本的）未接管；
+- **运行时未验证**（游戏开着 + Harmony 的 `ref object __result` 是否能兼容 `Graph?` 返回类型还需要实机日志确认：
+  看 `意图状态机（Intent Graph）兼容：已挂上 N 个入口` 这行与有没有 Harmony 报错）。
+
+---
+
 # 状态（2026-12-18，v0.2.1408 —— 手忍：罗汉手预览改按「打出时的格挡」+ 削弱（奥义升龙）+ 进阶 8/9）
 
 ## ✅ 本版（v0.2.1408）

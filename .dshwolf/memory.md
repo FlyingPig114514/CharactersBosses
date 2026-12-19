@@ -11726,3 +11726,9 @@ Chronological action log.
 | 2026-12-18 23:49 | edit | `src/Hooks/Core/LexHandNinjaDef.cs` | ok | 0 |
 | 2026-12-18 23:50 | edit | `workshop/changenote.txt` | ok | 0 |
 | 2026-12-18 23:50 | write | `.tmp/commit-msg-1408.txt` | ok | 0 |
+| 2026-12-19 09:58 | write | `.tmp/pck-ls.py` | ok | 0 |
+| 2026-12-19 10:02 | write | `docs/plans/intentgraph-compat.md` | ok | 0 |
+| 2026-12-19 10:03 | write | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 10:03 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-19 10:03 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 10:03 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |

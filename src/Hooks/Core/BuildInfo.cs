@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1408 / 2026-12-18（手忍：罗汉手预览改按「打出时的格挡」；伽马伽马刀→奥义升龙；进阶 8 加死神的手、进阶 9 升罗汉手+奥义升龙）";
+    public const string Tag = "v0.2.1409 / 2026-12-18（兼容「意图状态机」Intent Graph 2：每回合一个节点 + 攻势逐张 / 其余同类合并 / 塞状态牌累加 / 充能球按球种）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
@@ -77,6 +77,11 @@ public static class BuildInfo
         try { CrashTrace.Mark("启动阶段 3/5"); } catch { /* 忽略 */ }
         try { Core.GameCompat.LogOnce(); }
         catch (Exception e) { try { Logger.Log("[CharBoss] 兼容层探测失败（忽略）: " + e.Message); } catch { } }
+        // ★ v0.2.1409（用户 2026-12-18）：「兼容一下意图状态机 mod，让其能正常显示本模组 boss 的意图」
+        //   —— 反射挂 `IntentGraphGenerator.GenerateGraph` / `GenerateAndCacheGraphForCreature` 的后置，
+        //   把我们的剧本（每回合一个节点 + 聚合好的图标 + 箭头 + 回合标签）交给它画。
+        try { Core.IntentGraphCompat.TryInstall(); }
+        catch (Exception e) { try { Logger.Log("[CharBoss] 意图状态机兼容安装失败（忽略）: " + e.Message); } catch { } }
         try { Logger.Log("[CharBoss] 启动阶段 4/5：手写补丁安装"); } catch { /* 忽略 */ }
         try { CrashTrace.Mark("启动阶段 4/5"); } catch { /* 忽略 */ }
 
