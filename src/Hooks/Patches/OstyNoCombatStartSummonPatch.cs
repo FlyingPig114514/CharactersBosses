@@ -122,6 +122,7 @@ public static class OstyTouchOfOrobasNoPickupPatch
         }
     }
 }
+#if !STS2_111
 /// <summary>
 /// ★★ v0.2.1476（玩家反馈 + 日志实证：「**进入轰击储战斗会卡死**」）：
 ///   <c>Wuppy.BeforeCombatStart → SummonPet → PlayerCmd.AddPet → CombatState.AddCreature</c> 抛
@@ -152,3 +153,4 @@ public static class WuppyNoDuplicateSummonPatch
         }
     }
 }
+#endif
