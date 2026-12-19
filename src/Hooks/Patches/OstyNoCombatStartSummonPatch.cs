@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -118,6 +118,36 @@ public static class OstyTouchOfOrobasNoPickupPatch
         }
         catch
         {
+            return true;
+        }
+    }
+}
+/// <summary>
+/// ★★ v0.2.1476（玩家反馈 + 日志实证：「**进入轰击储战斗会卡死**」）：
+///   <c>Wuppy.BeforeCombatStart → SummonPet → PlayerCmd.AddPet → CombatState.AddCreature</c> 抛
+///   InvalidOperationException: Creature is already in this combat, but AddCreature was called on it again.
+///   ——那只瓦皮**已经由我们建好了**（BossWuppy.Tick 里 SummonPet 过 / 摆位 + 标爪牙），
+///   原版遗物钩子又召一次 ⇒ 异常被 TaskHelper.LogTaskExceptions 反复重放，战斗开局就卡死。
+///   这里：**Boss 那只已经在场 ⇒ 跳过原版这一次召唤**（真人玩家自己的瓦皮完全不受影响）。
+/// </summary>
+[HarmonyPatch(typeof(Wuppy), nameof(Wuppy.BeforeCombatStart))]
+public static class WuppyNoDuplicateSummonPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix(Wuppy __instance, ref Task __result)
+    {
+        try
+        {
+            if (__instance?.Owner?.Creature?.Monster is not CharBossMonster) return true;   // 真玩家：照原版
+            if (Core.BossWuppy.ExistingPet(__instance) == null) return true;               // 还没召：让原版召
+            __result = Task.CompletedTask;
+            Logger.Log("[CharBoss] 瓦皮：她这只已经在场 ⇒ 跳过原版「战斗开始」的重复召唤" +
+                       "（否则 AddCreature 抛「已在这场战斗里」并反复重放 ⇒ 卡死）");
+            return false;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 瓦皮重复召唤拦截失败，按原版执行: " + e.Message);
             return true;
         }
     }

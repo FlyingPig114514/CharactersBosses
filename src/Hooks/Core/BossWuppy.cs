@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -191,6 +191,9 @@ internal static class BossWuppy
         }
         catch (Exception e) { Log("写瓦皮血量失败: " + e.Message); }
     }
+
+    /// <summary>★ v0.2.1476：给「跳过原版重复召唤」的补丁用 —— 这只瓦皮此刻是否已经在战斗里。</summary>
+    internal static Creature? ExistingPet(RelicModel relic) => CombatWuppy(relic);
 
     private static Creature? CombatWuppy(RelicModel relic)
     {
