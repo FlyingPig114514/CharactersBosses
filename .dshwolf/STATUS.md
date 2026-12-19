@@ -1,6 +1,46 @@
 # ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；四项已做完，现在是 v0.2.1426**）
 
 ---
+# ⏳ 待办（2026-12-19，用户看图提的 **5 条意图状态机图** 问题，**还没动手**）
+
+用户原话（逐条）：
+
+> 意图似乎没考虑**冰雹风暴、雷霆**这些条件攻击能力的伤害
+> 没有考虑**弹幕齐射的段数**（这个其实类似散射炮。你看看是不是还有这种情况的牌？）
+> 没有考虑**君王之剑铸造**的数值
+> 似乎没有考虑（临时）**集中**对充能球伤害的增加
+> 让这里的**不能被随从承担的无来源伤害用那个对应的图标**（还是说这一类攻势你还没写进去？）
+
+**随后补的规则（重要，照这个做）**：
+> 集中**只算临时集中**的加成，**不算永久集中**的（原版怪物的意图状态机也不会提前计算力量）。
+> 其它 boss 也**只计算临时力量**、不算永久力量。**铸造也不计**。
+
+## 根因（已定位，不用再查）
+
+`IntentGraphCompat.Aggregate` 里每张牌只调
+`BossIntentBuilder.IntentsFor(card, target, 0, 0, smokePerHit:…, smokeHits:…, letterOpenerHit:…, pendingStatusCards:…)`
+—— **规划器 `BossScriptPlanner.Plan` 那 20 多个「本回合累计」参数一个都没传**
+（`extraDamage` / `extraHits` / `xHits` / `bodySlamBlock` / `strengthBonus` / `playsBeforeThisTurn` /
+`shivOverride` / `etherealBefore` / `starHits` / `serpentDamage` / `playCount` / `discardsThisTurn` /
+`minionSummon` / `stanceMul` / `pendingMarks`）。冰雹风暴 / 雷霆 / 弹幕齐射段数 / 君主之剑铸造 / 临时集中
+全部落在这些参数或 `BossOrbSim` 的 `_focus` 上 ⇒ 图上都没算。
+
+## 怎么改（建议）
+
+- 要么把规划器那几个累计量**照抄一份**到 `Aggregate`（工作量大但自洽）；
+- 要么**直接复用规划器**：`BossScriptPlanner.Plan(boss, pcs, scriptedTurn, turnNumber)` 返回的
+  `PlannedPlay.Intents` **已经是算好全套上下文的每张牌意图** —— 但那需要对应那一回合的 `PlayerCombatState`
+  （当前回合有、其它回合没有），所以「当前回合用真 Plan、其余回合用近似」是折中方案。
+- 第 5 条（图标）**独立好做**：`Icon` 模型自带 `ImageResourcePath` + `MoveDetailType`，
+  而 `NIntentGraphCanvas.TryDrawDetailedIconIntent` 会优先按它画图 ⇒ 给「无来源攻势」的 spec 填上
+  `res://CharacterBosses/images/intents/sourceless_attack_N.png` 即可（按伤害取档）。
+  现在 `IconSpec` 只有 `Type/Value/Times/ValueText/TimesText`，加个 `ImagePath` 字段就行；
+  但注意 `Aggregate` 目前是**从 `AbstractIntent` 反推 IntentType**，要判「这条是不是无来源攻势」
+  得看 `it is SourcelessAttackIntent || it is SourcelessMultiAttackIntent`（或 `BossIntentAoE.TryGet`）。
+
+**已实现的部分**（这一轮做了的）：充能球**激发**（v0.2.1425）与**被动**（v0.2.1426）已经进图；
+玻璃球=无来源攻势 / 闪电·暗黑球=普通攻势 已分家。
+
 # 状态（2026-12-19，v0.2.1426 —— 意图状态机图补**球被动** + 面板不再超屏 + 球意图分家）
 
 用户 2026-12-19 两条（附图）：
