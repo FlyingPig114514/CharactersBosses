@@ -390,7 +390,7 @@ internal static class IntentGraphCompat
     // ★★ v0.2.1468（用户 2026-12-19：「**你能不能不要把这些箭头搞得那么长**？比如把循环引到新的一行，
     //   或者让一行能包含的意图少一些」）：22 格时一条回边要横跨半个屏幕。收到 **12 格**（960px）——
     //   一行最多 6 个回合左右，循环回边就不会拖得那么长。
-    private const float MaxRowWidth = 12f;
+    private const float MaxRowWidth = 22f;
     private const float PadRight = 0.2f;         // 图宽右留白（格）
 
     // ⚠ v0.2.1413（用户 2026-12-19 截图：「这箭头不对吧」）：**`Arrow.Path` 不是 (x,y) 成对，是「交替拐点」**。
@@ -445,6 +445,9 @@ internal static class IntentGraphCompat
         catch { graphRows = null; }
         // 哪些回合（0 起下标）必须另起一行
         var rowStartAt = new HashSet<int>();
+        // ★★ v0.2.1471（用户 2026-12-19：「**把循环外和循环内搞成不同行**」——箭头的问题要靠排版解决，
+        //   不是把箭头画短）：循环（x / x+1 / …）总是**另起一行** ⇒ 那条「从行尾一路拉回循环开头」的
+        //   超长箭头就没了；循环外太长（如涂毒猎 7 回合）会自动再折成两行，循环内照旧一行。
         if (graphRows != null)
         {
             foreach (var r in graphRows)
@@ -453,6 +456,9 @@ internal static class IntentGraphCompat
                 if (st > 0 && st < n) rowStartAt.Add(st);
             }
         }
+        // v0.2.1471（用户 2026-12-19：「**把循环外和循环内搞成不同行**」）：
+        //   循环（x/x+1/...）总是另起一行 ⇒ 那条「从行尾一路拉回循环开头」的超长箭头就没了；
+        //   循环外太长（例如涂毒猎 7 回合）会自动再折成两行，循环内照旧一行。
         var specsByTurn = new List<List<IconSpec>>(n);
         var labelLines = new List<List<string>>(n);
         var turnWidth = new float[n];
@@ -469,6 +475,8 @@ internal static class IntentGraphCompat
             if (loopFromEff > 0 && script.LoopLength > 0 && loopFromEff + script.LoopLength == n)
                 loopFromEff += 1;
         }
+        catch { /* 忽略 */ }
+        try { if (loopFromEff > 0 && loopFromEff - 1 < n) rowStartAt.Add(loopFromEff - 1); }
         catch { /* 忽略 */ }
         // ★ v0.2.1449：**整份剧本共用一份球模拟**（球列要跨回合累计：第 3 回合打进的黑球，第 4/5 回合才激发）
         BossOrbSim? sharedOrbSim = null;
