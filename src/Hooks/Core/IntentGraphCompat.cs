@@ -855,6 +855,21 @@ internal static class IntentGraphCompat
         int skillsThisTurn = 0;     // 本回合已经打出的技能牌张数（开信刀的计数）
         int loDamage = Core.StatusBossMath.LetterOpenerDamage(boss);
 
+        // ★★ v0.2.1425（用户 2026-12-19：「故障机器人 boss 的意图中没有包含充能球的伤害」）：
+        //   **充能球那一段不在 `IntentsFor` 里** —— 激发 / 生成球的伤害是 `BossScriptPlanner`
+        //   用 `BossOrbSim` 按剧本逐张牌 `Predict` 再 `AppendIntents` 追加的，
+        //   而状态机图只调 `IntentsFor` ⇒ 球伤全丢（图上只剩守势 / 强化）。
+        //   这里照规划器同一套做：每回合一份 `BossOrbSim`，按剧本顺序模拟。
+        BossOrbSim? orbSim = null;
+        int orbEnergy = 0;
+        try
+        {
+            var pcs = boss.Shadow?.PlayerCombatState;
+            if (pcs != null) orbSim = new BossOrbSim(boss.Creature, pcs.OrbQueue);
+            orbEnergy = Math.Max(0, turn.Energy);
+        }
+        catch { orbSim = null; }
+
         foreach (var sc in turn.Cards)
         {
             if (sc == null || sc.Card == null) continue;
@@ -869,6 +884,19 @@ internal static class IntentGraphCompat
                     smokeHits: Core.StatusBossMath.StatusCardsGenerated(card),
                     letterOpenerHit: Core.StatusBossMath.IsSkillForLetterOpener(card, skillsThisTurn) ? loDamage : 0,
                     pendingStatusCards: statusesThisTurn);
+                // 充能球（激发 / 生成）—— 照 `BossScriptPlanner` 同一套模拟，把球伤挂到这张牌底下
+                if (orbSim != null)
+                {
+                    try
+                    {
+                        int xE = 0;
+                        try { if (card.EnergyCost.CostsX) xE = Math.Max(1, orbEnergy); } catch { xE = 0; }
+                        var evoke = orbSim.Predict(card, xE);
+                        BossOrbSim.AppendIntents(intents, evoke, 0,
+                            Core.BossIntentBuilder.RandomAimIsElsewhere(card));
+                    }
+                    catch { /* 球模拟失败不影响别的图标 */ }
+                }
                 foreach (var it in intents)
                 {
                     if (it == null) continue;

@@ -1,6 +1,19 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；四项已做完，现在是 v0.2.1424**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；四项已做完，现在是 v0.2.1425**）
 
 ---
+# 状态（2026-12-19，v0.2.1425 —— 意图状态机图补上**充能球**的伤害）
+
+用户 2026-12-19：「故障机器人 boss 的意图中没有包含充能球的伤害」。
+根因：**球伤那一段根本不在 `BossIntentBuilder.IntentsFor` 里** —— 激发 / 生成球是
+`BossScriptPlanner` 用 `BossOrbSim` 逐张牌 `Predict` 再 `BossOrbSim.AppendIntents(intents, evoke, …)`
+追加的，而状态机图只调 `IntentsFor` ⇒ 图上只剩守势 / 强化（闪电球那 9 点整个没有）。
+修法：`IntentGraphCompat.Aggregate` 里照规划器同一套，**每回合一份 `BossOrbSim`**
+（`new BossOrbSim(boss.Creature, boss.Shadow.PlayerCombatState.OrbQueue)`），按剧本顺序 `Predict` + `AppendIntents`
+（X 费牌用 `turn.Energy` 兜底）。实机（彩虹机 T1）：图上从 `🛡 ⬆` 变成 **`🛡 ⬆ ⚔9`**。
+
+⚠ 仍**不在**图里的：**充能球被动**（回合结束那笔）—— 它不在任何一张牌底下，原版是画在手牌栏的
+「独立意图」行；要进图得另加（每回合一次，挂在第一格或单独一格）。
+
 # 状态（2026-12-19，v0.2.1422~1424 —— 意图状态机**标签**三条修正）
 
 用户 2026-12-19 看图提的三条（都是 `IntentGraphCompat.BuildLabelLines` 的事）：
