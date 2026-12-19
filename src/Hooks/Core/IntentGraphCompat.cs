@@ -1608,23 +1608,15 @@ internal static class IntentGraphCompat
                 var def = boss?.Def;
                 declared = def != null ? Math.Max(0, def.EnergyForAct(boss!.ActIndex)) : 3;
             }
-            // ★★ v0.2.1446（用户第 13 条：「**根除初始段数多 1**（怀疑误以为基础能量是 3）」）：
-            //   剧本里写的 `turn.Energy` 只是**作者的意图**，而她的真实能量上限受遗物影响
-            //   （涅奥的祝福 −1 之类）⇒ 剧本写 3、实际只有 2 ⇒ 根除（X 费）的 X 被多算 1（11×3 而不是 11×2）。
-            //   影子玩家的 `PlayerCombatState.MaxEnergy` 才是**真实上限**（规划器读的 `pcs.Energy` 也是它）
-            //   ⇒ 这里用 `MaxEnergy` 给剧本声明的值封顶。
-            try
-            {
-                var pcs = boss?.Shadow?.PlayerCombatState;
-                if (pcs != null && pcs.MaxEnergy > 0 && declared > pcs.MaxEnergy)
-                {
-                    if (_energyClampLogs++ < 40)
-                        Logger.Log($"[CharBoss] 图能量账：剧本声明 {declared} 费 > 她的真实上限 {pcs.MaxEnergy}" +
-                                   $"（遗物/能力改过）⇒ 按 {pcs.MaxEnergy} 算（回合 {boss!.TurnNumber}）");
-                    declared = pcs.MaxEnergy;
-                }
-            }
-            catch { /* 忽略 */ }
+            // ★★ v0.2.1450：**撤掉 v0.2.1446 的 "MaxEnergy 封顶"** —— 它被实机证伪了。
+            //   用户第 13 条说「根除初始段数多 1（怀疑误以为基础能量是 3）」，我据此按 `pcs.MaxEnergy`（= 2）
+            //   给剧本声明的能量封了顶，于是根除从 11×3 变成 11×2。
+            //   但真实规划器的日志写着：
+            //     `剧本第 3 回合: 打 [CALCIFY,ERADICATE,DEFY] 跳过 [CLEANSE(仅显示意图)] 余费=0`
+            //   算一遍就知道只有 **X=3** 才可能：3 −1(钙化) = 2 → +1(附魔播种) = 3 → 根除吃光 = 0
+            //   → 象牙麻将牌（耗能 ≥3 回 1 费）= 1 → 违逆 1 = 0 ✓。
+            //   （X=2 的话违逆那 1 费根本出不来。）
+            //   ⇒ 她这一回合真的是 3 费，**剧本声明的能量就是对的**，图按声明值算才对。
             return Math.Max(0, declared);
         }
         catch { /* 忽略 */ }

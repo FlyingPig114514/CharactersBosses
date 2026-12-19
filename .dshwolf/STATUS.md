@@ -59,6 +59,24 @@
 | 13 钙化 / 16 磨刀 / 全局规则里的 精准·幻影之刃·致死性 | ⬜ 待修 | 这些是**能力牌**，要跨回合把 buff 层数喂进伤害管道（现在只推了 群蛇形态 / 姿态倍率 / 腐化） |
 | 18 轰击储 2 阶段 | ⬜ 待修 | 剧本要参考仪式兽重写 |
 
+## v0.2.1450 / 1451（已装机 + 已实机核对）—— 第 3 条黑球机✅ + 撤销 1446 的能量封顶
+- **撤销 v0.2.1446 的「能量按 `MaxEnergy` 封顶」**：实机把它证伪了。真实规划器（`fight NECROBINDER_ERADICATE_BOSS_ENCOUNTER`，
+  结束两回合后）写的是
+  ```
+  剧本第 1 回合: 打 [POKE,SPLASH,ASSASSINATE,FRIENDSHIP] 余费=0
+  剧本第 2 回合: 打 [DANSE_MACABRE,PULL_AGGRO] 跳过 [ERADICATE(保留在手)] 余费=2
+  剧本第 3 回合: 打 [CALCIFY,ERADICATE,DEFY] 跳过 [CLEANSE(仅显示意图)] 余费=0
+  ```
+  第 3 回合只有 **X=3** 才可能（3−1 钙化=2 → +1 播种=3 → 根除吃光 → 象牙麻将牌回 1 → 违逆 1 = 0）⇒
+  **剧本声明的能量就是对的**，图里根除回到 **11×3**（`图能量账 … CALCIFY/T3：起始 费3 ⇒ ERADICATE(费3→余1 X=3) → DEFY(费1→余0)`）。
+  ⚠ 用户第 13 条「根除初始段数多 1」：**实测 3 段是对的**，若他看到的确实是 2 段，请他指明是哪一回合。
+- **第 3 条 黑球机 黑球激发 ✅**：黑暗球的激发值 `EvokeVal` 是它自己的字段（默认 6、每回合被动累加），
+  **不走 `ModifyOrbValue` ⇒ 不含集中**；而 `BossOrbSim.Evoke` 以前对**所有**球都 `+ _focus`
+  ⇒ 黑球激发被集中带着涨（6+集中）。现在黑球单独一支不加集中。
+  实机（1451，`DEFECT_BOSS:BOOT_SEQUENCE#0`）：
+  `T5=[…] T6=[Attack 10,Debuff,**Attack 6**,Defend] T7=[…]` ← 黑球激发 **6** 出现了；
+  球模拟日志：`T5 结束队列 3 颗 [Dark,Frost,Frost] 本回合激发 1 颗`、`T6 激发 2 颗`（以前 0 颗）。
+
 ## v0.2.1448 / 1449（已装机 + 已实机核对）
 - **第 17 条 罗汉手（手忍）已修**：`Aggregate` 给 `MONK_HAND` 的 `bodySlamBlock` 现在 =
   `sim.SimBlock`（计划里前面那些牌给的）+ `NinjaPreviewBonus.LiveBlockBase(card, owner, 0)`

@@ -391,6 +391,12 @@ internal sealed class BossOrbSim
         //   **闪电球 / 暗黑球**保持普通 `RawAttackIntent`（它们已经改成先索敌奥斯提 / 瓦皮，
         //   能被随从承担 ⇒ 不挂「不能被随从承担」那个徽章）。
         if (orb is GlassOrb) result.AddSourcelessDamage(baseDamage + _focus, times);
+        // ★★ v0.2.1451（用户第 3 条：「黑球被激发的伤害没显示（**黑球激发伤害固定写 6**）」）：
+        //   黑暗球的激发值是它自己的 `_evokeVal` 字段（`DarkOrb.EvokeVal => _evokeVal`，默认 6，
+        //   每回合结束按被动往上叠），**不走 `ModifyOrbValue` ⇒ 根本不含集中**
+        //   （`BossOrbMath.EvokeDamageOf` 里对它也是直接返回 `EvokeVal`、不减集中）。
+        //   以前这里对**所有**球都 `+ _focus` ⇒ 黑球的激发被集中带着一起涨（6 变成 6+集中）。
+        else if (orb is DarkOrb) result.AddDamage(baseDamage, times);
         else result.AddDamage(baseDamage + _focus, times);
 
         // ★ v0.2.474（用户 2026-11-07：「激发电球似乎没有标注『雷霆』的伤害」）：
