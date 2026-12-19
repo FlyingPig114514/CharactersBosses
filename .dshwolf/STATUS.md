@@ -1,6 +1,31 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1418**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1419**）
 
 ---
+# 状态（2026-12-19，v0.2.1419 —— ②「所有人」按单体/群体 判定，**白名单式**重做）
+
+原版 `intents.ATTACK.description` 里的 `{IsMultiplayer:所有人|}` 由 `AbstractIntent.GetIntentDescription` 填成
+`RunState.Players.Count > 1` ⇒「所有人」是**按人数**说的，跟单体/群体无关。用户 2026-12-18 要求按单体/群体。
+
+**v0.2.1410 那份为什么失败**：把 `IsAoE(card) || aoeFromCaller` **无差别**标上去 ⇒ 罗汉手这类单体也写成「所有人」。
+
+**这一版（`Core\BossIntentAoE.cs`，新文件）改成白名单 + `bool?` 三态**：
+- `IAllTargetsIntent.HitsAllTargets`（`bool?`，`null` = **不接管**）+ 对没有该接口的原版意图类用
+  `ConditionalWeakTable<AbstractIntent, Flag>` 打标；
+- `FromTargetType(TargetType)`：`AllEnemies` ⇒ **true**；`AnyEnemy` / `RandomEnemy` ⇒ **false**；
+  `Self / AnyAlly / AllAllies / Osty / None / TargetedNoCreature` ⇒ **null（不猜，交回原版）**；
+- 挂 `AttackIntent.GetIntentDescription` 的**后置**（`typeof(...).GetMethod("GetIntentDescription", …, new[]{IEnumerable<Creature>, Creature}, null)`
+  —— 写死参数类型，避免重载歧义）：`TryGet` 命中才 `__result.Add("IsMultiplayer", all)`；
+- **已定的标记不覆盖**（例如「强撑」自己是 `Self`，但挂在它底下的烟囱 5×2 是我们标了 true 的「无来源攻势」）；
+- 打标点：`BossIntentBuilder.IntentsFor` **末尾**（按 `card.TargetType`，只给 `AttackIntent` 打）+ 我们的
+  「无来源攻势」在构造时自带（`aoe:` 参数）。
+
+实机（v0.2.1419，单人局，易伤战第 2 回合）：
+- 日志：`[CharBoss] 「所有人」按单体/群体判定：已挂上 AttackIntent.GetIntentDescription 后置（白名单 …）`
+- `⚔3×4`（**焚烧**，`TargetType.AllEnemies`）悬停 → 「这个敌人将要攻击**所有人**造成3点伤害4次。」✓（单人局也显示）
+- `⚔12×2`（**拆卸**，`TargetType.AnyEnemy`）悬停 → 「这个敌人将要攻击造成12点伤害2次。」✓（**没有**「所有人」）
+
+**还没做**：③罗汉手预览少 4 点、④屏幕闪烁。
+
 # 状态（2026-12-19，v0.2.1418 —— 无来源攻势新意图**铺开到各处**）
 
 v0.2.1417 只接了烟囱一处；这一版把其余无来源伤害全换过来（**闪电球 / 暗黑球保持 `RawAttackIntent` 没动**）：

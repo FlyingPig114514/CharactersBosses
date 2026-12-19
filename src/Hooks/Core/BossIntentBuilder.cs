@@ -140,6 +140,24 @@ public static class BossIntentBuilder
                     built.RemoveAll(i => i is MegaCrit.Sts2.Core.MonsterMoves.Intents.BuffIntent);
             }
             catch { /* 纯显示 */ }
+            // ★ v0.2.1419（用户 2026-12-18 要求 / 2026-12-19 重做）：「所有人」按**单体 / 群体**显示，
+            //   不再按玩家人数。这里是**白名单**：只按牌面 `TargetType` 给 100% 确定的结论，
+            //   其余（`Self` / `Ally` / `Osty` / `None`）返回 null ⇒ 完全不接管、交回原版。
+            //   已经带标记的（我们自己造的「无来源攻势」，例如挂在「强撑」底下的烟囱 5×2）**不覆盖**。
+            try
+            {
+                var cardTarget = card?.TargetType ?? MegaCrit.Sts2.Core.Entities.Cards.TargetType.None;
+                var aoe = Core.BossIntentAoE.FromTargetType(cardTarget);
+                if (aoe.HasValue)
+                {
+                    foreach (var it in built)
+                    {
+                        if (it is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent)
+                            Core.BossIntentAoE.Mark(it, aoe);
+                    }
+                }
+            }
+            catch { /* 纯显示 */ }
             return built;
         }
         finally { StanceBake = savedBake; }

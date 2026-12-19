@@ -131,7 +131,7 @@ internal static class SourcelessAttackIcon
 /// 这正是 v0.2.1410 那次翻车的地方：那版直接继承 `AttackIntent` 并自己拼字，结果整排意图错位。
 /// 这次改成继承我们自己的 <see cref="RawAttackIntent"/>（= 原版 `SingleAttackIntent`）。
 /// </summary>
-internal sealed class SourcelessAttackIntent : RawAttackIntent
+internal sealed class SourcelessAttackIntent : RawAttackIntent, IAllTargetsIntent
 {
     /// <summary>这条攻势是不是**打所有人**（描述里要不要出现「所有人」）。见 <see cref="BossIntentAoE"/>。</summary>
     public bool? HitsAllTargets { get; set; }
@@ -166,7 +166,7 @@ internal sealed class SourcelessAttackIntent : RawAttackIntent
 }
 
 /// <summary>「无来源攻势」（多段，`x×y`）。和单段那个完全对称，只是基类换成 <see cref="RawMultiAttackIntent"/>。</summary>
-internal sealed class SourcelessMultiAttackIntent : RawMultiAttackIntent
+internal sealed class SourcelessMultiAttackIntent : RawMultiAttackIntent, IAllTargetsIntent
 {
     private readonly int _perHit;
 
