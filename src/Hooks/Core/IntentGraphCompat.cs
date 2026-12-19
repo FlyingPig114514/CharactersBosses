@@ -2573,6 +2573,18 @@ internal static class IntentGraphCompat
         {
             var type = sc.Card;
             if (type == null) return null;
+            // ★★ v0.2.1464（用户第 2 条：「物理机**多人/单人意图表要分开**」）：
+            //   多人换牌表 `MultiplayerCardSwap`（例：物理机第 4 回合 冷却剂 → **一心化万**）在规划器那边
+            //   是用「换上来的那张牌」比对的；图里以前一律按剧本那张（单人版）解析 ⇒ 多人局显示的还是单人的牌。
+            try
+            {
+                if (boss != null && MultiplayerCardSwap.IsMultiplayer(boss))
+                {
+                    var swapped = MultiplayerCardSwap.Resolve(type, boss);
+                    if (swapped != null) type = swapped;
+                }
+            }
+            catch { /* 换牌表读不到就按原样 */ }
             var id = ModelDb.GetId(type);
             if (id == null) return null;
             var canonical = ModelDb.GetById<CardModel>(id);

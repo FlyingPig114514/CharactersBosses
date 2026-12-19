@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1463 / 2026-12-19（意图状态机面板诊断：登记面板时打出 pos/size/visible/parent/z，查嘉豪忍/辉星储为什么看不到图）";
+    public const string Tag = "v0.2.1464 / 2026-12-19（意图状态机图：多人局按 MultiplayerCardSwap 换牌（物理机第 4 回合 冷却剂→一心化万））";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
