@@ -1,6 +1,39 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1417**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1418**）
 
 ---
+# 状态（2026-12-19，v0.2.1418 —— 无来源攻势新意图**铺开到各处**）
+
+v0.2.1417 只接了烟囱一处；这一版把其余无来源伤害全换过来（**闪电球 / 暗黑球保持 `RawAttackIntent` 没动**）：
+
+| 位置 | 改法（aoe = 描述里要不要出现「所有人」） |
+|---|---|
+| `BossIntentBuilder` 烟囱（`smokePerHit/smokeHits`） | `SourcelessAttack.Make(…, aoe: true)`（v0.2.1417 已接） |
+| `BossIntentBuilder` 开信刀（`letterOpenerHit`） | aoe: true |
+| `BossIntentBuilder` 点穴（`pressureDamage`） | aoe: true |
+| `BossIntentBuilder` 灾厄层数（`doom`） | aoe: `groupDoom`（`DEATHBRINGER` 或 `IsAoE(card)` 才算全体） |
+| `BossIntentBuilder` 群蛇形态（`serpent`） | aoe: **false**（只打她锁定的那位） |
+| `BossIntentBuilder` 卡戎之灰（`ashes`） | aoe: true |
+| `BossIntentBuilder` 遗忘之魂（`soul`） | aoe: **false** |
+| `BossIntentBuilder` 黑洞（`blackHole`） | aoe: true |
+| `BossIntentBuilder` 速行者（`perDraw×drawCount`） | aoe: true |
+| `BossIntentBuilder` 艾伦·沃克（`AlanWalkerExtra`） | aoe: **false** |
+| `BossOrbSim` **玻璃球**（无索敌）| 新增 `Result.SourcelessHits` + `AddSourcelessDamage`，`AppendIntents` 里单独走新意图，aoe: true；**不吃 `randomAimElsewhere`** |
+| `BossPotionRow.IntentFor` 火焰药水 / 爆裂安瓿 | aoe: `HitsAllPlayers(potion)`（只有爆裂安瓿是全体） |
+| `BossHandPanel.Extra.BuildIntentRow` 独立意图那一排 | aoe 按白名单：**只有**「招架盾」「（单体）」算单体，其余全体 |
+| `CharBossMonster.Turn.PublishVanillaIntents` 无来源合计 | 新意图（`IntentType` 仍 `Attack`，第三方照读），aoe: true |
+
+**全体/单体是照反编译定的**（不是猜的）：
+`TheBombPower` → `CombatState.HittableEnemies`（全体）、`MrStrugglesPower` 同理、
+`ParryingShield.AfterSideTurnEnd` → `Rng.CombatTargets.NextItem(HittableEnemies)`（**单体**）。
+
+实机验证（v0.2.1418）：
+- 状态机第 1 回合：意图排 `⬆ ⚔5×2 📄2 ⬇ 🛡 ⚔4` —— **`⚔5×2`（烟囱）和 `⚔4`（开信刀）都带上了徽章**，
+  分档正确（5 点=第二档波浪刀、4 点=第一档匕首）；
+- 彩虹机第 1 回合：`🛡 ⬆ ⬆ ⚔9` —— **`⚔9`（闪电球）仍是原版素剑，没有徽章**（用户要求保持不变）；
+- `godot.log` 无新增 ERROR（3 条全是 STS2_MCP / 「Invalid Task ID」，mod_log 里是那几个没装对应 mod 的旧「补丁类挂载失败」）。
+
+**还没做**：②「所有人」按单体/群体（**只对原版攻击意图那一条**，白名单式）、③罗汉手预览少 4 点、④屏幕闪烁。
+
 # 状态（2026-12-19，v0.2.1417 —— **重做「无来源攻势」新意图**：只接了烟囱一处，先验证）
 
 用户 2026-12-19 立长任务：「做新意图四项，一直做，直到做完」；新意图要点：

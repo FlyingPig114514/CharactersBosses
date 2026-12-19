@@ -1087,7 +1087,10 @@ public abstract partial class CharBossMonster
                     int sourceless = Core.BossSourcelessDamage.Total(this, out string orbBreak);
                     if (sourceless > 0)
                     {
-                        all.Add(new Core.RawAttackIntent(sourceless));
+                        // v0.2.1418：这条汇总也是无来源伤害 —— 这一份给第三方读（薄荷尖塔 / 随机数预测 / AI 顾问），
+                        // 换成新意图后 `IntentType` 仍是 `Attack`（用户口径：「它本来就应该被算做即将受到的伤害」）。
+                        // 这一整组多数是全体（冰雹风暴 / 炸弹 / 球被动群体 / 水银沙漏 / 黑洞 / 欧米伽）⇒ aoe: true。
+                        all.Add(Core.SourcelessAttack.Make(sourceless, 1, aoe: true));
                         if (_orbIntentLogs++ < 10)
                         {
                             Logger.Log($"[CharBoss] 原版意图：补进无来源伤害 {sourceless} 点（{orbBreak}）" +

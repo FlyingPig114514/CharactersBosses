@@ -309,8 +309,13 @@ public partial class BossHandPanel
                 if (node == null) continue;
                 // 必须先入树（_Ready 建好内部节点）再 UpdateIntent，否则空引用
                 row.AddChild(node);
-                node.UpdateIntent(new RawAttackIntent(damage), TargetsOf(boss), boss.Creature);
-                Logger.Log($"[CharBoss] 独立意图（{kind}）: {damage} 点");
+                // v0.2.1418：这一整排都是**无来源伤害** ⇒ 新意图「无来源攻势」。
+                // 全体 / 单体照反编译定：`TheBombPower` / `MrStrugglesPower` / 冰雹风暴… 都是
+                // `CombatState.HittableEnemies`（全体）；只有 **招架盾**（`ParryingShield` 走
+                // `Rng.CombatTargets.NextItem(HittableEnemies)`）和**充能球被动（单体）**是单体。
+                bool aoe = !(kind.Contains("招架盾") || kind.Contains("（单体）"));
+                node.UpdateIntent(Core.SourcelessAttack.Make(damage, 1, aoe: aoe), TargetsOf(boss), boss.Creature);
+                Logger.Log($"[CharBoss] 独立意图（{kind}）: {damage} 点（无来源攻势意图，{(aoe ? "全体" : "单体")}）");
             }
 
             // 走原版伤害管道的那些（每次渲染重算，所以数字会随力量/易伤变化）

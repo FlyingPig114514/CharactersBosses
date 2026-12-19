@@ -31,6 +31,14 @@ internal sealed class BossOrbSim
     internal sealed class Result
     {
         public Dictionary<int, int> DamageHits { get; } = new();   // 单次伤害 → 次数
+
+        /// <summary>
+        /// **玻璃球**激发的伤害（v0.2.1418）：它**没有索敌**（不像闪电 / 暗黑球那样先打奥斯提 / 瓦皮），
+        /// 所以按用户口径归到「无来源伤害」那一类 ⇒ 用新意图「无来源攻势」显示。
+        /// 单独记一份，`AppendIntents` 里才会用不同的意图类。
+        /// </summary>
+        public Dictionary<int, int> SourcelessHits { get; } = new();
+
         public int BlockHits { get; private set; }
         public int TotalDamage { get; private set; }
 
@@ -38,6 +46,13 @@ internal sealed class BossOrbSim
         {
             if (perHit <= 0 || times <= 0) return;
             DamageHits[perHit] = DamageHits.TryGetValue(perHit, out var n) ? n + times : times;
+            TotalDamage += perHit * times;
+        }
+
+        internal void AddSourcelessDamage(int perHit, int times)
+        {
+            if (perHit <= 0 || times <= 0) return;
+            SourcelessHits[perHit] = SourcelessHits.TryGetValue(perHit, out var n) ? n + times : times;
             TotalDamage += perHit * times;
         }
 
@@ -205,6 +220,14 @@ internal sealed class BossOrbSim
                 : new RawAttackIntent(damage));
         }
 
+        // **玻璃球**（无索敌）⇒ 无来源攻势新意图；它不吃 randomAimElsewhere（本来就不锁定谁）
+        foreach (var (perHit, times) in result.SourcelessHits)
+        {
+            int damage = Math.Max(0, perHit - pendingDrop);
+            if (damage <= 0) continue;
+            intents.Add(SourcelessAttack.Make(damage, times, aoe: true));
+        }
+
         // 冰球激发 = 格挡
         if (result.BlockHits > 0) intents.Add(new DefendIntent());
     }
@@ -290,7 +313,10 @@ internal sealed class BossOrbSim
         //（用户实测）。现在意图用的是 RawAttackIntent，它的数字取自 GetTotalDamage、
         // **不会**再被 Hook.ModifyDamage 加一次力量，所以可以放心把集中算进来。
         int baseDamage = BossOrbMath.EvokeDamageOf(orb, _startFocus);
-        result.AddDamage(baseDamage + _focus, times);
+        // ★ v0.2.1418：**玻璃球**没有索敌 ⇒ 归「无来源伤害」（新意图）；闪电 / 暗黑球保持原样
+        //   （它们已经改成先索敌奥斯提 / 瓦皮，用户明确要求显示不变）。
+        if (orb is GlassOrb) result.AddSourcelessDamage(baseDamage + _focus, times);
+        else result.AddDamage(baseDamage + _focus, times);
 
         // ★ v0.2.474（用户 2026-11-07：「激发电球似乎没有标注『雷霆』的伤害」）：
         //   「雷霆」(`Thunder`) 是一张能力牌，效果是「每当你**激发**闪电充能球时，
