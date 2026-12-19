@@ -506,13 +506,40 @@ internal static class IntentGraphCompat
         // ② 布局（单位 = 格）：一行放不下就换行；每行上面先放「标签块」再放图标格
         var pos = new (float X, float LabelY, float IconY, float W)[n];
         float maxX = 0f, maxY = 0f, cursorY = 0f;
+        // 平衡分行（循环外一片、循环内一片）：见下面那个 plannedEnd 的注释
+        List<(int From, int ToExcl)>? plannedRows = null;
+        try
+        {
+            if (graphRows == null && n > 0)
+            {
+                plannedRows = new List<(int From, int ToExcl)>();
+                int loopStart0 = loopFromEff > 0 ? Math.Min(loopFromEff - 1, n) : n;
+                AddBalancedRows(plannedRows, 0, loopStart0, turnWidth);
+                if (loopStart0 < n) AddBalancedRows(plannedRows, loopStart0, n, turnWidth);
+            }
+        }
+        catch { plannedRows = null; }
         int rowStart = 0;
         while (rowStart < n)
         {
             int rowEnd = rowStart;
             float x = 0f;
+            // ★★ v0.2.1473（用户 2026-12-19：「**能不能分的均匀一点**？欧米伽观 1~4 一行、5~8 一行、9~12 一行」）：
+            //   以前是**贪心填满**（一行塞到 22 格为止）⇒ 8 回合的循环外会挤成 7+1，留一个孤零零的 T8。
+            //   现在先按 plannedRows（**平衡分行**：循环外一片、循环内一片，各自均分成几行）走。
+            int plannedEnd = rowStart;
+            if (plannedRows != null)
+            {
+                for (int k = 0; k < plannedRows.Count; k++)
+                {
+                    if (plannedRows[k].From != rowStart) continue;
+                    plannedEnd = plannedRows[k].ToExcl;
+                    break;
+                }
+            }
             while (rowEnd < n)
             {
+                if (plannedEnd > rowStart) { if (rowEnd >= plannedEnd) break; }
                 // ★ v0.2.1457：阶段边界强制换行（`GraphRows`）—— 一阶段一行，不再自动把两个阶段挤到同一行
                 if (rowEnd > rowStart && rowStartAt.Contains(rowEnd)) break;
                 float w = turnWidth[rowEnd];
@@ -670,6 +697,26 @@ internal static class IntentGraphCompat
     private static int _sizeLogs;
     private static int _panelLogs;
 
+    /// <summary>
+    /// ★ v0.2.1473：把 [from, to) 这一片回合**均分**成几行（每行宽度不超过 MaxRowWidth）。
+    /// 行数 = ceil(总宽 / MaxRowWidth)，然后**按回合数均分**，不会出现「7 个 + 1 个」那种别扭排法。
+    /// </summary>
+    private static void AddBalancedRows(List<(int From, int ToExcl)> rows, int from, int toExcl, float[] width)
+    {
+        try
+        {
+            if (rows == null || width == null || toExcl <= from) return;
+            float total = 0f;
+            for (int i = from; i < toExcl; i++) total += width[i] + BlockGap;
+            if (total > 0f) total -= BlockGap;
+            int lines = Math.Max(1, (int)Math.Ceiling(total / Math.Max(1f, MaxRowWidth)));
+            int count = toExcl - from;
+            int per = Math.Max(1, (int)Math.Ceiling(count / (double)lines));
+            for (int i = from; i < toExcl; i += per)
+                rows.Add((i, Math.Min(toExcl, i + per)));
+        }
+        catch { /* 忽略 */ }
+    }
     /// <summary>一个回合占的宽度（格）。照原版 <c>GetMoveWidth</c>：图标重叠 0.33 格。</summary>
     private static float MoveWidth(int iconCount)
     {
