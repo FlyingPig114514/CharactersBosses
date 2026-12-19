@@ -888,6 +888,16 @@ internal static class IntentGraphCompat
         int skillsThisTurn = 0;     // 本回合已经打出的技能牌张数（开信刀的计数）
         int loDamage = Core.StatusBossMath.LetterOpenerDamage(boss);
 
+        // ★ v0.2.1429（用户 2026-12-19）：**非当前回合**也要把规划器那几个「本回合累计」量算上。
+        //   照 `BossScriptPlanner.Plan` 的写法抄（行号见 STATUS）：
+        //     · etherealPlanned      :288 / :763 / :865-871 —— 本回合打出的虚无牌数（亡魂牵引的段数）
+        //     · starsGainedThisTurn  :1001-1005           —— 本回合获得的辉星（辐射的段数）
+        //     · xHits                :653 / :726           —— X 费牌的段数
+        //   ⚠ 按用户口径：只算**本回合内**会到账的临时加成，永久力量 / 永久集中一律不算
+        //     （这几个量本身都是「本回合累计」，天然符合）。
+        int etherealPlanned = 0;
+        int starsGainedThisTurn = 0;
+
         // ★★ v0.2.1425（用户 2026-12-19：「故障机器人 boss 的意图中没有包含充能球的伤害」）：
         //   **充能球那一段不在 `IntentsFor` 里** —— 激发 / 生成球的伤害是 `BossScriptPlanner`
         //   用 `BossOrbSim` 按剧本逐张牌 `Predict` 再 `AppendIntents` 追加的，
@@ -920,7 +930,10 @@ internal static class IntentGraphCompat
                         smokePerHit: smStackThisTurn,
                         smokeHits: Core.StatusBossMath.StatusCardsGenerated(card),
                         letterOpenerHit: Core.StatusBossMath.IsSkillForLetterOpener(card, skillsThisTurn) ? loDamage : 0,
-                        pendingStatusCards: statusesThisTurn);
+                        pendingStatusCards: statusesThisTurn,
+                        etherealBefore: etherealPlanned,
+                        starHits: SafeEntryOf(card) == "RADIATE" ? starsGainedThisTurn : -1,
+                        xHits: IsXCost(card) ? Math.Max(1, orbEnergy) : 0);
                 if (playedHere) playOrd++;
                 // 充能球（激发 / 生成）—— 照 `BossScriptPlanner` 同一套模拟，把球伤挂到这张牌底下
                 // （**当前回合用的就是规划器那份**，球伤已经在里面了，再加就双份 ⇒ 跳过 AppendIntents，
@@ -1005,6 +1018,34 @@ internal static class IntentGraphCompat
             {
                 statusesThisTurn += Core.StatusBossMath.StatusCardsGenerated(card);
                 if (Core.StatusBossMath.IsSkill(card)) skillsThisTurn++;
+                // 虚无牌 / 本回合获得的辉星（照 `BossScriptPlanner` :866-875 / :1001-1005）
+                try
+                {
+                    if (card.Keywords != null
+                        && card.Keywords.Contains(MegaCrit.Sts2.Core.Entities.Cards.CardKeyword.Ethereal))
+                        etherealPlanned++;
+                }
+                catch { /* 忽略 */ }
+                try
+                {
+                    int gained = Math.Max(0, (int)Math.Round(ReadVar(card, "Stars")))
+                                 + Math.Max(0, (int)Math.Round(ReadVar(card, "Star")));
+                    starsGainedThisTurn += gained;
+                }
+                catch { /* 忽略 */ }
+                // 粗略扣能量（只用来给 X 费牌估 X）
+                try
+                {
+                    if (!IsXCost(card))
+                    {
+                        int c = 0;
+                        try { if (card.DynamicVars.TryGetValue("Cost", out var cv) && cv != null) c = (int)Math.Round(cv.BaseValue); }
+                        catch { c = 0; }
+                        if (c > 0) orbEnergy = Math.Max(0, orbEnergy - c);
+                    }
+                    else orbEnergy = 0;
+                }
+                catch { /* 忽略 */ }
                 if (smStackThisTurn <= 0 && Core.StatusBossMath.IsSmokestackCard(card))
                     smStackThisTurn = Core.StatusBossMath.CardSmokestackDamage(card);
             }
@@ -1098,8 +1139,22 @@ internal static class IntentGraphCompat
 
     private static readonly HashSet<string> _intentErrLogged = new(StringComparer.Ordinal);
 
+    /// <summary>牌面 entry（读不到就空串）—— 给 `Aggregate` 里判「辐射」这类特例用。</summary>
+    private static string SafeEntryOf(CardModel? card)
+    {
+        try { return card?.Id?.Entry ?? string.Empty; } catch { return string.Empty; }
+    }
+
+    /// <summary>是不是 X 费牌（`EnergyCost.CostsX`）。</summary>
+    private static bool IsXCost(CardModel? card)
+    {
+        try { return card != null && card.EnergyCost != null && card.EnergyCost.CostsX; }
+        catch { return false; }
+    }
+
     private static List<AbstractIntent> SafeIntents(CardModel card, Creature? target, Creature? owner,
-        int smokePerHit = 0, int smokeHits = 0, int letterOpenerHit = 0, int pendingStatusCards = 0)
+        int smokePerHit = 0, int smokeHits = 0, int letterOpenerHit = 0, int pendingStatusCards = 0,
+        int etherealBefore = 0, int starHits = -1, int xHits = 0)
     {
         try
         {
@@ -1107,6 +1162,7 @@ internal static class IntentGraphCompat
             var list = BossIntentBuilder.IntentsFor(card, target, 0, 0,
                 smokePerHit: smokePerHit, smokeHits: smokeHits,
                 letterOpenerHit: letterOpenerHit, pendingStatusCards: pendingStatusCards,
+                etherealBefore: etherealBefore, starHits: starHits, xHits: xHits,
                 aoeFromCaller: true);
             if ((list == null || list.Count == 0) && _intentErrLogged.Count < 40)
             {

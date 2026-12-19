@@ -33,6 +33,20 @@
 这几个累计量照 `BossScriptPlanner` 的写法补进 `Aggregate`（`Aggregate` 已经抄了
 `smStackThisTurn` / `statusesThisTurn` / `skillsThisTurn` 三份，照着加即可）。
 
+## ✅ v0.2.1429：非当前回合的累计量已补（三份）
+
+`Aggregate` 现在多抄了三份规划器的「本回合累计」（照 `BossScriptPlanner.Plan` 的写法）：
+`etherealPlanned`（虚无牌数 → `etherealBefore`，亡魂牵引的段数）、`starsGainedThisTurn`（本回合获得的辉星
+→ `starHits`，辐射的段数，判据 `entry=="RADIATE"`）、`xHits`（X 费牌 → `xHits`，用 `turn.Energy` 逐张扣减估 X）。
+实机（`fight REGENT_STAR_BOSS_ENCOUNTER`）：
+`意图状态机图（REGENT_BOSS#2）：8 个回合 —— T1=[Buff,Attack 4,Attack 6×2,Attack 4] … T4=[Buff,Attack 7×7] … T8=[Attack 7×7,Defend,Buff]`
+（星尘/辐射那种「段数 = 辉星」现在有数了）；`godot.log` 只有一直存在的两类旧错（`Property set method not found`
+= STS2_MCP、`Invalid Task ID` = Godot 线程池），本改动无新增错误。
+
+**仍未做的（可选项）**：`extraHits` 的其余组成（刀系 `pendingBladeHits` / `HelixExtraHits` / 猛晃的
+`ostyAttacksThisTurn`）还没抄 —— 那几张牌在非当前回合仍按 1 段画；X 费的 X 是用 `turn.Energy` 逐张扣减**估**的
+（规划器用的是真实 `cost`）。
+
 ## 还没做（下一轮照着抄就行，行号已核）
 
 把 `Aggregate` 里缺的四个累计量按 `BossScriptPlanner.Plan` 的写法补上（都在那一个循环里）：
