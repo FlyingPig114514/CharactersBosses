@@ -1,4 +1,28 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1413**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1414**）
+
+---
+# 状态（2026-12-19，v0.2.1414 —— 意图状态机面板收尾：标签左对齐 / 第 1 回合卡名 / 当前回合高亮闪烁）
+
+user 2026-12-19 又三条（截图逐条复现）：
+1. **最左侧卡名超出框外 / 把框搞大一点** → 根因是 `MakeLabel` 的 `Align` 我写了 `"center"`：
+   原版 `DrawLabel` 里 `Align != "left"` 会用 `labelFont.GetStringSize(**整段含 \n 的 text**)` 的一半去左移**每一行**，
+   多行时那个宽度不是本行宽 ⇒ 最左一列被推出框外。改成 `Align = "left"`（文本块居中我们按
+   `labelX = X + (W − 标签宽)/2` 自己算好了），框宽也随之够用。
+2. **第 1 回合的卡名没显示** → 状态机剧本第 1 回合是 `Turn("", 1, …)`（`Note` 为空），标签只剩 `T1`。
+   新增 `NoteFromCards(turn)`：`Note` 为空时用这一回合的**卡名**兜底（升级加 `+`）⇒ 现在读作
+   `T1 / 烟囱、强撑、散射炮`。
+3. **当前回合的意图要闪烁**（意图状态机原本的功能）→ 原版 `NIntentGraphCanvas.DrawGlow` 是拿
+   `StateLogPatches.FullStateLog` 里的 `state.Id` 去比 `Move.Ids`，**恰好匹配一个**才画光晕
+   （透明度 `0.3+0.4·sin(t)` ⇒ 看着就是闪）。我们的怪物状态机只有 `BossThinkState` + 空 `PlayState`，
+   永远匹配不上。现在**前缀接管** `DrawGlow`：按 `boss.TurnNumber`（玩家回合里它已等于「即将到来的那一回合」）
+   算出当前回合的 `Move.Id`（`TurnLabel`），调它自己的 `DrawMoveGlow` 画那一格。
+   `__args` 取参、`Monster` 属性不是 `CharBossMonster` 就 `return true` 交回原版。
+
+实机（v0.2.1414，`fight DEFECT_STATUS_BOSS_ENCOUNTER`）：面板 T1 那格带光晕在闪，
+标签 `x+1 / 7. 电击、高速脱离、防御` 完整落在框内，T1 有卡名。
+
+**⚠ 仍未做**：新意图「无来源攻势」重做、「所有人」白名单、罗汉手被低估 4 点、屏幕闪烁。
+
 
 **v0.2.1410 的新意图 +「所有人」判定已经整体回滚**（见下面 v0.2.1412 那一节）。
 **意图状态机（Intent Graph 2）的面板这一版重做了**（见 v0.2.1413 那节）。

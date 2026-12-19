@@ -123,6 +123,29 @@ internal static class IntentGraphCompat
             }
             catch { /* 没有这个入口也不影响建图 */ }
 
+            // ④ NIntentGraphCanvas.DrawGlow(List<Move>) —— **当前回合那一格高亮/闪烁**
+            //   原版是拿「状态机日志里的 state.Id」去比对 `Move.Ids`；我们的图是按剧本回合合成的，
+            //   永远匹配不上 ⇒ 一格都不亮。用户 2026-12-19：「让对应当前回合的意图会闪烁（原本的功能）」。
+            try
+            {
+                var tCanvas = gen.Assembly.GetType("IntentGraph2.Scenes.NIntentGraphCanvas", false);
+                if (tCanvas != null)
+                {
+                    _mDrawMoveGlow = tCanvas.GetMethod("DrawMoveGlow",
+                        BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                    var drawGlow = tCanvas.GetMethod("DrawGlow",
+                        BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                    var preGlow = typeof(IntentGraphCompat).GetMethod(nameof(DrawGlowPrefix),
+                        BindingFlags.Static | BindingFlags.NonPublic);
+                    if (drawGlow != null && preGlow != null && _mDrawMoveGlow != null)
+                    {
+                        harmony.Patch(drawGlow, prefix: new HarmonyMethod(preGlow));
+                        patched++;
+                    }
+                }
+            }
+            catch { /* 没有这个入口也不影响建图 */ }
+
             _installed = patched > 0;
             Logger.Log($"[CharBoss] 意图状态机（Intent Graph）兼容：已挂上 {patched} 个入口（" +
                        "每回合 1 个节点；攻势每张牌一个；其余同类合并；塞状态牌累加；充能球按球种分激发/被动；" +
@@ -245,6 +268,46 @@ internal static class IntentGraphCompat
         }
     }
 
+    // ── 当前回合那一格的高亮（闪烁）──────────────────────────────────────────
+    //   原版 `NIntentGraphCanvas.DrawGlow(List<Move>)`：从 `StateLogPatches.FullStateLog` 里取状态机的
+    //   历史 state.Id，再拿 `Move.Ids` 去匹配，**恰好匹配到一个**就画那一格的光晕
+    //   （光晕透明度是 `0.3 + 0.4*sin(t)` ⇒ 看着就是「闪烁」）。
+    //   我们的图没有对应的 `MoveState`（怪物状态机只有 BossThinkState / 一个空 PlayState），
+    //   所以永远匹配不上 ⇒ 一格都不亮。这里直接用前缀接管：按 `boss.TurnNumber` 找到当前回合那个 Move，
+    //   调它自己的 `DrawMoveGlow` 画出来。
+    private static MethodInfo? _mDrawMoveGlow;
+
+    private static bool DrawGlowPrefix(object __instance, object[] __args)
+    {
+        try
+        {
+            if (_mDrawMoveGlow == null || __instance == null || __args == null || __args.Length == 0) return true;
+            if (__args[0] is not System.Collections.IList moves || moves.Count == 0) return true;
+            var monsterProp = __instance.GetType().GetProperty("Monster",
+                BindingFlags.Public | BindingFlags.Instance);
+            if (monsterProp?.GetValue(__instance) is not Monsters.CharBossMonster boss) return true;   // 不是我们的 Boss ⇒ 交回原版
+
+            var script = boss.Def?.ScriptForAct(boss.ActIndex);
+            if (script == null) return true;
+            int turn = Math.Max(1, boss.TurnNumber) - 1;          // 0 起；玩家回合里 TurnNumber 已经是「即将到来的那一回合」
+            int n = moves.Count;
+            if (turn < 0) turn = 0;
+            if (turn >= n) turn = n - 1;
+            string id = TurnLabel(turn, script.LoopFrom, script.LoopLength);
+
+            foreach (var m in moves)
+            {
+                if (m == null) continue;
+                var idProp = m.GetType().GetProperty("Id", BindingFlags.Public | BindingFlags.Instance);
+                if (idProp?.GetValue(m) is not string mid || !string.Equals(mid, id, StringComparison.Ordinal)) continue;
+                _mDrawMoveGlow.Invoke(__instance, new[] { m });
+                break;
+            }
+            return false;   // 画过了，不再走原版（原版那条对我们永远匹配不到）
+        }
+        catch { return true; }
+    }
+
     // ── 建图 ────────────────────────────────────────────────────────────────
     // ⚠⚠ v0.2.1412（2026-12-19）：**图里的坐标 / Width / Height 一律是「格」，不是像素！**
     //   Intent Graph 2 的 `NIntentGraph.Graph` setter 与 `NIntentGraphCanvas._Draw` 都这么算（反编译原文）：
@@ -313,7 +376,7 @@ internal static class IntentGraphCompat
         {
             specsByTurn.Add(Aggregate(boss, turns[i]));
             string id = TurnLabel(i, script.LoopFrom, script.LoopLength);
-            var lines = BuildLabelLines(id, turns[i].Note);
+            var lines = BuildLabelLines(id, turns[i]);
             labelLines.Add(lines);
             float lw = 0f;
             foreach (var ln in lines) lw = Math.Max(lw, TextWidthCells(ln));
@@ -461,10 +524,14 @@ internal static class IntentGraphCompat
     /// 原版 <c>NIntentGraphCanvas.DrawLabel</c> 本来就是按 <c>'\n'</c> 拆行画（行距 fontSize+2），
     /// 所以只要我们自己插换行符，名字就不会溢出框外。
     /// </summary>
-    private static List<string> BuildLabelLines(string id, string? note)
+    private static List<string> BuildLabelLines(string id, BossTurn? turn)
     {
         var lines = new List<string> { id };
-        string text = (note ?? string.Empty).Trim();
+        string text = (turn?.Note ?? string.Empty).Trim();
+        // ★ v0.2.1414（用户 2026-12-19：「第一回合的卡牌名字没有显示」）：
+        //   有的回合剧本 `Note` 是空的（状态机第 1 回合就是 `Turn("", 1, …)`）⇒ 标签只有个 T1。
+        //   这时**直接用那一回合的卡名兜底**（升级的加个 +）。
+        if (text.Length == 0) text = (NoteFromCards(turn) ?? string.Empty).Trim();
         if (text.Length == 0) return lines;
         if (text.Length > MaxNoteChars) text = text.Substring(0, MaxNoteChars) + "…";
         float used = 0f;
@@ -483,6 +550,37 @@ internal static class IntentGraphCompat
         }
         if (cur.Length > 0) lines.Add(cur);
         return lines;
+    }
+
+    /// <summary>剧本没写回合备注时，用这一回合的卡名拼一条（`强撑、防御`）。</summary>
+    private static string NoteFromCards(BossTurn? turn)
+    {
+        try
+        {
+            if (turn?.Cards == null || turn.Cards.Count == 0) return string.Empty;
+            var names = new List<string>();
+            foreach (var sc in turn.Cards)
+            {
+                if (sc?.Card == null) continue;
+                string one = string.Empty;
+                try
+                {
+                    var id = ModelDb.GetId(sc.Card);
+                    if (id != null)
+                    {
+                        var proto = ModelDb.GetById<CardModel>(id);
+                        if (proto != null) one = proto.Title ?? string.Empty;
+                    }
+                }
+                catch { one = string.Empty; }
+                if (one.Length == 0) { try { one = sc.Card.Name; } catch { one = string.Empty; } }
+                if (one.Length == 0) continue;
+                if (sc.Upgraded) one += "+";
+                names.Add(one);
+            }
+            return string.Join("、", names);
+        }
+        catch { return string.Empty; }
     }
 
     private static string TurnLabel(int index, int loopFrom, int loopLength)
@@ -580,7 +678,11 @@ internal static class IntentGraphCompat
                 if (name == "X") args[i] = x;
                 else if (name == "Y") args[i] = y;
                 else if (name == "Text") args[i] = text;
-                else if (name == "Align") args[i] = "center";   // 原版 AddMoveName 就是这么写的
+                // ⚠ 必须写 "left"：`DrawLabel` 里 `Align != "left"` 会用
+                //   `labelFont.GetStringSize(**整段含 \n 的 text**)` 的一半去左移每一行，
+                //   多行时那个宽度不是「本行宽」⇒ 最左那一列的名字会被推到框外（用户 2026-12-19 截图）。
+                //   文本块的居中我们自己按 `labelX = X + (W - 标签宽)/2` 算好了。
+                else if (name == "Align") args[i] = "left";
                 else if (name == "FontSize") args[i] = 15;
                 else args[i] = pt.IsValueType ? Activator.CreateInstance(pt) : null;
             }
