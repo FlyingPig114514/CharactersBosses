@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -268,7 +268,13 @@ internal static class IntentGraphCompat
     ///   （图被它压在下面）。这三只的共同点是「手里牌多、手牌栏大」。
     ///   ⇒ 两者互斥：**图面板可见时，把手牌栏整块藏起来**（图一收就自动回来）。
     /// </summary>
-    internal static bool AnyPanelVisible()
+    internal static bool AnyPanelVisible() => AnyPanelOverlapping(null);
+
+    /// <summary>
+    /// v0.2.1470（用户：「这个时候他的意图怎么不显示了？」）：上一版只要图可见就把整块手牌栏藏掉
+    /// ⇒ 每张牌下面的意图都看不见了。现在只在图**真的压到手牌栏那块矩形**时才让位。
+    /// </summary>
+    internal static bool AnyPanelOverlapping(Godot.Rect2? myRect)
     {
         try
         {
@@ -277,7 +283,14 @@ internal static class IntentGraphCompat
                 var p = _panels[i];
                 if (p == null || !Godot.GodotObject.IsInstanceValid(p)) { _panels.RemoveAt(i); continue; }
                 if (p is not Godot.CanvasItem ci) { _panels.RemoveAt(i); continue; }
-                try { if (ci.IsVisibleInTree()) return true; }
+                try
+                {
+                    if (!ci.IsVisibleInTree()) continue;
+                    if (myRect == null) return true;
+                    if (ci is not Godot.Control ctrl) return true;
+                    var g = ctrl.GetGlobalRect();
+                    if (g.Intersects(myRect.Value)) return true;
+                }
                 catch { _panels.RemoveAt(i); }
             }
         }
@@ -445,6 +458,18 @@ internal static class IntentGraphCompat
         var turnWidth = new float[n];
         var labelWidth = new float[n];
         var buffsByTurn = ComputeTurnBuffs(boss, script);      // ★ v0.2.1437：跨回合 buff
+        // ★★ v0.2.1470（用户 2026-12-19：「**为什么他的第八回合还是不在循环内？他的循环一直都是 5~8 啊！**」）：
+        //   各剧本的 `LoopFrom` **约定不统一**：塔罗愚写 10（1 起）、辉星储写 4（0 起，注释「之后 5～8 循环」）、
+        //   巨石战写 5（注释「之后 6～8 循环」也是 0 起）。图里以前一律按 1 起算 ⇒ 辉星储把第 4 回合也当成 x、
+        //   第 9 格多出个 x+4。
+        //   判据：`LoopFrom + LoopLength == 回合数` ⇒ 那是**0 起**（正好铺到最后）；否则按 1 起。
+        int loopFromEff = script.LoopFrom;
+        try
+        {
+            if (loopFromEff > 0 && script.LoopLength > 0 && loopFromEff + script.LoopLength == n)
+                loopFromEff += 1;
+        }
+        catch { /* 忽略 */ }
         // ★ v0.2.1449：**整份剧本共用一份球模拟**（球列要跨回合累计：第 3 回合打进的黑球，第 4/5 回合才激发）
         BossOrbSim? sharedOrbSim = null;
         try
@@ -457,7 +482,7 @@ internal static class IntentGraphCompat
         {
             specsByTurn.Add(Aggregate(boss, turns[i], i,
                 i < buffsByTurn.Count ? buffsByTurn[i] : null, sharedOrbSim));
-            string id = TurnLabel(i, script.LoopFrom, script.LoopLength, script.LoopLabelOffset);
+            string id = TurnLabel(i, loopFromEff, script.LoopLength, script.LoopLabelOffset);
             var lines = BuildLabelLines(id, turns[i], boss, i);
             labelLines.Add(lines);
             float lw = 0f;
@@ -539,7 +564,7 @@ internal static class IntentGraphCompat
         {
             var turn = turns[i];
             var icons = MakeIcons(specsByTurn[i], pos[i].X, pos[i].IconY);
-            string id = TurnLabel(i, script.LoopFrom, script.LoopLength, script.LoopLabelOffset);
+            string id = TurnLabel(i, loopFromEff, script.LoopLength, script.LoopLabelOffset);
             var move = MakeMove(id, id, pos[i].X, pos[i].IconY, icons);
             if (move != null) moves.Add(move);
             // 标签左对齐（原版多行 + center 会把整段宽算错），X 自己居中到回合块上
@@ -554,7 +579,7 @@ internal static class IntentGraphCompat
             if (rowStartAt.Contains(i + 1)) continue;      // ★ v0.2.1457：阶段之间不画顺序箭头
             AddArrow(arrows, pos[i], pos[i + 1]);
         }
-        int loopFrom = script.LoopFrom, loopLen = script.LoopLength;
+        int loopFrom = loopFromEff, loopLen = script.LoopLength;
         if (graphRows != null)
         {
             // ★ v0.2.1457：每一行各自一条回边（例：轰击储 第 1 行「轰击」自环、第 2 行「x+1 ← x+2」）

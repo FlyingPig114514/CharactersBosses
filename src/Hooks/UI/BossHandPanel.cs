@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -160,7 +160,7 @@ public partial class BossHandPanel : Control
             //   两者互斥：**意图状态机面板一出来，手牌栏整块让位**；图收了自动回来。
             try
             {
-                if (Core.IntentGraphCompat.AnyPanelVisible())
+                if (Core.IntentGraphCompat.AnyPanelOverlapping(GetGlobalRect()))
                 {
                     if (Visible) Visible = false;
                     return;
