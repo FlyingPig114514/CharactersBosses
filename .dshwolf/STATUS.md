@@ -1,6 +1,23 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1431**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1432**）
 
 ---
+# 🔥 v0.2.1432（已修+已验）：「无来源攻势」图标空白、只剩数字（用户看到的是 `44`）
+
+**根因**：`NIntent.UpdateVisuals` 画图标走的是
+`PreloadManager.Cache.GetTexture2D(IntentAnimData.GetAnimationFrame(动画名, i))`，
+而那个 cache **只认被预载过的资源** —— 我们注册给 `IntentAnimData` 的 5 张
+`res://CharacterBosses/images/intents/sourceless_attack_N.png` **从来没进过预载清单**
+⇒ 拿到 null（`godot.log`：`[WARN] Asset not cached: res://CharacterBosses/images/intents/sourceless_attack_3.png`）
+⇒ `_intentSprite.Texture` 为空 ⇒ **图标空白、数字孤立**；两条各 4 点的意图挨一起就成了 `44`。
+
+**修法**：`Patches\BossCombatPreloadPatch.cs` 的 `BossPreloadAssets.For`（`PreloadManager.GetCombatAssetPaths` 后置）
+里 `AddOne(paths, "res://CharacterBosses/images/intents/sourceless_attack_N.png")` × 5。
+
+**实机**（v0.2.1432，`fight REGENT_STAR_BOSS_ENCOUNTER`）：
+- 图标恢复（原版剑 + 左下灰墓碑玫瑰 + 红斜杠），数字回位、字体正常 —— 截图 `.tmp\shots\v37_icon.png`；
+- `godot.log` 里 `sourceless_attack_*` 的 `Asset not cached` **0 条**（剩 52 条全是原版自己的
+  `enchantments/*.png` / `card.tscn` / `dev_console.tscn` 之类，与本模组无关）。
+
 # 状态（2026-12-19，v0.2.1430 / 1431 —— 图的两处补齐：弹幕齐射段数 + 进阶/恐惧档位）
 
 用户 2026-12-19：「有 boss 恐惧模式下和普通模式下的意图是不一样的，进阶间的也不完全一样，可能需要分成几个档」。
