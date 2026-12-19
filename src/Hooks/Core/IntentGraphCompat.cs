@@ -1013,13 +1013,13 @@ internal static class IntentGraphCompat
                         }
                         catch { dmg = 0; }
                         if (dmg <= 0) dmg = (int)Math.Round(ReadVar(card, "Damage"));
+                        // ★★ v0.2.1433（用户 2026-12-19 截图：「意图状态机界面里无来源伤害是有两把短剑」）：
+                        //   `Icon.ImageResourcePath` 在 Intent Graph 里是**叠在原版图标上的附加图**
+                        //   （`DrawIcon` 先画按 IntentType 的原版图标，再 `TryDrawDetailedIconIntent` 画这张），
+                        //   **替换不了** ⇒ 那一格变成「原版攻势短剑 + 我们的图（里面又是一把匕首+徽章）」=两把短剑。
+                        //   所以图里**不再填 ImagePath**，回原版攻势图标（一格一个，干净）；
+                        //   手牌栏那边仍然是「剑 + 为你而死徽章 + 红斜杠」那个图标（`GetAnimation`/`IntentAnimData`）。
                         string srcImg = null;
-                        try
-                        {
-                            if (it is SourcelessAttackIntent || it is SourcelessMultiAttackIntent)
-                                srcImg = SourcelessAttackIcon.PathFor(dmg * Math.Max(1, hits));
-                        }
-                        catch { srcImg = null; }
                         specs.Add(new IconSpec
                         {
                             Type = IntentType.Attack,
