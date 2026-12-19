@@ -387,9 +387,18 @@ internal static class IntentGraphCompat
         var turnWidth = new float[n];
         var labelWidth = new float[n];
         var buffsByTurn = ComputeTurnBuffs(boss, script);      // ★ v0.2.1437：跨回合 buff
+        // ★ v0.2.1449：**整份剧本共用一份球模拟**（球列要跨回合累计：第 3 回合打进的黑球，第 4/5 回合才激发）
+        BossOrbSim? sharedOrbSim = null;
+        try
+        {
+            var pcs0 = boss.Shadow?.PlayerCombatState;
+            if (pcs0 != null) sharedOrbSim = new BossOrbSim(boss.Creature, pcs0.OrbQueue);
+        }
+        catch { sharedOrbSim = null; }
         for (int i = 0; i < n; i++)
         {
-            specsByTurn.Add(Aggregate(boss, turns[i], i, i < buffsByTurn.Count ? buffsByTurn[i] : null));
+            specsByTurn.Add(Aggregate(boss, turns[i], i,
+                i < buffsByTurn.Count ? buffsByTurn[i] : null, sharedOrbSim));
             string id = TurnLabel(i, script.LoopFrom, script.LoopLength);
             var lines = BuildLabelLines(id, turns[i], boss, i);
             labelLines.Add(lines);
@@ -870,7 +879,7 @@ internal static class IntentGraphCompat
 
     // ── 图标聚合（R2–R7）──────────────────────────────────────────────────
     private static List<IconSpec> Aggregate(CharBossMonster boss, BossTurn turn, int turnIndex = -1,
-        TurnBuffs? buffs = null)
+        TurnBuffs? buffs = null, BossOrbSim? sharedOrbSim = null)
     {
         // ★★ v0.2.1427（用户 2026-12-19）：**当前回合直接用规划器算好的那份意图**
         //   （`BossScriptPlanner.Plan` 的 `PlannedPlay.Intents` —— 带全套「本回合累计」上下文：
@@ -972,13 +981,24 @@ internal static class IntentGraphCompat
         //   用 `BossOrbSim` 按剧本逐张牌 `Predict` 再 `AppendIntents` 追加的，
         //   而状态机图只调 `IntentsFor` ⇒ 球伤全丢（图上只剩守势 / 强化）。
         //   这里照规划器同一套做：每回合一份 `BossOrbSim`，按剧本顺序模拟。
-        BossOrbSim? orbSim = null;
+        // ★★ v0.2.1449（用户第 3 条：「黑球被激发的伤害没显示」）：球模拟改成**整份剧本一份**（见 `BuildGraph`），
+        //   以前每个回合各新建一份、都从「此刻的真实队列」起算 ⇒ 打进第 3 回合的黑球在 T4/T5 的模拟里根本不存在
+        //   ⇒ 那些回合的激发/被动全按「只有她此刻那几颗球」算。
+        BossOrbSim? orbSim = sharedOrbSim;
         try
         {
-            var pcs = boss.Shadow?.PlayerCombatState;
-            if (pcs != null) orbSim = new BossOrbSim(boss.Creature, pcs.OrbQueue);
+            if (orbSim != null) orbSim.BeginTurn();
+            else
+            {
+                var pcs = boss.Shadow?.PlayerCombatState;
+                if (pcs != null)
+                {
+                    orbSim = new BossOrbSim(boss.Creature, pcs.OrbQueue);
+                    orbSim.BeginTurn();
+                }
+            }
         }
-        catch { orbSim = null; }
+        catch { /* 忽略 */ }
 
         // ★★ v0.2.1434（用户 2026-12-19 第 6 / 9 / 11 / 15 / 17 条）：**本回合的能量 / 辉星账**。
         //   付不起的牌本回合不会被打出 ⇒ 不给它任何意图（以前照样算伤害）。
@@ -1139,7 +1159,16 @@ internal static class IntentGraphCompat
                 catch { serpentHere = 0; }
                 int bodySlamBlock =
                     ent == "BODY_SLAM" ? sim.SimBlock
-                    : ent == "LEX_NINJA2_CARD_MONK_HAND" ? sim.SimBlock
+                    // ★★ v0.2.1448（用户第 17 条：「**罗汉手**变成了一把没有数字的小刀」）：
+                    //   罗汉手的伤害 = 出手那一刻的格挡，而她的格挡**不止**「计划里前面那些牌给的」
+                    //   （`sim.SimBlock`）—— 还有「忍术给的 6+敏捷」「啊木乃伊给的 4」这几笔，
+                    //   手牌栏那边由 `NinjaPreviewBonus.LiveBlockBase` 现场算（见它的注释：
+                    //   回合开始先清成 0 → 啊木乃伊 +7 → 花蕾克拉 木乃伊 +4 → 忍术 6+敏捷 1 → 18）。
+                    //   图里只喂了 `sim.SimBlock`（对这只 Boss 恒为 0）⇒ 基数 0 ⇒ 整条攻势不画（= 之前
+                    //   「一把没有数字的小刀」）。这里把 `LiveBlockBase` 那三项也并进来（plannedAdd 传 0，
+                    //   计划那部分我们自己已经算在 `sim.SimBlock` 里了，不会双算）。
+                    : ent == "LEX_NINJA2_CARD_MONK_HAND"
+                        ? sim.SimBlock + NinjaBlockExtra(card, owner)
                     : ent == "LEX_NINJA2_CARD_WATER_SAND_STORM" ? sim.SimSandWall : -1;
                 int extraDamage = 0, extraHitsSim = 0;
                 try
@@ -1463,6 +1492,26 @@ internal static class IntentGraphCompat
                         bonusFocus = 1;
                 }
                 catch { bonusFocus = 0; }
+                // ★ v0.2.1448 诊断（用户第 3 条：「黑球被激发的伤害没显示（黑球激发伤害固定写 6）」）：
+                //   把这回合模拟结束时队列里还剩哪些球打出来，方便判断「黑球到底有没有被激发」。
+                if (_orbLogs < 80)
+                {
+                    _orbLogs++;
+                    var names = new List<string>();
+                    foreach (var orb in orbSim.RemainingOrbs)
+                    {
+                        string nm = "?";
+                        try { nm = orb?.GetType().Name ?? "null"; } catch { nm = "?"; }
+                        int pv = 0;
+                        try { pv = (int)Math.Round((double)orb!.PassiveVal); } catch { pv = 0; }
+                        int ev = 0;
+                        try { ev = BossOrbMath.EvokeDamageOf(orb, 0); } catch { ev = 0; }
+                        names.Add($"{nm}(被动{pv}/激发{ev})");
+                    }
+                    Logger.Log($"[CharBoss] 图球模拟 {boss.Def?.Key}#{boss.ActIndex}/T{turnIndex + 1}：" +
+                               $"结束队列 {orbSim.RemainingOrbs.Count} 颗 [{string.Join(", ", names)}]" +
+                               $" 本回合激发 {orbSim.Evoked.Count} 颗 缆线={cables} 集中补={bonusFocus}");
+                }
                 var (passiveSingle, passiveAoe) = orbSim.EndOfTurnPassive(cables, bonusFocus);
                 if (passiveAoe > 0)
                     specs.Add(new IconSpec { Type = IntentType.Attack, Value = passiveAoe, Times = 1 });
@@ -1780,8 +1829,19 @@ internal static class IntentGraphCompat
         return total;
     }
 
+    /// <summary>
+    /// 罗汉手（`MONK_HAND`）在「计划里前面那些牌给的格挡」之外还有的那几笔 ——
+    /// 直接复用 `NinjaPreviewBonus.LiveBlockBase(card, owner, plannedAdd: 0)`（她此刻的格挡 + 忍术 6+敏捷 + 木乃伊）。
+    /// </summary>
+    private static int NinjaBlockExtra(CardModel? card, Creature? owner)
+    {
+        try { return Math.Max(0, NinjaPreviewBonus.LiveBlockBase(card, owner, 0)); }
+        catch { return 0; }
+    }
+
     private static readonly HashSet<string> _budgetLogs = new(StringComparer.Ordinal);
     private static int _suspiciousLogs;
+    private static int _orbLogs;
     private static int _attackLogs;
 
     /// <summary>

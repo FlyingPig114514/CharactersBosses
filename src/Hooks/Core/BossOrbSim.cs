@@ -67,6 +67,16 @@ internal sealed class BossOrbSim
     private readonly int _startFocus;
     /// <summary>**本回合投射的集中** —— 会随「碎片整理 / 偏差认知 / 暴涨」这类牌往后涨。</summary>
     private int _focus;
+
+    /// <summary>
+    /// ★ v0.2.1449：**这一个回合开始时**的集中（`_focus` 的每回合快照）。
+    /// 意图状态机图现在是**一份模拟器跑完整个剧本**（球要跨回合累计），
+    /// 所以「本回合投射的集中」必须是 `_focus - _turnStartFocus`，不能拿全局的 `_startFocus` 去减。
+    /// </summary>
+    private int _turnStartFocus;
+
+    /// <summary>开始新一个回合的模拟（记下这一刻的集中）。</summary>
+    internal void BeginTurn() => _turnStartFocus = _focus;
     private int _capacity;
     private int _stormAmount;
     /// <summary>本 mod 的「偏差认知」让力量与集中恒等 ⇒ 获得力量也等于获得集中。</summary>
@@ -265,7 +275,7 @@ internal sealed class BossOrbSim
         int single = 0, aoe = 0;
         try
         {
-            int focusDelta = (_focus - _startFocus) + bonusFocus;
+            int focusDelta = (_focus - _turnStartFocus) + bonusFocus;
             for (int i = 0; i < _orbs.Count; i++)
             {
                 var orb = _orbs[i];
