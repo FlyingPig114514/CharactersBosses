@@ -1,7 +1,69 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚，现在是干净基线 v0.2.1412**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1413**）
 
-**v0.2.1410 的新意图 +「所有人」判定已经整体回滚**（见下面 v0.2.1412 那节）。
-交接报告里的待办（重做新意图 / 罗汉手 4 点 / 闪烁 / 「所有人」白名单）**还没做**，照它逐条来。
+**v0.2.1410 的新意图 +「所有人」判定已经整体回滚**（见下面 v0.2.1412 那一节）。
+**意图状态机（Intent Graph 2）的面板这一版重做了**（见 v0.2.1413 那节）。
+交接报告里的待办（**重做新意图 / 罗汉手 4 点 / 闪烁 / 「所有人」白名单**）**还没做**，照它逐条来。
+
+---
+# 状态（2026-12-19，v0.2.1413 —— 意图状态机面板：单位 / 箭头 / 折行 / 攻势与烟囱伤害 / 置顶）
+
+## ✅ 本版（v0.2.1413，已装机，三目标 0 错误）
+
+用户 2026-12-19 连环四条（每条都当场截图复现 + 修）：
+「这箭头不对吧，并且怎么有的卡牌名字都溢出框外了，换多行显示？」→
+「攻势呢？伤害呢？」→「没有显示烟囱的伤害」+「让玩家的鼠标移动到 boss 身上时，意图状态机的意图界面始终在最上层」。
+
+### ① 箭头（反编译 `NIntentGraphCanvas.DrawArrow`）
+
+**`Arrow.Path` 不是 (x,y) 成对，是「交替拐点」编码**：
+`flag = path[0] == 0f`（true=先横，非 0=先竖）；`num=path[1], num2=path[2]` 是起点；
+之后 `path[i]` **每轮只推进一个轴**，`flag = !flag; num = num4; num2 = num5;`
+⇒ 编码 = `[非0哑元, X, Y, Y, X, Y, X, …]`；**末段的走向决定箭头尖**（0 上 / 1 右 / 2 下 / 3 左）。
+我 v0.2.1412 按成对塞 ⇒ 它把 Y 当 X 乱连，画成满屏黄线。
+现在 `AddArrowPath(x0, y0, rest[])` 按这个编码拼：同行 = `[x1, x1, y1, y1, x2]`（先一个 0 长竖段再横走）；
+换行 = 落轨 → 横走 → 落进下一行；循环回边 = 底部一条**比换行轨更低**的轨（`RowGap` 0.45→0.8 才放得下两条轨，
+否则回边箭头尖压在换行轨上，看着像换行线中途冒箭头）。
+
+### ② 卡名溢框 → 折行
+
+原版 `DrawLabel` **本来就按 `'\n'` 拆行**（行距 `fontSize + 2`），是我们没断行。
+`BuildLabelLines`：第一行回合号（T1 / x / x+2），后面把备注按「10 个汉字一行」折（`MaxNoteChars=24` 再长就 `…`）。
+另外**列宽估算**得比实际大：原版那套 `kreon_bold_glyph_space_one` 像素字体，字号 15 实测中文约 16.5px/字，
+按 15 估会把相邻两列的卡名叠在一起 ⇒ 现在按 20 / 11 px 估（`TextWidthCells`），`BlockGap` 0.35→0.5、`MaxRowWidth` 9→10.5。
+
+### ③ 「攻势呢？伤害呢？」—— 根因是**拿 canonical（原版模型）牌去算意图**
+
+实机日志（加了一行诊断后拿到）：
+
+```
+[CharBoss] 意图状态机图：FLAK_CANNON 造意图抛异常 —— CanonicalModelException: Canonical model of type MegaCrit.Sts2.Core.Models.Cards.FlakCannon used in incorrect place.
+[CharBoss] 意图状态机图：GUNK_UP 造意图抛异常 —— … CanonicalModelException …
+[CharBoss] 意图状态机图：ROCKET_PUNCH 造意图抛异常 —— … CanonicalModelException …
+[CharBoss] 意图状态机图（DEFECT_BOSS#2）：9 个回合 —— T1=[Buff,Defend] T2=[Defend,Buff] …（一个 Attack 都没有）
+```
+
+`ResolveCard` 以前返回 `ModelDb.GetById<CardModel>(id)` 那个 **canonical 原型**；攻击牌 / 塞状态牌要读卡面
+`DynamicVars`，一读就抛 `CanonicalModelException`，被 `catch` 吞掉 ⇒ 那一整张牌一个意图都产不出来
+⇒ 图上只剩守势 / 强化 / 减益。改成 `canonical.ToMutable()`（和 `BossNextTurnPreview` 同一套：升级 / 伤害 / 格挡覆盖）。
+
+### ④ 烟囱 / 开信刀 / 塞状态牌 的伤害
+
+以前 `IntentsFor(card, target, 0, 0)` 把**所有累计参数都写死 0**。现在照 `BossScriptPlanner` 逐张牌累计同一套账：
+`smStackThisTurn`（打过烟囱之后每张状态牌打多少）/ `StatusCardsGenerated(card)`（段数）/
+`IsSkillForLetterOpener` + `LetterOpenerDamage`（开信刀）/ `pendingStatusCards`（塞状态牌）。
+实机日志（修后）：
+
+```
+[CharBoss] 意图状态机图（DEFECT_BOSS#2）：9 个回合 —— T1=[Buff,Defend,Attack 5×2,Attack 8×2] T2=[Attack 4×3,Buff,Defend] T3=[Attack 13,Buff,Defend,Debuff] …
+```
+
+### ⑤ 面板始终在最上层
+
+`IntentGraphHost.Create(NCreature)` 挂后置 → 从它那个私有静态 `availableIntentGraphs` 里把面板捞出来登记；
+`TickInner` 每帧调 `IntentGraphCompat.KeepPanelOnTop()`：可见就 `ZIndex = 4096` + `MoveToFront()`。
+（只在这些战斗内兄弟节点之间比较，**不是**我们自己的节点，不违反「我们的 UI 绝不抬 ZIndex」那条。）
+
+**⚠ 这一版没做**：新意图「无来源攻势」重做、「所有人」白名单、罗汉手被低估 4 点、屏幕闪烁。
 
 ---
 # 状态（2026-12-19，v0.2.1412 —— 回滚 v0.2.1410 + 修意图状态机面板被撑到 5 万像素）

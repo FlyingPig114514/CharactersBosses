@@ -843,6 +843,10 @@ public static class BossFrameTick
             try { Core.TickSteps.Enter("WatchPlayQueue 出牌队列看门狗"); } catch { /* 忽略 */ }
             try { WatchPlayQueue((long)now); } catch { /* 忽略 */ }
 
+            // ①⓪⓪a ★ v0.2.1414（用户 2026-12-19）：「意图状态机的意图界面始终在最上层」——
+            //   它的面板默认挂在 `HoverTipsContainer` 里，之后新出现的悬停提示会盖上去，所以每帧提一次。
+            try { CharacterBosses.Core.IntentGraphCompat.KeepPanelOnTop(); } catch { /* 忽略 */ }
+
             // ①⓪⓪c ★ v0.2.853：玩家那张卡真正卡住的地方 —— `NCombatRoom/Ui/PlayContainer`
             //   （原版 `NCombatUi.AddToPlayContainer` 把打出去的卡面挂在这儿，靠「离开 play 堆」那步收走，
             //    而那一笔是替**本机玩家**的出牌准备的，不替影子玩家跑）。

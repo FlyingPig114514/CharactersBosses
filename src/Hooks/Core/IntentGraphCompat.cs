@@ -102,6 +102,27 @@ internal static class IntentGraphCompat
                 patched++;
             }
 
+            // ③ IntentGraphHost.Create(NCreature) —— 面板被建出来的那一刻登记它，好让我们每帧把它提到最上层
+            //    （用户 2026-12-19：「让玩家的鼠标移动到 boss 身上时，意图状态机的意图界面始终在最上层」）
+            try
+            {
+                var tHost = gen.Assembly.GetType("IntentGraph2.Utils.IntentGraphHost", false);
+                if (tHost != null)
+                {
+                    _fAvailable = tHost.GetField("availableIntentGraphs",
+                        BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+                    var hostCreate = tHost.GetMethod("Create", BindingFlags.Public | BindingFlags.Static);
+                    var postCreate = typeof(IntentGraphCompat).GetMethod(nameof(HostCreatePostfix),
+                        BindingFlags.Static | BindingFlags.NonPublic);
+                    if (hostCreate != null && postCreate != null)
+                    {
+                        harmony.Patch(hostCreate, postfix: new HarmonyMethod(postCreate));
+                        patched++;
+                    }
+                }
+            }
+            catch { /* 没有这个入口也不影响建图 */ }
+
             _installed = patched > 0;
             Logger.Log($"[CharBoss] 意图状态机（Intent Graph）兼容：已挂上 {patched} 个入口（" +
                        "每回合 1 个节点；攻势每张牌一个；其余同类合并；塞状态牌累加；充能球按球种分激发/被动；" +
@@ -177,6 +198,53 @@ internal static class IntentGraphCompat
         }
     }
 
+    // ── 把意图状态机的面板一直压在最上层（用户 2026-12-19）────────────────────
+    //   Intent Graph 2 把面板挂进 `NCombatRoom.Ui`（钉住时）或 `NGame.HoverTipsContainer`（默认），
+    //   之后同容器里再新加进来的悬停提示会盖住它。`IntentGraphHost.availableIntentGraphs`
+    //   是 `Dictionary<NCreature, IntentGraphItem>`（私有静态），我们从那里把面板捞出来，
+    //   **每帧** `MoveToFront()` + 抬 `ZIndex` —— 它只在战斗里的兄弟节点之间比较，
+    //   不会跑到地图 / 设置上面去（和「我们自己的 UI 绝不抬 ZIndex」那条教训不冲突：那是我们自己的节点）。
+    private static FieldInfo? _fAvailable;
+    private static readonly List<Godot.Node> _panels = new();
+
+    private static void HostCreatePostfix() => RegisterPanels();
+
+    private static void RegisterPanels()
+    {
+        try
+        {
+            if (_fAvailable == null) return;
+            if (_fAvailable.GetValue(null) is not System.Collections.IDictionary dict) return;
+            foreach (var v in dict.Values)
+            {
+                if (v == null) continue;
+                var pi = v.GetType().GetProperty("IntentGraphPanel",
+                    BindingFlags.Public | BindingFlags.Instance);
+                if (pi?.GetValue(v) is Godot.Node panel && !_panels.Contains(panel)) _panels.Add(panel);
+            }
+        }
+        catch { /* 纯显示 */ }
+    }
+
+    /// <summary>每帧调一次：把意图状态机的面板提到最上层。没有面板时是一句空判断。</summary>
+    internal static void KeepPanelOnTop()
+    {
+        if (_panels.Count == 0) return;
+        for (int i = _panels.Count - 1; i >= 0; i--)
+        {
+            var p = _panels[i];
+            try
+            {
+                if (p == null || !Godot.GodotObject.IsInstanceValid(p)) { _panels.RemoveAt(i); continue; }
+                if (p is not Godot.CanvasItem ci) { _panels.RemoveAt(i); continue; }
+                if (!ci.IsVisibleInTree()) continue;
+                if (ci.ZIndex < 4096) ci.ZIndex = 4096;
+                ci.MoveToFront();
+            }
+            catch { _panels.RemoveAt(i); }
+        }
+    }
+
     // ── 建图 ────────────────────────────────────────────────────────────────
     // ⚠⚠ v0.2.1412（2026-12-19）：**图里的坐标 / Width / Height 一律是「格」，不是像素！**
     //   Intent Graph 2 的 `NIntentGraph.Graph` setter 与 `NIntentGraphCanvas._Draw` 都这么算（反编译原文）：
@@ -192,11 +260,25 @@ internal static class IntentGraphCompat
     //     图标间距 1 + IconPaddingInMove(-0.33) = 0.67；回合之间空 0.35；行距 1.5；回合名标签
     //     放在 (x + 宽/2, y + 0.2)，Align="center"、字号 15（= 原版 AddMoveName 的写法）。
     private const float IconStep = 0.67f;        // 原版 IconPaddingInMove = -0.33f
-    private const float BlockGap = 0.35f;        // 两个回合之间的空隙（格）
-    private const float RowStep = 1.5f;          // 行距（格）
-    private const float LabelOffset = 0.2f;      // 回合名标签相对回合格子的 Y 偏移
-    private const float MaxRowWidth = 7f;        // 一行的最大宽度（格）⇒ 560 px
+    private const float BlockGap = 0.5f;         // 两个回合之间的空隙（格）
+    private const float RowGap = 0.8f;           // 一行的图标格下面留的空隙（格）——要放两条「轨」
+    private const float LabelLineGap = 0.06f;    // 标签块与图标格之间
+    private const float LabelFontPx = 15f;       // 原版 AddMoveName 的字号
+    private const float LabelLinePx = 17f;       // 原版 DrawLabel 的行距 = fontSize + 2
+    private const int MaxLabelHalfChars = 20;    // 标签每行最多「半角字数」（汉字算 2）⇒ 10 个汉字
+    private const int MaxNoteChars = 24;         // 备注最多显示多少字，超出加 …
+    private const float MaxRowWidth = 10.5f;     // 一行的最大宽度（格）⇒ 840 px
     private const float PadRight = 0.2f;         // 图宽右留白（格）
+
+    // ⚠ v0.2.1413（用户 2026-12-19 截图：「这箭头不对吧」）：**`Arrow.Path` 不是 (x,y) 成对，是「交替拐点」**。
+    //   反编译 `NIntentGraphCanvas.DrawArrow` 的循环（i 从 3 起，每轮翻转一次方向）：
+    //     flag = path[0] == 0f;         // true = 先横着走；false（非 0）= 先竖着走
+    //     num = path[1]; num2 = path[2];  // 起点 (X, Y)
+    //     flag 为 false 的那一轮：path[i] 是新的 Y（画竖线，X 不变）；flag 为 true 的那一轮：path[i] 是新的 X（画横线）
+    //     flag = !flag; num = num4; num2 = num5;
+    //   ⇒ 编码 = `[非0哑元, X, Y, Y, X, Y, X, …]`，**每推进一个拐点只给一个数**。
+    //   我 v0.2.1412 按 (x1,y1,x2,y2) 成对塞进去 ⇒ 它把 Y 当 X、X 当 Y 乱连，画成满屏黄线。
+    //   末段的走向决定箭头尖（0 上 / 1 右 / 2 下 / 3 左），所以最后一段要落成「朝目标格子」的方向。
 
     /// <summary>一个图标的规格（聚合产物）。</summary>
     private struct IconSpec
@@ -222,24 +304,57 @@ internal static class IntentGraphCompat
 
         int n = turns.Count;
 
-        // ① 先把每个回合的图标聚合出来（布局要用到每回合的宽度）
+        // ① 每个回合的图标（布局要用到宽度）+ 标签文字（要按行数占高度）
         var specsByTurn = new List<List<IconSpec>>(n);
-        for (int i = 0; i < n; i++) specsByTurn.Add(Aggregate(boss, turns[i]));
-
-        // ② 布局（单位 = 格）：一行放不下就换行
-        var pos = new (float X, float Y, float W)[n];
-        float cursorX = 0f, maxX = 0f, maxY = 0f;
-        int row = 0;
+        var labelLines = new List<List<string>>(n);
+        var turnWidth = new float[n];
+        var labelWidth = new float[n];
         for (int i = 0; i < n; i++)
         {
-            float w = MoveWidth(specsByTurn[i].Count);
-            if (cursorX > 0f && cursorX + w > MaxRowWidth) { row++; cursorX = 0f; }
-            float y = row * RowStep;
-            pos[i] = (cursorX, y, w);
-            cursorX += w + BlockGap;
-            if (cursorX > maxX) maxX = cursorX;
-            if (y + RowStep > maxY) maxY = y + RowStep;
+            specsByTurn.Add(Aggregate(boss, turns[i]));
+            string id = TurnLabel(i, script.LoopFrom, script.LoopLength);
+            var lines = BuildLabelLines(id, turns[i].Note);
+            labelLines.Add(lines);
+            float lw = 0f;
+            foreach (var ln in lines) lw = Math.Max(lw, TextWidthCells(ln));
+            labelWidth[i] = lw;
+            turnWidth[i] = Math.Max(MoveWidth(specsByTurn[i].Count), lw);
         }
+
+        // ② 布局（单位 = 格）：一行放不下就换行；每行上面先放「标签块」再放图标格
+        var pos = new (float X, float LabelY, float IconY, float W)[n];
+        float maxX = 0f, maxY = 0f, cursorY = 0f;
+        int rowStart = 0;
+        while (rowStart < n)
+        {
+            int rowEnd = rowStart;
+            float x = 0f;
+            while (rowEnd < n)
+            {
+                float w = turnWidth[rowEnd];
+                if (rowEnd > rowStart && x + w > MaxRowWidth) break;
+                x += w + BlockGap;
+                rowEnd++;
+            }
+            int maxLines = 1;
+            for (int i = rowStart; i < rowEnd; i++) maxLines = Math.Max(maxLines, labelLines[i].Count);
+            float labelBlockH = maxLines * LabelLinePx / 80f;
+            float labelY = cursorY;
+            float iconY = cursorY + labelBlockH + LabelLineGap;
+            float xx = 0f;
+            for (int i = rowStart; i < rowEnd; i++)
+            {
+                pos[i] = (xx, labelY, iconY, turnWidth[i]);
+                xx += turnWidth[i] + BlockGap;
+                if (xx - BlockGap > maxX) maxX = xx - BlockGap;
+            }
+            cursorY = iconY + 1f + RowGap;
+            if (cursorY > maxY) maxY = cursorY;
+            rowStart = rowEnd;
+        }
+
+        // ★ 诊断（每只 Boss 每档只打一次）：图里到底聚合出了哪些图标
+        LogSpecsOnce(key, boss.ActIndex, turns, specsByTurn);
 
         var moves = new List<object>(n);
         var arrows = new List<object>();
@@ -247,27 +362,18 @@ internal static class IntentGraphCompat
         for (int i = 0; i < n; i++)
         {
             var turn = turns[i];
-            var specs = specsByTurn[i];
-            var icons = MakeIcons(specs, pos[i].X, pos[i].Y);
+            var icons = MakeIcons(specsByTurn[i], pos[i].X, pos[i].IconY);
             string id = TurnLabel(i, script.LoopFrom, script.LoopLength);
-            var move = MakeMove(id, turn.Note ?? id, pos[i].X, pos[i].Y, icons);
+            var move = MakeMove(id, id, pos[i].X, pos[i].IconY, icons);
             if (move != null) moves.Add(move);
-            string text = id + (string.IsNullOrEmpty(turn.Note) ? "" : "· " + turn.Note);
-            float labelX = pos[i].X + pos[i].W / 2f;
-            var label = MakeLabel(labelX, pos[i].Y + LabelOffset, text);
-            if (label != null)
-            {
-                labels.Add(label);
-                float right = labelX + LabelWidth(text) / 2f;
-                if (right > maxX) maxX = right;
-            }
+            // 标签左对齐（原版多行 + center 会把整段宽算错），X 自己居中到回合块上
+            float labelX = pos[i].X + (pos[i].W - labelWidth[i]) / 2f;
+            var label = MakeLabel(labelX, pos[i].LabelY, string.Join("\n", labelLines[i]));
+            if (label != null) labels.Add(label);
         }
 
-        // 箭头：顺序链 + 循环回边（R1）—— 坐标同样是「格」
-        for (int i = 0; i + 1 < n; i++)
-        {
-            AddArrow(arrows, pos[i], pos[i + 1]);
-        }
+        // 箭头：顺序链 + 循环回边（R1）
+        for (int i = 0; i + 1 < n; i++) AddArrow(arrows, pos[i], pos[i + 1]);
         int loopFrom = script.LoopFrom, loopLen = script.LoopLength;
         if (loopFrom > 0 && loopLen > 0)
         {
@@ -275,11 +381,13 @@ internal static class IntentGraphCompat
             int to = loopFrom - 1;
             if (from >= 0 && to >= 0 && from < n && to < n && from != to)
             {
-                // 循环回边：从「from」格子底边走一格下行，横着回到「to」格子底下再上去
-                float fx = pos[from].X + pos[from].W / 2f, fy = pos[from].Y + 1f;
-                float tx = pos[to].X + pos[to].W / 2f, ty = pos[to].Y + 1f;
-                float rail = Math.Max(fy, ty) + 0.35f;
-                AddArrowPath(arrows, new[] { fx, fy, fx, rail, tx, rail, tx, ty });
+                // 循环回边：从「from」格子底边下行，走「比换行轨更低」的那条轨横着回去，再往上进「to」格子底边
+                //（⚠ 两条轨不能同高，否则回边的箭头尖会压在换行轨上，看着像换行线中途冒了个箭头）
+                float fx = pos[from].X + pos[from].W / 2f, fy = pos[from].IconY + 1f;
+                float tx = pos[to].X + pos[to].W / 2f, ty = pos[to].IconY + 1f;
+                float rail = pos[from].IconY + 1f + RowGap * 0.5f + 0.3f;
+                if (ty + 0.05f > rail) rail = ty + 0.05f;
+                AddArrowPath(arrows, fx, fy, new[] { rail, tx, ty });
                 if (rail + 0.2f > maxY) maxY = rail + 0.2f;
             }
         }
@@ -305,13 +413,76 @@ internal static class IntentGraphCompat
         return iconCount + (iconCount - 1) * -0.33f;
     }
 
-    /// <summary>标签文字大致占多宽（格）。字号 15：中文约 15px/字、西文约 8px/字。</summary>
-    private static float LabelWidth(string text)
+    private static readonly HashSet<string> _specLogged = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 诊断：每只 Boss 每档只打一次，把「每回合聚合出哪些图标」写进 mod_log（用户 2026-12-19：
+    /// 「攻势呢？伤害呢？」—— 用来分辨是**没聚合出来**还是**聚合了但界面没画**）。
+    /// </summary>
+    private static void LogSpecsOnce(string key, int act, List<BossTurn> turns, List<List<IconSpec>> specsByTurn)
+    {
+        try
+        {
+            string tag = key + "#" + act;
+            if (!_specLogged.Add(tag)) return;
+            var parts = new List<string>();
+            for (int i = 0; i < specsByTurn.Count && i < turns.Count; i++)
+            {
+                var icons = new List<string>();
+                foreach (var s in specsByTurn[i])
+                {
+                    string one = s.Type.ToString();
+                    if (s.Value.HasValue) one += " " + s.Value.Value;
+                    if (s.Times > 1) one += "×" + s.Times;
+                    icons.Add(one);
+                }
+                parts.Add($"T{i + 1}=[{string.Join(",", icons)}]");
+            }
+            Logger.Log($"[CharBoss] 意图状态机图（{tag}）：{turns.Count} 个回合 —— {string.Join(" ", parts)}");
+        }
+        catch { /* 纯诊断 */ }
+    }
+
+    /// <summary>
+    /// 一段文字占多宽（格）。原版用的是 <c>kreon_bold_glyph_space_one.tres</c> 那套像素字体，
+    /// 字号 15 实测**中文约 16.5px/字**、西文约 9px/字（2026-12-19 截图实测：列宽按 15px 估会偏窄，
+    /// 相邻两列的卡名会叠在一起）。这里按 18 / 9 估、再留一点余量。
+    /// </summary>
+    private static float TextWidthCells(string text)
     {
         if (string.IsNullOrEmpty(text)) return 0f;
         float px = 0f;
-        foreach (char c in text) px += c > 0x2E80 ? 15f : 8f;
+        foreach (char c in text) px += c > 0x2E80 ? 20f : 11f;
         return px / 80f;
+    }
+
+    /// <summary>
+    /// 标签文字 = 第一行回合号 + 后面把备注按 <see cref="MaxLabelHalfChars"/> 折行。
+    /// 原版 <c>NIntentGraphCanvas.DrawLabel</c> 本来就是按 <c>'\n'</c> 拆行画（行距 fontSize+2），
+    /// 所以只要我们自己插换行符，名字就不会溢出框外。
+    /// </summary>
+    private static List<string> BuildLabelLines(string id, string? note)
+    {
+        var lines = new List<string> { id };
+        string text = (note ?? string.Empty).Trim();
+        if (text.Length == 0) return lines;
+        if (text.Length > MaxNoteChars) text = text.Substring(0, MaxNoteChars) + "…";
+        float used = 0f;
+        string cur = string.Empty;
+        foreach (char c in text)
+        {
+            float w = c > 0x2E80 ? 2f : 1f;                  // 半角字数
+            if (used + w > MaxLabelHalfChars && cur.Length > 0)
+            {
+                lines.Add(cur);
+                cur = string.Empty;
+                used = 0f;
+            }
+            cur += c;
+            used += w;
+        }
+        if (cur.Length > 0) lines.Add(cur);
+        return lines;
     }
 
     private static string TurnLabel(int index, int loopFrom, int loopLength)
@@ -325,29 +496,39 @@ internal static class IntentGraphCompat
         return "T" + turn;
     }
 
-    /// <summary>相邻两个回合之间的箭头（格坐标）：同一行画直线，换行就折下去。</summary>
-    private static void AddArrow(List<object> arrows, (float X, float Y, float W) from, (float X, float Y, float W) to)
+    /// <summary>相邻两个回合之间的箭头（格坐标）：同一行画直线，换行就折到下一行。</summary>
+    private static void AddArrow(List<object> arrows, (float X, float LabelY, float IconY, float W) from, (float X, float LabelY, float IconY, float W) to)
     {
-        float x1 = from.X + from.W, y1 = from.Y + 0.5f;
-        float x2 = to.X, y2 = to.Y + 0.5f;
-        if (Math.Abs(from.Y - to.Y) < 0.01f)
+        float x1 = from.X + from.W;              // 「from」图标格右边
+        float y1 = from.IconY + 0.5f;            // 「from」图标格中线
+        float x2 = to.X;                         // 「to」图标格左边
+        float y2 = to.IconY + 0.5f;              // 「to」图标格中线
+        if (Math.Abs(from.IconY - to.IconY) < 0.01f)
         {
-            AddArrowPath(arrows, new[] { x1, y1, x2, y2 });
+            // 同一行：先给一个 0 长的竖段（原版编码必须先竖后横），再横着走到目标
+            AddArrowPath(arrows, x1, y1, new[] { y1, x2 });
+            return;
         }
-        else
-        {
-            // 换行：从「from」右边出来 → 往下到下一行的中线 → 再向右进「to」左边
-            float midX = x1 + 0.15f;
-            AddArrowPath(arrows, new[] { x1, y1, midX, y1, midX, y2, x2, y2 });
-        }
+        // 换行：从「from」右边 ↧ 落到两行之间那条轨，↦ 横着到「to」左上，↧ 落进目标格
+        float rail = from.IconY + 1f + RowGap * 0.5f;
+        AddArrowPath(arrows, x1, y1, new[] { rail, x2, y2 });
     }
 
-    private static void AddArrowPath(List<object> arrows, float[] path)
+    /// <summary>
+    /// 按原版的「交替拐点」编码拼 <c>Arrow.Path</c>：起点 (x0,y0)，之后 <paramref name="rest"/> 依次是
+    /// 「新的 Y、新的 X、新的 Y …」（先竖后横，和 <c>DrawArrow</c> 的循环一致）。
+    /// </summary>
+    private static void AddArrowPath(List<object> arrows, float x0, float y0, float[] rest)
     {
-        if (_cArrow == null || path == null || path.Length < 4) return;
+        if (_cArrow == null || rest == null || rest.Length < 2) return;
+        var path = new float[rest.Length + 3];
+        path[0] = x0 != 0f ? x0 : 0.001f;        // 非 0 ⇒ 原版按「先竖后横」解码
+        path[1] = x0;
+        path[2] = y0;
+        for (int k = 0; k < rest.Length; k++) path[3 + k] = rest[k];
         try
         {
-            // Arrow(float[] Path, string? RelativeTo)：折线（成对的 {x,y}，单位 = 格）
+            // Arrow(float[] Path, string? RelativeTo)：Path 见上面那段注释，单位 = 格
             var ps = _cArrow.GetParameters();
             var args = new object?[ps.Length];
             for (int i = 0; i < ps.Length; i++)
@@ -469,6 +650,14 @@ internal static class IntentGraphCompat
         int statusCards = 0;        // R3：塞状态牌累加
         bool hasStatus = false;
 
+        // ★ v0.2.1414（用户 2026-12-19：「没有显示烟囱的伤害」）：
+        //   以前 `IntentsFor(card, target, 0, 0)` 把**所有累计参数都写成 0** ⇒ 烟囱 / 开信刀 / 塞状态牌
+        //   这些「按本回合前面几张牌累出来的数」全丢了。这里照 `BossScriptPlanner` 逐张牌累计同一套账。
+        int smStackThisTurn = 0;    // 烟囱：本回合打出去之后，每生成 1 张状态牌打多少
+        int statusesThisTurn = 0;   // 本回合已经/将要生成的状态牌张数
+        int skillsThisTurn = 0;     // 本回合已经打出的技能牌张数（开信刀的计数）
+        int loDamage = Core.StatusBossMath.LetterOpenerDamage(boss);
+
         foreach (var sc in turn.Cards)
         {
             if (sc == null || sc.Card == null) continue;
@@ -478,7 +667,11 @@ internal static class IntentGraphCompat
                 card = ResolveCard(sc, owner);
                 if (card == null) continue;
                 var before = statusCards;
-                var intents = SafeIntents(card, target, owner);
+                var intents = SafeIntents(card, target, owner,
+                    smokePerHit: smStackThisTurn,
+                    smokeHits: Core.StatusBossMath.StatusCardsGenerated(card),
+                    letterOpenerHit: Core.StatusBossMath.IsSkillForLetterOpener(card, skillsThisTurn) ? loDamage : 0,
+                    pendingStatusCards: statusesThisTurn);
                 foreach (var it in intents)
                 {
                     if (it == null) continue;
@@ -523,6 +716,16 @@ internal static class IntentGraphCompat
                 if (statusCards == before) { /* 没有塞牌 */ }
             }
             catch { /* 单张牌算不出来就跳过 */ }
+
+            // 照 `BossScriptPlanner` 顺序累计（必须放在上面算完意图之后，和规划器一致）
+            try
+            {
+                statusesThisTurn += Core.StatusBossMath.StatusCardsGenerated(card);
+                if (Core.StatusBossMath.IsSkill(card)) skillsThisTurn++;
+                if (smStackThisTurn <= 0 && Core.StatusBossMath.IsSmokestackCard(card))
+                    smStackThisTurn = Core.StatusBossMath.CardSmokestackDamage(card);
+            }
+            catch { /* 纯显示 */ }
         }
         if (hasStatus)
         {
@@ -544,20 +747,56 @@ internal static class IntentGraphCompat
             if (type == null) return null;
             var id = ModelDb.GetId(type);
             if (id == null) return null;
-            var proto = ModelDb.GetById<CardModel>(id);
-            return proto;
+            var canonical = ModelDb.GetById<CardModel>(id);
+            if (canonical == null) return null;
+
+            // ★★ v0.2.1413（用户 2026-12-19：「攻势呢？伤害呢？」）——**必须用 `ToMutable()` 的副本**。
+            //   以前直接拿 `ModelDb.GetById<CardModel>()` 那个**原版模型（canonical）**去算意图，
+            //   一到**攻击牌 / 塞状态牌**（要读卡面 DynamicVars）就抛
+            //     CanonicalModelException: Canonical model of type …FlakCannon used in incorrect place.
+            //   被下面的 catch 吞掉 ⇒ 那一整张牌一个意图都产不出来 ⇒ 图里只剩守势 / 强化 / 减益，
+            //   攻势与「塞状态牌」全不见了。副本跟 `BossNextTurnPreview` 走同一套（升级 / 伤害 / 格挡覆盖）。
+            var probe = canonical.ToMutable();
+            if (probe == null) return null;
+            try { if (sc.Upgraded && !probe.IsUpgraded) probe.UpgradeInternal(); } catch { /* 忽略 */ }
+            try { if (sc.DamageOverride > 0) probe.DynamicVars.Damage.BaseValue = sc.DamageOverride; } catch { /* 忽略 */ }
+            try { if (sc.BlockOverride > 0) probe.DynamicVars["Block"].BaseValue = sc.BlockOverride; } catch { /* 忽略 */ }
+            return probe;
         }
         catch { return null; }
     }
 
-    private static List<AbstractIntent> SafeIntents(CardModel card, Creature? target, Creature? owner)
+    private static readonly HashSet<string> _intentErrLogged = new(StringComparer.Ordinal);
+
+    private static List<AbstractIntent> SafeIntents(CardModel card, Creature? target, Creature? owner,
+        int smokePerHit = 0, int smokeHits = 0, int letterOpenerHit = 0, int pendingStatusCards = 0)
     {
         try
         {
             if (target == null || owner == null) return new List<AbstractIntent>();
-            return BossIntentBuilder.IntentsFor(card, target, 0, 0) ?? new List<AbstractIntent>();
+            var list = BossIntentBuilder.IntentsFor(card, target, 0, 0,
+                smokePerHit: smokePerHit, smokeHits: smokeHits,
+                letterOpenerHit: letterOpenerHit, pendingStatusCards: pendingStatusCards,
+                aoeFromCaller: true);
+            if ((list == null || list.Count == 0) && _intentErrLogged.Count < 40)
+            {
+                string e0 = "?"; try { e0 = card.Id?.Entry ?? "?"; } catch { }
+                if (_intentErrLogged.Add("empty:" + e0))
+                    Logger.Log($"[CharBoss] 意图状态机图：{e0} 没造出任何意图（owner={owner != null} target={target != null}）");
+            }
+            return list ?? new List<AbstractIntent>();
         }
-        catch { return new List<AbstractIntent>(); }
+        catch (Exception ex)
+        {
+            try
+            {
+                string e0 = "?"; try { e0 = card.Id?.Entry ?? "?"; } catch { }
+                if (_intentErrLogged.Add("err:" + e0) && _intentErrLogged.Count <= 40)
+                    Logger.Log($"[CharBoss] 意图状态机图：{e0} 造意图抛异常 —— {ex.GetType().Name}: {ex.Message}");
+            }
+            catch { /* 纯诊断 */ }
+            return new List<AbstractIntent>();
+        }
     }
 
     private static int StatusCountOf(CardModel card)
