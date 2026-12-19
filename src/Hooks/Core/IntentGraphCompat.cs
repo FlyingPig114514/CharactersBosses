@@ -355,6 +355,12 @@ internal static class IntentGraphCompat
         internal int Times;
         internal string ValueText;
         internal string TimesText;
+
+        /// <summary>
+        /// v0.2.1427：这条图标要**换图**（目前只有「无来源攻势」用它 —— 原版攻势图标 + 为你而死徽章 + 红斜杠）。
+        /// 填的是 `Icon.ImageResourcePath`，`NIntentGraphCanvas.TryDrawDetailedIconIntent` 会优先照它画。
+        /// </summary>
+        internal string ImagePath;
     }
 
     private static object? BuildGraph(CharBossMonster boss)
@@ -378,7 +384,7 @@ internal static class IntentGraphCompat
         var labelWidth = new float[n];
         for (int i = 0; i < n; i++)
         {
-            specsByTurn.Add(Aggregate(boss, turns[i]));
+            specsByTurn.Add(Aggregate(boss, turns[i], i));
             string id = TurnLabel(i, script.LoopFrom, script.LoopLength);
             var lines = BuildLabelLines(id, turns[i]);
             labelLines.Add(lines);
@@ -811,6 +817,12 @@ internal static class IntentGraphCompat
                         case "ValueText": args[k] = s.ValueText ?? string.Empty; break;
                         case "TimesText": args[k] = s.TimesText ?? string.Empty; break;
                         case "VolatileValueText": args[k] = string.Empty; break;
+                        case "ImageResourcePath": args[k] = s.ImagePath ?? string.Empty; break;
+                        case "MoveDetailType":
+                            args[k] = (s.ImagePath != null && s.ImagePath.Length > 0)
+                                ? Enum.Parse(pt, "Power")
+                                : (pt.IsValueType ? Activator.CreateInstance(pt) : null);
+                            break;
                         default: args[k] = pt.IsValueType ? Activator.CreateInstance(pt) : null; break;
                     }
                 }
@@ -822,8 +834,29 @@ internal static class IntentGraphCompat
     }
 
     // ── 图标聚合（R2–R7）──────────────────────────────────────────────────
-    private static List<IconSpec> Aggregate(CharBossMonster boss, BossTurn turn)
+    private static List<IconSpec> Aggregate(CharBossMonster boss, BossTurn turn, int turnIndex = -1)
     {
+        // ★★ v0.2.1427（用户 2026-12-19）：**当前回合直接用规划器算好的那份意图**
+        //   （`BossScriptPlanner.Plan` 的 `PlannedPlay.Intents` —— 带全套「本回合累计」上下文：
+        //     临时集中 / 临时力量 / 冰雹风暴 / 雷霆 / 弹幕齐射段数 / 开信刀 / 烟囱 …）。
+        //   其余回合没有对应的 `PlayerCombatState`，仍旧走下面那套近似。
+        //   用户口径：**只算本回合内的临时加成**，不算永久力量 / 永久集中，铸造也不计 ——
+        //   规划器本身就是这么算的（它只把「本回合计划里会到账的」预补进去）。
+        List<List<AbstractIntent>>? exact = null;
+        try
+        {
+            if (turnIndex >= 0 && boss.TurnNumber > 0 && turnIndex == boss.TurnNumber - 1)
+            {
+                var plan = boss.Plan;
+                if (plan != null && plan.Count > 0)
+                {
+                    exact = new List<List<AbstractIntent>>(plan.Count);
+                    foreach (var play in plan) exact.Add(play?.Intents ?? new List<AbstractIntent>());
+                }
+            }
+        }
+        catch { exact = null; }
+        int playOrd = 0;
         var specs = new List<IconSpec>();
         if (turn?.Cards == null) return specs;
 
@@ -879,12 +912,19 @@ internal static class IntentGraphCompat
                 card = ResolveCard(sc, boss);
                 if (card == null) continue;
                 var before = statusCards;
-                var intents = SafeIntents(card, target, owner,
-                    smokePerHit: smStackThisTurn,
-                    smokeHits: Core.StatusBossMath.StatusCardsGenerated(card),
-                    letterOpenerHit: Core.StatusBossMath.IsSkillForLetterOpener(card, skillsThisTurn) ? loDamage : 0,
-                    pendingStatusCards: statusesThisTurn);
+                bool playedHere = WillBePlayed(sc);
+                bool usedExact = exact != null && playedHere && playOrd < exact.Count;
+                var intents = usedExact
+                    ? exact![playOrd]
+                    : SafeIntents(card, target, owner,
+                        smokePerHit: smStackThisTurn,
+                        smokeHits: Core.StatusBossMath.StatusCardsGenerated(card),
+                        letterOpenerHit: Core.StatusBossMath.IsSkillForLetterOpener(card, skillsThisTurn) ? loDamage : 0,
+                        pendingStatusCards: statusesThisTurn);
+                if (playedHere) playOrd++;
                 // 充能球（激发 / 生成）—— 照 `BossScriptPlanner` 同一套模拟，把球伤挂到这张牌底下
+                // （**当前回合用的就是规划器那份**，球伤已经在里面了，再加就双份 ⇒ 跳过 AppendIntents，
+                //   但 `Predict` 还是要跑：下面算「回合结束的球被动」要用它。）
                 if (orbSim != null)
                 {
                     try
@@ -892,8 +932,9 @@ internal static class IntentGraphCompat
                         int xE = 0;
                         try { if (card.EnergyCost.CostsX) xE = Math.Max(1, orbEnergy); } catch { xE = 0; }
                         var evoke = orbSim.Predict(card, xE);
-                        BossOrbSim.AppendIntents(intents, evoke, 0,
-                            Core.BossIntentBuilder.RandomAimIsElsewhere(card));
+                        if (!usedExact)
+                            BossOrbSim.AppendIntents(intents, evoke, 0,
+                                Core.BossIntentBuilder.RandomAimIsElsewhere(card));
                     }
                     catch { /* 球模拟失败不影响别的图标 */ }
                 }
@@ -917,11 +958,19 @@ internal static class IntentGraphCompat
                         }
                         catch { dmg = 0; }
                         if (dmg <= 0) dmg = (int)Math.Round(ReadVar(card, "Damage"));
+                        string srcImg = null;
+                        try
+                        {
+                            if (it is SourcelessAttackIntent || it is SourcelessMultiAttackIntent)
+                                srcImg = SourcelessAttackIcon.PathFor(dmg * Math.Max(1, hits));
+                        }
+                        catch { srcImg = null; }
                         specs.Add(new IconSpec
                         {
                             Type = IntentType.Attack,
                             Value = dmg > 0 ? dmg : null,
                             Times = hits,
+                            ImagePath = srcImg,
                         });
                         continue;
                     }

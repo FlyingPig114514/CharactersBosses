@@ -53,6 +53,9 @@ internal static class SourcelessAttackIcon
         catch { return null; }
     }
 
+    /// <summary>那一档图标的 res:// 路径（给 Intent Graph 的 `Icon.ImageResourcePath` 用）。</summary>
+    internal static string PathFor(int totalDamage) => PathPrefix + TierOf(totalDamage) + ".png";
+
     /// <summary>原版攻势图标（拿不到自己的图标时兜底）。</summary>
     internal static Texture2D? VanillaAttack(int totalDamage)
         => new SingleAttackIntent(totalDamage).GetTexture(System.Array.Empty<Creature>(), null!);
