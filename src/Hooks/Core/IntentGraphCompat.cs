@@ -261,8 +261,11 @@ internal static class IntentGraphCompat
                 if (p == null || !Godot.GodotObject.IsInstanceValid(p)) { _panels.RemoveAt(i); continue; }
                 if (p is not Godot.CanvasItem ci) { _panels.RemoveAt(i); continue; }
                 if (!ci.IsVisibleInTree()) continue;
-                if (ci.ZIndex < 4096) ci.ZIndex = 4096;
-                ci.MoveToFront();
+                // ★ v0.2.1421：**只在真的需要时才动**。以前每帧都 `ZIndex = 4096` + `MoveToFront()`，
+                //   等于每帧改一次节点顺序 / 属性 ⇒ 面板每帧被标脏重绘，这正是「画面闪」的一个来源。
+                if (ci.ZIndex != 4096) ci.ZIndex = 4096;
+                var parent = p.GetParent();
+                if (parent != null && p.GetIndex() != parent.GetChildCount() - 1) ci.MoveToFront();
             }
             catch { _panels.RemoveAt(i); }
         }

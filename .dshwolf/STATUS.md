@@ -1,6 +1,30 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1420**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；四项已全部做完，现在是 v0.2.1421**）
 
 ---
+# 状态（2026-12-19，v0.2.1421 —— ②③ 收尾 + ④屏幕闪烁**
+
+**②「所有人」**（v0.2.1419）与**③罗汉手 4 点**（v0.2.1420）见下面各自的节。
+
+**④ 屏幕闪烁** —— 交接报告列的四条嫌疑逐条查：
+1. `SourcelessAttackIntent.GetTexture` 每帧 `Image` 像素合成 → **已随 v0.2.1410 回滚彻底消失**
+   （现在 `GetTexture` 只查一次静态 72×72 PNG，图标本体走 `IntentAnimData` 注册的动画帧，缓存住）；
+2. `BossHandPanel.Extra.BuildIntentRow` 每帧 `Logger.Log` → 实测**没有**每帧刷：`mod_log.txt` 按秒统计，
+   最高的一秒 220 行是开战那一下，之后 37~80 行/秒，无持续刷屏；
+3. `BossFrameTickPatch` 每帧 `PublishVanillaIntents` → 原版意图条本来就被 `HideVanillaBossIntentPatch` 隐藏，
+   重建看不见；我们自己的帧回调耗时 **avg=0.013ms / max=0.032ms**（`帧回调耗时(每120帧)` 原文），不是瓶颈；
+4. `IntentGraphCompat` 每帧反射 → 建图只在**悬停那一刻**跑一次（`Finished generating intent graph … in 17 ms`）。
+5. **另有一处是我 v0.2.1414 自己引入的**：`KeepPanelOnTop()` 原来**每帧**给面板 `ZIndex = 4096` + `MoveToFront()`
+   ⇒ 每帧改一次节点顺序/属性 = 每帧标脏重绘。v0.2.1421 改成**只在真的需要时动**
+   （`if (ci.ZIndex != 4096)` / `if (p.GetIndex() != parent.GetChildCount() - 1)`）。
+
+保留项复核（v0.2.1421 启动日志原文，全在）：
+`意图状态机（Intent Graph）兼容：已挂上 4 个入口`（2 个建图 + `HostCreate` + `DrawGlow`）/
+`「所有人」按单体/群体判定：已挂上 AttackIntent.GetIntentDescription 后置` / `群蛇形态：已挂 1 个状态机` /
+`暗黑充能球：已挂 1 个 Evoke 状态机` / `薄荷尖塔兼容` / `随机数预测兼容` / `AI 顾问词表别名 42 条` / `AI 顾问目标过滤`。
+
+⚠ **闪烁这一条我只能说「已知的每帧来源全部消除」，没法替你确认手感** —— 如果你实机还看到闪，
+告诉我具体场景（哪个 Boss、什么时候、闪的是哪一块），我照着日志再查。
+
 # 状态（2026-12-19，v0.2.1420 —— ③罗汉手伤害预览「被低估 4 点」已定位并修）
 
 **根因**：预览是在**玩家回合**里算的 —— 那时「啊木乃伊啊木乃伊」**还没打出去** ⇒ 她身上根本还没有
