@@ -1,0 +1,550 @@
+{
+  "Selections": {
+    "ironclad": "TohkaMaidChefIronclad",
+    "silent": "ATA_Silent",
+    "necrobinder": "YamaiNecrobinder",
+    "defect": "ClymandSaru_zhubao_q",
+    "merchant": "ATA_Merchant",
+    "cards:regent": "RegentFemPortraits",
+    "cards:necrobinder": "NecrobinderFemPortraits",
+    "cards:ironclad": "ATA_IronClad",
+    "cards:silent": "ATA_Silent",
+    "cards:colorless": "ATA_IronClad",
+    "cards:ancients": "NecrobinderFemPortraits",
+    "cards:misc": "RegentFemPortraits",
+    "cards:defect": "AnimeDefectCards::variant:minimal",
+    "regent": "Mesugaki",
+    "cards:awakened": "NecrobinderFemPortraits",
+    "cards:champ": "RegentFemPortraits",
+    "cards:item:card.well_laid_plans": "LieRenTVmod",
+    "cards:item:card.noxious_fumes": "LieRenTVmod",
+    "cards:item:card.tactician": "LieRenTVmod",
+    "cards:item:card.reflex": "LieRenTVmod",
+    "cards:item:card.infinite_blades": "LieRenTVmod",
+    "cards:item:card.footwork": "LieRenTVmod",
+    "cards:item:card.murder": "LieRenTVmod",
+    "cards:item:card.strike_silent": "LieRenTVmod",
+    "cards:item:card.dagger_throw": "LieRenTVmod",
+    "cards:item:card.leading_strike": "LieRenTVmod",
+    "cards:item:card.skewer": "LieRenTVmod",
+    "watcher": "CznWatcherMeirinSkin",
+    "cards:watcher": "CznWatcherMeirinSkin",
+    "cards:item:card.calculated_gamble": "LieRenTVmod",
+    "cards:item:card.piercing_wail": "LieRenTVmod",
+    "cards:item:card.cloak_and_dagger": "LieRenTVmod",
+    "cards:item:card.snakebite": "ATA_Silent",
+    "cards:item:card.finisher": "LieRenTVmod",
+    "cards:item:card.molten_fist": "ATA_IronClad",
+    "fake_merchant_monster": "ATA_Merchant",
+    "cards:item:card.echoing_slash": "LieRenTVmod",
+    "cards:item:card.flechettes": "LieRenTVmod",
+    "cards:item:card.blade_symphony": "LieRenTVmod",
+    "neow": "The Sinicization of the Ancient People-AzusaX",
+    "darv": "The Sinicization of the Ancient People-AzusaX",
+    "nonupeipe": "The Sinicization of the Ancient People-AzusaX",
+    "orobas": "__base__",
+    "pael": "The Sinicization of the Ancient People-AzusaX",
+    "paels_legion": "__base__",
+    "tanx": "The Sinicization of the Ancient People-AzusaX",
+    "tezcatara": "The Sinicization of the Ancient People-AzusaX",
+    "vakuu": "The Sinicization of the Ancient People-AzusaX",
+    "cards:item:card.legendary_creative_ai": "AnimeDefectCards::variant:minimal",
+    "cards:item:card.sovereign_blade": "RegentFemPortraits::portrait-mode:ancient",
+    "fool": "CrossbowFool",
+    "cards:fool": "CznFoolHildeSkin",
+    "osty": "__base__",
+    "event:fake_merchant_sale_background": "__base__",
+    "blitz_merchant": "ATA_Merchant",
+    "cards:hermit": "TohkaMaidChefIronclad",
+    "wuppy": "WhaleGirlWuppy",
+    "cards:item:card.strike_ironclad": "ATA_IronClad",
+    "cards:automaton": "TohkaMaidChefIronclad",
+    "cards:jautomaton": "TohkaMaidChefIronclad",
+    "cards:snecko": "robot_fullart_pack",
+    "cards:token": "robot_fullart_pack",
+    "cards:gremlins": "RegentFemPortraits",
+    "cards:collector": "TohkaMaidChefIronclad",
+    "cards:enemy": "TohkaMaidChefIronclad",
+    "cards:guardian": "TohkaMaidChefIronclad",
+    "cards:hermitmod": "TohkaMaidChefIronclad"
+  },
+  "RandomCharacterSkinGroups": [],
+  "RandomCharacterSkinExclusions": {},
+  "SlotVisibilitySelections": [],
+  "CharacterIconSelections": {},
+  "CharacterSkinCompositions": [
+    {
+      "Id": "composition:acfa7ff5274647d795f9ce1b6eb0c83f",
+      "GroupId": "necrobinder",
+      "Name": "\u5408\u5E76\u76AE\u80A4 1",
+      "SourceOptionIds": [
+        "YUNecrobinderThreeStages"
+      ],
+      "HideSources": false
+    }
+  ],
+  "CharacterSkinBundles": [],
+  "ActiveCharacterSkinBundles": {},
+  "VisualProviderPriority": [
+    "Mesugaki",
+    "ClymandSaru_zhubao_q",
+    "The Sinicization of the Ancient People-AzusaX",
+    "TohkaMaidChefIronclad",
+    "CrossbowFool",
+    "WhaleGirlWuppy",
+    "ATA_Merchant",
+    "YamaiNecrobinder",
+    "CznWatcherMeirinSkin",
+    "ATA_Silent"
+  ],
+  "VisualSelectionDefaultsVersion": 1,
+  "BaselinePartTakeoverVersion": 1,
+  "CompanionSelectionDecoupled": false,
+  "CompanionImpostorSkinId": null,
+  "CompanionProviderVariantId": null,
+  "CompanionRandomEnabled": false,
+  "CardSkinPriorities": {
+    "regent": [
+      {
+        "OptionId": "RegentFemPortraits",
+        "Enabled": true
+      },
+      {
+        "OptionId": "RegentFemPortraits::portrait-mode:differential",
+        "Enabled": true
+      }
+    ],
+    "necrobinder": [
+      {
+        "OptionId": "NecrobinderFemPortraits",
+        "Enabled": true
+      },
+      {
+        "OptionId": "NecrobinderFemPortraits::portrait-mode:ancient",
+        "Enabled": true
+      },
+      {
+        "OptionId": "NecrobinderFemPortraits::portrait-mode:differential",
+        "Enabled": true
+      },
+      {
+        "OptionId": "YamaiNecrobinder",
+        "Enabled": false
+      }
+    ],
+    "ironclad": [
+      {
+        "OptionId": "ATA_IronClad",
+        "Enabled": true
+      },
+      {
+        "OptionId": "TohkaMaidChefIronclad",
+        "Enabled": false
+      }
+    ],
+    "silent": [
+      {
+        "OptionId": "ATA_Silent",
+        "Enabled": true
+      },
+      {
+        "OptionId": "LieRenTVmod",
+        "Enabled": true
+      }
+    ],
+    "colorless": [
+      {
+        "OptionId": "ATA_IronClad",
+        "Enabled": true
+      }
+    ],
+    "ancients": [
+      {
+        "OptionId": "NecrobinderFemPortraits",
+        "Enabled": true
+      },
+      {
+        "OptionId": "ATA_Silent",
+        "Enabled": true
+      },
+      {
+        "OptionId": "ATA_IronClad",
+        "Enabled": true
+      },
+      {
+        "OptionId": "AnimeDefectCards::variant:minimal",
+        "Enabled": true
+      },
+      {
+        "OptionId": "AnimeDefectCards::variant:spire",
+        "Enabled": true
+      },
+      {
+        "OptionId": "LieRenTVmod",
+        "Enabled": true
+      },
+      {
+        "OptionId": "NecrobinderFemPortraits::portrait-mode:ancient",
+        "Enabled": true
+      },
+      {
+        "OptionId": "MeirinWatcherSkin",
+        "Enabled": true
+      },
+      {
+        "OptionId": "AncientWaifus_Beta",
+        "Enabled": true
+      },
+      {
+        "OptionId": "RegentFemPortraits",
+        "Enabled": true
+      },
+      {
+        "OptionId": "HildeFoolSkin",
+        "Enabled": true
+      },
+      {
+        "OptionId": "robot_art",
+        "Enabled": true
+      },
+      {
+        "OptionId": "robot_fullart_pack",
+        "Enabled": true
+      },
+      {
+        "OptionId": "TohkaMaidChefIronclad",
+        "Enabled": true
+      },
+      {
+        "OptionId": "YamaiNecrobinder",
+        "Enabled": true
+      },
+      {
+        "OptionId": "CznFoolHildeSkin",
+        "Enabled": true
+      },
+      {
+        "OptionId": "CznWatcherMeirinSkin",
+        "Enabled": true
+      }
+    ],
+    "misc": [
+      {
+        "OptionId": "RegentFemPortraits",
+        "Enabled": true
+      },
+      {
+        "OptionId": "ATA_Silent",
+        "Enabled": true
+      },
+      {
+        "OptionId": "ATA_IronClad",
+        "Enabled": true
+      },
+      {
+        "OptionId": "LieRenTVmod",
+        "Enabled": true
+      },
+      {
+        "OptionId": "RegentFemPortraits::portrait-mode:ancient",
+        "Enabled": true
+      },
+      {
+        "OptionId": "MeirinWatcherSkin",
+        "Enabled": true
+      },
+      {
+        "OptionId": "AncientWaifus_Beta",
+        "Enabled": true
+      },
+      {
+        "OptionId": "NecrobinderFemPortraits",
+        "Enabled": true
+      },
+      {
+        "OptionId": "HildeFoolSkin",
+        "Enabled": true
+      },
+      {
+        "OptionId": "robot_art",
+        "Enabled": true
+      },
+      {
+        "OptionId": "robot_fullart_pack",
+        "Enabled": true
+      },
+      {
+        "OptionId": "YamaiNecrobinder",
+        "Enabled": false
+      },
+      {
+        "OptionId": "CznCore",
+        "Enabled": true
+      },
+      {
+        "OptionId": "CznFoolHildeSkin",
+        "Enabled": true
+      },
+      {
+        "OptionId": "CznWatcherMeirinSkin",
+        "Enabled": true
+      }
+    ],
+    "defect": [
+      {
+        "OptionId": "AnimeDefectCards::variant:minimal",
+        "Enabled": true
+      },
+      {
+        "OptionId": "robot_art",
+        "Enabled": true
+      },
+      {
+        "OptionId": "AnimeDefectCards::variant:spire",
+        "Enabled": true
+      },
+      {
+        "OptionId": "robot_fullart_pack",
+        "Enabled": true
+      }
+    ],
+    "awakened": [
+      {
+        "OptionId": "NecrobinderFemPortraits",
+        "Enabled": true
+      }
+    ],
+    "champ": [
+      {
+        "OptionId": "RegentFemPortraits",
+        "Enabled": true
+      },
+      {
+        "OptionId": "HildeFoolSkin",
+        "Enabled": true
+      },
+      {
+        "OptionId": "robot_fullart_pack",
+        "Enabled": true
+      },
+      {
+        "OptionId": "TohkaMaidChefIronclad",
+        "Enabled": true
+      }
+    ],
+    "watcher": [
+      {
+        "OptionId": "MeirinWatcherSkin",
+        "Enabled": true
+      },
+      {
+        "OptionId": "CznWatcherMeirinSkin",
+        "Enabled": true
+      }
+    ],
+    "fool": [
+      {
+        "OptionId": "HildeFoolSkin",
+        "Enabled": true
+      },
+      {
+        "OptionId": "CznFoolHildeSkin",
+        "Enabled": true
+      }
+    ],
+    "hermit": [
+      {
+        "OptionId": "NecrobinderFemPortraits",
+        "Enabled": true
+      },
+      {
+        "OptionId": "robot_fullart_pack",
+        "Enabled": true
+      },
+      {
+        "OptionId": "TohkaMaidChefIronclad",
+        "Enabled": true
+      }
+    ],
+    "automaton": [
+      {
+        "OptionId": "robot_fullart_pack",
+        "Enabled": true
+      },
+      {
+        "OptionId": "TohkaMaidChefIronclad",
+        "Enabled": true
+      }
+    ],
+    "jautomaton": [
+      {
+        "OptionId": "robot_fullart_pack",
+        "Enabled": true
+      },
+      {
+        "OptionId": "TohkaMaidChefIronclad",
+        "Enabled": true
+      }
+    ],
+    "snecko": [
+      {
+        "OptionId": "robot_fullart_pack",
+        "Enabled": true
+      }
+    ],
+    "token": [
+      {
+        "OptionId": "robot_fullart_pack",
+        "Enabled": true
+      }
+    ],
+    "gremlins": [
+      {
+        "OptionId": "RegentFemPortraits",
+        "Enabled": true
+      },
+      {
+        "OptionId": "robot_fullart_pack",
+        "Enabled": true
+      }
+    ],
+    "collector": [
+      {
+        "OptionId": "TohkaMaidChefIronclad",
+        "Enabled": true
+      }
+    ],
+    "enemy": [
+      {
+        "OptionId": "TohkaMaidChefIronclad",
+        "Enabled": true
+      }
+    ],
+    "guardian": [
+      {
+        "OptionId": "TohkaMaidChefIronclad",
+        "Enabled": true
+      }
+    ],
+    "hermitmod": [
+      {
+        "OptionId": "TohkaMaidChefIronclad",
+        "Enabled": true
+      }
+    ]
+  },
+  "CardPriorityDefaultsVersion": 1,
+  "CardExplicitAllOriginalGroups": [],
+  "CardAllOriginalIntentVersion": 1,
+  "CardSkinPresets": [],
+  "CardPresetMigrationRepairVersion": 1,
+  "ArchivedLegacyCardSkinPresets": [],
+  "ActiveCardSkinPresets": {},
+  "ActiveCardSkinPreset": null,
+  "MonsterSkinPriorities": {
+    "events": [
+      {
+        "OptionId": "Merchant2CuteII",
+        "Enabled": true
+      },
+      {
+        "OptionId": "ATA_Merchant",
+        "Enabled": true
+      }
+    ]
+  },
+  "MonsterSkinPresets": [],
+  "ActiveMonsterSkinPresets": {},
+  "MonsterSkinCategoryGroups": {
+    "events": [
+      "fake_merchant_monster"
+    ]
+  },
+  "EnabledMonsterSkinPriorityCategories": [],
+  "MonsterGroupsFollowingCategory": [],
+  "MonsterGroupsWithManualSelection": [
+    "fake_merchant_monster"
+  ],
+  "MonsterPriorityDefaultsVersion": 2,
+  "EventSkinPriorities": {
+    "RegionGroups": {
+      "__global__": [
+        "event:fake_merchant_sale_background"
+      ],
+      "__shared__": [
+        "event:fake_merchant_sale_background"
+      ]
+    },
+    "Priorities": {
+      "__global__": [],
+      "__shared__": []
+    },
+    "ManualGroups": [
+      "event:fake_merchant_sale_background"
+    ],
+    "KnownGroups": [
+      "event:fake_merchant_sale_background"
+    ]
+  },
+  "BackgroundSelections": {},
+  "MonsterScales": {},
+  "CharacterCombatTransforms": {},
+  "SuppressLoadOrderWarning": false,
+  "LastKnownFirstInLoadOrder": true,
+  "LastKnownBeforeAllSkinMods": true,
+  "LastKnownSkinProviderOrder": [],
+  "RespectedLoadOrderProviders": [],
+  "AncientSkinPriorities": {
+    "RegionGroups": {
+      "all_ancients": [
+        "neow",
+        "pael",
+        "tezcatara",
+        "nonupeipe",
+        "tanx",
+        "vakuu",
+        "darv"
+      ]
+    },
+    "Priorities": {
+      "all_ancients": [
+        {
+          "OptionId": "The Sinicization of the Ancient People-AzusaX",
+          "Enabled": true
+        }
+      ]
+    },
+    "ManualGroups": [
+      "neow",
+      "tezcatara",
+      "tanx",
+      "vakuu"
+    ],
+    "KnownGroups": [
+      "neow",
+      "pael",
+      "tezcatara",
+      "nonupeipe",
+      "tanx",
+      "vakuu",
+      "darv"
+    ]
+  },
+  "ShowInRunAppearanceEntry": true,
+  "ShowInRunBackgroundEntry": true,
+  "CharacterSelectorTopRight": false,
+  "CharacterSkinSelectorX": null,
+  "CharacterSkinSelectorY": null,
+  "CharacterSkinMergeX": 0.09375,
+  "CharacterSkinMergeY": 0.26666656,
+  "CharacterSkinBundleX": null,
+  "CharacterSkinBundleY": null,
+  "CharacterModelPreviewX": 0.5488581,
+  "CharacterModelPreviewY": 0.48333332,
+  "CharacterModelPreviewDocked": false,
+  "OstyModelPreviewX": null,
+  "OstyModelPreviewY": null,
+  "OstyModelPreviewDocked": false,
+  "IndividualCardSkinSelectorX": 0.5,
+  "IndividualCardSkinSelectorY": 0.035185184
+}

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -737,6 +737,7 @@ public static class GrandFinaleSilentScript
         typeof(VeryHotCocoa),          // ★ v0.2.1240 / 1287 回退：烫嘴可可 —— 第 1 回合 +4 能量
         typeof(CloakClasp),            // ★ v0.2.1249：斗篷扣（换掉绷带）—— 回合结束每有一张手牌 +1 格挡
         typeof(SpikedGauntlets),       // ★ v0.2.1240 / 1287 回退：带刺手甲 —— 每回合 +1 能量 / 能力牌 +1 费
+        typeof(Permafrost),            // ★★ v0.2.1478 增强华丽猎：给她加一个永冻冰晶（用户 2026-12-19）
         // ★ v0.2.1275：**准备背包 `BagOfPreparation` 已删除**（用户：「她的强度明显超标了…把她的准备背包删掉」）
     };
 
