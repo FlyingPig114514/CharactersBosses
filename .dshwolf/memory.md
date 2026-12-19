@@ -11732,3 +11732,6 @@ Chronological action log.
 | 2026-12-19 10:03 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
 | 2026-12-19 10:03 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-19 10:03 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 10:17 | write | `.tmp/find-in-pck.py` | ok | 0 |
+| 2026-12-19 10:17 | write | `.tmp/find-intent-loc.py` | ok | 0 |
+| 2026-12-19 10:28 | write | `docs/plans/sourceless-attack-intent.md` | ok | 0 |
