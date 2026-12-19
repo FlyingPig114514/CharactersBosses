@@ -129,6 +129,15 @@ internal static class BossPreloadAssets
         var paths = new List<string>();
         Cache[encounterEntry] = paths;   // 先登记，避免重复算（算失败也留空表，下一场不再重试）
 
+        // ★★★ v0.2.1491（用户 2026-12-20：「怎么又坏了」+ 截图：嘉豪忍第 1 回合那排**只有数字没有图标**）：
+        //   `NIntent` 的图标来自 `PreloadManager.Cache.GetTexture2D(IntentAnimData.GetAnimationFrame(动画名, i))`，
+        //   而那个 cache **只认进过预载清单的资源** ⇒ 我们的 5 张 `sourceless_attack_N.png` 和
+        //   `give_cards.png`（给牌白卡）**必须每一种遭遇都预载** —— 以前这段只写在下面「算出角色资产之后」那条路上，
+        //   而**蕾忍系遭遇**（角色下标 7）在 `DefFor` 那里就提前 return 了（日志：
+        //   「NINJA_JIAHAO_BOSS_ENCOUNTER 没有额外美术（NINJA_JIAHAO 的角色下标 7 没有对应的 BossDefs 定义）」）
+        //   ⇒ 嘉豪忍那场一条都没预载 ⇒ 无来源伤害图标 / 给牌白卡**全是空白，只剩数字**（数字挤在一起像「666」）。
+        AddIntentIcons(paths);
+
         try
         {
             var key = BossKeys.KeyOfEncounter(encounter);
@@ -192,6 +201,9 @@ internal static class BossPreloadAssets
             //   这里把它们加进战斗预载清单。
             for (int intentTier = 1; intentTier <= 5; intentTier++)
                 AddOne(paths, "res://CharacterBosses/images/intents/sourceless_attack_" + intentTier + ".png");
+            // ★ v0.2.1483（新意图「这个敌人将会给你 N 张牌」的图标：白卡、无紫焰）
+            AddOne(paths, "res://CharacterBosses/images/intents/give_cards.png");
+            // ↑ 这三行现在由 `AddIntentIcons` 在 `For` 的**最开头**就加过了（v0.2.1491），这里留着是幂等的。
 
             Note(encounterEntry, $"key={key} 角色资产={afterCharacter} 牌表={deck.Count}张" +
                                  $"（解析到 {fromDeck}、取不到 {missingCards}）牌面候选路径={rawDeckPaths}" +
@@ -202,6 +214,17 @@ internal static class BossPreloadAssets
             Logger.Log("[CharBoss] 战斗预载清单生成失败: " + e.Message);
         }
         return paths;
+    }
+
+    /// <summary>
+    /// ★ v0.2.1491：**我们自己的意图图标**（无来源攻势 1..5 档 + 给牌白卡）—— 每一种遭遇都要预载，
+    /// 不能只在「角色资产算得出来」那条路上加（蕾忍系会提前 return）。
+    /// </summary>
+    private static void AddIntentIcons(List<string> paths)
+    {
+        for (int intentTier = 1; intentTier <= 5; intentTier++)
+            AddOne(paths, "res://CharacterBosses/images/intents/sourceless_attack_" + intentTier + ".png");
+        AddOne(paths, "res://CharacterBosses/images/intents/give_cards.png");
     }
 
     private static readonly HashSet<string> Noted = new(StringComparer.Ordinal);

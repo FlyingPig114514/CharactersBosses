@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using HarmonyLib;
@@ -293,6 +293,48 @@ internal static class NinjaBossNoGiveToHandPatch
             return false;
         }
         catch { return true; }
+    }
+}
+
+/// <summary>
+/// ★★ v0.2.1484（用户 2026-12-19：「**艾伦沃克能正常塞，其它都不塞**」）：
+/// **「拿盐弄模糊不清」（`SaltStealth`）的变化牌也要给玩家**。
+///
+/// 反编译 `LexNinja2.LexNinja2Code.Cards.Commons.SaltStealth.OnPlay`：
+///   `CommonActions.CardBlock(...)` → 选一张手牌 → `CardCmd.TransformToRandom(选中的牌, Rng.CombatCardGeneration, HorizontalLayout)`
+/// 它**不走**印牌管线（既不 `AddGeneratedCardToCombat`，也不 `Add(..., Hand)` ——
+/// 实测日志里没有任何「拦掉一次印牌/掠牌」），所以 v0.2.1482 的 I SEE YOU 抓不到它。
+/// 这里改成：**变化完成之后**，把变出来的那张牌复制给所有真人玩家（嘉豪忍的 I SEE YOU）。
+/// ⚠ 只管**嘉豪忍**（`NinjaJiahaoBoss`）—— 别的蕾忍 Boss 没有 I SEE YOU，一张都不发。
+/// </summary>
+[HarmonyPatch(typeof(CardCmd), nameof(CardCmd.TransformToRandom))]
+internal static class NinjaBossTransformCopyPatch
+{
+    [HarmonyPostfix]
+    private static void Postfix(CardModel? original, ref Task<CardPileAddResult> __result)
+    {
+        try
+        {
+            if (original == null) return;
+            if (original.Owner?.Creature?.Monster is not Monsters.NinjaJiahaoBoss boss) return;
+            var task = __result;
+            if (task == null) return;
+            _ = CopyAfterTransformAsync(boss, task);
+        }
+        catch { /* 纯展示/纯赠送，失败不影响任何结算 */ }
+    }
+
+    private static async Task CopyAfterTransformAsync(Monsters.CharBossMonster boss,
+                                                     Task<CardPileAddResult> task)
+    {
+        try
+        {
+            var res = await task;
+            var made = res.cardAdded;
+            if (made == null) return;
+            await Core.LexJiahaoMechanics.GivePrintedToPlayersAsync(boss, made);
+        }
+        catch { /* 忽略 */ }
     }
 }
 

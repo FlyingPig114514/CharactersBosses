@@ -105,6 +105,9 @@ public static class BossIntentBuilder
     /// <summary>「造意图时的姿态倍率」日志计数器。</summary>
     private static int StanceBakeLogs;
 
+    /// <summary>★ v0.2.1484：「给牌」意图的诊断行**同一个只打一次**（手牌栏每帧都在问意图）。</summary>
+    private static readonly HashSet<string> _giveCardsLogged = new(StringComparer.Ordinal);
+
     public static List<AbstractIntent> IntentsFor(CardModel card, Creature? target, int pendingDrop = 0,
                                                   int pendingRise = 0, int extraDamage = 0, int extraHits = 0,
                                                   int xHits = 0, int shivBonus = 0, bool shivBonusBakedIn = false,
@@ -1478,6 +1481,27 @@ public static class BossIntentBuilder
             }
         }
 
+        // ── ★★ v0.2.1483（用户 2026-12-19）：新意图「**这个敌人将会给你 X 张牌**」──
+        //   属于「策略 / 塞牌」那一类（继承原版 `StatusIntent` ⇒ 左下角照样显示张数），
+        //   但塞给玩家的**不是状态牌** ⇒ 图标换成**去掉紫焰的白卡**、文案换成那一句。
+        //   三处来源（详见 `Core/GiveCardsMath.cs`）：华丽猎·华丽收场（3 张小刀）、
+        //   愤怒战·愤怒（群情激奋 ⇒ 1 张愤怒）、嘉豪忍印出来的牌（I SEE YOU ⇒ 每张 1 份）。
+        int giveCards = 0;
+        try
+        {
+            var giveBoss = card.Owner?.Creature?.Monster as Monsters.CharBossMonster;
+            giveCards = Core.GiveCardsMath.GivenToPlayers(card, giveBoss);
+        }
+        catch { giveCards = 0; }
+        if (giveCards > 0)
+        {
+            intents.Add(new GiveCardsIntent(giveCards));
+            // 诊断节流：这一行每帧都会被问到（手牌栏每帧重算意图），同一条只打一次
+            if (_giveCardsLogged.Add(entry + "|" + giveCards))
+                Logger.Log($"[CharBoss] 「给牌」意图：{entry} ⇒ 白卡「{giveCards} 张」" +
+                           "（这个敌人将会给你 X 张牌）");
+        }
+
         // ★ v0.2.718：观者「姿态牌」的意图（强化 / 牺牲 / 策略）不再在这里改标志位 ——
         //   前面这些分支和别处都会顺手加意图，改标志位压不住（实测第 8 回合义愤填膺仍出双箭头）。
         //   统一放到函数末尾的 `ApplyWatcherStanceIntents` 按**意图列表**做增删。
@@ -1683,6 +1707,9 @@ public static class BossIntentBuilder
 #if STS2_111
         if (it is JudgmentIntent) return "judgment";     // 审判意图只在 0.113 构建里存在
 #endif
+        // ★ v0.2.1483：「给牌」虽然**继承** `StatusIntent`，但它是另一条意图（白卡图标 + 另一句文案）
+        //   ⇒ 必须排在 `StatusIntent` **之前**判（否则永远认不出来），而且不能和「塞状态牌」互相去重。
+        if (it is GiveCardsIntent) return "givecards";
         if (it is StatusIntent) return "status";
         if (it is BuffIntent) return "buff";
         if (it is DebuffIntent) return "debuff";
@@ -2898,6 +2925,16 @@ public static class BossIntentBuilder
     /// 她身上已经有那层能力（`AlanWalkerPower`）时也照算（每打一张牌重复一次）。
     /// 不是嘉豪的牌 / 还没轮到它 ⇒ 0。
     /// </summary>
+    /// <summary>
+    /// ★★ v0.2.1485（用户 2026-12-19：「让他的艾伦沃克的伤害像群蛇形态一样在意图状态机里叠成 6*x」）：
+    /// 给意图状态机图用的入口 —— 这张牌会不会带出「艾伦·沃克」那 6 点无来源伤害（会 = 6，不会 = 0）。
+    /// </summary>
+    internal static int AlanWalkerValueOf(CardModel? card)
+    {
+        try { return card == null ? 0 : AlanWalkerExtra(card); }
+        catch { return 0; }
+    }
+
     private static int AlanWalkerExtra(CardModel card)
     {
         try
@@ -2921,6 +2958,28 @@ public static class BossIntentBuilder
             catch { powerOn = false; }
 
             if (powerOn || entry == AW) return 6;
+
+            // ★★ v0.2.1489（用户 2026-12-20：「**第一回合不对**」）：
+            //   规划这一回合时 `boss.Plan` 还是**上一回合那份**（这一回合的还没建完）⇒ 下面那段「按 Plan 前瞻」
+            //   在**规划期**根本拿不到 ⇒ T1 里排在艾伦·沃克**后面**的牌（握握手 / 重振精神）都没有那 6 点。
+            //   这里再退一步：**直接看这一回合剧本的顺序** —— 排在这张牌前面、会打出的牌里有艾伦·沃克 ⇒ 6。
+            try
+            {
+                var scriptTurn = boss.Def?.ScriptForAct(boss.ActIndex)?.TurnAt(boss.TurnNumber);
+                if (scriptTurn?.Cards != null)
+                {
+                    var selfType = card.GetType();
+                    foreach (var sc in scriptTurn.Cards)
+                    {
+                        if (sc == null) continue;
+                        string e = string.Empty;
+                        try { e = ModelDb.GetId(sc.Card)?.Entry ?? string.Empty; } catch { e = string.Empty; }
+                        if (e == AW) return 6;              // 前面已经有一张艾伦·沃克
+                        if (sc.Card == selfType) return 0;  // 走到自己 ⇒ 还没轮到
+                    }
+                }
+            }
+            catch { /* 忽略：这段只是补第一回合的前瞻 */ }
 
             var plan = boss.Plan;
             if (plan != null)

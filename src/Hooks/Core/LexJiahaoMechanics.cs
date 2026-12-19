@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -263,8 +263,13 @@ internal static class LexJiahaoMechanics
             var existing = NextFoodInHand(boss);
             if (existing != null)
             {
-                Log($"佛和神呐（剧本T{scriptTurn} 第{state.GodPlays}张）：沿用手里已有的「{NinjaShared.EntryOf(existing)}」，不重复生成");
-                // v0.2.1482：沿用手里已有的那张 —— 不在这里复制（印牌那一刻已经复制过了）
+                Log($"佛和神呐（剧本T{scriptTurn} 第{state.GodPlays}张）：沿用手里已有的「{NinjaShared.EntryOf(existing)}」" +
+                    "（不重复生成）⇒ I SEE YOU 照样把这张食物复制给所有玩家");
+                // ★★ v0.2.1484（用户 2026-12-19：「艾伦沃克能正常塞，其它都不塞」）：
+                //   以前这里直接 return —— 因为「印牌那一刻已经复制过了」。可实际上**大多数回合都是走这一支**
+                //   （佛和神呐要的食物剧本里本来就在她手上）⇒ 一次「印牌」都没发生 ⇒ 玩家一张食物都拿不到。
+                //   现在：只要她打出佛和神呐，就**把这张食物复制给所有玩家**（和真印牌同一时机）。
+                await GivePrintedToPlayersAsync(boss, existing);
                 return;
             }
 
@@ -430,6 +435,19 @@ internal static class LexJiahaoMechanics
         }
         catch { /* 忽略 */ }
     }
+
+    /// <summary>
+    /// ★★ v0.2.1484（用户 2026-12-19：「**艾伦沃克能正常塞，其它都不塞**」）：
+    /// 凡是「她给出的牌」都从这里复制给所有真人玩家 —— 除了真印牌那一刻（<see cref="OnPrinted"/>），
+    /// 还有两条**不走印牌管线**的路：
+    /// <list type="bullet">
+    ///   <item><b>佛和神呐</b>：食物剧本里本来就在她手上（不新建）⇒ 由 <see cref="EnsureGodFoodAsync"/> 调这里；</item>
+    ///   <item><b>拿盐弄模糊不清</b>：它走 `CardCmd.TransformToRandom`（变化），
+    ///         由 `Patches/NinjaBossNoDrawPrintPatch` 里的 `NinjaBossTransformCopyPatch` 调这里。</item>
+    /// </list>
+    /// </summary>
+    internal static Task GivePrintedToPlayersAsync(CharBossMonster boss, CardModel? card)
+        => CopyCardToPlayersAsync(boss, card!);
 }
 
 /// <summary>嘉豪（以及后续蕾忍）的本地化注入（键用我们自己的模型 id）。</summary>

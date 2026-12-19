@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -140,6 +140,19 @@ internal static class IntentGraphCompat
                     if (drawGlow != null && preGlow != null && _mDrawMoveGlow != null)
                     {
                         harmony.Patch(drawGlow, prefix: new HarmonyMethod(preGlow));
+                        patched++;
+                    }
+
+                    // ⑤ ★★ v0.2.1483：**「给牌」意图的白卡图标**（用户 2026-12-19）
+                    //   它的 `ImageResourcePath` 只能叠图（44.2px + 原版小徽章）⇒ 换不掉底图的紫焰。
+                    //   所以按标记接管 `DrawNormalIconIntent(Icon)`：认出标记就**整格 72px** 画我们的白卡。
+                    var drawNormal = tCanvas.GetMethod("DrawNormalIconIntent",
+                        BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                    var preNormal = typeof(IntentGraphCompat).GetMethod(nameof(DrawNormalIconPrefix),
+                        BindingFlags.Static | BindingFlags.NonPublic);
+                    if (drawNormal != null && preNormal != null)
+                    {
+                        harmony.Patch(drawNormal, prefix: new HarmonyMethod(preNormal));
                         patched++;
                     }
                 }
@@ -367,6 +380,76 @@ internal static class IntentGraphCompat
         catch { return true; }
     }
 
+    // ── ★★ v0.2.1483（用户 2026-12-19）：「给牌」意图的**白卡图标** ──────────────────
+    //   反编译 `intentgraph2core.dll` v1.8.1 的 `NIntentGraphCanvas`：
+    //     DrawIcon(icon):
+    //       if (MoveDetailType == None || !TryDrawDetailedIconIntent(icon)) DrawNormalIconIntent(icon);
+    //       …再在 (X*80+12, Y*80+71) 画数字（Value / Value×Times）
+    //     DrawNormalIconIntent(icon):  DrawTextureRect(GetIconTexture(icon), (X*80+4, Y*80, 72, 72))
+    //     TryDrawDetailedIconIntent(icon): 只在 `ImageResourcePath` 非空时 → 画 44.2px + 右下角 36px 原版徽章
+    //   ⇒ `ImageResourcePath` 是**叠图**，换不掉底图（v0.2.1433 的教训）。
+    //   所以：给牌那格留 `MoveDetailType = None`，`ImageResourcePath` 只当标记，
+    //   由这里接管 `DrawNormalIconIntent` —— 认出标记就整格 72px 画我们的白卡（无紫焰），
+    //   数字仍由它自己在左下角画（用户要求「保留左下角的数字」）。
+    private static readonly Dictionary<string, bool> _giveCardMarkCache = new(StringComparer.Ordinal);
+
+    private static bool DrawNormalIconPrefix(object __instance, object? icon)
+    {
+        try
+        {
+            if (__instance is not Godot.CanvasItem canvas || icon == null) return true;
+            var t = icon.GetType();
+            string? path = null;
+            float x = 0f, y = 0f;
+            try
+            {
+                path = t.GetProperty("ImageResourcePath", BindingFlags.Public | BindingFlags.Instance)?
+                        .GetValue(icon) as string;
+                x = Convert.ToSingle(t.GetProperty("X", BindingFlags.Public | BindingFlags.Instance)?.GetValue(icon) ?? 0f);
+                y = Convert.ToSingle(t.GetProperty("Y", BindingFlags.Public | BindingFlags.Instance)?.GetValue(icon) ?? 0f);
+            }
+            catch { return true; }
+            if (!string.Equals(path, GiveCardsIcon.Path, StringComparison.Ordinal)
+                && !(path ?? string.Empty).StartsWith(Core.SourcelessAttackIcon.MarkerPrefix, StringComparison.Ordinal))
+                return true;
+
+            Godot.Texture2D? tex;
+            string what;
+            if (string.Equals(path, GiveCardsIcon.Path, StringComparison.Ordinal))
+            {
+                tex = GiveCardsIcon.Tex();
+                what = "「给牌」白卡（give_cards.png）";
+            }
+            else
+            {
+                // 「无来源伤害」：标记路径就是对应档位的 sourceless_attack_N.png
+                int tier = 1;
+                try
+                {
+                    string tail = (path ?? string.Empty).Substring(Core.SourcelessAttackIcon.MarkerPrefix.Length);
+                    int dot = tail.IndexOf('.');
+                    if (dot > 0) tail = tail.Substring(0, dot);
+                    if (!int.TryParse(tail, out tier)) tier = 1;
+                }
+                catch { tier = 1; }
+                tex = Core.SourcelessAttackIcon.ByTier(tier);
+                what = "「无来源伤害」图标（sourceless_attack_" + Math.Clamp(tier, 1, 5) + ".png）";
+            }
+            if (tex == null) return true;
+
+            // 非攻势图标的格子：`DrawNormalIconIntent` 里是 (X*80+4, Y*80, 72, 72)
+            canvas.DrawTextureRect(tex, new Godot.Rect2(x * 80f + 4f, y * 80f, 72f, 72f), false, null, false);
+
+            if (!_giveCardMarkCache.ContainsKey("log/" + what))
+            {
+                _giveCardMarkCache["log/" + what] = true;
+                Logger.Log($"[CharBoss] 意图状态机图：{what} ⇒ 整格 72px 自己画（不叠原版图标）");
+            }
+            return false;      // 画过了 ⇒ 不再画原版那张
+        }
+        catch { return true; }
+    }
+
     // ── 建图 ────────────────────────────────────────────────────────────────
     // ⚠⚠ v0.2.1412（2026-12-19）：**图里的坐标 / Width / Height 一律是「格」，不是像素！**
     //   Intent Graph 2 的 `NIntentGraph.Graph` setter 与 `NIntentGraphCanvas._Draw` 都这么算（反编译原文）：
@@ -410,6 +493,27 @@ internal static class IntentGraphCompat
     //   我 v0.2.1412 按 (x1,y1,x2,y2) 成对塞进去 ⇒ 它把 Y 当 X、X 当 Y 乱连，画成满屏黄线。
     //   末段的走向决定箭头尖（0 上 / 1 右 / 2 下 / 3 左），所以最后一段要落成「朝目标格子」的方向。
 
+    /// <summary>
+    /// ★ v0.2.1489：这一回合的剧本里有没有**真的会打出**的「艾伦·沃克」（用来判断「以前的回合是不是已经带着那层能力」）。
+    /// `HoldInstead` / `DisplayOnly` / `Burned` 那些不出，不算。
+    /// </summary>
+    private static bool AwPlayedInTurn(BossTurn? t)
+    {
+        try
+        {
+            if (t?.Cards == null) return false;
+            foreach (var sc in t.Cards)
+            {
+                if (sc == null) continue;
+                if (sc.HoldInstead || sc.DisplayOnly || sc.Burned) continue;
+                if (string.Equals(EntryOfScriptType(sc.Card), "LEX_NINJA2_CARD_ALAN_WALKER",
+                        StringComparison.Ordinal)) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
     /// <summary>一个图标的规格（聚合产物）。</summary>
     private struct IconSpec
     {
@@ -424,6 +528,23 @@ internal static class IntentGraphCompat
         /// 填的是 `Icon.ImageResourcePath`，`NIntentGraphCanvas.TryDrawDetailedIconIntent` 会优先照它画。
         /// </summary>
         internal string ImagePath;
+
+        /// <summary>
+        /// ★ v0.2.1483：「给牌」那一格。Intent Graph 的 `ImageResourcePath` 是**叠在原版图标上的附加图**
+        /// （`TryDrawDetailedIconIntent` 按 44.2px 画，还会在右下角再画一个原版小徽章）⇒ 换不掉底图。
+        /// 所以白卡图标由我们在 `DrawNormalIconPrefix` 里**整格 72px** 画，
+        /// 这里只把 `ImageResourcePath` 当成「这格是给牌」的标记（`MoveDetailType` 保持 None）。
+        /// </summary>
+        internal bool GiveCards;
+
+        /// <summary>
+        /// ★★ v0.2.1489（用户 2026-12-20：「**无来源伤害的图标**」）：这一格是**无来源伤害**
+        /// ⇒ 图标要用我们离线拼好的那张（原版攻势 + 「为你而死」徽章 + 红斜杠），不是普通红剑。
+        /// 走的是和「给牌」同一条路：`ImageResourcePath` 只当标记，由 `DrawNormalIconPrefix` 整格 72px 画。
+        /// （v0.2.1433 之所以把它去掉，是因为 Intent Graph 会把 `ImageResourcePath` **叠在**原版图标上
+        ///   ⇒ 变成「两把短剑」；现在我们是自己画，不再叠。）
+        /// </summary>
+        internal bool Sourceless;
     }
 
     private static object? BuildGraph(CharBossMonster boss)
@@ -1183,9 +1304,21 @@ internal static class IntentGraphCompat
                         case "ValueText": args[k] = s.ValueText ?? string.Empty; break;
                         case "TimesText": args[k] = s.TimesText ?? string.Empty; break;
                         case "VolatileValueText": args[k] = string.Empty; break;
-                        case "ImageResourcePath": args[k] = s.ImagePath ?? string.Empty; break;
+                        case "ImageResourcePath":
+                            // ★ v0.2.1483：「给牌」那格只把它当**标记**用（见 IconSpec.GiveCards）
+                            // ★ v0.2.1489：「无来源伤害」那格同理（标记 = 对应档位的 sourceless 路径）
+                            args[k] = s.GiveCards
+                                ? GiveCardsIcon.Path
+                                : s.Sourceless
+                                    ? Core.SourcelessAttackIcon.PathFor(
+                                        (s.Value ?? 0) * Math.Max(1, s.Times))
+                                    : (s.ImagePath ?? string.Empty);
+                            break;
                         case "MoveDetailType":
-                            args[k] = (s.ImagePath != null && s.ImagePath.Length > 0)
+                            // ⚠ 给牌 / 无来源那两格必须留 None ⇒ `DrawIcon` 会走 `DrawNormalIconIntent`，
+                            //   由我们的前缀整格画我们的图（走 TryDrawDetailed 的话只剩 44.2px + 原版徽章）。
+                            args[k] = (!s.GiveCards && !s.Sourceless
+                                       && s.ImagePath != null && s.ImagePath.Length > 0)
                                 ? Enum.Parse(pt, "Power")
                                 : (pt.IsValueType ? Activator.CreateInstance(pt) : null);
                             break;
@@ -1262,6 +1395,10 @@ internal static class IntentGraphCompat
         var seenNonAttack = new HashSet<IntentType>();
         int statusCards = 0;        // R3：塞状态牌累加
         bool hasStatus = false;
+        // ★★ v0.2.1483（用户 2026-12-19）：R8 的「给牌」意图（这个敌人将会给你 X 张牌）。
+        //   和「塞状态牌」**分开累加、分开出图标**（塞的是非状态牌时才走这一条）。
+        int giveCards = 0;
+        bool hasGiveCards = false;
 
         // ★ v0.2.1414（用户 2026-12-19：「没有显示烟囱的伤害」）：
         //   以前 `IntentsFor(card, target, 0, 0)` 把**所有累计参数都写成 0** ⇒ 烟囱 / 开信刀 / 塞状态牌
@@ -1364,6 +1501,29 @@ internal static class IntentGraphCompat
         var sim = NewSim(boss, ledger.Energy);
         var budgetTrace = new List<string>();      // ★ v0.2.1438 诊断：第 1 回合逐张牌的「能量账」
         int serpentTurnValue = 0, serpentTurnTriggers = 0;   // ★ v0.2.1442：群蛇形态（整回合合成一条）
+        // ★ v0.2.1485：艾伦·沃克（嘉豪忍）的无来源伤害 —— 整回合合成一条 `6×N`
+        int awTurnValue = 0, awTurnTriggers = 0;
+        const string AlanWalkerEntry = "LEX_NINJA2_CARD_ALAN_WALKER";
+        const int AlanWalkerValue = 6;
+        bool isJiahao = boss is Monsters.NinjaJiahaoBoss;
+        bool awSeenThisTurn = false;
+        // 「以前的回合已经打过艾伦·沃克」⇒ 那层能力一直在 ⇒ 本回合每张牌都触发
+        bool awPowerBeforeTurn = false;
+        if (isJiahao && turnIndex > 0)
+        {
+            try
+            {
+                var allTurns = boss.Def?.ScriptForAct(boss.ActIndex)?.Turns;
+                if (allTurns != null)
+                {
+                    for (int t = 0; t < turnIndex && t < allTurns.Count; t++)
+                    {
+                        if (AwPlayedInTurn(allTurns[t])) { awPowerBeforeTurn = true; break; }
+                    }
+                }
+            }
+            catch { awPowerBeforeTurn = false; }
+        }
         // ★★ v0.2.1437：跨回合 buff（群蛇形态层数 / 姿态倍率）—— 现场值与剧本推演值取**较大**那个
         //   （推演从「此刻」的真值起算，所以两者同源不会互相翻倍）
         if (buffs != null)
@@ -1546,10 +1706,16 @@ internal static class IntentGraphCompat
                     if (orbSim != null) orbSim.VirtualThunder = sim.Thunder;
                 }
                 catch { /* 忽略 */ }
+                // ★★★ v0.2.1488（用户 2026-12-19：「**艾伦沃克的伤害呢？仅第一回合不显示**」）：
+                //   `exact` 里装的是**规划器 `Plan` 的那份 intent 列表实例**（手牌栏也在读它）。
+                //   下面「群蛇 / 艾伦·沃克整回合合并」会用 `ExtractSerpentRows` **把这行从列表里删掉**
+                //   ⇒ 当前回合那份 plan 的艾伦·沃克 6 点被图**删没了** ⇒ 手牌栏里第 1 回合（只有当前回合走 exact）
+                //   就再也看不到 6，其它回合是图自己新造的列表所以照常显示。
+                //   ⇒ 这里**先拷一份**再交给图用，图怎么摘都不影响规划器 / 手牌栏那份。
                 var intents = !playedHere
                     ? new List<AbstractIntent>()
                     : usedExact
-                    ? exact![playOrd]
+                    ? new List<AbstractIntent>(exact![playOrd])
                     : displayIntents ?? SafeIntents(card, target, owner,
                         pendingDrop: sim.PendingDrop,
                         pendingRise: sim.PendingRise,
@@ -1599,6 +1765,37 @@ internal static class IntentGraphCompat
                                     : Math.Max(1, echoPlayCount);
                             }
                         }
+                    }
+                    catch { /* 纯显示 */ }
+                }
+                // ★★ v0.2.1485（用户 2026-12-19：「**让他的艾伦沃克的伤害像群蛇形态一样在意图状态机里叠成 6*x**」）：
+                //   嘉豪忍的「艾伦·沃克」那 6 点**无来源**伤害（她每打一张牌都再打一次）以前是**一张牌挂一个 6**
+                //   ⇒ 一回合能出现 6 个 6（图里一排红剑）。现在照群蛇形态那一套：把这一回合里所有的
+                //   `SourcelessAttackIntent(6)` 摘出来，**整回合合成一条 `6×N`**（N = 本回合触发次数）。
+                //   与本条重复的那一行由 `ExtractSerpentRows` 负责删除（它只认 `SourcelessAttackIntent`
+                //   且单体伤害正好等于 6 ⇒ 不会误伤小刀 4/6、群蛇等别的攻势）。
+                if (playedHere && isJiahao)
+                {
+                    try
+                    {
+                        // ★★ v0.2.1489（用户 2026-12-20「艾伦沃克的伤害呢？仅第一回合不显示」之后的对账）：
+                        //   以前这里用 `BossIntentBuilder.AlanWalkerValueOf`（靠 `boss.Plan` 前瞻），
+                        //   可**图里的 card 实例和 Plan 里那份不是同一个** ⇒ `ReferenceEquals` 认不出「走到自己」，
+                        //   于是**艾伦·沃克之前**的牌也被算上了（T1 数成 6×5，实际只有 3 次）。
+                        //   现在改成**按剧本顺序自己数**（确定、和实例无关）：
+                        //     · 本回合**前面**已经打出过艾伦·沃克 ⇒ 这张牌触发；
+                        //     · **这张牌自己**就是艾伦·沃克 ⇒ 触发（它本体也打 6）；
+                        //     · **以前的回合**打过艾伦·沃克 ⇒ 那层能力一直在 ⇒ 每张牌都触发。
+                        //   行照旧一律摘掉（不管算不算），免得图里又冒出单独的 6。
+                        bool isAwCard = string.Equals(ent, AlanWalkerEntry, StringComparison.Ordinal);
+                        int rows = ExtractSerpentRows(intents, AlanWalkerValue, owner, target);
+                        bool active = isAwCard || awSeenThisTurn || awPowerBeforeTurn;
+                        if (active)
+                        {
+                            awTurnValue = AlanWalkerValue;
+                            awTurnTriggers += Math.Max(1, rows);
+                        }
+                        if (isAwCard) awSeenThisTurn = true;
                     }
                     catch { /* 纯显示 */ }
                 }
@@ -1724,6 +1921,13 @@ internal static class IntentGraphCompat
                         });
                         continue;
                     }
+                    // ★★ v0.2.1483：R8「给牌」（继承 `StatusIntent`，所以必须在 `StatusCard` 那条**之前**判）
+                    if (it is GiveCardsIntent give)
+                    {
+                        hasGiveCards = true;
+                        giveCards += Math.Max(1, give.Cards);
+                        continue;
+                    }
                     if (type == IntentType.StatusCard)
                     {
                         // R3：塞状态牌 —— 累加张数，整个回合只出一个
@@ -1789,7 +1993,11 @@ internal static class IntentGraphCompat
         {
             int extras = TurnSourcelessExtras(boss, turnIndex, exact != null);
             if (extras > 0)
-                specs.Add(new IconSpec { Type = IntentType.Attack, Value = extras, Times = 1 });
+                specs.Add(new IconSpec
+                {
+                    Type = IntentType.Attack, Value = extras, Times = 1,
+                    Sourceless = true,     // ★ v0.2.1489：这些本来就是「无来源伤害」
+                });
         }
         catch { /* 纯显示 */ }
         // ★★ v0.2.1442（用户 2026-12-19：「同一个能力造成的伤害应该写成多段，而不是那一大堆 5」）：
@@ -1800,6 +2008,17 @@ internal static class IntentGraphCompat
                 Type = IntentType.Attack,
                 Value = serpentTurnValue,
                 Times = Math.Max(1, serpentTurnTriggers),
+                Sourceless = true,     // ★ v0.2.1489：群蛇形态是无来源伤害
+            });
+        // ★★ v0.2.1485（用户 2026-12-19：「让他的艾伦沃克的伤害像群蛇形态一样在意图状态机里叠成 6*x」）：
+        //   嘉豪忍「艾伦·沃克」的无来源伤害同样是**整回合合成一条** `6×N`（不再一张牌挂一个 6）。
+        if (awTurnTriggers > 0 && awTurnValue > 0)
+            specs.Add(new IconSpec
+            {
+                Type = IntentType.Attack,
+                Value = awTurnValue,
+                Times = Math.Max(1, awTurnTriggers),
+                Sourceless = true,     // ★ v0.2.1489：艾伦·沃克那 6 点是无来源伤害
             });
         // ★ v0.2.1438 诊断：逐张「能量账」打一行（★ v0.2.1445：**每个回合**都打，不再只打 T1）
         if (budgetTrace.Count > 0)
@@ -1897,6 +2116,18 @@ internal static class IntentGraphCompat
                 Type = IntentType.StatusCard,
                 Value = Math.Max(1, statusCards),
                 Times = 1,
+            });
+        }
+        // ★★ v0.2.1483（用户 2026-12-19）：R8「给牌」—— 和「塞状态牌」**同一个位置、同一个数字位置**，
+        //   只是图标换成**去掉紫焰的白卡**（`GiveCardsIcon.Path`，由下面 `DrawNormalIconPrefix` 画上去）。
+        if (hasGiveCards)
+        {
+            specs.Insert(0, new IconSpec
+            {
+                Type = IntentType.StatusCard,
+                Value = Math.Max(1, giveCards),
+                Times = 1,
+                GiveCards = true,
             });
         }
         // ★ v0.2.1444：推演值用完必须清掉（否则实战预览会跟着多吃一份钙化 / 雷霆）

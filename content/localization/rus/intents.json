@@ -1,9 +1,10 @@
-{
+﻿{
     "SACRIFICE.title": "Жертвоприношение",
     "SACRIFICE.description": "Этот враг заплатит цену, чтобы получить мощный эффект.",
     "TEMPTATION.title": "Искушение",
     "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
     "JUDGEMENT.title": "Приговор",
     "JUDGEMENT.description": "This enemy will kill you immediately.",
-    "SOURCELESS_ATTACK.description": "Этот враг собирается [gold]атаковать[/gold] {IsAoE:всех |}на [blue]{Damage}[/blue] урона{Repeat:plural:| [blue]{}[/blue] раз} [gold]уроном без источника[/gold], который не могут принять на себя другие существа."
+    "SOURCELESS_ATTACK.description": "Этот враг собирается [gold]атаковать[/gold] {IsAoE:всех |}на [blue]{Damage}[/blue] урона{Repeat:plural:| [blue]{}[/blue] раз} [gold]уроном без источника[/gold], который не могут принять на себя другие существа.",
+    "GIVE_CARDS.description": "这个敌人将会给你[blue]{Cards}[/blue]张牌。"
 }

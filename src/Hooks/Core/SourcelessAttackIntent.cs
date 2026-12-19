@@ -56,6 +56,27 @@ internal static class SourcelessAttackIcon
     /// <summary>那一档图标的 res:// 路径（给 Intent Graph 的 `Icon.ImageResourcePath` 用）。</summary>
     internal static string PathFor(int totalDamage) => PathPrefix + TierOf(totalDamage) + ".png";
 
+    /// <summary>
+    /// ★ v0.2.1489（用户 2026-12-20：「**无来源伤害的图标**」）：按**档位**取图标
+    /// —— Intent Graph 那边只拿到我们塞的标记路径（`…sourceless_attack_3.png`），从这里换成真纹理。
+    /// </summary>
+    internal static Texture2D? ByTier(int tier)
+    {
+        tier = Math.Clamp(tier, 1, 5);
+        var hit = _cache[tier];
+        if (hit != null) return hit;
+        try
+        {
+            var tex = ResourceLoader.Load<Texture2D>(PathPrefix + tier + ".png");
+            if (tex != null) _cache[tier] = tex;
+            return tex;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>给 Intent Graph 认的标记前缀（我们自己的图，见 `IntentGraphCompat.DrawNormalIconPrefix`）。</summary>
+    internal const string MarkerPrefix = PathPrefix;
+
     /// <summary>原版攻势图标（拿不到自己的图标时兜底）。</summary>
     internal static Texture2D? VanillaAttack(int totalDamage)
         => new SingleAttackIntent(totalDamage).GetTexture(System.Array.Empty<Creature>(), null!);

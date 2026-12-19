@@ -1,9 +1,10 @@
-{
+﻿{
     "SACRIFICE.title": "Pengorbanan",
     "SACRIFICE.description": "Musuh ini akan membayar harganya untuk mendapatkan efek yang kuat.",
     "TEMPTATION.title": "Godaan",
     "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
     "JUDGEMENT.title": "Penghakiman",
     "JUDGEMENT.description": "This enemy will kill you immediately.",
-    "SOURCELESS_ATTACK.description": "Musuh ini bermaksud [gold]menyerang[/gold] {IsAoE:semua |}sebesar [blue]{Damage}[/blue] kerusakan{Repeat:plural:| [blue]{}[/blue] kali} berupa [gold]kerusakan tanpa sumber[/gold], yang tidak dapat ditanggung unit lain."
+    "SOURCELESS_ATTACK.description": "Musuh ini bermaksud [gold]menyerang[/gold] {IsAoE:semua |}sebesar [blue]{Damage}[/blue] kerusakan{Repeat:plural:| [blue]{}[/blue] kali} berupa [gold]kerusakan tanpa sumber[/gold], yang tidak dapat ditanggung unit lain.",
+    "GIVE_CARDS.description": "这个敌人将会给你[blue]{Cards}[/blue]张牌。"
 }

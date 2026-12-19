@@ -149,8 +149,13 @@ public static class LexJiahaoNinjaDef
         turns.Add(Turn("T4 防卫+离子手+升龙+大炮",
             P(CBladeDefence), P(CPlasmaHand), P(COiShengLong), P(CBlackZiCannon)));
 
-        turns.Add(Turn("T5 黑暗紊乱升龙+龙火拳+佛和神呐+香蕉",
-            P(CDarknessShoryuKen), P(CDragonPunch), P(CGodAndBuddha, true), P(CMengguBanana), Hold(CPowerJesus)));
+        // ★★ v0.2.1486（用户 2026-12-19：「**第五回合的黑暗紊乱升龙应该固定烧神大力耶稣**」）：
+        //   神大力耶稣这一格同时标 `HoldInstead`（照旧留在手里、这回合不打）+ `Burned`（点名「被烧掉」）。
+        //   黑暗紊乱升龙忍术成立时会「随机烧手牌一张」（`Rng.CombatCardSelection.NextItem`），
+        //   由 `Patches/NinjaHandRandomBurnPickPatch` 认 `Burned` 这张 ⇒ 固定烧神大力耶稣。
+        turns.Add(Turn("T5 黑暗紊乱升龙+龙火拳+佛和神呐+香蕉（升龙烧神大力耶稣）",
+            P(CDarknessShoryuKen), P(CDragonPunch), P(CGodAndBuddha, true), P(CMengguBanana),
+            HoldBurn(CPowerJesus)));
 
         turns.Add(Turn("T6 握握手+佛和神呐+香蕉+攻防",
             P(CShakeShakeHands, true), P(CGodAndBuddha, true), P(CMengguBanana), P(CStrikeNinja), P(CDefendNinja)));
@@ -201,5 +206,16 @@ public static class LexJiahaoNinjaDef
         var t = NinjaTypes.Any(name);
         if (t == null) { NinjaTypes.NoteMissing("牌 " + name); return null; }
         return new ScriptCard { Card = t, HoldInstead = true };
+    }
+
+    /// <summary>
+    /// ★ v0.2.1486：**留在手里不出、但点名「被别的牌烧掉」**（`HoldInstead` + `Burned`）。
+    /// 用户 2026-12-19：「第五回合的黑暗紊乱升龙应该固定烧神大力耶稣」。
+    /// </summary>
+    private static ScriptCard? HoldBurn(string name)
+    {
+        var t = NinjaTypes.Any(name);
+        if (t == null) { NinjaTypes.NoteMissing("牌 " + name); return null; }
+        return new ScriptCard { Card = t, HoldInstead = true, Burned = true };
     }
 }

@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-19 00:00",
+  "generatedAt": "2026-12-20 00:25",
   "cardNameMisses": [],
   "runtimeLoc": {
     "NINJA_CHEF_BOSS.name": "蕾忍",
@@ -15744,7 +15744,7 @@
                 ]
               },
               {
-                "note": "T5 黑暗紊乱升龙+龙火拳+佛和神呐+香蕉",
+                "note": "T5 黑暗紊乱升龙+龙火拳+佛和神呐+香蕉（升龙烧神大力耶稣）",
                 "energy": 4,
                 "shuffle": false,
                 "cards": [
@@ -15798,13 +15798,14 @@
                     "type": "PowerJesus",
                     "cost": 3,
                     "cardType": "Skill",
+                    "Burned": true,
                     "HoldInstead": true,
                     "DamageOverride": 0,
                     "BlockOverride": 0,
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
                     "played": false,
-                    "reason": "留在手牌"
+                    "reason": "被烧掉"
                   }
                 ]
               },
@@ -17254,7 +17255,7 @@
               "info": "循环：x+1~x+2\n单体能力：极强\n群攻能力：中\n单体高压回合：2~x、x+2\n群体高压回合：x+1\n特殊效果类型：单体\n群体减益能力：强",
               "dreadUpgrades": [],
               "script": {
-                "loopFrom": 3,
+                "loopFrom": 4,
                 "loopLength": 2,
                 "loopLabelOffset": 1,
                 "shuffleTurn": 3,
@@ -17318,6 +17319,19 @@
                         "UpgradeMinAscension": 0,
                         "played": false,
                         "reason": "打不出·诅咒或状态"
+                      }
+                    ]
+                  },
+                  {
+                    "note": "被击晕（等无色牌回合）",
+                    "energy": 3,
+                    "shuffle": false,
+                    "cards": [
+                      {
+                        "name": "被击晕",
+                        "type": "",
+                        "cost": 0,
+                        "fromNote": true
                       }
                     ]
                   },
@@ -26089,7 +26103,8 @@
                 "弹珠袋",
                 "烫嘴可可",
                 "斗篷扣",
-                "带刺手甲"
+                "带刺手甲",
+                "永冻冰晶"
               ],
               "ascensionUpgrades": [
                 "9: 谋杀",
