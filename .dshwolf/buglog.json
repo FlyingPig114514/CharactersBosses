@@ -1978,6 +1978,12 @@
       "error_message": "碎屑储的墨影幻灵 BGM 分段提前了一回合、与她的彗星错位：vantom_progress（平静1/蓄力2/重音3）在 BossBgm.OnBossTurn 里发，而它挂在 PrepareTurn —— 那是玩家回合开始（原版 RollMove 排意图）的时点，不是她自己出牌的时刻。日志实证：22:46:25 同时打了「剧本第 3 回合: 打 [COMET]」和「vantom_progress=3」，中间隔着玩家整个第 3 回合。",
       "fix": "v0.2.1324：新增 BossBgm.OnBossTurnStart(turnNumber)，改在 CharBossMonster.PlayPlannedCards（她自己回合开始、真正出牌前，DeadForThisTurn 之后）调用；OnBossTurn 里的 vantom 那段删掉（女王/仪式兽是状态型、由事件当场写，仍留每回合兜底）。段号映射不变：4 回合循环第 3 格 = 重音 = 彗星回合（第 3/第 7 回合，循环 5~8）。参照原版 Vantom 的时序：INK_BLOT/PREPARE→1、INKY_LANCE→2、DISMEMBER→3，都是它自己出招时写。",
       "at": "2026-12-16T14:49:08.707Z"
+    },
+    {
+      "id": "bug-301-mxtu8o1f",
+      "error_message": "意图状态机（Intent Graph 2）面板「特别大」盖住整屏；godot.log 每帧刷 System.ArgumentException: '0' cannot be greater than -56552 at IntentGraph2.Utils.IntentGraphHost.OnIntentGraphPanelResized",
+      "fix": "Graph 的 Width/Height 与 Move/Icon/Label/Arrow 的 X/Y 单位是「格」（NIntentGraph.Graph setter 里 80f*graph.Width；Canvas._Draw 里 icon.X*80f+4f），v0.2.1409 的 IntentGraphCompat 误填了像素（NodeW=130f、Width=730）⇒ 面板 80×730=58400px。改成格：IconStep 0.67f(=1-0.33 原版 IconPaddingInMove)、BlockGap 0.35f、RowStep 1.5f、MaxRowWidth 7f、标签 (x+w/2, y+0.2) align=center fontsize=15、箭头折线格坐标、Width=maxX+0.2。(v0.2.1412)",
+      "at": "2026-12-19T03:08:59.187Z"
     }
   ]
 }

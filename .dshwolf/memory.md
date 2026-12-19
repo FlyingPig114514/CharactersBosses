@@ -11765,3 +11765,269 @@ Chronological action log.
 | 2026-12-19 10:41 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-19 10:41 | edit | `src/Hooks/Core/BossIntentAoE.cs` | ok | 0 |
 | 2026-12-19 10:54 | write | `docs/plans/HANDOVER-intent-1410-regressions.md` | ok | 0 |
+| 2026-12-19 10:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 10:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 11:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 11:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 11:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/capture.ps1` | ok | 0 |
+| 2026-12-19 11:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 11:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-19 11:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 11:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 11:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/capture.ps1` | ok | 0 |
+| 2026-12-19 11:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/capture.ps1` | ok | 0 |
+| 2026-12-19 11:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 11:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-19 11:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 11:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-19 11:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 11:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 11:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 11:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-19 11:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 11:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 11:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 11:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 11:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 11:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 11:57 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-19 12:12 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.recon/dump_intent_art.gd` | ok | 0 |
+| 2026-12-19 12:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.recon/dump_intent_art.gd` | ok | 0 |
+| 2026-12-19 12:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.recon/dump_intent_art.gd` | ok | 0 |
+| 2026-12-19 12:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.recon/dump_intent_art.gd` | ok | 0 |
+| 2026-12-19 12:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.recon/dump_intent_art.gd` | ok | 0 |
+| 2026-12-19 12:13 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.recon/dump_intent_art.gd` | ok | 0 |
+| 2026-12-19 12:13 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/make-sourceless-icons.ps1` | ok | 0 |
+| 2026-12-19 12:14 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/tools/art/register-intent-icon.ps1` | ok | 0 |
+| 2026-12-19 12:14 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SourcelessAttackIntent.cs` | ok | 0 |
+| 2026-12-19 12:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RawAttackIntent.cs` | ok | 0 |
+| 2026-12-19 12:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/RawAttackIntent.cs` | ok | 0 |
+| 2026-12-19 12:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SourcelessAttackIntent.cs` | ok | 0 |
+| 2026-12-19 12:15 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/add-sourceless-desc-loc.py` | ok | 0 |
+| 2026-12-19 12:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 12:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 12:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SourcelessAttackIntent.cs` | ok | 0 |
+| 2026-12-19 12:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SourcelessAttackIntent.cs` | ok | 0 |
+| 2026-12-19 12:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SourcelessAttackIntent.cs` | ok | 0 |
+| 2026-12-19 12:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/make-sourceless-icons.ps1` | ok | 0 |
+| 2026-12-19 12:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/make-sourceless-icons.ps1` | ok | 0 |
+| 2026-12-19 12:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/make-sourceless-icons.ps1` | ok | 0 |
+| 2026-12-19 12:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/make-sourceless-icons.ps1` | ok | 0 |
+| 2026-12-19 12:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/make-sourceless-icons.ps1` | ok | 0 |
+| 2026-12-19 12:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/make-sourceless-icons.ps1` | ok | 0 |
+| 2026-12-19 12:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-19 12:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossPotionRow.cs` | ok | 0 |
+| 2026-12-19 12:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPanel.Extra.cs` | ok | 0 |
+| 2026-12-19 12:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
+| 2026-12-19 12:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 12:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 12:34 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentAoE.cs` | ok | 0 |
+| 2026-12-19 12:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SourcelessAttackIntent.cs` | ok | 0 |
+| 2026-12-19 12:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SourcelessAttackIntent.cs` | ok | 0 |
+| 2026-12-19 12:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-19 12:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 12:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentAoE.cs` | ok | 0 |
+| 2026-12-19 12:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentAoE.cs` | ok | 0 |
+| 2026-12-19 12:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 12:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 12:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-19 12:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-19 12:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-19 12:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-19 12:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaPreviewBonus.cs` | ok | 0 |
+| 2026-12-19 12:40 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 12:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 12:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 12:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 12:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | error | 0 |
+| 2026-12-19 14:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 14:04 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 14:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 14:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 14:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 14:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 14:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:21 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 14:21 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 14:23 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-19 14:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-19 14:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-19 14:30 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-19 14:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-19 14:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPanel.Extra.cs` | ok | 0 |
+| 2026-12-19 14:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 14:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 14:34 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | error | 0 |
+| 2026-12-19 14:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SourcelessAttackIntent.cs` | ok | 0 |
+| 2026-12-19 14:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 14:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 14:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 14:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 14:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 14:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 14:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 14:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 14:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:55 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 14:56 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 14:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 14:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 14:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 15:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossCombatPreloadPatch.cs` | ok | 0 |
+| 2026-12-19 15:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 15:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 15:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 15:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 15:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 15:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 15:15 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/boss-graph-tour.ps1` | ok | 0 |
+| 2026-12-19 15:46 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/boss-graph-tour.ps1` | ok | 0 |
+| 2026-12-19 15:49 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/boss-graph-tour.ps1` | ok | 0 |
+| 2026-12-19 16:45 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/boss-graph-tour-generic.ps1` | ok | 0 |
+| 2026-12-19 17:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.dshwolf/STATUS.md` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:24 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:25 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-19 17:25 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-19 17:25 | edit | `.tmp/boss-graph-tour.ps1` | ok | 0 |
+| 2026-12-19 17:25 | edit | `.tmp/boss-graph-tour.ps1` | ok | 0 |
+| 2026-12-19 17:31 | edit | `.tmp/boss-graph-tour.ps1` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:32 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:37 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-19 17:38 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |

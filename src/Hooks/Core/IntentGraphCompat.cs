@@ -386,7 +386,7 @@ internal static class IntentGraphCompat
         {
             specsByTurn.Add(Aggregate(boss, turns[i], i));
             string id = TurnLabel(i, script.LoopFrom, script.LoopLength);
-            var lines = BuildLabelLines(id, turns[i]);
+            var lines = BuildLabelLines(id, turns[i], boss, i);
             labelLines.Add(lines);
             float lw = 0f;
             foreach (var ln in lines) lw = Math.Max(lw, TextWidthCells(ln));
@@ -534,7 +534,7 @@ internal static class IntentGraphCompat
     /// 原版 <c>NIntentGraphCanvas.DrawLabel</c> 本来就是按 <c>'\n'</c> 拆行画（行距 fontSize+2），
     /// 所以只要我们自己插换行符，名字就不会溢出框外。
     /// </summary>
-    private static List<string> BuildLabelLines(string id, BossTurn? turn)
+    private static List<string> BuildLabelLines(string id, BossTurn? turn, CharBossMonster? boss = null, int turnIndex = -1)
     {
         var lines = new List<string> { id };
         string text = (turn?.Note ?? string.Empty).Trim();
@@ -542,7 +542,7 @@ internal static class IntentGraphCompat
         //   备注**只有**剧本作者写的那句（第 1 回合直接是空串、第 6 回合只写「洗牌：大～抱抱…」），
         //   所以现在把**这一回合的卡牌名字**也补进去：备注里已经点过名的不重复加，
         //   没点过的（空备注 / 只写了特殊效果的那几回合）就另起一行补上。
-        string cards = NoteFromCards(turn);
+        string cards = NoteFromCards(turn, boss, turnIndex);
         // ★★ v0.2.1423（用户 2026-12-19：「有牌的名字被简写了，我希望都是完整名字」）：
         //   剧本备注里的卡名是**简称**（「握手+暗秽」「沙防」「炎龙+离子」「一字切」）——
         //   玩家要的是**完整卡名**。所以：
@@ -612,18 +612,37 @@ internal static class IntentGraphCompat
     }
 
     /// <summary>
+    /// 被烧掉、但**回合结束会从消耗牌堆自动打出**的那张（剧本 `FreePlayExhaustEntry`，例如彼岸咆哮）。
+    /// ★ v0.2.1435（用户 2026-12-19 第 11 条：「彼岸咆哮因为被消耗而打出时**名字没显示**（伤害有）」）。
+    /// </summary>
+    private static bool BurnedAutoPlayed(CharBossMonster boss, int turnIndex, ScriptCard? sc)
+    {
+        try
+        {
+            if (sc?.Card == null || boss == null) return false;
+            var script = boss.Def?.ScriptForAct(boss.ActIndex);
+            string? entry = script?.TurnAt(turnIndex + 1)?.FreePlayExhaustEntry;
+            if (string.IsNullOrEmpty(entry)) return false;
+            var id = ModelDb.GetId(sc.Card);
+            return id != null && string.Equals(id.Entry, entry, StringComparison.Ordinal);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
     /// 这张剧本牌**会不会被打出去**（用户 2026-12-19：「只应该写会被打出的卡牌」）。
     /// 不会打的四种：留到下回合（`HoldInstead`）、被丢掉（`DiscardInstead*`）、被烧掉（`Burned`）、
     /// 纯展示牌（`DisplayOnly` 且没写 `AutoPlayed`）。
+    /// ⚠ 例外：被烧掉但回合结束自动打出的那张（`BurnedAutoPlayed`）**确实会打出去** ⇒ 算「会打」。
     /// </summary>
-    private static bool WillBePlayed(ScriptCard? sc)
+    private static bool WillBePlayed(ScriptCard? sc, CharBossMonster? boss = null, int turnIndex = -1)
     {
         try
         {
             if (sc == null) return false;
             if (sc.HoldInstead) return false;
             if (sc.DiscardInstead || sc.DiscardInsteadWhenMultiplayer || sc.DiscardInsteadSingleOnly) return false;
-            if (sc.Burned) return false;
+            if (sc.Burned) return boss != null && turnIndex >= 0 && BurnedAutoPlayed(boss, turnIndex, sc);
             if (sc.DisplayOnly && !sc.AutoPlayed) return false;
             // ★ v0.2.1424（用户 2026-12-19：「为什么有受伤」）：
             //   「受伤」（`Injury`）这类牌**打不出来**（`CardKeyword.Unplayable`），剧本里就是拿它
@@ -667,7 +686,7 @@ internal static class IntentGraphCompat
     }
 
     /// <summary>这一回合**真会被打出**的卡牌名字（`强撑、防御`）—— 留手 / 被丢 / 被烧 / 纯展示的不列。</summary>
-    private static string NoteFromCards(BossTurn? turn)
+    private static string NoteFromCards(BossTurn? turn, CharBossMonster? boss = null, int turnIndex = -1)
     {
         try
         {
@@ -675,7 +694,7 @@ internal static class IntentGraphCompat
             var names = new List<string>();
             foreach (var sc in turn.Cards)
             {
-                if (!WillBePlayed(sc)) continue;
+                if (!WillBePlayed(sc, boss, turnIndex)) continue;
                 string one = CardTitle(sc);
                 if (one.Length > 0) names.Add(one);
             }
@@ -843,6 +862,7 @@ internal static class IntentGraphCompat
         //   用户口径：**只算本回合内的临时加成**，不算永久力量 / 永久集中，铸造也不计 ——
         //   规划器本身就是这么算的（它只把「本回合计划里会到账的」预补进去）。
         List<List<AbstractIntent>>? exact = null;
+        var exactEntries = new List<string>();      // ★ v0.2.1434：`boss.Plan` 里那些牌的 entry（判「这张会不会打」）
         try
         {
             if (turnIndex >= 0 && boss.TurnNumber > 0 && turnIndex == boss.TurnNumber - 1)
@@ -851,11 +871,17 @@ internal static class IntentGraphCompat
                 if (plan != null && plan.Count > 0)
                 {
                     exact = new List<List<AbstractIntent>>(plan.Count);
-                    foreach (var play in plan) exact.Add(play?.Intents ?? new List<AbstractIntent>());
+                    foreach (var play in plan)
+                    {
+                        exact.Add(play?.Intents ?? new List<AbstractIntent>());
+                        string e = string.Empty;
+                        try { e = play?.Card?.Id?.Entry ?? string.Empty; } catch { e = string.Empty; }
+                        exactEntries.Add(e);
+                    }
                 }
             }
         }
-        catch { exact = null; }
+        catch { exact = null; exactEntries.Clear(); }
         int playOrd = 0;
         var specs = new List<IconSpec>();
         if (turn?.Cards == null) return specs;
@@ -930,19 +956,50 @@ internal static class IntentGraphCompat
         //   而状态机图只调 `IntentsFor` ⇒ 球伤全丢（图上只剩守势 / 强化）。
         //   这里照规划器同一套做：每回合一份 `BossOrbSim`，按剧本顺序模拟。
         BossOrbSim? orbSim = null;
-        int orbEnergy = 0;
         try
         {
             var pcs = boss.Shadow?.PlayerCombatState;
             if (pcs != null) orbSim = new BossOrbSim(boss.Creature, pcs.OrbQueue);
-            orbEnergy = Math.Max(0, turn.Energy);
         }
         catch { orbSim = null; }
+
+        // ★★ v0.2.1434（用户 2026-12-19 第 6 / 9 / 11 / 15 / 17 条）：**本回合的能量 / 辉星账**。
+        //   付不起的牌本回合不会被打出 ⇒ 不给它任何意图（以前照样算伤害）。
+        var ledger = new TurnLedger
+        {
+            Energy = TurnEnergyOf(boss, turn),
+            Stars = TurnStarsOf(boss),
+        };
+        // 当前回合：她此刻的真实能量 / 辉星才对（规划器用的就是 `pcs.Energy`）
+        if (exact != null)
+        {
+            try
+            {
+                var pcs2 = boss.Shadow?.PlayerCombatState;
+                if (pcs2 != null)
+                {
+                    ledger.Energy = Math.Max(0, pcs2.Energy);
+                    ledger.Stars = Math.Max(0, pcs2.Stars);
+                }
+            }
+            catch { /* 忽略 */ }
+        }
+        try { ledger.Kela = NinjaKela.ReadKela(boss.Shadow); } catch { ledger.Kela = -1; }
+        try { ledger.WatcherCalm = WatcherCards.InCalm(boss.Shadow); } catch { ledger.WatcherCalm = false; }
+        try { ledger.IvoryTile = BossScriptPlanner.HasIvoryTile(boss); } catch { ledger.IvoryTile = false; }
+        try { ledger.Subroutine = BossScriptPlanner.HasPower<MegaCrit.Sts2.Core.Models.Powers.SubroutinePower>(boss); }
+        catch { ledger.Subroutine = false; }
+
+        // ★★ v0.2.1436：这一回合的「意图推演状态」（照规划器同名局部变量抄）
+        var sim = NewSim(boss, ledger.Energy);
+        try { sim.StormDiscards = StormDiscardsOf(boss, turn); } catch { sim.StormDiscards = 0; }
 
         foreach (var sc in turn.Cards)
         {
             if (sc == null || sc.Card == null) continue;
             CardModel? card = null;
+            bool playedHere = false;        // ★ v0.2.1434：这张牌本回合真的会打出（下面 try 里定）
+            int echoPlayCountOut = 1;       // ★ v0.2.1436：这一张会不会被「回响形态」打两次
             try
             {
                 card = ResolveCard(sc, boss);
@@ -957,35 +1014,143 @@ internal static class IntentGraphCompat
                     catch { /* 忽略 */ }
                 }
                 var before = statusCards;
-                bool playedHere = WillBePlayed(sc);
-                bool usedExact = exact != null && playedHere && playOrd < exact.Count;
-                var intents = usedExact
+                // ★★ v0.2.1434：这张牌本回合**真的会打出**吗？
+                //   · 当前回合（`exact != null`）：以规划器 `boss.Plan` 的名单为准（它已经算过能量账）。
+                //   · 其余回合：`WillBePlayed` + 我们自己那本能量账（和规划器同一套加减）。
+                bool usedExact = false;
+                bool consumedPlan = false;
+                int xValue = 0;
+                List<AbstractIntent>? displayIntents = null;
+                if (exact != null)
+                {
+                    bool onPlan = playOrd < exactEntries.Count
+                                  && MatchesPlanEntry(sc, card, boss, exactEntries[playOrd]);
+                    playedHere = onPlan;
+                    if (onPlan)
+                    {
+                        usedExact = true;
+                        consumedPlan = true;
+                        // 账照走（只为算 X 费牌的 X），不再做拦截
+                        TrySpend(boss, sc, card, ledger, out xValue, out _);
+                    }
+                    else if (BurnedAutoPlayed(boss, turnIndex, sc))
+                    {
+                        // ★ v0.2.1435（用户 2026-12-19 第 11 条）：被烧掉后**回合结束会自动打出**的那张
+                        //   （彼岸咆哮）不在 `Plan` 里，但确实会打出去 ⇒ 用手牌栏那份 `DisplayPlays` 意图。
+                        playedHere = true;
+                        displayIntents = DisplayIntentsOf(boss, card);
+                        if (displayIntents == null) TrySpend(boss, sc, card, ledger, out xValue, out _);
+                    }
+                    else if (!WillBePlayed(sc, boss, turnIndex))
+                    {
+                        ApplySlyGain(sc, card, ledger);
+                    }
+                }
+                else
+                {
+                    playedHere = WillBePlayed(sc, boss, turnIndex);
+                    if (playedHere)
+                    {
+                        if (!TrySpend(boss, sc, card, ledger, out xValue, out string why))
+                        {
+                            playedHere = false;
+                            string key = (boss.Def?.Key ?? "?") + "#" + boss.ActIndex + "/T" + (turnIndex + 1)
+                                         + "/" + SafeEntryOf(card);
+                            if (_budgetLogs.Count < 400 && _budgetLogs.Add(key))
+                                Logger.Log($"[CharBoss] 意图状态机图：{key} 本回合**打不出**（{why}）⇒ 不给它意图");
+                        }
+                    }
+                    else
+                    {
+                        ApplySlyGain(sc, card, ledger);
+                    }
+                }
+                // ★★ v0.2.1436：把规划器 `Plan` 那一整套「本回合累计」上下文按同一口径塞进 `IntentsFor`
+                //   （临时力量 / 回合格挡 / 姿态倍率 / 群蛇形态 / 铸造 / 奥斯提生命 / 爪击 / 丢弃张数 / 回响重打…）
+                string ent = SafeEntryOf(card);
+                echoPlayCountOut = sim.EchoCardsLeft > 0 ? 2 : 1;
+                int echoPlayCount = echoPlayCountOut;
+                int serpentHere = 0, serpentForMoon = -1;
+                try
+                {
+                    int moonShivs = string.Equals(ent, "THE_MOON", StringComparison.Ordinal)
+                        ? BossIntentBuilder.ShivsFrom(card) : 0;
+                    if (moonShivs > 0)
+                    {
+                        echoPlayCount = Math.Max(echoPlayCount, 1) * (moonShivs + 1);
+                        serpentForMoon = sim.SerpentNow + sim.SerpentSoFar;
+                    }
+                    int serpentGain = BossScriptPlanner.SerpentGainOf(card);
+                    if (serpentGain > 0) sim.SerpentSoFar += serpentGain;
+                    else serpentHere = sim.SerpentNow + sim.SerpentSoFar;
+                }
+                catch { serpentHere = 0; }
+                int bodySlamBlock =
+                    ent == "BODY_SLAM" ? sim.SimBlock
+                    : ent == "LEX_NINJA2_CARD_MONK_HAND" ? sim.SimBlock
+                    : ent == "LEX_NINJA2_CARD_WATER_SAND_STORM" ? sim.SimSandWall : -1;
+                int extraDamage = 0, extraHitsSim = 0;
+                try
+                {
+                    extraDamage =
+                        (BossScriptPlanner.IsBlade(card) ? sim.BladeDamage : 0)
+                        + (ent == "SUPERMASSIVE"
+                            ? (Math.Max(0, boss.PendingGenerations) + sim.PlannedGenerations)
+                              * Math.Max(1, (int)Math.Round(ReadVar(card, "ExtraDamage")))
+                            : 0)
+                        + (BossScriptPlanner.XtraOstyHpBonus(card) * sim.PlannedOstyHp)
+                        + (ent == "CLAW" ? sim.ClawPending : 0);
+                    extraHitsSim =
+                        (BossScriptPlanner.IsBlade(card) ? sim.BladeHits : 0)
+                        + BossScriptPlanner.HelixExtraHits(card, sim.EnergyAtStart - ledger.Energy)
+                        + (ent == "RATTLE" ? sim.OstyAttacks : 0);
+                }
+                catch { /* 推演失败就按 0 算 */ }
+                bool minionSummonHere = false;
+                try { minionSummonHere = BossScriptPlanner.IsMinionSummonHere(card, boss, ref sim.PlannedMinions); }
+                catch { minionSummonHere = false; }
+                var intents = !playedHere
+                    ? new List<AbstractIntent>()
+                    : usedExact
                     ? exact![playOrd]
-                    : SafeIntents(card, target, owner,
+                    : displayIntents ?? SafeIntents(card, target, owner,
+                        pendingDrop: sim.PendingDrop,
+                        pendingRise: sim.PendingRise,
+                        extraDamage: extraDamage,
+                        bodySlamBlock: bodySlamBlock,
+                        strengthBonus: sim.InTurnStrength + sim.PendingBruise,
+                        stanceMul: sim.PlannedStanceMul,
+                        pendingMarks: sim.PlannedMarks,
+                        serpentDamage: serpentForMoon >= 0 ? serpentForMoon : serpentHere,
+                        playCount: echoPlayCount,
+                        playsBeforeThisTurn: sim.Played,
+                        discardsThisTurn: sim.DiscardsThisTurn,
+                        shivOverride: ent == "STORM_OF_STEEL" ? sim.StormDiscards : 0,
+                        minionSummon: minionSummonHere,
                         smokePerHit: smStackThisTurn,
                         smokeHits: Core.StatusBossMath.StatusCardsGenerated(card),
                         letterOpenerHit: Core.StatusBossMath.IsSkillForLetterOpener(card, skillsThisTurn) ? loDamage : 0,
                         pendingStatusCards: statusesThisTurn,
                         etherealBefore: etherealPlanned,
-                        starHits: SafeEntryOf(card) == "RADIATE" ? starsGainedThisTurn : -1,
-                        xHits: IsXCost(card) ? Math.Max(1, orbEnergy) : 0,
+                        starHits: ent == "RADIATE" ? starsGainedThisTurn : -1,
+                        xHits: IsXCost(card) ? BossScriptPlanner.XHitBonus(card, xValue) : 0,
                         // ★ v0.2.1430（用户 2026-12-19：「没有考虑**弹幕齐射**的段数，类似散射炮」）：
                         //   `Barrage` 的段数 = **她此刻场上充能球数**，由原版 `CalculatedHits` 乘子读
                         //   **真实球队列**算 —— `BossOrbSim` 的模拟没参与 ⇒ 图上拿到的是「此刻」的球数。
                         //   这里把「模拟到这张牌时的球数 − 此刻球数」的差补进 `extraHits`（`hits += extraHits`）。
                         //   ⚠ 只补正差：模拟后球变少（被激发）时 `extraHits` 会被 `Math.Max(0,…)` 夹掉，
                         //   那种回合仍会高估（下轮再改成直接覆盖 `hits`）。
-                        extraHits: BarrageDelta(card, orbSim));
-                if (playedHere) playOrd++;
+                        extraHits: extraHitsSim + BarrageDelta(card, orbSim));
+                if (consumedPlan) playOrd++;
                 // 充能球（激发 / 生成）—— 照 `BossScriptPlanner` 同一套模拟，把球伤挂到这张牌底下
                 // （**当前回合用的就是规划器那份**，球伤已经在里面了，再加就双份 ⇒ 跳过 AppendIntents，
                 //   但 `Predict` 还是要跑：下面算「回合结束的球被动」要用它。）
-                if (orbSim != null)
+                // ★ v0.2.1434：只模拟**真会打出**的牌 —— 打不出的牌不会激发球。
+                if (orbSim != null && playedHere)
                 {
                     try
                     {
-                        int xE = 0;
-                        try { if (card.EnergyCost.CostsX) xE = Math.Max(1, orbEnergy); } catch { xE = 0; }
+                        int xE = xValue;
                         var evoke = orbSim.Predict(card, xE);
                         if (!usedExact)
                             BossOrbSim.AppendIntents(intents, evoke, 0,
@@ -1056,6 +1221,9 @@ internal static class IntentGraphCompat
             catch { /* 单张牌算不出来就跳过 */ }
 
             // 照 `BossScriptPlanner` 顺序累计（必须放在上面算完意图之后，和规划器一致）
+            // ★ v0.2.1434：**打不出的牌不参与累计** —— 规划器付不起就 `continue`，
+            //   它既不扣费也不产生「本回合累计」（状态牌 / 技能牌 / 虚无牌 / 辉星 / 烟囱）。
+            if (!playedHere) continue;
             try
             {
                 statusesThisTurn += Core.StatusBossMath.StatusCardsGenerated(card);
@@ -1075,19 +1243,9 @@ internal static class IntentGraphCompat
                     starsGainedThisTurn += gained;
                 }
                 catch { /* 忽略 */ }
-                // 粗略扣能量（只用来给 X 费牌估 X）
-                try
-                {
-                    if (!IsXCost(card))
-                    {
-                        int c = 0;
-                        try { if (card.DynamicVars.TryGetValue("Cost", out var cv) && cv != null) c = (int)Math.Round(cv.BaseValue); }
-                        catch { c = 0; }
-                        if (c > 0) orbEnergy = Math.Max(0, orbEnergy - c);
-                    }
-                    else orbEnergy = 0;
-                }
-                catch { /* 忽略 */ }
+                // ★ v0.2.1434：能量记账已交给 `TrySpend` 那本真账（原来这里自己粗扣一份，X 费的 X 也是它给的）
+                // ★★ v0.2.1436：把「这张牌打完之后的推演状态」往前推一格（照规划器同一顺序）
+                try { AdvanceSim(sim, boss, card, echoPlayCountOut); } catch { /* 纯推演 */ }
                 if (smStackThisTurn <= 0 && Core.StatusBossMath.IsSmokestackCard(card))
                     smStackThisTurn = Core.StatusBossMath.CardSmokestackDamage(card);
             }
@@ -1145,6 +1303,406 @@ internal static class IntentGraphCompat
             });
         }
         return specs;
+    }
+
+    // ── 本回合的「能量 / 辉星账」（v0.2.1434）───────────────────────────────
+    /// <summary>
+    /// 一回合的能量 / 辉星账本 —— 照 <c>BossScriptPlanner.Plan</c> 的**同一套记账**走一遍。
+    ///
+    /// ★★ v0.2.1434（用户 2026-12-19 第 6 / 9 / 11 / 15 / 17 条）：
+    ///   「第 1 回合不打的散射炮、根除也被算了伤害」「愤怒战被烧掉的牌也算了伤害」
+    ///   「巨石战不出的巨石也被算了」「血骨战图里一堆没有数值的小刀」「手忍的罗汉手变没数字的小刀」——
+    ///   根因是**图里完全不看能量账**：规划器付不起就 `continue`（`BossScriptPlanner.cs:576`），
+    ///   那张牌本回合**根本不会被打出**，当然也不该有攻势意图。
+    /// </summary>
+    private sealed class TurnLedger
+    {
+        internal int Energy;
+        internal int Stars;
+        internal int Kela = -1;
+        internal int AttacksPlanned;
+        internal bool OstyAttacked;
+        internal bool WatcherCalm;
+        internal bool IvoryTile;
+        internal bool Subroutine;
+    }
+
+    /// <summary>这一回合她有多少能量（`turn.Energy` = 0 表示「不覆盖」，要用 `EnergyForAct`）。</summary>
+    private static int TurnEnergyOf(CharBossMonster boss, BossTurn? turn)
+    {
+        try
+        {
+            if (turn != null)
+            {
+                if (turn.ForceZeroEnergy) return 0;
+                if (turn.Energy > 0) return turn.Energy;
+            }
+            var def = boss?.Def;
+            if (def != null) return Math.Max(0, def.EnergyForAct(boss!.ActIndex));
+        }
+        catch { /* 忽略 */ }
+        return 3;
+    }
+
+    /// <summary>她此刻身上的辉星（不是当前回合时只能拿「现在的」，是个近似 —— 与其它非当前回合口径一致）。</summary>
+    private static int TurnStarsOf(CharBossMonster boss)
+    {
+        try
+        {
+            var pcs = boss?.Shadow?.PlayerCombatState;
+            if (pcs != null) return Math.Max(0, pcs.Stars);
+        }
+        catch { /* 忽略 */ }
+        return 0;
+    }
+
+    /// <summary>
+    /// 这张剧本牌本回合**付不付得起**（照 `BossScriptPlanner.Plan` :528-582 的同一套加减）。
+    /// 付得起就把账往前推（扣费 / 结算这张牌自己给的能量与辉星 / 蕾克拉 / 踩踏与重压的计数），
+    /// 返回 true；付不起返回 false 且**账一分不动**（和规划器 `continue` 一致：那张牌不打）。
+    /// </summary>
+    private static bool TrySpend(CharBossMonster boss, ScriptCard sc, CardModel card,
+        TurnLedger ledger, out int xValue, out string why)
+    {
+        xValue = 0;
+        why = string.Empty;
+        try
+        {
+            int cost = sc.CostOverride >= 0 ? sc.CostOverride : BossPlanner.CostOf(card);
+            if (sc.StampedePlay) cost = 0;                      // 惊逃打出的那张不花能量
+            if (SafeEntryOf(card) == "STOMP" && ledger.AttacksPlanned > 0)
+                cost = Math.Max(0, cost - ledger.AttacksPlanned);
+            if (BossScriptPlanner.CostsNothingWithOsty(card) && ledger.OstyAttacked) cost = 0;
+            bool xCost = IsXCost(card);
+            if (xCost || sc.SpendsAllEnergy) cost = Math.Max(0, ledger.Energy);
+            bool starX = false;
+            try { starX = BossScriptPlanner.IsStarXCost(card); } catch { starX = false; }
+            int starCost = starX ? Math.Max(0, ledger.Stars) : BossPlanner.StarCostOf(card);
+            if (!xCost && !sc.SpendsAllEnergy)
+            {
+                // 「预借时间」：本回合所有牌耗能 +N
+                int borrowed = CharacterBosses.Patches.ArenaBorrowedTimeAdaptPatch.ExtraCostFor(boss.Creature);
+                if (borrowed > 0) cost += borrowed;
+            }
+            // 「科学忍具」：费用 = 原费 − 当前蕾克拉
+            if (ledger.Kela > 0 && NinjaKela.IsScienceCard(card))
+                cost = Math.Max(0, cost - ledger.Kela);
+            if (cost > ledger.Energy || starCost > ledger.Stars)
+            {
+                why = $"费 {cost}>{ledger.Energy} / 星 {starCost}>{ledger.Stars}";
+                return false;
+            }
+            if (xCost) xValue = Math.Max(1, ledger.Energy);
+
+            ledger.Energy -= cost;
+            ledger.Stars -= starCost;
+            // 这张牌自己给的能量 / 辉星（拖延 / 汇流那种「下回合才到账」的不算）
+            int gainedStars = Math.Max(0, (int)Math.Round(ReadVar(card, "Stars")))
+                              + Math.Max(0, (int)Math.Round(ReadVar(card, "Star")));
+            try { if (BossScriptPlanner.DeferredStarCard(card)) gainedStars = 0; } catch { /* 忽略 */ }
+            ledger.Stars += gainedStars;
+            try
+            {
+                if (!BossScriptPlanner.DeferredEnergyCard(card))
+                    ledger.Energy += Math.Max(0, (int)Math.Round(ReadVar(card, "Energy")));
+            }
+            catch { /* 忽略 */ }
+            if (sc.SpendsAllEnergy) ledger.Energy = 0;
+            if (sc.EnchantSown) ledger.Energy += 1;
+            if (cost >= 3 && ledger.IvoryTile) ledger.Energy += 1;
+            if (ledger.Subroutine && card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Power)
+                ledger.Energy += 1;
+            // 观者姿态：离开「平静」原版 +2 能量（`BossScriptPlanner` :959-977 同一套）
+            try
+            {
+                string e = SafeEntryOf(card);
+                if ((CharBossMonster.WatcherIdIs(e, "EMPTY_FIST")
+                     || CharBossMonster.WatcherIdIs(e, "EMPTY_BODY")) && ledger.WatcherCalm)
+                {
+                    ledger.WatcherCalm = false;
+                    ledger.Energy += 2;
+                }
+                else if (CharBossMonster.WatcherIdIs(e, "VIGILANCE")
+                         || CharBossMonster.WatcherIdIs(e, "INNER_PEACE")
+                         || CharBossMonster.WatcherIdIs(e, "MEDITATE")
+                         || CharBossMonster.WatcherIdIs(e, "TRANQUILITY")
+                         || CharBossMonster.WatcherIdIs(e, "FEAR_NO_EVIL"))
+                {
+                    ledger.WatcherCalm = true;
+                }
+            }
+            catch { /* 忽略 */ }
+            // 蕾克拉账（科学忍具的减费要靠它）
+            if (ledger.Kela >= 0)
+            {
+                try
+                {
+                    if (SafeEntryOf(card) == "LEX_NINJA2_CARD_POWER_JESUS") ledger.Kela *= 2;
+                    int gain = NinjaKela.KelaGainOf(card);
+                    if (gain > 0)
+                    {
+                        if (xCost || sc.SpendsAllEnergy) gain *= Math.Max(1, cost);
+                        ledger.Kela += gain;
+                    }
+                    int spend = NinjaKela.NinjutsuCost(card);
+                    if (spend > 0 && ledger.Kela >= spend) ledger.Kela -= spend;
+                }
+                catch { /* 忽略 */ }
+            }
+            // 踩踏的减费 / 重压的 0 费要看「本回合已经打出的攻击牌 / 奥斯提攻击过没有」
+            if (!sc.StampedePlay && card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack)
+                ledger.AttacksPlanned++;
+            if (BossScriptPlanner.IsOstyAttack(card)) ledger.OstyAttacked = true;
+            return true;
+        }
+        catch
+        {
+            return true;            // 算不出来就按「打得出」处理：宁可多显示，别让牌凭空消失
+        }
+    }
+
+    /// <summary>被丢弃的「奇巧」牌会免费打出并给能量 / 辉星（`BossScriptPlanner` :456-490 同一条）。</summary>
+    private static void ApplySlyGain(ScriptCard sc, CardModel card, TurnLedger ledger)
+    {
+        try
+        {
+            bool discarded = sc.DiscardInstead || sc.DiscardInsteadWhenMultiplayer || sc.DiscardInsteadSingleOnly;
+            if (!discarded) return;
+            if (card.Keywords?.Contains(MegaCrit.Sts2.Core.Entities.Cards.CardKeyword.Sly) != true) return;
+            ledger.Energy += Math.Max(0, (int)Math.Round(ReadVar(card, "Energy")));
+            ledger.Stars += Math.Max(0, (int)Math.Round(ReadVar(card, "Stars")))
+                            + Math.Max(0, (int)Math.Round(ReadVar(card, "Star")));
+        }
+        catch { /* 忽略 */ }
+    }
+
+    private static readonly HashSet<string> _budgetLogs = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 当前回合：在手牌栏那份「展示牌」名单（<c>boss.DisplayPlays</c>）里按 entry 找这张牌的意图。
+    /// 用于**被烧掉后回合结束自动打出**的牌（彼岸咆哮）——它在 `Plan` 里没有，但手牌栏会画亮+画意图。
+    /// </summary>
+    private static List<AbstractIntent>? DisplayIntentsOf(CharBossMonster boss, CardModel card)
+    {
+        try
+        {
+            var plays = boss?.DisplayPlays;
+            if (plays == null) return null;
+            string entry = SafeEntryOf(card);
+            if (entry.Length == 0) return null;
+            foreach (var play in plays)
+            {
+                var c = play?.Card;
+                if (c == null) continue;
+                if (!string.Equals(SafeEntryOf(c), entry, StringComparison.Ordinal)) continue;
+                var list = play!.Intents;
+                if (list != null && list.Count > 0) return list;
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
+
+
+    /// <summary>当前回合：这张剧本牌在不在规划器 `boss.Plan` 里（规划器才是「会不会打出」的权威）。</summary>
+    private static bool MatchesPlanEntry(ScriptCard sc, CardModel card, CharBossMonster boss, string planEntry)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(planEntry)) return false;
+            if (string.Equals(SafeEntryOf(card), planEntry, StringComparison.Ordinal)) return true;
+            // 多人 / 恐惧换牌后的那张（`BossScriptPlanner.Matches` 用的是换过的类型）
+            var t = MultiplayerCardSwap.Resolve(sc.Card, boss);
+            if (t != null)
+            {
+                var id = ModelDb.GetId(t);
+                if (id != null && string.Equals(id.Entry, planEntry, StringComparison.Ordinal)) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    // ── 一回合的「意图推演状态」（v0.2.1436）─────────────────────────────────
+    /// <summary>
+    /// 照 <c>BossScriptPlanner.Plan</c> 里那些**同名局部变量**抄一份（v0.2.1436）。
+    ///
+    /// ★★ 用户 2026-12-19 清单里「段数 / 数值来源 / 增伤能力牌」那几条，根因都在这里：
+    ///   规划器逐张牌按剧本顺序把这些量往前推（临时力量、本回合格挡、姿态倍率、群蛇形态、
+    ///   铸造、奥斯提生命、爪击成长、丢弃张数、回响重打…），而**图里一个都没推**
+    ///   （`SafeIntents` 以前只传了 4 个参数）⇒ 非当前回合的数值系统性偏低：
+    ///     · 第 10 条 全身撞击（x+1 回合）不看本回合格挡；
+    ///     · 第 12 条 预备打击的临时力量、旋风斩段数；
+    ///     · 第 13 条 猛晃段数少 1 / 让出击的最低伤害；
+    ///     · 第 8 条 群蛇形态「完全没写」（`serpentDamage` 没传 ⇒ 落到读现场层数 = 0）；
+    ///     · 第 4 条 事件机的临时力量；
+    ///     · 第 16 条 刀忍「磨刀我杀他去」的铸造加成。
+    /// </summary>
+    private sealed class TurnSim
+    {
+        internal int PendingDrop;
+        internal int PendingRise;
+        internal int PendingBruise;
+        internal int InTurnStrength;
+        internal int PlannedGenerations;
+        internal int ClawPending;
+        internal int PlannedOstyHp;
+        internal int PlannedDevour;
+        internal int SerpentNow;
+        internal int SerpentSoFar;
+        internal int PlannedStanceMul = 1;
+        internal int PlannedMarks;
+        internal int BladeDamage;
+        internal int BladeHits;
+        internal int SimBlock;
+        internal int SimSandWall = -1;
+        internal int DiscardsThisTurn;
+        internal int StormDiscards;
+        internal int EchoCardsLeft;
+        internal int PlannedMinions;
+        internal int EnergyAtStart;
+        internal int OstyAttacks;
+        internal int AttackCounter;
+        internal int Played;
+    }
+
+    /// <summary>这一回合的推演起点（= 规划器 `Plan` 开头那几行）。</summary>
+    private static TurnSim NewSim(CharBossMonster boss, int energy)
+    {
+        var s = new TurnSim { EnergyAtStart = Math.Max(0, energy) };
+        try { s.PendingDrop = BossIntentBuilder.PendingDrop(boss.Creature); } catch { /* 忽略 */ }
+        try { s.PendingRise = BossIntentBuilder.PendingRise(boss.Creature); } catch { /* 忽略 */ }
+        try { s.PendingBruise = BossIntentBuilder.PendingBruise(boss.Creature); } catch { /* 忽略 */ }
+        try { s.PlannedDevour = BossDamagePredictor.DevourAmountOf(boss); } catch { /* 忽略 */ }
+        try { s.SerpentNow = BossScriptPlanner.SerpentStacksOf(boss.Creature); } catch { /* 忽略 */ }
+        try { s.PlannedStanceMul = Math.Max(1, BossIntentBuilder.StanceMultiplierOf(boss.Creature)); }
+        catch { s.PlannedStanceMul = 1; }
+        try { s.BladeDamage = BossScriptPlanner.PendingFurnaceForge(boss); } catch { /* 忽略 */ }
+        try { s.SimBlock = BossScriptPlanner.TurnStartBlockOf(boss.Creature); } catch { /* 忽略 */ }
+        try { s.DiscardsThisTurn = BossScriptPlanner.HasToolsOfTrade(boss) ? 1 : 0; } catch { /* 忽略 */ }
+        try { s.EchoCardsLeft = BossScriptPlanner.EchoFormCardsLeft(boss); } catch { /* 忽略 */ }
+        try { s.PlannedMinions = Monsters.BossMinionMonster.CountAlive(boss); } catch { /* 忽略 */ }
+        try
+        {
+            if (boss.Def != null && SandNinjaDef.Key.Equals(boss.Def.Key, StringComparison.Ordinal))
+                s.SimSandWall = BossScriptPlanner.SandWallAtHerTurn(boss.Creature);
+        }
+        catch { s.SimSandWall = -1; }
+        return s;
+    }
+
+    /// <summary>
+    /// 钢铁风暴的段数（= 剧本里排在它**后面**、会被丢掉的张数）。
+    /// 照 `BossScriptPlanner` :290-313 同一套写法。
+    /// </summary>
+    private static int StormDiscardsOf(CharBossMonster boss, BossTurn turn)
+    {
+        try
+        {
+            bool multiNow = MultiplayerCardSwap.IsMultiplayer(boss);
+            bool afterStorm = false;
+            int n = 0;
+            foreach (var each in turn.Cards)
+            {
+                if (!afterStorm)
+                {
+                    if (EntryOfScriptType(each.Card) == "STORM_OF_STEEL") afterStorm = true;
+                    continue;
+                }
+                if (each.ToolsDiscard) continue;
+                bool discardNow = each.DiscardInstead
+                                  || (each.DiscardInsteadWhenMultiplayer && multiNow)
+                                  || (each.DiscardInsteadSingleOnly && !multiNow);
+                if (discardNow) n++;
+            }
+            return n;
+        }
+        catch { return 0; }
+    }
+
+    private static string EntryOfScriptType(Type? t)
+    {
+        try
+        {
+            if (t == null) return string.Empty;
+            var id = ModelDb.GetId(t);
+            return id?.Entry ?? string.Empty;
+        }
+        catch { return string.Empty; }
+    }
+
+    /// <summary>这一回合里「这张牌打出**之后**」要往前推的那几笔（照规划器 `Plan` 的顺序）。</summary>
+    private static void AdvanceSim(TurnSim s, CharBossMonster boss, CardModel card, int echoPlayCount)
+    {
+        try
+        {
+            string e = SafeEntryOf(card);
+            if (card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack) s.AttackCounter++;
+            // 姿态推演 / 点穴印记（`BossScriptPlanner` :829-855）
+            if (CharBossMonster.WatcherIdIs(e, "ERUPTION") || CharBossMonster.WatcherIdIs(e, "CRESCENDO")
+                || CharBossMonster.WatcherIdIs(e, "INDIGNATION"))
+                s.PlannedStanceMul = 2;
+            else if (CharBossMonster.WatcherIdIs(e, "TRANQUILITY") || CharBossMonster.WatcherIdIs(e, "MEDITATE")
+                     || CharBossMonster.WatcherIdIs(e, "VIGILANCE")
+                     || CharBossMonster.WatcherIdIs(e, "FEAR_NO_EVIL")
+                     || CharBossMonster.WatcherIdIs(e, "INNER_PEACE")
+                     || CharBossMonster.WatcherIdIs(e, "EMPTY_BODY")
+                     || CharBossMonster.WatcherIdIs(e, "EMPTY_FIST"))
+                s.PlannedStanceMul = 1;
+            if (CharBossMonster.WatcherIdIs(e, "PRESSURE_POINTS"))
+                s.PlannedMarks += Math.Max(0, Core.WatcherCards.PressurePointsMarks(card));
+
+            // 临时力量：这张牌给自己多少力量（预备打击 / 疯狂进食…）+ 一心化万返手（`BossScriptPlanner` :885-909）
+            int add = Math.Max(0, BossDamagePredictor.StrengthGainOf(card));
+            if (add > 0) s.InTurnStrength += add * Math.Max(1, echoPlayCount);
+            int ret = BossDamagePredictor.DiscardReturnStrengthOf(card, boss);
+            if (ret > 0) s.InTurnStrength += ret;
+            // 手里剑：每 3 张攻击牌 +1 力量（第 3 张打完才到账 ⇒ 第 4 张吃得到）
+            if (card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack
+                && BossScriptPlanner.HasRelicOf(boss, "SHURIKEN"))
+            {
+                int every = 3, each = 1;
+                var relic = BossScriptPlanner.FindRelic(boss, "SHURIKEN");
+                if (relic != null)
+                {
+                    every = Math.Max(1, (int)Math.Round(BossScriptPlanner.ReadVarOr(relic.DynamicVars, "Cards", 3)));
+                    each = Math.Max(0, (int)Math.Round(BossScriptPlanner.ReadVarOr(relic.DynamicVars, "Strength", 1)));
+                }
+                if (s.AttackCounter % every == 0) s.InTurnStrength += each;
+            }
+            // 奥斯提攻击过没有 / 几次（重压的 0 费、猛晃的段数）
+            if (BossScriptPlanner.IsOstyAttack(card)) s.OstyAttacks++;
+            // 本回合格挡（全身撞击 / 罗汉手 / 水之砂暴）
+            s.SimBlock += BossScriptPlanner.BlockGainOf(card);
+            // 铸造 / 剑圣（君王之剑）
+            int forge = Math.Max(0, (int)Math.Round(ReadVar(card, "Forge")));
+            if (forge > 0 && card.Type != MegaCrit.Sts2.Core.Entities.Cards.CardType.Power) s.BladeDamage += forge;
+            if (string.Equals(e, "SWORD_SAGE", StringComparison.Ordinal))
+                s.BladeHits += Math.Max(0, (int)Math.Round(ReadVar(card, "SwordSagePower")));
+            // 爪击成长 / 超质量体的印牌数 / 出击的奥斯提生命（`BossScriptPlanner` :984-992）
+            if (string.Equals(e, "CLAW", StringComparison.Ordinal))
+                s.ClawPending += (int)Math.Round(ReadVar(card, "Increase"));
+            s.PlannedGenerations += GeneratedByCard(card);
+            if (string.Equals(e, "DEVOUR_LIFE", StringComparison.Ordinal))
+                s.PlannedDevour = Math.Max(s.PlannedDevour, BossDamagePredictor.DevourLifeCardAmount(card));
+            s.PlannedOstyHp += BossDamagePredictor.OstyHpGainOf(card, s.PlannedDevour);
+            if (s.EchoCardsLeft > 0) s.EchoCardsLeft--;
+            s.Played++;
+        }
+        catch { /* 纯推演 */ }
+    }
+
+    /// <summary>这张牌会生成几张牌（超质量体的加伤）—— 照 `BossScriptPlanner.GeneratedBy`。</summary>
+    private static int GeneratedByCard(CardModel card)
+    {
+        try
+        {
+            string e = SafeEntryOf(card);
+            if (e == "MANIFEST_AUTHORITY" || e == "DISCOVERY") return 1;
+            if (e == "SPECTRUM_SHIFT") return Math.Max(0, (int)Math.Round(ReadVar(card, "Cards")));
+        }
+        catch { /* 忽略 */ }
+        return 0;
     }
 
     private static CardModel? ResolveCard(ScriptCard sc, CharBossMonster? boss)
@@ -1214,16 +1772,52 @@ internal static class IntentGraphCompat
 
     private static List<AbstractIntent> SafeIntents(CardModel card, Creature? target, Creature? owner,
         int smokePerHit = 0, int smokeHits = 0, int letterOpenerHit = 0, int pendingStatusCards = 0,
-        int etherealBefore = 0, int starHits = -1, int xHits = 0, int extraHits = 0)
+        int etherealBefore = 0, int starHits = -1, int xHits = 0, int extraHits = 0,
+        // ★★ v0.2.1436（用户 2026-12-19 清单里的「段数 / 数值来源」几条）：
+        //   这几项以前**一个都没传**（规划器那条路全传了）⇒ 非当前回合的图在这些地方系统性偏低/偏高：
+        //     · pendingDrop / pendingRise      —— 她出手前会掉/涨的力量（偏差认知 / 烘焙手套）
+        //     · extraDamage                    —— 刀系铸造（磨刀 → 君刃）、超质量体、出击的奥斯提生命、爪击成长
+        //     · bodySlamBlock                  —— **全身撞击 / 罗汉手 / 水之砂暴**「伤害 = 出手那一刻的格挡」
+        //     · strengthBonus                  —— 本回合**临时力量**（预备打击 / 疯狂进食 / 一心化万）
+        //     · stanceMul                      —— 姿态倍率（**处于愤怒 ×2** 也算）
+        //     · serpentDamage                  —— **群蛇形态**（塔罗愚：月亮 4×10 / 恐惧 6×10）
+        //     · playCount                      —— 回响形态重打
+        //     · playsBeforeThisTurn / discardsThisTurn / shivOverride / minionSummon / pendingMarks / pendingAccuracy
+        int pendingDrop = 0,
+        int pendingRise = 0,
+        int extraDamage = 0,
+        int bodySlamBlock = -1,
+        int strengthBonus = 0,
+        int stanceMul = 1,
+        int serpentDamage = 0,
+        int playCount = 1,
+        int playsBeforeThisTurn = 0,
+        int discardsThisTurn = -1,
+        int shivOverride = 0,
+        int pendingMarks = 0,
+        int pendingAccuracy = 0,
+        bool minionSummon = false)
     {
         try
         {
             if (target == null || owner == null) return new List<AbstractIntent>();
-            var list = BossIntentBuilder.IntentsFor(card, target, 0, 0,
+            var list = BossIntentBuilder.IntentsFor(card, target, pendingDrop, pendingRise,
+                extraDamage: extraDamage,
                 smokePerHit: smokePerHit, smokeHits: smokeHits,
                 letterOpenerHit: letterOpenerHit, pendingStatusCards: pendingStatusCards,
                 etherealBefore: etherealBefore, starHits: starHits, xHits: xHits,
                 extraHits: extraHits,
+                bodySlamBlock: bodySlamBlock,
+                strengthBonus: strengthBonus,
+                stanceMul: stanceMul,
+                pendingMarks: pendingMarks,
+                pendingAccuracy: pendingAccuracy,
+                serpentDamage: serpentDamage,
+                playCount: playCount,
+                playsBeforeThisTurn: playsBeforeThisTurn,
+                discardsThisTurn: discardsThisTurn,
+                shivOverride: shivOverride,
+                minionSummon: minionSummon,
                 aoeFromCaller: true);
             if ((list == null || list.Count == 0) && _intentErrLogged.Count < 40)
             {

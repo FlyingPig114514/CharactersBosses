@@ -1326,7 +1326,7 @@ public static class BossScriptPlanner
         catch { return false; }
     }
 
-    private static bool HasPower<TPower>(CharBossMonster boss) where TPower : PowerModel
+    internal static bool HasPower<TPower>(CharBossMonster boss) where TPower : PowerModel
     {
         try { return boss.Creature?.GetPower<TPower>() != null; }
         catch { return false; }
@@ -1344,7 +1344,7 @@ public static class BossScriptPlanner
     }
 
     /// <summary>读卡的某个 DynamicVar（读不到用 <paramref name="fallback"/>）。</summary>
-    private static double ReadVarOr(CardModel? card, string key, double fallback)
+    internal static double ReadVarOr(CardModel? card, string key, double fallback)
     {
         try
         {
@@ -1357,7 +1357,7 @@ public static class BossScriptPlanner
     }
 
     /// <summary>读一组 DynamicVars 里的某个键（读不到用 <paramref name="fallback"/>）。</summary>
-    private static double ReadVarOr(MegaCrit.Sts2.Core.Localization.DynamicVars.DynamicVarSet? vars, string key, double fallback)
+    internal static double ReadVarOr(MegaCrit.Sts2.Core.Localization.DynamicVars.DynamicVarSet? vars, string key, double fallback)
     {
         try
         {
@@ -1368,10 +1368,10 @@ public static class BossScriptPlanner
     }
 
     /// <summary>她身上有没有某件遗物（按 Id.Entry 判）。</summary>
-    private static bool HasRelicOf(Monsters.CharBossMonster? boss, string entry) => FindRelic(boss, entry) != null;
+    internal static bool HasRelicOf(Monsters.CharBossMonster? boss, string entry) => FindRelic(boss, entry) != null;
 
     /// <summary>找她身上的某件遗物（找不到返回 null）。</summary>
-    private static MegaCrit.Sts2.Core.Models.RelicModel? FindRelic(Monsters.CharBossMonster? boss, string entry)
+    internal static MegaCrit.Sts2.Core.Models.RelicModel? FindRelic(Monsters.CharBossMonster? boss, string entry)
     {
         try
         {
@@ -1445,7 +1445,7 @@ public static class BossScriptPlanner
         catch { return string.Empty; }
     }
 
-    private static bool IsBlade(CardModel card)
+    internal static bool IsBlade(CardModel card)
         => SafeEntry(card) == "SOVEREIGN_BLADE";
 
     /// <summary>
@@ -1456,7 +1456,7 @@ public static class BossScriptPlanner
     /// 玩家回合里 sabi 还会因为玩家打穿而 −1 层 ⇒ 规划期只是「此刻往后推一回合」的值，
     /// 出牌期的意图每帧由 `LiveDelegateSingleAttackIntent` 现场重读。
     /// </summary>
-    private static int SandWallAtHerTurn(MegaCrit.Sts2.Core.Entities.Creatures.Creature? creature)
+    internal static int SandWallAtHerTurn(MegaCrit.Sts2.Core.Entities.Creatures.Creature? creature)
     {
         int now = Powers.SandSabiPower.SandWallAmount(creature);
         bool onlyOne = false;
@@ -1538,7 +1538,7 @@ public static class BossScriptPlanner
         "UNLEASH", "BONE_SHARDS",   // 用 CalculatedDamage / 别的变量出伤，不带 OstyDamage
     };
 
-    private static bool CostsNothingWithOsty(CardModel card)
+    internal static bool CostsNothingWithOsty(CardModel card)
         => SafeEntry(card) == "FLATTEN";
 
     internal static bool IsOstyAttack(CardModel card)
@@ -1573,7 +1573,7 @@ public static class BossScriptPlanner
         => BossDamagePredictor.OstyHpGainOf(card, boss);
 
     /// <summary>「出击」每一张对应的「1 × 奥斯提生命」系数（ExtraDamage）；其它牌返回 0。</summary>
-    private static int XtraOstyHpBonus(CardModel card)
+    internal static int XtraOstyHpBonus(CardModel card)
     {
         try
         {
@@ -1623,7 +1623,7 @@ public static class BossScriptPlanner
         catch { return 0; }
     }
     /// <summary>她有没有象牙麻将牌（IvoryTile）—— 耗能 ≥3 的牌打出后回 1 费。</summary>
-    private static bool HasIvoryTile(CharBossMonster boss)
+    internal static bool HasIvoryTile(CharBossMonster boss)
     {
         try
         {
@@ -1659,7 +1659,7 @@ public static class BossScriptPlanner
     /// 这张仆从牌在**这一手**会不会是「召唤」（而不是原版的伤害/格挡）。
     /// 规则（用户 2026-11-05）：仆从数不足 2 就改为召唤 ⇒ 按剧本顺序累加，前两张仆从牌是召唤。
     /// </summary>
-    private static bool IsMinionSummonHere(CardModel? card, Monsters.CharBossMonster boss, ref int planned)
+    internal static bool IsMinionSummonHere(CardModel? card, Monsters.CharBossMonster boss, ref int planned)
     {
         try
         {
@@ -1675,7 +1675,7 @@ public static class BossScriptPlanner
     }
 
     /// <summary>他身上「群蛇形态」的层数（= 每打出一张牌对随机敌人造成多少伤害）；没有就是 0。</summary>
-    private static int SerpentStacksOf(MegaCrit.Sts2.Core.Entities.Creatures.Creature? boss)
+    internal static int SerpentStacksOf(MegaCrit.Sts2.Core.Entities.Creatures.Creature? boss)
     {
         if (boss == null) return 0;
         try { return Math.Max(0, boss.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.SerpentFormPower>()); }
@@ -1686,7 +1686,7 @@ public static class BossScriptPlanner
     /// 「群蛇形态」这张牌自己会给多少层（= 之后每张牌打多少）。牌面上是 `PowerVar&lt;SerpentFormPower&gt;`，
     /// key 可能是 `SerpentForm` 或 `SerpentFormPower` ⇒ 两个都试，读不到就当 0（非这张牌）。
     /// </summary>
-    private static int SerpentGainOf(MegaCrit.Sts2.Core.Models.CardModel? card)
+    internal static int SerpentGainOf(MegaCrit.Sts2.Core.Models.CardModel? card)
     {
         if (card == null) return 0;
         try
@@ -1702,7 +1702,7 @@ public static class BossScriptPlanner
     /// 本回合还剩几张「回响形态」的重打额度（`EchoFormPower.Amount` = 每回合前几张牌会被打出两次）。
     /// 没有这层 power 就是 0。
     /// </summary>
-    private static int EchoFormCardsLeft(CharBossMonster boss)
+    internal static int EchoFormCardsLeft(CharBossMonster boss)
     {
         try
         {

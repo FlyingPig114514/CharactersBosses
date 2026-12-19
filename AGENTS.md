@@ -277,13 +277,13 @@ uninstall-mod.bat
 
 <!-- dsh-openwolf:start -->
 # Code Map
-Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
+Generated 2026-12-19T02:55:42.212Z · 1088 files · 182069 lines · 0.49s
 
 ## ./
 - `HOWTO-new-mod.md` — 107 lines · 这个目录是**复用资产库**，不是可以直接开工的项目根 —— 里面的 `src/` 是原始脚手架
 - `LICENSE` — 21 lines · MIT License
-- `README.md` — 87 lines · 把《杀戮尖塔 2》**每一幕的 Boss 战换成由原版玩家角色扮演的 Boss**。灵感来自 1 代模组「崩坠（Downfall）」。
-- `README_en.md` — 86 lines · Replaces **every act boss in Slay the Spire 2 with a boss played by one of the vanilla characters**.
+- `README.md` — 96 lines · 把《杀戮尖塔 2》**每一幕的 Boss 战换成由原版玩家角色扮演的 Boss**。灵感来自 1 代模组「崩坠（Downfall）」。
+- `README_en.md` — 105 lines · Replaces **every act boss in Slay the Spire 2 with a boss played by one of the vanilla characters**.
 - `fmodoutput.wav` — 0 lines · [file too large]
 - `install-mod.bat` — 262 lines · @echo off
 - `install.bat` — 2 lines · @echo off
@@ -299,7 +299,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/deu/ascension.json` — 9 lines · {
 - `content/localization/deu/cards.json` — 10 lines · {
 - `content/localization/deu/encounters.json` — 133 lines · {
-- `content/localization/deu/intents.json` — 8 lines · {
+- `content/localization/deu/intents.json` — 10 lines · {
 - `content/localization/deu/monsters.json` — 251 lines · {
 - `content/localization/deu/powers.json` — 193 lines · {
 - `content/localization/deu/relics.json` — 17 lines · {
@@ -308,7 +308,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/eng/ascension.json` — 9 lines · {
 - `content/localization/eng/cards.json` — 10 lines · {
 - `content/localization/eng/encounters.json` — 132 lines · {
-- `content/localization/eng/intents.json` — 8 lines · {
+- `content/localization/eng/intents.json` — 10 lines · {
 - `content/localization/eng/monsters.json` — 251 lines · {
 - `content/localization/eng/powers.json` — 193 lines · {
 - `content/localization/eng/relics.json` — 17 lines · {
@@ -317,7 +317,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/esp/ascension.json` — 9 lines · {
 - `content/localization/esp/cards.json` — 10 lines · {
 - `content/localization/esp/encounters.json` — 133 lines · {
-- `content/localization/esp/intents.json` — 8 lines · {
+- `content/localization/esp/intents.json` — 10 lines · {
 - `content/localization/esp/monsters.json` — 251 lines · {
 - `content/localization/esp/powers.json` — 193 lines · {
 - `content/localization/esp/relics.json` — 17 lines · {
@@ -326,7 +326,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/fra/ascension.json` — 9 lines · {
 - `content/localization/fra/cards.json` — 10 lines · {
 - `content/localization/fra/encounters.json` — 133 lines · {
-- `content/localization/fra/intents.json` — 8 lines · {
+- `content/localization/fra/intents.json` — 10 lines · {
 - `content/localization/fra/monsters.json` — 251 lines · {
 - `content/localization/fra/powers.json` — 193 lines · {
 - `content/localization/fra/relics.json` — 17 lines · {
@@ -335,7 +335,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/ind/ascension.json` — 9 lines · {
 - `content/localization/ind/cards.json` — 10 lines · {
 - `content/localization/ind/encounters.json` — 133 lines · {
-- `content/localization/ind/intents.json` — 8 lines · {
+- `content/localization/ind/intents.json` — 10 lines · {
 - `content/localization/ind/monsters.json` — 251 lines · {
 - `content/localization/ind/powers.json` — 193 lines · {
 - `content/localization/ind/relics.json` — 17 lines · {
@@ -344,7 +344,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/ita/ascension.json` — 9 lines · {
 - `content/localization/ita/cards.json` — 10 lines · {
 - `content/localization/ita/encounters.json` — 133 lines · {
-- `content/localization/ita/intents.json` — 8 lines · {
+- `content/localization/ita/intents.json` — 10 lines · {
 - `content/localization/ita/monsters.json` — 251 lines · {
 - `content/localization/ita/powers.json` — 193 lines · {
 - `content/localization/ita/relics.json` — 17 lines · {
@@ -353,7 +353,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/jpn/ascension.json` — 9 lines · {
 - `content/localization/jpn/cards.json` — 10 lines · {
 - `content/localization/jpn/encounters.json` — 133 lines · {
-- `content/localization/jpn/intents.json` — 7 lines · {
+- `content/localization/jpn/intents.json` — 10 lines · {
 - `content/localization/jpn/monsters.json` — 251 lines · {
 - `content/localization/jpn/powers.json` — 193 lines · {
 - `content/localization/jpn/relics.json` — 17 lines · {
@@ -362,7 +362,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/kor/ascension.json` — 9 lines · {
 - `content/localization/kor/cards.json` — 10 lines · {
 - `content/localization/kor/encounters.json` — 133 lines · {
-- `content/localization/kor/intents.json` — 8 lines · {
+- `content/localization/kor/intents.json` — 10 lines · {
 - `content/localization/kor/monsters.json` — 251 lines · {
 - `content/localization/kor/powers.json` — 193 lines · {
 - `content/localization/kor/relics.json` — 17 lines · {
@@ -371,7 +371,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/pol/ascension.json` — 9 lines · {
 - `content/localization/pol/cards.json` — 10 lines · {
 - `content/localization/pol/encounters.json` — 133 lines · {
-- `content/localization/pol/intents.json` — 8 lines · {
+- `content/localization/pol/intents.json` — 10 lines · {
 - `content/localization/pol/monsters.json` — 251 lines · {
 - `content/localization/pol/powers.json` — 193 lines · {
 - `content/localization/pol/relics.json` — 17 lines · {
@@ -380,7 +380,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/ptb/ascension.json` — 9 lines · {
 - `content/localization/ptb/cards.json` — 10 lines · {
 - `content/localization/ptb/encounters.json` — 133 lines · {
-- `content/localization/ptb/intents.json` — 8 lines · {
+- `content/localization/ptb/intents.json` — 10 lines · {
 - `content/localization/ptb/monsters.json` — 251 lines · {
 - `content/localization/ptb/powers.json` — 193 lines · {
 - `content/localization/ptb/relics.json` — 17 lines · {
@@ -389,7 +389,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/rus/ascension.json` — 9 lines · {
 - `content/localization/rus/cards.json` — 10 lines · {
 - `content/localization/rus/encounters.json` — 133 lines · {
-- `content/localization/rus/intents.json` — 8 lines · {
+- `content/localization/rus/intents.json` — 10 lines · {
 - `content/localization/rus/monsters.json` — 251 lines · {
 - `content/localization/rus/powers.json` — 193 lines · {
 - `content/localization/rus/relics.json` — 17 lines · {
@@ -398,7 +398,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/spa/ascension.json` — 9 lines · {
 - `content/localization/spa/cards.json` — 10 lines · {
 - `content/localization/spa/encounters.json` — 133 lines · {
-- `content/localization/spa/intents.json` — 8 lines · {
+- `content/localization/spa/intents.json` — 10 lines · {
 - `content/localization/spa/monsters.json` — 251 lines · {
 - `content/localization/spa/powers.json` — 193 lines · {
 - `content/localization/spa/relics.json` — 17 lines · {
@@ -407,7 +407,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/tha/ascension.json` — 9 lines · {
 - `content/localization/tha/cards.json` — 10 lines · {
 - `content/localization/tha/encounters.json` — 133 lines · {
-- `content/localization/tha/intents.json` — 8 lines · {
+- `content/localization/tha/intents.json` — 10 lines · {
 - `content/localization/tha/monsters.json` — 251 lines · {
 - `content/localization/tha/powers.json` — 193 lines · {
 - `content/localization/tha/relics.json` — 16 lines · {
@@ -416,7 +416,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/tur/ascension.json` — 9 lines · {
 - `content/localization/tur/cards.json` — 10 lines · {
 - `content/localization/tur/encounters.json` — 133 lines · {
-- `content/localization/tur/intents.json` — 8 lines · {
+- `content/localization/tur/intents.json` — 10 lines · {
 - `content/localization/tur/monsters.json` — 251 lines · {
 - `content/localization/tur/powers.json` — 193 lines · {
 - `content/localization/tur/relics.json` — 17 lines · {
@@ -425,7 +425,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/zhs/ascension.json` — 9 lines · {
 - `content/localization/zhs/cards.json` — 10 lines · {
 - `content/localization/zhs/encounters.json` — 132 lines · {
-- `content/localization/zhs/intents.json` — 8 lines · {
+- `content/localization/zhs/intents.json` — 10 lines · {
 - `content/localization/zhs/monsters.json` — 251 lines · {
 - `content/localization/zhs/powers.json` — 194 lines · {
 - `content/localization/zhs/relics.json` — 17 lines · {
@@ -434,19 +434,20 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `content/localization/zht/ascension.json` — 9 lines · {
 - `content/localization/zht/cards.json` — 10 lines · {
 - `content/localization/zht/encounters.json` — 133 lines · {
-- `content/localization/zht/intents.json` — 8 lines · {
+- `content/localization/zht/intents.json` — 10 lines · {
 - `content/localization/zht/monsters.json` — 251 lines · {
 - `content/localization/zht/powers.json` — 193 lines · {
 - `content/localization/zht/relics.json` — 17 lines · {
 
 ## docs
-- `docs/bosses.md` — 103 lines · > 登记规则：**「第几层 + 某角色的第几号」**。同一角色在同一场战斗里最多一只；主 Boss 的角色整局不重复。
+- `docs/bosses.md` — 110 lines · > 登记规则：**「第几层 + 某角色的第几号」**。同一角色在同一场战斗里最多一只；主 Boss 的角色整局不重复。
 - `docs/index.html` — 20 lines · <!DOCTYPE html>
 - `docs/安装说明.txt` — 0 lines · [file too large]
 
 ## docs/plans
-- `docs/plans/HANDOVER-bgm-and-config.md` — 107 lines · > 本文件是**给新会话看的唯一入口**。先读它，再读 `docs/plans/config-ui-and-bgm.md`（规格原文）
-- `docs/plans/HANDOVER-grand-finale-100pct.md` — 165 lines · > 写于 2026-12-15 23:20。当前已装机 **v0.2.1293**。本文件是给**新对话**的唯一入口，读完就能接手。
+- `docs/plans/HANDOVER-bgm-and-config.md` — 498 lines · > 本文件是**给新会话看的唯一入口**。先读它，再读 `docs/plans/config-ui-and-bgm.md`（规格原文）
+- `docs/plans/HANDOVER-grand-finale-100pct.md` — 163 lines · > ## ⚠️ 2026-12-16（v0.2.1320）：这条「100%」曾经是**测错的**，实机只有 96.71%
+- `docs/plans/HANDOVER-intent-1410-regressions.md` — 319 lines · > 写于 2026-12-18。**这份文件是唯一入口**，读完就能接手。
 - `docs/plans/acestep-local-setup.md` — 206 lines · > **一句话**：给本机装一套能用显卡跑的 AI 音乐生成（ACE-Step 3.5B），用来给模组里的 Boss 做**分段** BGM；目前环境搭了一半，卡在 PyTorch cu128 下载太慢。
 - `docs/plans/act3-boss-eradicate-bone.md` — 82 lines · > 状态：**待实现**。用户设计，逐字要点见 §1；ID 已核对（§2）。
 - `docs/plans/act3-boss-instrumentation.md` — 249 lines · > 只读分析。全部数字来自 `.tmp/analyze-act3-instruments.py`（终端输出同时落盘到 `.tmp/act3-instrument-report.txt`）：
@@ -458,7 +459,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `docs/plans/arena-round-and-ceremonial-beast.md` — 128 lines · > 代码落在 **v0.2.1191 源码之后、版本号待用户改**。三处全部挂在 `ArenaCompat.NoRealPlayers`
 - `docs/plans/baselib-dependency.md` — 363 lines · > 写于 2026-12-11。**只出结论、不改代码、不动清单**。
 - `docs/plans/boss-defect-claw.md` — 77 lines · > 用户 2026-10-24 口述设计。本文件是**唯一权威记录**，改设计先改这里。
-- `docs/plans/boss-defect-dark-orb.md` — 247 lines · > 用户 2026-10-26 晚设计稿。卡组 / 遗物 / 剧本 / 特殊效果 / 进阶全部按稿件实现。
+- `docs/plans/boss-defect-dark-orb.md` — 262 lines · > 用户 2026-10-26 晚设计稿。卡组 / 遗物 / 剧本 / 特殊效果 / 进阶全部按稿件实现。
 - `docs/plans/boss-ethereal-bone.md` — 67 lines · > 用户设计（2026-11-09 口述，逐字原话保存在 `src/Hooks/Core/EtherealBoneScript.cs` 的类注释里）。
 - `docs/plans/boss-fool-tarot.md` — 153 lines · > 状态：**需求已收齐，代码在建（分步落地）**。
 - `docs/plans/boss-ironclad-anger.md` — 97 lines · > 用户口述（2026-10-23），本文件是唯一权威记录。**暂时把一层 Boss 固定成他**。
@@ -488,6 +489,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `docs/plans/boss-watcher-rushdown.md` — 100 lines · > 用户设计，2026-11-18 逐字给出。**内部名用「猛虎下山」的英文**（`Rushdown`）。
 - `docs/plans/brewer-intent-values-2026-10-26.md` — 446 lines · > 用户原话（这一批需求的来源）：
 - `docs/plans/brewer-potion-row-2026-10-26b.md` — 219 lines · > 装机 DLL：`sha256 F16AE2830ABFD2F0CD22AEF7B1C4B6DE1191B3F52EA0FBFC205A9FC4E7FFF401`（**v0.2.12**）。
+- `docs/plans/buildinfo-tag-archive.md` — 0 lines · [file too large]
 - `docs/plans/cards-colorless.md` — 84 lines · > 自动生成。任何角色都能往卡组里塞无色牌。
 - `docs/plans/cards-defect.md` — 146 lines · > 自动生成（`tools\gen-card-lists.ps1`）：费用/类型/稀有度/数值来自 `sts2.dll` 反编译，名字/效果来自游戏官方中文本地化。
 - `docs/plans/cards-ironclad.md` — 144 lines · > 自动生成（`tools\gen-card-lists.ps1`）：费用/类型/稀有度/数值来自 `sts2.dll` 反编译，名字/效果来自游戏官方中文本地化。
@@ -503,9 +505,7 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `docs/plans/config-page-baselib-decouple.md` — 265 lines · > 写于 2026-12-11，对应版本 v0.2.1198 之后的一次改造（**尚未装机、尚未打包**）。
 - `docs/plans/config-page-i18n.md` — 57 lines · > 用户 2026-12-09：「本模组设置界面支持其它语言吗？」→ 结论：**不支持，全是硬编码中文**；
 - `docs/plans/config-ui-and-bgm.md` — 110 lines · > 本文件是**唯一权威记录**。
-- `docs/plans/console-boss-debug.md` — 117 lines · > 状态：**代码已落地、已构建 0 错误、已装进游戏（v0.1.12）**，但**还没实机验证过**
-- `docs/plans/crash-hermit-vs-defect-thunder.md` — 143 lines · > 日志来源：玩家发来的 `mod_log (61).txt`（96 MB，多次启动累积）+ `godot (39).log`。
-- … 108 more file(s)
+- … 117 more file(s)
 
 ## docs/plans/_recon
 - `docs/plans/_recon/AttackCommand.txt` — 1143 lines · namespace MegaCrit.Sts2.Core.Commands.Builders;
@@ -527,6 +527,6 @@ Generated 2026-12-15T15:22:45.570Z · 1035 files · 166723 lines · 0.50s
 - `docs/plans/_recon/PowerModel.txt` — 738 lines · namespace MegaCrit.Sts2.Core.Models;
 - `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Cards__NCard.txt` — 0 lines · [file too large]
 - `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NCombatUi.txt` — 1480 lines · namespace MegaCrit.Sts2.Core.Nodes.Combat;
-- `docs/plans/_recon…
+- `docs/plans/_recon/TMegaCrit__Sts2__Core__Nodes__Combat__NCreature.…
 (rendered map truncated at 16384 bytes)
 <!-- dsh-openwolf:end -->

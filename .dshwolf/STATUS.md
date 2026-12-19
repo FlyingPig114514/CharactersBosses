@@ -30,6 +30,40 @@
 17. **手忍**：**罗汉手**变成了一把没有数字的小刀。
 18. **轰击储**：写法参考**仪式兽**，分 2 个阶段。
 
+# 🔥 v0.2.1434 + v0.2.1436（已装机 v0.2.1436，实机复核进行中）
+
+## v0.2.1434：图的「能量 / 辉星账」
+`IntentGraphCompat.Aggregate` 新增 `TurnLedger` + `TrySpend(...)`，照 `BossScriptPlanner` :528-582
+的同一套加减（`CostOverride` / 惊逃 0 费 / 踩踏按本回合攻击数减费 / 重压（奥斯提打过后 0 费）/
+X 费 = 剩余能量 / `IsStarXCost` / 预借时间 +N / 科学忍具 −蕾克拉）。**付不起 ⇒ 这张牌不给任何意图**，
+也不推进「本回合累计」（= 规划器 `continue` 的语义）。
+还把「牌自己给的能量/辉星」记进来（`Energy`/`Stars`/`Star` 变量、附魔播种 +1、象牙麻将牌 +1、
+子程序 +1、观者离开平静 +2、蕾克拉账、被丢弃的奇巧牌 +能量）。
+- **当前回合**（`exact != null`）以 `boss.Plan` 的名单为权威（`MatchesPlanEntry`），能量取 `pcs.Energy`。
+- X 费牌的 X 改用真账里的剩余能量（以前 `turn.Energy` 在「不覆盖」时是 0 ⇒ `Max(1,0)=1`）。
+
+## v0.2.1436：图接上规划器那套「本回合推演」
+`Aggregate` 现在逐张牌维护 `TurnSim`（= 规划器 `Plan` 里那些**同名局部变量**的镜像），
+并把它们全塞进 `IntentsFor`：`pendingDrop/pendingRise/pendingBruise`、`extraDamage`
+（刀系铸造 / 超质量体 / 出击的奥斯提生命 / 爪击成长）、`bodySlamBlock`（**全身撞击 / 罗汉手 / 水之砂暴**）、
+`strengthBonus`（**本回合临时力量**）、`stanceMul`（**愤怒 ×2**）、`pendingMarks`、
+`serpentDamage`（**群蛇形态** 4×10 / 恐惧 6×10）、`playCount`（回响重打 / 月亮小刀）、
+`playsBeforeThisTurn`、`discardsThisTurn`、`shivOverride`（钢铁风暴）、`minionSummon`、
+`extraHits`（刀系 + `HelixExtraHits` + 猛晃的 `ostyAttacksThisTurn`）、`xHits`（改用 `XHitBonus`）。
+**v0.2.1435（同一批）**：`WillBePlayed` 加上例外 —— 被烧掉但回合结束会从消耗牌堆自动打出的那张
+（`BurnedAutoPlayed`，彼岸咆哮），名字（`NoteFromCards`）与意图（`DisplayIntentsOf` 读
+`boss.DisplayPlays`）都要显示。
+
+**日志诊断（新）**：`意图状态机图：<KEY>#<幕>/T<回合>/<ENTRY> 本回合**打不出**（费 x>y / 星 a>b）⇒ 不给它意图`
+——实机核对用（`IRONCLAD_BOSS#2/T7/GIANT_ROCK`、`NECROBINDER_BOSS#0/T2/STRIKE_NECROBINDER` …都已看到）。
+
+**实机核对（v0.2.1434，`.tmp\gv1434\`）**
+- `IRONCLAD_BOULDER`：T1 打 2 张巨石（第 3 张没费，与剧本备注一致）、T7 第二张巨石+ 不再算、
+  T8 只显示彼岸咆哮 25（打击/铁斩波没费 ✓）。
+- `IRONCLAD_ANGER` / `FOOL_TAROT` / `NINJA_HAND` / `NECROBINDER` 的图都正常渲染（无空白格）。
+- ⚠ **巡图脚本的验证标记改了**：这个版本没有「遭遇钉死档位」那行，改为数
+  `fight <ID>`（`检测到控制台命令（fight X）` 那行）的出现次数 —— 见 `.tmp\boss-graph-tour.ps1` 的 `Count-Pins`。
+
 # 🔥 v0.2.1432（已修+已验）：「无来源攻势」图标空白、只剩数字（用户看到的是 `44`）
 
 **根因**：`NIntent.UpdateVisuals` 画图标走的是

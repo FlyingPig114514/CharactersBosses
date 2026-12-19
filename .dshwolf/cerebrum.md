@@ -15,6 +15,7 @@ Learned preferences, project conventions, and corrections.
 - 打包（Compress-Archive 出 .dist\CharacterBosses-vX.zip）必须等用户明确要求，默认不打包；只构建 + 装进游戏。
 ## Conventions
 
+- 本机显示器是 2560×1600 且 **150% DPI 缩放**：PowerShell（DPI 不感知）看到的 Screen.Bounds 是 1707×1067、GetWindowRect 也是缩放后的值，于是 `.tmp\capture.ps1` 用 CopyFromScreen 只抓到游戏窗口的**左上角 1707×1067**（看起来像「手牌不见、Boss 在屏幕外、玩家被放大」——其实是截图假象，游戏画面正常）。已修：capture.ps1 开头先 SetProcessDPIAware() + SetThreadDpiAwarenessContext(-4)，现在 `window rect 0,0 2562x1600` 才是完整一屏。以后任何截图/鼠标点击脚本都要带这两句，点击坐标也按物理像素算。
 - StS2 原版 boss 音乐的 `<boss>_progress` 段号**逐曲不同**，绝不能互相照抄：queen_progress 1=一阶段/2=二阶段/5=死亡；vantom_progress 1=常态/2=蓄力/3=重击/5=死亡；ceremonial_beast_progress **0=一阶段（原版一阶段不下发 ⇒ 默认 0）/1=二阶段（IsInSecondPhase 之后才写）/5=死亡**。查证手段：`.tmp/bgm-param-labels.py`（游戏自带 fmodstudio.dll 读参数描述，全部是 0~5 连续浮点、默认 0、无 label）+ 反编译原版那个写参数的调用点。
 - 影子玩家（影子 Player）的「拾起时」钩子 `RelicModel.AfterObtained` **永远不触发** ⇒ 一切靠 AfterObtained 生效的遗物（LoomingFruit 布质果实 +31 血、BigMushroom 大蘑菇 +20 血……）对她的实际血量**从来没生效过**；要用就把数值写进 `BossDefinition.Hp` / `HpBonus`。所以「换掉这类遗物」不会掉血。
 - 华丽猎（真牌堆 Boss）所有「凑华丽」算术必须用净减少（PileReduction），不能直接用卡面抽数：逃脱计划 ESCAPE_PLAN 因为 PlayOne 先往堆顶塞「防御」再抽它，净减少恒为 0；同理任何「先造牌再抽」的牌都不能按卡面抽数算进抽牌堆预算。
@@ -59,6 +60,7 @@ Learned preferences, project conventions, and corrections.
 - 本 mod 里 Boss 的影子 Player 也满足 Creature.IsPlayer（Creature.Player != null）⇒ 会出现在 CombatState.Players 里；凡「玩家」判定必须用 BossLockOn.RealPlayers（Creature.Monster == null 过滤），判断是否多人要用 MultiBossPlan.WantsSecondBoss（读 RunState.Players）。
 ## Do-Not-Repeat
 
+- 改版本号（BuildInfo.cs 的 Tag / CharacterBosses.json 的 version）**只用 edit/write 文件工具**：2026-12-19 我用 `(Get-Content x -Raw) -replace ... | Set-Content x -Encoding UTF8` 把 `src\CharacterBosses.json`（含中文 name/author/description）整个写成乱码并一路提交（v0.2.1418~1421，游戏里模组名变成「鐜╁瑙掕壊Boss」），`BuildInfo.cs` 也被写坏过一次（乱码+掉行）。恢复办法：`git show 72506e0:src/CharacterBosses.json` 取回原文再 write。
 - 观者模组「光辉」的伤害 = `DynamicVars.Damage.BaseValue + WatcherStatePower.TotalMantraGainedThisCombat`，这个计数器**只增不减**（唯一写入点 `WatcherCombatHelper.GainMantra` 的 `+= amount`）⇒ 「她回合开始扣真言 / 满 10 层消耗」都**不会**让光辉变小。任何「按真言净变化给光辉补 delta」的写法都是错的（v0.2.1221→v0.2.1304 已订正，只补会新获得的层数）。
 - 华丽猎模拟器里「加牌 / 换牌 / 换尾段」的测试必须**同时改 `gf.DECK`**（牌组 23 张常量表）——`pile_from_draw_order` 是「把 DECK 按 order 里的 rank 排序」，只改 order 的话新牌永远不进抽牌堆（v0.2.1276~1291 那批「加牌没用 / 独门技术 94.20%」的结论全是这么来的，已作废）。
 - 打包/上传前先跑 `.tmp/scan-mojibake.py` 扫一遍工作树的私有区字符：`src/CharacterBosses.json` 的 name/author/description 被历史会话的 PowerShell 读写毁成 GBK 乱码过一次（2026-12-15 传工坊才发现，已从 git HEAD 还原）；改它的 version 用 `.tmp/fix-manifest-version.py`（utf-8-sig 读写、保留 BOM），别用 edit 工具（会掉 BOM）。
