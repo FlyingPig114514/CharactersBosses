@@ -445,6 +445,10 @@ internal static class IntentGraphCompat
         catch { graphRows = null; }
         // 哪些回合（0 起下标）必须另起一行
         var rowStartAt = new HashSet<int>();
+        // v0.2.1472（用户 2026-12-19：「**循环开始前一回合还是要有一个箭头指向循环开始的那个回合**
+        //   （不然就变成轰击储那样有 2 阶段了）」）：换行不等于阶段 —— 只有 GraphRows（真正的阶段）
+        //   才不画顺序箭头；循环开头那种「为了排版另起一行」仍要画一条顺序箭头指过去。
+        var phaseStartAt = new HashSet<int>();
         // ★★ v0.2.1471（用户 2026-12-19：「**把循环外和循环内搞成不同行**」——箭头的问题要靠排版解决，
         //   不是把箭头画短）：循环（x / x+1 / …）总是**另起一行** ⇒ 那条「从行尾一路拉回循环开头」的
         //   超长箭头就没了；循环外太长（如涂毒猎 7 回合）会自动再折成两行，循环内照旧一行。
@@ -453,7 +457,7 @@ internal static class IntentGraphCompat
             foreach (var r in graphRows)
             {
                 int st = Math.Max(0, r.From - 1);
-                if (st > 0 && st < n) rowStartAt.Add(st);
+                if (st > 0 && st < n) { rowStartAt.Add(st); phaseStartAt.Add(st); }
             }
         }
         // v0.2.1471（用户 2026-12-19：「**把循环外和循环内搞成不同行**」）：
@@ -584,7 +588,7 @@ internal static class IntentGraphCompat
         // 箭头：顺序链 + 循环回边（R1）
         for (int i = 0; i + 1 < n; i++)
         {
-            if (rowStartAt.Contains(i + 1)) continue;      // ★ v0.2.1457：阶段之间不画顺序箭头
+            if (phaseStartAt.Contains(i + 1)) continue;    // ★ 只有真正的阶段边界才不画顺序箭头
             AddArrow(arrows, pos[i], pos[i + 1]);
         }
         int loopFrom = loopFromEff, loopLen = script.LoopLength;
