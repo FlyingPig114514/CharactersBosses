@@ -1,4 +1,29 @@
-# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1414**）
+# ⚠ 先读：`docs\plans\HANDOVER-intent-1410-regressions.md`（**v0.2.1410 已回滚；现在是 v0.2.1416**）
+
+---
+# 状态（2026-12-19，v0.2.1415 + v0.2.1416 —— 意图状态机面板：不截断 / 标签补卡名 / 散射炮段数 / 塞状态牌张数）
+
+user 2026-12-19 又三条：
+
+1. **「为什么有的写一半就省略号了」** → 是我自己在 `BuildLabelLines` 里加的 `MaxNoteChars = 24` 截断
+   （原版 `DrawLabel` 本来就支持 `\n` 多行）。**已去掉上限**，长备注全部折行显示
+   （T4 现在完整读作「4. 超频、内核加速、全息影像（捞散射炮）、散射炮、防御、防御（没费）」）。
+2. **「这怎么只有煤灰，牌呢？」** → 标签以前只在 `Note` 为空时才用卡名兜底；第 6 回合备注写的是
+   「洗牌：大～抱抱将一张煤灰…」，不含卡名 ⇒ 只剩煤灰。现在 **一律把这一回合的卡名补进去**，
+   备注里已经点过名的不重复加（`NoteCoversCards`）⇒ T6 现在多一行 `污秽攻击、强撑、防御`。
+3. **「散射跑的段数好像不对」** → 根因：`ResolveCard` 用 `canonical.ToMutable()` 出来的副本**没有 Owner**，
+   而 `BossIntentBuilder` 里散射炮的段数 =
+   `CountOwnStatusCards(card.Owner?.Creature?.Monster as CharBossMonster) + pendingStatusCards`
+   ⇒ 第一项恒为 0 ⇒ 少算她牌堆里本来就在的状态牌。
+   **修法**：给副本挂上 `probe.Owner = boss.Shadow`。日志实证：
+   `散射炮：她牌堆里 4 张状态牌 ⇒ 意图段数 1 → 4`、`…5 张状态牌 ⇒ 1 → 5`；图上 T1 变成 `⚔8×4`。
+   **顺带**：Owner 一挂上，「塞状态牌」的图标也回来了（T1 现在有 `2 📄`），
+   并把张数改成优先读意图自带的 `StatusIntent.CardCount`（以前读 `DynamicVars["Cards"]` 取不到就按 1 张）。
+
+实机（v0.2.1416）：
+`意图状态机图（DEFECT_BOSS#2）：9 个回合 —— T1=[StatusCard 2,Buff,Defend,Attack 5×2,Attack 8×4] T2=[StatusCard 2,Attack 4×3,Buff,Defend] … T9=[StatusCard 3,Buff,Defend,Attack 5,Attack 8×5]`
+
+**⚠ 仍未做**：新意图「无来源攻势」重做、「所有人」白名单、罗汉手被低估 4 点、屏幕闪烁。
 
 ---
 # 状态（2026-12-19，v0.2.1414 —— 意图状态机面板收尾：标签左对齐 / 第 1 回合卡名 / 当前回合高亮闪烁）

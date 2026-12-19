@@ -329,7 +329,8 @@ internal static class IntentGraphCompat
     private const float LabelFontPx = 15f;       // 原版 AddMoveName 的字号
     private const float LabelLinePx = 17f;       // 原版 DrawLabel 的行距 = fontSize + 2
     private const int MaxLabelHalfChars = 20;    // 标签每行最多「半角字数」（汉字算 2）⇒ 10 个汉字
-    private const int MaxNoteChars = 24;         // 备注最多显示多少字，超出加 …
+    // ⚠ 不要给备注设长度上限（v0.2.1415）：用户 2026-12-19「为什么有的写一半就省略号了」——
+    //   原版 `DrawLabel` 本来就支持 `\n` 多行，折行就够了，截断是我自己多加的，已去掉。
     private const float MaxRowWidth = 10.5f;     // 一行的最大宽度（格）⇒ 840 px
     private const float PadRight = 0.2f;         // 图宽右留白（格）
 
@@ -528,31 +529,76 @@ internal static class IntentGraphCompat
     {
         var lines = new List<string> { id };
         string text = (turn?.Note ?? string.Empty).Trim();
-        // ★ v0.2.1414（用户 2026-12-19：「第一回合的卡牌名字没有显示」）：
-        //   有的回合剧本 `Note` 是空的（状态机第 1 回合就是 `Turn("", 1, …)`）⇒ 标签只有个 T1。
-        //   这时**直接用那一回合的卡名兜底**（升级的加个 +）。
-        if (text.Length == 0) text = (NoteFromCards(turn) ?? string.Empty).Trim();
+        // ★ v0.2.1414/1416（用户 2026-12-19：「第一回合的卡牌名字没有显示」「这怎么只有煤灰，牌呢？」）：
+        //   备注**只有**剧本作者写的那句（第 1 回合直接是空串、第 6 回合只写「洗牌：大～抱抱…」），
+        //   所以现在把**这一回合的卡牌名字**也补进去：备注里已经点过名的不重复加，
+        //   没点过的（空备注 / 只写了特殊效果的那几回合）就另起一行补上。
+        string cards = NoteFromCards(turn);
+        if (cards.Length > 0 && !NoteCoversCards(text, turn))
+            text = text.Length == 0 ? cards : text + "\n" + cards;
         if (text.Length == 0) return lines;
-        if (text.Length > MaxNoteChars) text = text.Substring(0, MaxNoteChars) + "…";
-        float used = 0f;
-        string cur = string.Empty;
-        foreach (char c in text)
+
+        foreach (var seg in text.Split('\n'))
         {
-            float w = c > 0x2E80 ? 2f : 1f;                  // 半角字数
-            if (used + w > MaxLabelHalfChars && cur.Length > 0)
+            float used = 0f;
+            string cur = string.Empty;
+            foreach (char c in seg)
             {
-                lines.Add(cur);
-                cur = string.Empty;
-                used = 0f;
+                float w = c > 0x2E80 ? 2f : 1f;              // 半角字数
+                if (used + w > MaxLabelHalfChars && cur.Length > 0)
+                {
+                    lines.Add(cur);
+                    cur = string.Empty;
+                    used = 0f;
+                }
+                cur += c;
+                used += w;
             }
-            cur += c;
-            used += w;
+            if (cur.Length > 0) lines.Add(cur);
         }
-        if (cur.Length > 0) lines.Add(cur);
         return lines;
     }
 
-    /// <summary>剧本没写回合备注时，用这一回合的卡名拼一条（`强撑、防御`）。</summary>
+    /// <summary>备注里是不是已经把这一回合的牌都点过名了（点过就不再重复追加一行卡名）。</summary>
+    private static bool NoteCoversCards(string note, BossTurn? turn)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(note) || turn?.Cards == null || turn.Cards.Count == 0) return false;
+            int seen = 0;
+            foreach (var sc in turn.Cards)
+            {
+                string one = CardTitle(sc);
+                if (one.Length == 0) continue;
+                seen++;
+                if (note.IndexOf(one, StringComparison.Ordinal) < 0) return false;
+            }
+            return seen > 0;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>一张剧本牌的中文名（升级带 `+`）。</summary>
+    private static string CardTitle(ScriptCard? sc)
+    {
+        if (sc?.Card == null) return string.Empty;
+        string one = string.Empty;
+        try
+        {
+            var id = ModelDb.GetId(sc.Card);
+            if (id != null)
+            {
+                var proto = ModelDb.GetById<CardModel>(id);
+                if (proto != null) one = proto.Title ?? string.Empty;
+            }
+        }
+        catch { one = string.Empty; }
+        if (one.Length == 0) { try { one = sc.Card.Name; } catch { one = string.Empty; } }
+        if (one.Length > 0 && sc.Upgraded) one += "+";
+        return one;
+    }
+
+    /// <summary>这一回合的卡牌名字（`强撑、防御`）。</summary>
     private static string NoteFromCards(BossTurn? turn)
     {
         try
@@ -561,22 +607,8 @@ internal static class IntentGraphCompat
             var names = new List<string>();
             foreach (var sc in turn.Cards)
             {
-                if (sc?.Card == null) continue;
-                string one = string.Empty;
-                try
-                {
-                    var id = ModelDb.GetId(sc.Card);
-                    if (id != null)
-                    {
-                        var proto = ModelDb.GetById<CardModel>(id);
-                        if (proto != null) one = proto.Title ?? string.Empty;
-                    }
-                }
-                catch { one = string.Empty; }
-                if (one.Length == 0) { try { one = sc.Card.Name; } catch { one = string.Empty; } }
-                if (one.Length == 0) continue;
-                if (sc.Upgraded) one += "+";
-                names.Add(one);
+                string one = CardTitle(sc);
+                if (one.Length > 0) names.Add(one);
             }
             return string.Join("、", names);
         }
@@ -766,7 +798,7 @@ internal static class IntentGraphCompat
             CardModel? card = null;
             try
             {
-                card = ResolveCard(sc, owner);
+                card = ResolveCard(sc, boss);
                 if (card == null) continue;
                 var before = statusCards;
                 var intents = SafeIntents(card, target, owner,
@@ -806,7 +838,16 @@ internal static class IntentGraphCompat
                     {
                         // R3：塞状态牌 —— 累加张数，整个回合只出一个
                         hasStatus = true;
-                        statusCards += Math.Max(1, StatusCountOf(card));
+                        // 优先用意图自己带的张数（`StatusIntent.CardCount`，和原版行一致）；
+                        // 取不到再退回卡面的 `Cards` 变量，最后才按 1 张。
+                        int n = 0;
+                        try
+                        {
+                            n = (it as MegaCrit.Sts2.Core.MonsterMoves.Intents.StatusIntent)?.CardCount ?? 0;
+                        }
+                        catch { n = 0; }
+                        if (n <= 0) n = Math.Max(1, StatusCountOf(card));
+                        statusCards += n;
                         continue;
                     }
                     // R2：其余同类只留一个（Debuff 与 StatusCard 天然分开 ⇒ R4 满足）
@@ -841,7 +882,7 @@ internal static class IntentGraphCompat
         return specs;
     }
 
-    private static CardModel? ResolveCard(ScriptCard sc, Creature? owner)
+    private static CardModel? ResolveCard(ScriptCard sc, CharBossMonster? boss)
     {
         try
         {
@@ -860,6 +901,11 @@ internal static class IntentGraphCompat
             //   攻势与「塞状态牌」全不见了。副本跟 `BossNextTurnPreview` 走同一套（升级 / 伤害 / 格挡覆盖）。
             var probe = canonical.ToMutable();
             if (probe == null) return null;
+            // ★★ v0.2.1416（用户 2026-12-19：「散射跑的段数好像不对」）：
+            //   `BossIntentBuilder` 里散射炮的段数 = `CountOwnStatusCards(card.Owner?.Creature?.Monster as CharBossMonster)`
+            //   + 本回合已生成的张数。副本 `ToMutable()` 出来**没有 Owner** ⇒ 那一项恒为 0 ⇒ 少算她牌堆里
+            //   本来就在的状态牌（疑虑 / 之前的煤灰…）。这里把影子玩家挂上去，两条路走同一份数据。
+            try { if (boss?.Shadow != null) probe.Owner = boss.Shadow; } catch { /* 忽略 */ }
             try { if (sc.Upgraded && !probe.IsUpgraded) probe.UpgradeInternal(); } catch { /* 忽略 */ }
             try { if (sc.DamageOverride > 0) probe.DynamicVars.Damage.BaseValue = sc.DamageOverride; } catch { /* 忽略 */ }
             try { if (sc.BlockOverride > 0) probe.DynamicVars["Block"].BaseValue = sc.BlockOverride; } catch { /* 忽略 */ }
