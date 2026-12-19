@@ -59,7 +59,22 @@
 | 13 钙化 / 16 磨刀 / 全局规则里的 精准·幻影之刃·致死性 | ⬜ 待修 | 这些是**能力牌**，要跨回合把 buff 层数喂进伤害管道（现在只推了 群蛇形态 / 姿态倍率 / 腐化） |
 | 18 轰击储 2 阶段 | ⬜ 待修 | 剧本要参考仪式兽重写 |
 
-## ⚠ v0.2.1453 之后用户新报 6 条（2026-12-19 晚，**全部待修**）
+## v0.2.1455 / 1456（已装机 + 已实机核对）—— 君王之剑的「剑圣 2 段 + 铸造」✅
+用户 2026-12-19：「铸剑储 x+1 回合显示为 2 段是**因为他出了剑圣**，其它 boss 的不变」＋「让君王之剑的伤害计入**铸造**」。
+- **剑圣**（`SwordSage`，卡面「君王之剑获得**重放 1**」）与**铸造**以前只在**同一回合内**累（`TurnSim.BladeHits/BladeDamage`），
+  跨回合就丢了 ⇒ x+1 那一格只有 1 段、伤害也没吃铸造。
+  现在 `TurnBuffs` 也累这两个（`ComputeTurnBuffs` 里按剧本顺序：`Forge`/`CalculatedForge` 加进 `BladeDamage`、
+  `SWORD_SAGE` 的 `SwordSagePower` 加进 `BladeHits`），`Aggregate` 每回合开局取较大值。
+- 另：「锻打成型」的铸造变量叫 **`CalculatedForge`**（卡面「铸造[CalculatedForge]」）而不是 `Forge` ⇒ 两处都改成先读 `Forge`、读不到再读 `CalculatedForge`。
+- 实机（1456，`REGENT_BOSS:SOVEREIGN_BLADE#1` 铸剑储）：
+  ```
+  1454（改前）：T7=[Attack 20,Defend]
+  1455（剑圣跨回合）：T7=[Attack 20×2,Defend]      ← 2 段
+  1456（+锻造变量）：T7=[Attack 25×2,Defend]      ← 20 + 5（锻打成型的铸造）也是 2 段
+  ```
+  （其它 Boss 没有剑圣/铸造，数字不变 ⇒ 符合「其它 boss 的不变」。）
+
+## ⚠ v0.2.1453 之后用户新报 6 条（2026-12-19 晚；**1 条已修、5 条待修**）
 1. **Ω观被我误删**：`WATCHER_OMEGA_BOSS_ENCOUNTER` **是真实存在的**（`CharBossEncounters.cs:339` 注释写着
    「控制台：`fight WATCHER_OMEGA_BOSS_ENCOUNTER`」，`WatcherOmegaBossEncounter` 是具体类）——
    我把它当成「不存在的 5 个 id」之一从巡图脚本里删掉了，**已加回去**。

@@ -1062,6 +1062,9 @@ internal static class IntentGraphCompat
                 sim.Thunder = Math.Max(sim.Thunder, buffs.Thunder);
                 // ★ v0.2.1447：烟囱跨回合（前面某回合打出来的能力，后面每回合都挂这条伤害）
                 if (buffs.Smokestack > smStackThisTurn) smStackThisTurn = buffs.Smokestack;
+                // ★ v0.2.1455：君王之剑的跨回合「铸造 / 剑圣」—— 剑圣打出后，后面每一回合的君王之剑多打 1 次
+                if (buffs.BladeDamage > sim.BladeDamage) sim.BladeDamage = buffs.BladeDamage;
+                if (buffs.BladeHits > sim.BladeHits) sim.BladeHits = buffs.BladeHits;
             }
             catch { /* 忽略 */ }
         }
@@ -2050,6 +2053,16 @@ internal static class IntentGraphCompat
         ///   图建在第 1 回合时还没这层 Power，只能按剧本顺序推。
         /// </summary>
         internal int Smokestack;
+
+        /// <summary>
+        /// **君王之剑**（`SOVEREIGN_BLADE`）的两笔跨回合加成（铸剑储 / 辉星储）：
+        ///   · <c>BladeDamage</c> —— **铸造**（`Forge`）：前面某回合「锻打成型 / 追踪之刃」铸出来的，剑一直带着；
+        ///   · <c>BladeHits</c> —— **剑圣**（`SwordSage`）：打出后君王之剑**重放 +N**（用户 2026-12-19：
+        ///     「铸剑储 x+1 回合显示为 2 段是因为他出了剑圣，其它 boss 的不变」）。
+        /// 以前这两个只在**同一回合内**累（`TurnSim`），跨回合就丢了 ⇒ x+1 那一格只有 1 段、伤害也不含铸造。
+        /// </summary>
+        internal int BladeDamage;
+        internal int BladeHits;
     }
 
     /// <summary>这张牌会给多少层 <paramref name="powerType"/>（读牌面的 `PowerVar&lt;T&gt;`，读不到 0）。</summary>
@@ -2094,7 +2107,9 @@ internal static class IntentGraphCompat
         {
             int serpent = 0, mul = 1, hail = 0;
             int calcify = 0, accuracy = 0, phantom = 0, thunder = 0, smoke = 0;
+            int bladeDamage = 0, bladeHits = 0;
             bool corrupt = false;
+            try { bladeDamage = BossScriptPlanner.PendingFurnaceForge(boss); } catch { bladeDamage = 0; }
             try
             {
                 var smp = boss.Creature?.GetPower<MegaCrit.Sts2.Core.Models.Powers.SmokestackPower>();
@@ -2135,7 +2150,7 @@ internal static class IntentGraphCompat
                 {
                     Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail,
                     Calcify = calcify, Accuracy = accuracy, Phantom = phantom, Thunder = thunder,
-                    Smokestack = smoke,
+                    Smokestack = smoke, BladeDamage = bladeDamage, BladeHits = bladeHits,
                 });
                 foreach (var sc in script.Turns[i].Cards)
                 {
@@ -2159,6 +2174,20 @@ internal static class IntentGraphCompat
                             // 烟囱：从它打出的那一回合起，后面每个回合都生效
                             if (Core.StatusBossMath.IsSmokestackCard(card))
                                 smoke = Math.Max(smoke, Core.StatusBossMath.CardSmokestackDamage(card));
+                            // ★ v0.2.1455：君王之剑的跨回合「铸造 / 剑圣」（x+1 那一格的 2 段 + 铸造加成）
+                            try
+                            {
+                                int fg = Math.Max(0, (int)Math.Round(ReadVar(card, "Forge")));
+                                // 「锻打成型」的铸造变量叫 `CalculatedForge`（卡面：铸造[CalculatedForge]）
+                                if (fg <= 0) fg = Math.Max(0, (int)Math.Round(ReadVar(card, "CalculatedForge")));
+                                if (fg > 0
+                                    && card.Type != MegaCrit.Sts2.Core.Entities.Cards.CardType.Power)
+                                    bladeDamage += fg;
+                                if (string.Equals(SafeEntryOf(card), "SWORD_SAGE", StringComparison.Ordinal)
+                                    || string.Equals(SafeEntryOf(card), "SWORD_SAGE_P", StringComparison.Ordinal))
+                                    bladeHits += Math.Max(0, (int)Math.Round(ReadVar(card, "SwordSagePower")));
+                            }
+                            catch { /* 忽略 */ }
                         }
                     }
                     catch { /* 忽略 */ }
@@ -2294,6 +2323,7 @@ internal static class IntentGraphCompat
             s.SimBlock += BossScriptPlanner.BlockGainOf(card);
             // 铸造 / 剑圣（君王之剑）
             int forge = Math.Max(0, (int)Math.Round(ReadVar(card, "Forge")));
+            if (forge <= 0) forge = Math.Max(0, (int)Math.Round(ReadVar(card, "CalculatedForge")));
             s.HailstormThisTurn += HailstormStacksOf(card);
             // ★ v0.2.1444：本回合里打出的能力牌也算（后面的牌就吃得到）
             s.Calcify += PowerGainOf(card, typeof(MegaCrit.Sts2.Core.Models.Powers.CalcifyPower));
