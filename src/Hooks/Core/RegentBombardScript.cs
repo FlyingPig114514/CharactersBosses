@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -76,13 +76,18 @@ public static class RegentBombardScript
             //   所以这么写只影响展示，不影响战斗。
             Turns = new List<BossTurn>
             {
-                new() { Note = "1. 被击晕（环绕轨道）", Cards = new List<ScriptCard>() },
+                new() { Note = "1. 被击晕（环绕轨道）", Cards = new List<ScriptCard>(), Stunned = true },
                 turnBombard,
                 wakeA,
                 wakeB,
             },
             LoopFrom = 3,
             LoopLength = 2,
+            // ★★ v0.2.1457（用户 2026-12-19：「轰击储：写法参考仪式兽，**分为 2 行**」）：
+            //   第 1 行「击晕 → 轰击 →（箭头指回轰击自己）」；第 2 行「击晕 → x+1 → x+2 →（箭头指回 x+1）」。
+            //   恐惧模式第 1 回合就打轰击（没有开场击晕）⇒ 第 1 行只有轰击自己（自环）。
+            GraphRows = new[] { (1, 2, 2), (3, 4, 3) },
+            GraphRowsDread = new[] { (1, 1, 1), (2, 3, 2) },
             // ★ 2026-11-26（用户：「把那两个回合改成 x+1 和 x+2，能力面板不动」）：
             //   能力面板里的记法是「x = 最后一次被击晕的回合」，所以循环第一回合（唤醒 A）= **x+1**、
             //   唤醒 B = x+2。这个字段只影响百科的回合列，不影响战斗。
@@ -105,6 +110,7 @@ public static class RegentBombardScript
                     {
                         Note = dread ? "1.（恐惧）先打轰击 —— 见下一回合" : "1. 被击晕（环绕轨道）",
                         Cards = new List<ScriptCard>(),
+                        Stunned = true,
                     };
                     which = "被击晕（开场）";
                 }
@@ -125,6 +131,7 @@ public static class RegentBombardScript
                     {
                         Note = "被击晕（轰击在她的消耗牌堆里，每回合自动复燃）",
                         Cards = new List<ScriptCard>(),
+                        Stunned = true,
                     };
                     which = "被击晕（等无色牌回合）";
                 }

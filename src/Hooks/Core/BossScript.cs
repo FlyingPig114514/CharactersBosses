@@ -437,6 +437,13 @@ public sealed class BossTurn
     /// 见 <c>CharBossMonster.Turn.cs</c> 里的 `DoScriptedShuffleAsync`。
     /// </summary>
     public bool ShuffleDrawPile { get; init; }
+
+    /// <summary>
+    /// ★ v0.2.1457（用户 2026-12-19：「它意图中**击晕**就直接用了击晕的图标」，指原版仪式兽）：
+    /// 这一回合她**被击晕**（不出牌）。意图状态机图里就用**原版的击晕图标**（`IntentType.Stun`）画这一格，
+    /// 而不是「空回合、什么都没有」。
+    /// </summary>
+    public bool Stunned { get; init; }
     /// <summary>这一回合的备注（写设计意图用，不参与逻辑）。</summary>
     public string Note { get; init; } = string.Empty;
 
@@ -522,6 +529,21 @@ public sealed class BossTurn
 public sealed class BossScript
 {
     public List<BossTurn> Turns { get; init; } = new();
+
+    /// <summary>
+    /// ★★ v0.2.1457（用户 2026-12-19：「**轰击储**：写法参考**仪式兽**，**分为 2 行**」）：
+    /// 意图状态机图的**阶段划分**（1 起的回合号）。每段一行，行内顺序连箭头，
+    /// 段尾再画一条回边到 `LoopTo`（1 起；0 = 该行不回边）。
+    ///
+    /// 例（轰击储）：
+    ///   第 1 行 `(1, 2, 2)` = 「击晕 → 轰击 → 箭头指回轰击自己」；
+    ///   第 2 行 `(3, 4, 3)` = 「击晕 → x+1 → x+2 → 箭头指回 x+1」。
+    /// 不设这个字段的 Boss 照旧走默认布局（自动换行 + 单一循环回边）。
+    /// </summary>
+    public (int From, int To, int LoopTo)[]? GraphRows { get; init; }
+
+    /// <summary>同 <see cref="GraphRows"/>，但**恐惧模式**下用这份（轰击储：恐惧第 1 回合就打轰击）。</summary>
+    public (int From, int To, int LoopTo)[]? GraphRowsDread { get; init; }
 
     /// <summary>循环起点（1 起，0 = 不循环）。</summary>
     public int LoopFrom { get; init; }

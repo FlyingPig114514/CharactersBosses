@@ -382,6 +382,25 @@ internal static class IntentGraphCompat
         int n = turns.Count;
 
         // ① 每个回合的图标（布局要用到宽度）+ 标签文字（要按行数占高度）
+        // ★ v0.2.1457（用户：「轰击储 写法参考仪式兽，分 2 行」）：阶段/行划分
+        (int From, int To, int LoopTo)[]? graphRows = null;
+        try
+        {
+            bool dreadNow = false;
+            try { dreadNow = Core.DreadMode.IsActive; } catch { dreadNow = false; }
+            graphRows = dreadNow ? (script.GraphRowsDread ?? script.GraphRows) : script.GraphRows;
+        }
+        catch { graphRows = null; }
+        // 哪些回合（0 起下标）必须另起一行
+        var rowStartAt = new HashSet<int>();
+        if (graphRows != null)
+        {
+            foreach (var r in graphRows)
+            {
+                int st = Math.Max(0, r.From - 1);
+                if (st > 0 && st < n) rowStartAt.Add(st);
+            }
+        }
         var specsByTurn = new List<List<IconSpec>>(n);
         var labelLines = new List<List<string>>(n);
         var turnWidth = new float[n];
@@ -418,6 +437,8 @@ internal static class IntentGraphCompat
             float x = 0f;
             while (rowEnd < n)
             {
+                // ★ v0.2.1457：阶段边界强制换行（`GraphRows`）—— 一阶段一行，不再自动把两个阶段挤到同一行
+                if (rowEnd > rowStart && rowStartAt.Contains(rowEnd)) break;
                 float w = turnWidth[rowEnd];
                 if (rowEnd > rowStart && x + w > MaxRowWidth) break;
                 x += w + BlockGap;
@@ -471,8 +492,39 @@ internal static class IntentGraphCompat
         }
 
         // 箭头：顺序链 + 循环回边（R1）
-        for (int i = 0; i + 1 < n; i++) AddArrow(arrows, pos[i], pos[i + 1]);
+        for (int i = 0; i + 1 < n; i++)
+        {
+            if (rowStartAt.Contains(i + 1)) continue;      // ★ v0.2.1457：阶段之间不画顺序箭头
+            AddArrow(arrows, pos[i], pos[i + 1]);
+        }
         int loopFrom = script.LoopFrom, loopLen = script.LoopLength;
+        if (graphRows != null)
+        {
+            // ★ v0.2.1457：每一行各自一条回边（例：轰击储 第 1 行「轰击」自环、第 2 行「x+1 ← x+2」）
+            foreach (var r in graphRows)
+            {
+                int to = r.LoopTo - 1, from = Math.Min(n - 1, r.To - 1);
+                if (to < 0 || from < 0 || from >= n || to >= n) continue;
+                if (from == to)
+                {
+                    // 自环：从格底出去、绕一个小圈回来
+                    float cx = pos[from].X + pos[from].W / 2f, cy = pos[from].IconY + 1f;
+                    float rail = cy + RowGap * 0.5f + 0.3f;
+                    AddArrowPath(arrows, cx, cy, new[] { rail, cx + 0.8f, rail, cx + 0.8f, cy + 0.35f });
+                    if (rail + 0.4f > maxY) maxY = rail + 0.4f;
+                }
+                else
+                {
+                    float fx = pos[from].X + pos[from].W / 2f, fy = pos[from].IconY + 1f;
+                    float tx = pos[to].X + pos[to].W / 2f, ty = pos[to].IconY + 1f;
+                    float rail = pos[from].IconY + 1f + RowGap * 0.5f + 0.3f;
+                    if (ty + 0.05f > rail) rail = ty + 0.05f;
+                    AddArrowPath(arrows, fx, fy, new[] { rail, tx, ty });
+                    if (rail + 0.2f > maxY) maxY = rail + 0.2f;
+                }
+            }
+            loopFrom = 0; loopLen = 0;      // 已经用 GraphRows 画过回边，别再画默认那条
+        }
         if (loopFrom > 0 && loopLen > 0)
         {
             int from = Math.Min(n - 1, loopFrom + loopLen - 2);
@@ -923,6 +975,15 @@ internal static class IntentGraphCompat
         catch { exact = null; exactEntries.Clear(); }
         int playOrd = 0;
         var specs = new List<IconSpec>();
+        // ★★ v0.2.1457（用户 2026-12-19：「它意图中**击晕**就直接用了击晕的图标」——指原版仪式兽）：
+        //   被击晕的那一回合用**原版击晕图标**（`IntentType.Stun`，贴图 `intent_stun`、文案 `STUN`）画一格，
+        //   而不是「空回合、什么都没画」（轰击储第 1 回合以前就是空的）。
+        if (turn != null && turn.Stunned)
+        {
+            try { specs.Add(new IconSpec { Type = MegaCrit.Sts2.Core.MonsterMoves.Intents.IntentType.Stun, Times = 1 }); }
+            catch { /* 忽略 */ }
+            return specs;
+        }
         if (turn?.Cards == null) return specs;
 
         Creature? owner = null, target = null;
