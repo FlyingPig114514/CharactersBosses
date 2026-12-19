@@ -11764,3 +11764,4 @@ Chronological action log.
 | 2026-12-19 10:40 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
 | 2026-12-19 10:41 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-19 10:41 | edit | `src/Hooks/Core/BossIntentAoE.cs` | ok | 0 |
+| 2026-12-19 10:54 | write | `docs/plans/HANDOVER-intent-1410-regressions.md` | ok | 0 |
