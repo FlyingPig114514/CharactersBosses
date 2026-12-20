@@ -52,6 +52,16 @@ public sealed class SandSabiPower : PowerModel
     ///
     /// ⚠ 按**短类名**运行期解析（`NinjaTypes.Any`）：0.111 里没有 `YouAreMinePower`
     /// （0.113/0.115 才有）⇒ 编译期写 `typeof` 会让 111 那份构建炸掉。解析不到的那一项就跳过。
+    ///
+    /// ★★ v0.2.1528 定稿（用户 2026-12-21，原话「**目前就保持这 60 个**」）：
+    ///   这是一份**写死的白名单**，就这 60 个原版 debuff，**不加也不减**：
+    ///     · 原版 dll 里那 6 个 `Mock*`（单元测试替身，如 `MockModifyEnergyCostPower`）**不收**；
+    ///     · 其它模组自己的 debuff（蕾忍 mod 的 `NoLexkelaPower` / `ManTooWeakPower`、
+    ///       斗兽场 mvm 的 4 个 `*DominionPower` 与 `TarotEnergyDownPower` / `TarotBruisePower` 等）**不收**。
+    ///   覆盖情况由 `AuditPoolOnce()`（每局一次，写 mod_log）保证：它会用游戏自己的
+    ///   `ModelDb` 数「原版 `PowerType.Debuff` 的具体 Power」并列出白名单漏掉的项
+    ///   （实测 66 个 = 真实 60 + Mock 6 ⇒ 白名单 60 项全部命中）。**游戏更新若新增原版 debuff，
+    ///   日志里会直接出现「★白名单漏了 …」** —— 那时再决定要不要补。
     /// </summary>
     private static readonly (string TypeName, string Zh)[] Debuffs =
     {
