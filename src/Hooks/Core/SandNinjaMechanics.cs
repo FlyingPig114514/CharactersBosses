@@ -421,8 +421,20 @@ internal static class SandLoc
         ["NINJA_SAND_BOSS.name"] = "蕾忍",
         ["NINJA_SAND_BOSS.special"] =
             "沙壁：蕾忍的护身沙层。玩家的攻击牌没能打穿它时，你会随机吃到 1 种负面效果；" +
-            "打穿了，就削掉蕾忍一层沙壁。",
+            "打穿了，就削掉蕾忍一层沙壁。\n" + DoomBlockLine + "\n" + PoisonTimingLine,
     };
+
+    /// <summary>
+    /// ★★ v0.2.1522（用户 2026-12-20：「给他特殊效果加一条：**每当你的格挡将要因回合开始而消失时，
+    /// 它们将抵消等量灾厄**。（恐惧灾厄骨同款）」）—— 和灾厄骨「时候未到」第①条一字不差。
+    /// </summary>
+    private const string DoomBlockLine = "每当你的格挡将要因回合开始而消失时，它们将抵消等量灾厄。";
+
+    /// <summary>
+    /// ★★ v0.2.1523（用户 2026-12-20）：「给他特殊效果加一条：**中毒改为在你的回合结束时结算，
+    /// 且伤害可以被格挡抵消**。（涂毒猎特殊效果的一部分）」
+    /// </summary>
+    private const string PoisonTimingLine = "中毒改为在你的回合结束时结算，且伤害可以被格挡抵消。";
 
     private static readonly Dictionary<string, string> PowerEntries = new(StringComparer.Ordinal)
     {
@@ -430,7 +442,8 @@ internal static class SandLoc
         ["SAND_SABI_POWER.name"] = "sabi",
         ["SAND_SABI_POWER.description"] =
             "当玩家使用攻击牌未对蕾忍造成伤害时，随机获得 1 种负面状态；" +
-            "当玩家的攻击牌对蕾忍造成伤害时，蕾忍失去 1 层沙壁。",
+            "当玩家的攻击牌对蕾忍造成伤害时，蕾忍失去 1 层沙壁。\n" +
+            DoomBlockLine + "\n" + PoisonTimingLine,
     };
 
     private static readonly Dictionary<string, string> EncounterEntries = new(StringComparer.Ordinal)

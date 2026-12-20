@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using MegaCrit.Sts2.Core.Helpers;
 using CharacterBosses;
 
@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1521 / 2026-12-20（警告文案 16 国统一：①删掉养手骨「不死」那条宠物互保警告（奥斯提伤害不是无来源伤害）；②闪电充能球/黑球现在会优先索敌宠物 ⇒ 从「偏差认知」警告里去掉，`SYNTHESIS` 整条警告删掉；③血肉骨「吞噬生命」改成和其它 Boss 一样的「」引用 + 白色「警告」，不再用 [red]/[gold]；④嘉豪忍补上「艾伦·沃克属于无来源伤害」警告；⑤图：同名卡合并成「名×N」、标签最多 5 行（塔罗愚 16 回合整图不再掉出屏幕））";
+    public const string Tag = "v0.2.1523 / 2026-12-20（砂忍：①负面池从 12 项扩到 **53 项**（原版全部 debuff 去掉心灵腐化/懒惰/衰朽/失忆/孤注一掷/紧勒/永世沙漏的支配，再加 9 个 `TemporaryStrengthPower/ FocusPower` 临时减益）；②特殊效果加「中毒改为在你的回合结束时结算，且伤害可以被格挡抵消」（`PoisonStrikePower.Applies` 也认 `SandSabiPower`，周期结算在 `SandSabiPower.BeforeSideTurnEnd`）；③恶咒/抑制/魔法炸弹改成「砂忍存活时生效」——她死亡时从玩家身上摘掉）；";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

@@ -182,6 +182,34 @@ public static class ShadowPlayerFactory
         {
             Logger.Log("[CharBoss] 起始遗物替换（缚魂命匣 → 无界命匣）失败: " + e.Message);
         }
+        // ★★ v0.2.1522（用户 2026-12-20：「砂忍有**欧洛巴斯之触**，替换了初始遗物 ⇒ 不用再给他补**藕盒**」）：
+        //   和养手骨「缚魂命匣 → 无界命匣」完全同一回事 —— `Player.CreateForNewRun` 建影子玩家时
+        //   已经把蕾忍的起始遗物「藕盒」（`LotusBox`）给了她，而砂忍定义里写的是欧洛巴斯之触升级后的
+        //   「香飘飘热饮」（`XiangPiaoPiao`）⇒ 她会**同时**带着两件（实测遗物清单 8 件里就有 `…_LOTUS_BOX`）。
+        //   ⚠ 只在这一档生效（定义里真有 `XiangPiaoPiao` 时才动手）；其它蕾忍 Boss 的列表里本来就是藕盒。
+        try
+        {
+            var xppType = NinjaTypes.T("XiangPiaoPiao");
+            if (xppType != null && relicTypes.Contains(xppType))
+            {
+                var lotusType = NinjaTypes.T("LotusBox");
+                var lotusId = lotusType != null ? ModelDb.GetId(lotusType) : null;
+                var oldLotus = lotusId != null ? shadow.GetRelicById(lotusId) : null;
+                Logger.Log($"[CharBoss] 藕盒替换诊断：LotusBox 类型={(lotusType?.FullName ?? "<null>")} " +
+                           $"id={(lotusId?.ToString() ?? "<null>")} 命中遗物={(oldLotus?.Id?.Entry ?? "<null>")} " +
+                           $"当前遗物数={shadow.Relics?.Count ?? -1}");
+                if (oldLotus != null)
+                {
+                    shadow.RemoveRelicInternal(oldLotus, true);
+                    relicsAdded = Math.Max(0, relicsAdded - 1);
+                    Logger.Log("[CharBoss] 起始遗物替换：欧洛巴斯之触把「藕盒」升级成「香飘飘热饮」⇒ 摘掉角色自带的藕盒");
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 起始遗物替换（藕盒 → 香飘飘热饮）失败: " + e.Message);
+        }
         // 涅奥的祝福：角色 Boss 随身携带（显示在状态栏里，也解释了它们的高血量）
         if (def.CarriesNeowBlessing)
         {

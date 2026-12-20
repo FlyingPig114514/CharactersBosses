@@ -163,6 +163,19 @@ internal static class NinjaPreviewBonus
             try { barricade = owner?.GetPower<MegaCrit.Sts2.Core.Models.Powers.BarricadePower>() != null; } catch { barricade = false; }
             bool herTurn = HerTurnNow(owner);
             if (owner != null && (herTurn || barricade)) total += Math.Max(0, owner.Block);
+            // ★★ v0.2.1522（用户 2026-12-20：「罗汉手的伤害预测被过分低估，似乎是没有考虑**沙壁**给予的格挡」）：
+            //   沙壁（蕾忍模组 `SandWall`，反编译 `AfterPlayerTurnStart`）——
+            //     `if (player == Owner.Player) CreatureCmd.GainBlock(owner, Amount, …)`：**她自己回合开始**
+            //     按层数拿一笔格挡（然后才衰减）。
+            //   玩家回合里的预览：她此刻的格挡会在她回合开始**清空**（`herTurn == false` ⇒ 上面那条不算），
+            //   所以那一笔没人算 ⇒ 罗汉手的伤害（= 出手那一刻的格挡）被少算一大截。
+            //   ⚠ 她**自己回合里**不能再加：那笔已经真实到账、就在 `owner.Block` 里（否则双计）。
+            if (!herTurn)
+            {
+                int sand = 0;
+                try { sand = Powers.SandSabiPower.SandWallAmount(owner); } catch { sand = 0; }
+                if (sand > 0) total += sand;
+            }
             // 诊断：每只 Boss 每回合各打一行四段拆分，下次数字对不上一眼能看出少算了哪一项
             try { LogBlockParts(card, owner, plannedAdd, herTurn, barricade, total); } catch { /* 纯诊断 */ }
 

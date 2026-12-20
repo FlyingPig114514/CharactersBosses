@@ -53,6 +53,11 @@ public sealed class PoisonStrikePower : PowerModel
             {
                 if (creature == null) continue;
                 if (creature.GetPower<PoisonStrikePower>() != null) return true;
+                // ★★ v0.2.1523（用户 2026-12-20，砂忍）：「中毒改为在你的回合结束时结算，
+                //   且伤害可以被格挡抵消」—— 砂忍也要这一半（不要「转移中毒」那一半）⇒
+                //   只要场上挂着 `SandSabiPower` 就同样接管结算（周期性结算由它自己的
+                //   `BeforeSideTurnEnd` 做，见 `SandSabiPower`）。
+                if (creature.GetPower<SandSabiPower>() != null) return true;
             }
         }
         catch { /* 忽略 */ }
