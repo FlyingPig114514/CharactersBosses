@@ -1102,9 +1102,21 @@ public static class BossDamagePredictor
                 int v = (int)Math.Round(VarValue(card, key, 0m));
                 if (v != 0) return v;
             }
-            // ④ 没有力量变量的：特殊效果带来的（万物一心 / 全息影像 / 印牌 / 能力机集中→力量）
-            return DiscardReturnStrengthOf(card, boss) + PrintStrengthOf(card, boss)
-                   + FocusToStrengthOf(card, boss);
+            // ④ 没有力量变量的：特殊效果带来的（能力机集中→力量 / 印牌「武器库」/ 事件机「一心化万」）
+            //   ⚠ 每一笔都要**先看她的特殊效果真不真**：
+            //     · `PrintStrengthOf` 自己会查 `ArsenalPower`；
+            //     · `FocusToStrengthOf` 自己会查「故障机器人三层（能力机）」；
+            //     · `DiscardReturnStrengthOf` **没有任何自查**（全息影像无条件返回 1）⇒ 这里必须自己查
+            //       「事件机的一心化万」（`BossAllForOnePower`），否则能力机 T5 的「全息影像」
+            //       会凭空多算 1 点力量/集中（v0.2.1513 实测：力量账 T6 本该 +5 却显示 +6）。
+            int extra = PrintStrengthOf(card, boss) + FocusToStrengthOf(card, boss);
+            try
+            {
+                if (boss?.Creature?.GetPower<CharacterBosses.Powers.BossAllForOnePower>() != null)
+                    extra += DiscardReturnStrengthOf(card, boss);
+            }
+            catch { /* 忽略 */ }
+            return extra;
         }
         catch { return 0; }
     }

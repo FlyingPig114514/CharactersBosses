@@ -939,9 +939,14 @@ internal static class IntentGraphCompat
             if (buffsByTurn != null && buffsByTurn.Count > 0)
             {
                 var sp = new List<string>();
+                var fd = new List<string>();
                 for (int i = 0; i < buffsByTurn.Count; i++)
+                {
                     sp.Add($"T{i + 1}={buffsByTurn[i].Strength:+#;-#;0}");
-                Logger.Log($"[CharBoss] 意图状态机图（{tag}）跨回合力量账：{string.Join(" ", sp)}");
+                    if (buffsByTurn[i].FocusDecay > 0) fd.Add($"T{i + 1}=-{buffsByTurn[i].FocusDecay}");
+                }
+                Logger.Log($"[CharBoss] 意图状态机图（{tag}）跨回合力量账：{string.Join(" ", sp)}"
+                           + (fd.Count > 0 ? $"｜偏差认知每回合掉集中：{string.Join(" ", fd)}" : string.Empty));
             }
         }
         catch { /* 纯诊断 */ }
@@ -1603,6 +1608,13 @@ internal static class IntentGraphCompat
                 //   无来源伤害（两样都不吃）都不会被加上。
                 sim.Strength = buffs.Strength;
                 sim.PendingRise = buffs.Strength;
+                // ★★ v0.2.1513：**偏差认知**每回合掉的集中 —— 球模拟也要扣（充能球伤害吃集中）：
+                //   以前集中只加不减 ⇒ 能力机的球伤 / 雷霆越往后越虚高。
+                try
+                {
+                    if (orbSim != null && buffs.FocusDecay > 0) orbSim.ApplyFocusDecay(buffs.FocusDecay);
+                }
+                catch { /* 忽略 */ }
                 // ★ v0.2.1447：烟囱跨回合（前面某回合打出来的能力，后面每回合都挂这条伤害）
                 if (buffs.Smokestack > smStackThisTurn) smStackThisTurn = buffs.Smokestack;
                 // ★ v0.2.1455：君王之剑的跨回合「铸造 / 剑圣」—— 剑圣打出后，后面每一回合的君王之剑多打 1 次
@@ -2723,6 +2735,15 @@ internal static class IntentGraphCompat
         ///   辉星是**跨回合攒的**（星星/隐秘藏品这些牌会给），所以要按剧本顺序一路累下来。
         /// </summary>
         internal int Stars;
+
+        /// <summary>
+        /// ★★ v0.2.1513（用户 2026-12-20：「这伤害不对吧，你考虑它**偏差认知减少的集中**吗？」）：
+        /// 「偏差认知」（<c>BiasedCognitionPower</c>，反编译 `AfterSideTurnStart` →
+        /// `PowerCmd.Apply&lt;FocusPower&gt;(-Amount)`）在**她每个回合开始**掉 N 点集中 ——
+        /// 以前图里一分钱都没扣（力量账只加不减、球模拟也只加不减）⇒ 能力机（力量与集中恒等）越往后越虚高。
+        /// 值 = 每回合要掉的集中（0 = 没有这层 power）；第 1 回合不扣（那是她第 1 回合开始前的事）。
+        /// </summary>
+        internal int FocusDecay;
     }
 
     /// <summary>这张牌会给多少层 <paramref name="powerType"/>（读牌面的 `PowerVar&lt;T&gt;`，读不到 0）。</summary>
@@ -2806,6 +2827,19 @@ internal static class IntentGraphCompat
                 }
             }
             catch { shurikenEvery = 0; }
+            // ★★ v0.2.1513：**偏差认知每回合掉的集中**（`BiasedCognitionPower.Amount`）——
+            //   她自己打出的「偏差认知」牌会给这层 power（卡面 `BiasedCognition=1`），已在她身上的也算。
+            int focusDecay = 0;
+            bool focusMirrors = false;      // 能力机：力量与集中数值恒等（`DeviationPower`）
+            try
+            {
+                var bcNow = boss.Creature?
+                    .GetPower<MegaCrit.Sts2.Core.Models.Powers.BiasedCognitionPower>();
+                if (bcNow != null) focusDecay = Math.Max(0, (int)Math.Round((double)bcNow.Amount));
+            }
+            catch { /* 忽略 */ }
+            try { focusMirrors = boss.Creature?.GetPower<CharacterBosses.Powers.DeviationPower>() != null; }
+            catch { focusMirrors = false; }
             bool corrupt = false;
             try { starsRun = TurnStarsOf(boss); } catch { starsRun = 0; }
             // ① 已经在她身上的「每回合 +N」：恶魔形态（`DemonFormPower.Amount`）
@@ -2868,6 +2902,9 @@ internal static class IntentGraphCompat
             {
                 // ★ v0.2.1510：回合开始先结算「每回合固定 +N 力量」（第 1 回合不算，那时还没到账）
                 if (i > 0) strengthDelta += strengthPerTurn;
+                // ★★ v0.2.1513：**她回合开始先掉「偏差认知」那 N 点集中**（第 1 回合不扣）。
+                //   能力机「力量与集中恒等」⇒ 掉集中同时掉同样多的力量。
+                if (i > 0 && focusDecay > 0 && focusMirrors) strengthDelta -= focusDecay;
                 bool miniArmed = miniStrength > 0;      // 这一回合还没花过星
                 int attackCount = 0;                    // 这一回合已打出的攻击牌数（手里剑）
                 // ★ v0.2.1510：闪亮口红（`SparklingRouge`）—— 她**第 3 回合**格挡清空那一刻 +N 力量（一次性）
@@ -2892,7 +2929,7 @@ internal static class IntentGraphCompat
                     Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail,
                     Calcify = calcify, Accuracy = accuracy, Phantom = phantom, Thunder = thunder,
                     Smokestack = smoke, BladeDamage = bladeDamage, BladeHits = bladeHits,
-                    Stars = starsRun, Strength = strengthDelta,
+                    Stars = starsRun, Strength = strengthDelta, FocusDecay = i > 0 ? focusDecay : 0,
                 });
                 // ★ v0.2.1509：这一回合的难度升级（循环 + 进阶 + 恐惧）要作用到剧本牌副本上 ——
                 //   不然「钙化」在进阶 9~10 / 恐惧下也按基础值 +4 累，其实应该是 +6（钙化+）。
@@ -2958,6 +2995,19 @@ internal static class IntentGraphCompat
                             catch { /* 忽略 */ }
                             try { strengthPerTurn += BossDamagePredictor.StrengthPerTurnOf(card); }
                             catch { /* 忽略 */ }
+                            // ★ v0.2.1513：「偏差认知」牌打出去 ⇒ 往后她每个回合开始掉 N 点集中
+                            try
+                            {
+                                if (string.Equals(SafeEntryOf(card), "BIASED_COGNITION", StringComparison.Ordinal))
+                                {
+                                    int decay = PowerGainOf(card,
+                                        typeof(MegaCrit.Sts2.Core.Models.Powers.BiasedCognitionPower));
+                                    if (decay <= 0) decay = (int)Math.Round(ReadVar(card, "BiasedCognition"));
+                                    if (decay <= 0) decay = 1;
+                                    focusDecay = Math.Max(focusDecay, decay);
+                                }
+                            }
+                            catch { /* 忽略 */ }
                             // ★ v0.2.1455：君王之剑的跨回合「铸造 / 剑圣」（x+1 那一格的 2 段 + 铸造加成）
                             try
                             {
@@ -3001,7 +3051,11 @@ internal static class IntentGraphCompat
     private static TurnSim NewSim(CharBossMonster boss, int energy)
     {
         var s = new TurnSim { EnergyAtStart = Math.Max(0, energy) };
-        try { s.PendingDrop = BossIntentBuilder.PendingDrop(boss.Creature); } catch { /* 忽略 */ }
+        // ★★ v0.2.1513：图里**不再用**现场的 `PendingDrop`（偏差认知那 N 点集中）——
+        //   它只算「她这一个回合前会掉多少」，而图要跨整个剧本逐回合扣
+        //   ⇒ 由 `ComputeTurnBuffs` 的 `FocusDecay`（力量账 + 球模拟各扣一次）统一负责，
+        //   两处都算会双计。
+        s.PendingDrop = 0;
         // ★★ v0.2.1510：图里**不再用** `PendingRise` 的现场估值（烘焙手套 / 闪亮口红 / 恶魔形态）——
         //   它只算「这一个回合前会涨多少」，而图要跨整个剧本累计 ⇒ 由 `ComputeTurnBuffs` 的
         //   **永久力量账**（`TurnBuffs.Strength`，经 `sim.Strength` → `strengthBonus`）统一负责，

@@ -77,6 +77,19 @@ internal sealed class BossOrbSim
 
     /// <summary>开始新一个回合的模拟（记下这一刻的集中）。</summary>
     internal void BeginTurn() => _turnStartFocus = _focus;
+
+    /// <summary>
+    /// ★★ v0.2.1513（用户 2026-12-20：「这伤害不对吧，你考虑它**偏差认知减少的集中**吗？」）：
+    /// 「偏差认知」（<c>BiasedCognitionPower.AfterSideTurnStart</c> → `PowerCmd.Apply&lt;FocusPower&gt;(-Amount)`）
+    /// 在**她每个回合开始**掉 N 点集中。图里球模拟的 `_focus` 以前只加不减 ⇒ 能力机的
+    /// 球伤 / 雷霆越往后越虚高。这里每回合扣一次（**允许扣成负数**：原版集中可以为负，
+    /// 各段伤害自己 `Math.Max(0, …)` 夹住）。
+    /// </summary>
+    internal void ApplyFocusDecay(int n)
+    {
+        if (n <= 0) return;
+        _focus -= n;
+    }
     private int _capacity;
     private int _stormAmount;
     /// <summary>本 mod 的「偏差认知」让力量与集中恒等 ⇒ 获得力量也等于获得集中。</summary>
