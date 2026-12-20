@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1509 / 2026-12-20（意图状态机按难度分档：「钙化」在进阶 9~10 / 恐惧下该是 +6（钙化+）却一直按基础值 +4 算 —— `ComputeTurnBuffs` 里解析剧本牌没应用 `UpgradeSetFor(CycleAt(回合)) + AscensionUpgradeTypes()`，现已和造手牌同一条口径；图的日志 tag 也带上难度档：进阶≤7 / 进阶8 / 进阶9-10 / 恐惧）";
+    public const string Tag = "v0.2.1512 / 2026-12-20（意图状态机的永久力量：手里剑「每回合第 N 张攻击牌 +M 力量」也进跨回合力量账（根除骨 T3 根除 10×3、T4 手里剑 +1 ⇒ T7 根除回到 11×3））";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

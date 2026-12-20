@@ -297,7 +297,9 @@ public static class BossIntentBuilder
                 : (entry == "MEMENTO_MORI" && discardsThisTurn >= 0)
                     ? Math.Max(0, BossDamagePredictor.MementoMoriDamage(card, discardsThisTurn) - pendingDrop)
                     : Math.Max(0, BossDamagePredictor.HitDamage(card, target) - pendingDrop);
-            damage = baseDamage > 0 ? baseDamage + Math.Max(0, pendingRise) : 0;
+            // ★ v0.2.1510：`pendingRise` 现在也装「意图状态机图」的跨回合力量账，**可能为负**
+            //   （「友谊」失去 2 点力量）⇒ 只夹下界。
+            damage = baseDamage > 0 ? Math.Max(0, baseDamage + pendingRise) : 0;
         }
 
         // ── 「全身撞击」：伤害 = **出手那一刻**的格挡 ──
@@ -316,7 +318,8 @@ public static class BossIntentBuilder
             damage = Math.Max(0, bodySlamBlock);
             // 覆盖牌面之后**不能丢掉待补的正向加成**（力量/手里剑那套 `pendingRise`，
             // 例如本回合前面那张血墙刚给他 +1 力量）—— 否则格挡对了、力量又少了。
-            if (damage > 0) damage += Math.Max(0, pendingRise);
+            // ★ v0.2.1510：同上，`pendingRise` 可为负（跨回合力量账）
+            if (damage > 0) damage = Math.Max(0, damage + pendingRise);
         }
 
         int hits = BossDamagePredictor.Hits(card, target);
@@ -599,7 +602,11 @@ public static class BossIntentBuilder
             //   以前把它和「奥斯提待加生命」等其他补正一起塞在 `extraDamage` 里 ⇒ 出击多算了她的力量
             //   （日志实证：`意图数值 UNLEASH: 显示 40（预补 8…）`，其中 8 = 奥斯提 +6 + 她的力量 +2，
             //   而真实公式是 6 + 1×26 = 32，正确预览应是 38）。
-            if (!fromOsty) damage += Math.Max(0, strengthBonus);
+            // ★★ v0.2.1510：**允许负数**（`strengthBonus` 现在也装「意图状态机图」的跨回合力量账，
+            //   而「友谊」这类牌是**失去**力量 ⇒ 后面几个回合的伤害该往下调）。
+            //   只夹下界：`damage` 不能变成负数。
+            //   ⚠ 仍然**只对非奥斯提的牌生效** —— 奥斯提的攻击吃「钙化」，不吃她的力量。
+            if (!fromOsty && strengthBonus != 0) damage = Math.Max(0, damage + strengthBonus);
             // ★★ v0.2.1442（用户第 5 条：「彩虹机**弹幕齐射**段数仍不对」）：
             //   `extraHits` 现在**允许负数** —— 弹幕齐射的段数 = 出手那一刻场上球数，
             //   而图里建在第 1 回合时读到的是「此刻」的球数；本回合前面那些牌若把球**激发掉**，
@@ -1243,7 +1250,8 @@ public static class BossIntentBuilder
             //   现在改成 `LiveMultiAttackIntent`：**渲染时**才调 `ShivDamagePerHit`，
             //   于是易伤/力量/虚弱/幻影之刃全都跟普通攻击牌同一时刻取到。
             var shivBoss = card.Owner?.Creature?.Monster as Monsters.CharBossMonster;
-            int rise = Math.Max(0, pendingRise);
+            // ★ v0.2.1510：`pendingRise` 可为负（意图状态机图的跨回合力量账）
+            int rise = pendingRise;
             // ★ v0.2.375（用户 2026-11-04：「这回合这两把小刀的实际伤害是 18 和 9」）：
             //   18 / 9 = (6+3+9) / (6+3) —— 小刀基础伤害是 **6**，不是 4！
             //   因为「**隐秘匕首+**」升级时会对它生成的每把小刀执行 `CardCmd.Upgrade(current)`
@@ -2799,7 +2807,7 @@ public static class BossIntentBuilder
     private static int ShivDamagePerHit(Monsters.CharBossMonster? boss, int pendingRise, Creature? target,
                                         int shivBase = ShivBaseDamage)
     {
-        int baseDamage = Math.Max(0, shivBase + Math.Max(0, pendingRise));
+        int baseDamage = Math.Max(0, shivBase + pendingRise);      // ★ v0.2.1510：`pendingRise` 可为负
         try
         {
             // ★ v0.2.365（用户 2026-11-04：「玩家有易伤，刀刃之舞应该显示 6×3 而非 4×3」）：

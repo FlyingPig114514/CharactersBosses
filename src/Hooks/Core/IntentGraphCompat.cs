@@ -777,7 +777,7 @@ internal static class IntentGraphCompat
         // ★ v0.2.1509：tag 里再带上**难度档**（进阶 ≤7 / 进阶 8 / 进阶 9~10 / 恐惧）——
         //   同一只 Boss 在不同难度下是 4 份不同的意图状态机，日志也要分得开。
         LogSpecsOnce(key + (variant.Length > 0 ? ":" + variant : string.Empty) + "@" + DifficultyTierTag(boss),
-            boss.ActIndex, turns, specsByTurn);
+            boss.ActIndex, turns, specsByTurn, buffsByTurn);
 
         var moves = new List<object>(n);
         var arrows = new List<object>();
@@ -914,7 +914,8 @@ internal static class IntentGraphCompat
     /// 诊断：每只 Boss 每档只打一次，把「每回合聚合出哪些图标」写进 mod_log（用户 2026-12-19：
     /// 「攻势呢？伤害呢？」—— 用来分辨是**没聚合出来**还是**聚合了但界面没画**）。
     /// </summary>
-    private static void LogSpecsOnce(string key, int act, List<BossTurn> turns, List<List<IconSpec>> specsByTurn)
+    private static void LogSpecsOnce(string key, int act, List<BossTurn> turns, List<List<IconSpec>> specsByTurn,
+                                     List<TurnBuffs>? buffsByTurn = null)
     {
         try
         {
@@ -934,6 +935,14 @@ internal static class IntentGraphCompat
                 parts.Add($"T{i + 1}=[{string.Join(",", icons)}]");
             }
             Logger.Log($"[CharBoss] 意图状态机图（{tag}）：{turns.Count} 个回合 —— {string.Join(" ", parts)}");
+            // ★★ v0.2.1510 诊断：跨回合的**永久力量账**（可为负）—— 用来核对「后面几回合的伤害被低估」有没有修好
+            if (buffsByTurn != null && buffsByTurn.Count > 0)
+            {
+                var sp = new List<string>();
+                for (int i = 0; i < buffsByTurn.Count; i++)
+                    sp.Add($"T{i + 1}={buffsByTurn[i].Strength:+#;-#;0}");
+                Logger.Log($"[CharBoss] 意图状态机图（{tag}）跨回合力量账：{string.Join(" ", sp)}");
+            }
         }
         catch { /* 纯诊断 */ }
     }
@@ -1588,6 +1597,12 @@ internal static class IntentGraphCompat
                 sim.Accuracy = Math.Max(sim.Accuracy, buffs.Accuracy);
                 sim.Phantom = Math.Max(sim.Phantom, buffs.Phantom);
                 sim.Thunder = Math.Max(sim.Thunder, buffs.Thunder);
+                // ★★ v0.2.1510：跨回合**永久力量账**（可为负；本回合内新获得的临时力量在 `InTurnStrength`）
+                //   走 `pendingRise` 这条通道（和规划器的「到出手前会涨的力量」同一条）——
+                //   它**只加在普通攻击牌 / 小刀**上：奥斯提的牌（吃钙化）、充能球（吃集中）、
+                //   无来源伤害（两样都不吃）都不会被加上。
+                sim.Strength = buffs.Strength;
+                sim.PendingRise = buffs.Strength;
                 // ★ v0.2.1447：烟囱跨回合（前面某回合打出来的能力，后面每回合都挂这条伤害）
                 if (buffs.Smokestack > smStackThisTurn) smStackThisTurn = buffs.Smokestack;
                 // ★ v0.2.1455：君王之剑的跨回合「铸造 / 剑圣」—— 剑圣打出后，后面每一回合的君王之剑多打 1 次
@@ -1756,6 +1771,7 @@ internal static class IntentGraphCompat
                 try { minionSummonHere = BossScriptPlanner.IsMinionSummonHere(card, boss, ref sim.PlannedMinions); }
                 catch { minionSummonHere = false; }
                 // ★ v0.2.1444：把这一回合的跨回合推演值喂进伤害计算
+                // ★ v0.2.1510：跨回合**永久力量**（`sim.Strength`，可为负）也在下面那条 `strengthBonus` 里
                 try
                 {
                     BossDamagePredictor.VirtualCalcifyBonus = sim.Calcify;
@@ -1921,33 +1937,25 @@ internal static class IntentGraphCompat
                                 var ts3 = target != null ? new[] { target } : Array.Empty<Creature>();
                                 int total3 = ai3.GetTotalDamage(ts3, owner);
                                 int per = total3 / Math.Max(1, hits);
-                                if (per > dmg) dmg = per;
+                                // ★★ v0.2.1510：**活算意图（`Live*AttackIntent`）以它为准，高也好低也好**。
+                                //   以前只在 `per > dmg` 时才采用 ⇒ 跨回合力量账为**负**时
+                                //   （「友谊」失去力量 ⇒ `pendingRise` = −1），上面那条
+                                //   `ReadVar(card,"Damage")` 兜底抓到的旧牌面值（根除 11）反而赢，
+                                //   于是 X 费的「根除」怎么都掉不下来（日志实证：
+                                //   `图攻势明细 …/T3/ERADICATE 值=11×3 … rise=-1`）。
+                                bool liveCalc = it.GetType().Name.StartsWith("Live", StringComparison.Ordinal);
+                                if (per > 0 && (liveCalc || per > dmg)) dmg = per;
                             }
                         }
                         catch { /* 忽略 */ }
-                        // ★★ v0.2.1442（用户：「为什么塔罗愚的所有伤害数值都错误的大了 1？」）：
-                        //   根因 = 她身上的**永久力量**。塔罗愚戴遗物「贤者之石」（所有单位 +1 力量），
-                        //   而 `Live*AttackIntent` 的取数走的是**原版伤害管道**（`Hook.ModifyDamage`）
-                        //   ⇒ 每一条攻势都多算了这 1 点。
-                        //   用户口径（全局规则）：**不计算永久力量和集中**，只算本回合临时加成
-                        //   （临时力量由 `strengthBonus` 单独补）⇒ 这里把她的实时力量减回去。
-                        try
-                        {
-                            bool rawIntent = it is Core.SourcelessAttackIntent
-                                             || it.GetType().Name.StartsWith("Raw", StringComparison.Ordinal);
-                            if (!rawIntent && owner != null)
-                            {
-                                int liveStr = 0;
-                                try
-                                {
-                                    var sp = owner.GetPower<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>();
-                                    if (sp != null) liveStr = Math.Max(0, (int)Math.Round((double)sp.Amount));
-                                }
-                                catch { liveStr = 0; }
-                                if (liveStr > 0) dmg = Math.Max(0, dmg - liveStr);
-                            }
-                        }
-                        catch { /* 忽略 */ }
+                        // ★★ v0.2.1510（用户 2026-12-20 改口径）：
+                        //   以前（v0.2.1442）这里会把她的**永久力量**从图和数值里减掉
+                        //   （当时的规则是「不算永久力量 / 永久集中」，起因是塔罗愚的贤者之石 +1）。
+                        //   用户现在明确要反过来：**永久力量和集中都要算进意图状态机**——
+                        //   「原版 boss 一般战斗开始就处在循环开始，而角色 boss 分启动和循环两段，
+                        //     导致越往后的意图伤害被低估得越严重，玩家会被信息差骗到」。
+                        //   ⇒ 这一段减法**删掉**；她此刻真实的力量 / 集中本来就该显示在图上。
+                        //   （"还没到账"的那部分由 `TurnBuffs.Strength` → `pendingRise` 补，见上面那条注释。）
                         // ★ v0.2.1442 诊断（用户：「为什么塔罗愚的所有伤害数值都错误的大了 1？」）：
                         //   把这条攻势数值的每个加数都打出来，一眼看出是哪个 knob 多给了 1。
                         if (_attackLogs < 120
@@ -2641,6 +2649,12 @@ internal static class IntentGraphCompat
         internal int HailstormThisTurn;    // 本回合剧本里打出的冰雹风暴累计层数
         // ★ v0.2.1444：增强自己伤害的能力牌（跨回合推演值）
         internal int Calcify, Accuracy, Phantom, Thunder;
+        /// <summary>
+        /// ★★ v0.2.1510：**永久力量账**（跨回合，可为负）—— 前面几个回合打出的
+        /// 「获得/失去 N 点力量」累计到**这一回合开始**时的净值。
+        /// 和 <see cref="InTurnStrength"/>（本回合内的临时力量）是两笔不重叠的账。
+        /// </summary>
+        internal int Strength;
     }
 
     // ★★ v0.2.1437：**跨回合的 buff 层数**（用户全局规则：「计算其它 boss 增强自己伤害的能力牌
@@ -2672,6 +2686,17 @@ internal static class IntentGraphCompat
         internal int Accuracy;     // 精准：小刀 +N
         internal int Phantom;      // 幻影之刃：每回合第一把小刀 +N
         internal int Thunder;      // 雷霆：每次激发闪电球额外 +N
+
+        /// <summary>
+        /// ★★ v0.2.1510（用户 2026-12-20）：「让**永久力量**和**集中**也会影响意图状态机中的伤害 ——
+        ///   原版 boss 一般战斗开始就处在循环开始，而角色 boss 分『启动』和『循环』两段 ⇒
+        ///   越往后的意图伤害被低估得越严重」。
+        /// <c>Strength</c> = 前面几个回合打出的「获得/失去力量」**累计净值**（这一回合开始时的），
+        /// 含**恶魔形态**这类「每回合开始 +N」以及 烘焙手套 / 闪亮口红 / 迷你储君 那些遗物给的成长。
+        /// ⚠ 只加在**普通攻击牌**上（走 `strengthBonus`）—— 奥斯提的牌吃钙化、充能球吃集中、
+        ///   无来源伤害两样都不吃。
+        /// </summary>
+        internal int Strength;
 
         /// <summary>
         /// **烟囱**（`SmokestackPower`）：每生成一张状态牌打全体 N 点。
@@ -2744,8 +2769,66 @@ internal static class IntentGraphCompat
             int calcify = 0, accuracy = 0, phantom = 0, thunder = 0, smoke = 0;
             int bladeDamage = 0, bladeHits = 0;
             int starsRun = 0;
+            // ★★ v0.2.1510：**永久力量账**（跨回合，可为负）+ 每回合固定增长。
+            //   `strengthPerTurn` = 每回合**开始**固定 +N（恶魔形态 / 烘焙手套 / 迷你储君）；
+            //   `strengthDelta` = 到今天为止累计到的净值（这一回合开始时她比「此刻」多多少力量）。
+            int strengthDelta = 0;
+            int strengthPerTurn = 0;
+            bool rougeDone = false, mittensSeen = false;
+            // 迷你储君（`MiniRegent`）：每回合第一次花星 ⇒ +N 力量
+            int miniStrength = 0;
+            try
+            {
+                var mini = BossScriptPlanner.FindRelic(boss, "MINI_REGENT");
+                if (mini != null)
+                {
+                    miniStrength = 1;
+                    try { miniStrength = Math.Max(0, (int)Math.Round((double)mini.DynamicVars["Strength"].BaseValue)); }
+                    catch { miniStrength = 1; }
+                }
+            }
+            catch { miniStrength = 0; }
+            // 手里剑（`SHURIKEN`）：**每回合**打出的第 N 张攻击牌 ⇒ +M 力量（**永久**）。
+            // ★ v0.2.1512（用户 2026-12-20：根除骨 T3 根除 10×3、T7 根除该回到 11×3 ——
+            //   「后面就该因为手里剑（第 4 回合触发 1 次）涨回来了」）：
+            //   以前手里剑只在**同一回合内**记（`TurnSim.InTurnStrength`），跨回合就丢了
+            //   ⇒ 第 1 回合「友谊」扣掉的 −1 永远补不回来。
+            int shurikenEvery = 0, shurikenEach = 0;
+            try
+            {
+                var sh = BossScriptPlanner.FindRelic(boss, "SHURIKEN");
+                if (sh != null)
+                {
+                    shurikenEvery = Math.Max(1, (int)Math.Round(
+                        BossScriptPlanner.ReadVarOr(sh.DynamicVars, "Cards", 3)));
+                    shurikenEach = Math.Max(0, (int)Math.Round(
+                        BossScriptPlanner.ReadVarOr(sh.DynamicVars, "Strength", 1)));
+                }
+            }
+            catch { shurikenEvery = 0; }
             bool corrupt = false;
             try { starsRun = TurnStarsOf(boss); } catch { starsRun = 0; }
+            // ① 已经在她身上的「每回合 +N」：恶魔形态（`DemonFormPower.Amount`）
+            try
+            {
+                var demonNow = boss.Creature?.GetPower<MegaCrit.Sts2.Core.Models.Powers.DemonFormPower>();
+                if (demonNow != null) strengthPerTurn += Math.Max(0, (int)Math.Round((double)demonNow.Amount));
+            }
+            catch { /* 忽略 */ }
+            // ② 遗物给的「每回合 +N」/ 一次性 +N
+            try
+            {
+                var mittens = BossScriptPlanner.FindRelic(boss, "TOASTY_MITTENS");
+                if (mittens != null)
+                {
+                    int n = 1;
+                    try { n = Math.Max(0, (int)Math.Round((double)mittens.DynamicVars["Strength"].BaseValue)); }
+                    catch { n = 1; }
+                    strengthPerTurn += n;      // 烘焙手套：每回合开始 +N
+                    mittensSeen = true;
+                }
+            }
+            catch { /* 忽略 */ }
             try { bladeDamage = BossScriptPlanner.PendingFurnaceForge(boss); } catch { bladeDamage = 0; }
             try
             {
@@ -2783,12 +2866,33 @@ internal static class IntentGraphCompat
             catch { hail = 0; }
             for (int i = 0; i < script.Turns.Count; i++)
             {
+                // ★ v0.2.1510：回合开始先结算「每回合固定 +N 力量」（第 1 回合不算，那时还没到账）
+                if (i > 0) strengthDelta += strengthPerTurn;
+                bool miniArmed = miniStrength > 0;      // 这一回合还没花过星
+                int attackCount = 0;                    // 这一回合已打出的攻击牌数（手里剑）
+                // ★ v0.2.1510：闪亮口红（`SparklingRouge`）—— 她**第 3 回合**格挡清空那一刻 +N 力量（一次性）
+                if (!rougeDone && i == 2)
+                {
+                    rougeDone = true;
+                    try
+                    {
+                        var rouge = BossScriptPlanner.FindRelic(boss, "SPARKLING_ROUGE");
+                        if (rouge != null)
+                        {
+                            int rg = 1;
+                            try { rg = Math.Max(0, (int)Math.Round((double)rouge.DynamicVars["Strength"].BaseValue)); }
+                            catch { rg = 1; }
+                            strengthDelta += rg;
+                        }
+                    }
+                    catch { /* 忽略 */ }
+                }
                 list.Add(new TurnBuffs
                 {
                     Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail,
                     Calcify = calcify, Accuracy = accuracy, Phantom = phantom, Thunder = thunder,
                     Smokestack = smoke, BladeDamage = bladeDamage, BladeHits = bladeHits,
-                    Stars = starsRun,
+                    Stars = starsRun, Strength = strengthDelta,
                 });
                 // ★ v0.2.1509：这一回合的难度升级（循环 + 进阶 + 恐惧）要作用到剧本牌副本上 ——
                 //   不然「钙化」在进阶 9~10 / 恐惧下也按基础值 +4 累，其实应该是 +6（钙化+）。
@@ -2834,7 +2938,25 @@ internal static class IntentGraphCompat
                                 int cost2 = 0;
                                 try { cost2 = BossPlanner.StarCostOf(card); } catch { cost2 = 0; }
                                 starsRun = Math.Max(0, starsRun - Math.Max(0, cost2));
+                                // ★ v0.2.1510：「迷你储君」（`MiniRegent`）—— 每回合第一次花星 ⇒ +N 力量
+                                if (cost2 > 0 && miniArmed) { miniArmed = false; strengthDelta += miniStrength; }
                             }
+                            catch { /* 忽略 */ }
+                            // ★★ v0.2.1510：**永久力量**（可为负 —— 友谊失去 2 点）与「往后每回合 +N」（恶魔形态）
+                            try { strengthDelta += BossDamagePredictor.PermanentStrengthDeltaOf(card, boss); }
+                            catch { /* 忽略 */ }
+                            // ★ v0.2.1512：手里剑——每回合第 N 张攻击牌 +M 力量（**永久**，下一回合起算）
+                            try
+                            {
+                                if (shurikenEvery > 0
+                                    && card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack)
+                                {
+                                    attackCount++;
+                                    if (attackCount % shurikenEvery == 0) strengthDelta += shurikenEach;
+                                }
+                            }
+                            catch { /* 忽略 */ }
+                            try { strengthPerTurn += BossDamagePredictor.StrengthPerTurnOf(card); }
                             catch { /* 忽略 */ }
                             // ★ v0.2.1455：君王之剑的跨回合「铸造 / 剑圣」（x+1 那一格的 2 段 + 铸造加成）
                             try
@@ -2880,7 +3002,11 @@ internal static class IntentGraphCompat
     {
         var s = new TurnSim { EnergyAtStart = Math.Max(0, energy) };
         try { s.PendingDrop = BossIntentBuilder.PendingDrop(boss.Creature); } catch { /* 忽略 */ }
-        try { s.PendingRise = BossIntentBuilder.PendingRise(boss.Creature); } catch { /* 忽略 */ }
+        // ★★ v0.2.1510：图里**不再用** `PendingRise` 的现场估值（烘焙手套 / 闪亮口红 / 恶魔形态）——
+        //   它只算「这一个回合前会涨多少」，而图要跨整个剧本累计 ⇒ 由 `ComputeTurnBuffs` 的
+        //   **永久力量账**（`TurnBuffs.Strength`，经 `sim.Strength` → `strengthBonus`）统一负责，
+        //   两处都算会双计（烘焙手套的 +1 每回合会多算一份）。
+        s.PendingRise = 0;
         try { s.PendingBruise = BossIntentBuilder.PendingBruise(boss.Creature); } catch { /* 忽略 */ }
         try { s.PlannedDevour = BossDamagePredictor.DevourAmountOf(boss); } catch { /* 忽略 */ }
         try { s.SerpentNow = BossScriptPlanner.SerpentStacksOf(boss.Creature); } catch { /* 忽略 */ }

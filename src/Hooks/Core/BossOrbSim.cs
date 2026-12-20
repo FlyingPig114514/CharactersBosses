@@ -275,7 +275,6 @@ internal sealed class BossOrbSim
         int single = 0, aoe = 0;
         try
         {
-            int focusDelta = (_focus - _turnStartFocus) + bonusFocus;
             for (int i = 0; i < _orbs.Count; i++)
             {
                 var orb = _orbs[i];
@@ -284,8 +283,15 @@ internal sealed class BossOrbSim
                 // 冰球被动是格挡、等离子是能量、暗黑球是涨激发值 ⇒ 都不造成伤害
                 if (!isGlass && !(orb is LightningOrb)) continue;
                 int per = 0;
-                try { per = Math.Max(0, (int)Math.Round(orb.PassiveVal)); } catch { per = 0; }
-                if (per <= 0)
+                bool baked = false;       // ★ v0.2.1510：`PassiveVal` 里已经烘进「此刻的真实集中」了吗
+                try
+                {
+                    per = (int)Math.Round(orb.PassiveVal);
+                    baked = per > 0;
+                    if (per < 0) per = 0;
+                }
+                catch { per = 0; }
+                if (!baked)
                 {
                     // 模拟器里新建的球没主人、没烘集中 ⇒ `PassiveVal` 是 0，退回原型实例 / 基础值
                     try
@@ -296,7 +302,17 @@ internal sealed class BossOrbSim
                     catch { /* 忽略 */ }
                     if (per <= 0) per = isGlass ? 4 : 3;
                 }
-                per = Math.Max(0, per + focusDelta);
+                // ★★ v0.2.1510（用户 2026-12-20：「让**永久力量**和**集中**也会影响意图状态机中的伤害 ——
+                //   越往后的意图伤害被低估得越严重」）：
+                //   以前一律只加 `_focus - _turnStartFocus`（**本回合**新获得的集中）⇒ 两处漏：
+                //     ① **跨回合**攒下的集中（第 2 回合打出的「碎片整理」）在后面每个回合的球被动里都丢了
+                //        （图里一份球模拟跑完整个剧本 ⇒ `_turnStartFocus` 把前几回合的集中也当成了基线）；
+                //     ② 模拟器**新建**的球没烘进「此刻的真实集中」（`_startFocus`）⇒ 也少一截。
+                //   现在分两种算：
+                //     · 真实队列里的球（`PassiveVal` 已含 `_startFocus`）+（`_focus - _startFocus`）；
+                //     · 模拟新建的球 = 基础值 + `_focus`（**含** `_startFocus` 与剧本里新获得的）。
+                int focusExtra = baked ? (_focus - _startFocus) : _focus;
+                per = Math.Max(0, per + focusExtra + bonusFocus);
                 if (per <= 0) continue;
                 int triggers = 1 + ((cables && i == 0) ? 1 : 0);      // `Orbs[0]` = 最右侧那颗
                 if (isGlass) aoe += per * triggers; else single += per * triggers;

@@ -1060,6 +1060,75 @@ public static class BossDamagePredictor
     /// 读法：力量牌用的是 `PowerVar&lt;StrengthPower&gt;`，其 DynamicVar key 是类型名去掉 `Power`
     /// （`Brand` / `Inflame` 反编译确认都是 `new PowerVar&lt;StrengthPower&gt;(n)` ⇒ key = `Strength`）。
     /// </summary>
+    /// <remarks>
+    /// ★★ v0.2.1510（用户 2026-12-20：「让**永久力量**和**集中**也会影响意图状态机中的伤害 ——
+    ///   原版 boss 一般战斗开始就处在循环开始，而角色 boss 分『启动』和『循环』两段 ⇒
+    ///   越往后的意图伤害被低估得越严重」）：
+    ///   这张牌打出后**永久**改变她多少力量（**正 = 加，负 = 减**）。
+    ///
+    /// 和 <see cref="StrengthGainOf"/> 的区别（那个只服务「本回合后面那几张牌」）：
+    ///   · 「本回合」的**临时**力量**不算永久** —— 预备打击 <c>SetupStrike</c>（挂 `SetupStrikePower`）、
+    ///     独白 <c>Monologue</c>（每打一张牌本回合 +N）；
+    ///   · 给**别的玩家**的力量不算她的 —— 炽焰 <c>Blaze</c>、协同配合 <c>Coordinate</c>；
+    ///   · 恶魔形态 <c>DemonForm</c> 是「以后每个回合开始 +N」⇒ 走每回合增长那条线，不在这里；
+    ///   · 允许**负数**：友谊 <c>Friendship</c> 是「**失去** 2 点力量（升级后 1 点）」，
+    ///     而它的变量名就叫 `Strength`（正数 2 / 1）⇒ 这里按负的算。
+    /// 特殊效果带来的额外力量（万物一心 / 全息影像 / 印牌「武器库」/ 能力机「集中→力量」）照旧并进来。
+    /// </remarks>
+    public static int PermanentStrengthDeltaOf(CardModel card, Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            string entry = EntryOf(card);
+            // ① 临时力量 / 给别人 → 不累计（本回合那部分由 `StrengthGainOf` → `InTurnStrength` 管）
+            if (entry == "SETUP_STRIKE" || entry == "MONOLOGUE" || entry == "BLAZE"
+                || entry == "COORDINATE" || entry == "DEMON_FORM")
+                return 0;
+            if (entry == "RUPTURE") return 0;      // 撕裂：力量来自「以后每次失去生命」
+            // ② 友谊：变量是「要失去多少力量」（正数），效果是**减**
+            if (entry == "FRIENDSHIP")
+            {
+                int loss = 0;
+                foreach (var key in StrengthVarKeys)
+                {
+                    int v = (int)Math.Round(VarValue(card, key, 0m));
+                    if (v > 0) { loss = v; break; }
+                }
+                return -Math.Max(0, loss);
+            }
+            // ③ 普通的「获得 N 点力量」
+            foreach (var key in StrengthVarKeys)
+            {
+                int v = (int)Math.Round(VarValue(card, key, 0m));
+                if (v != 0) return v;
+            }
+            // ④ 没有力量变量的：特殊效果带来的（万物一心 / 全息影像 / 印牌 / 能力机集中→力量）
+            return DiscardReturnStrengthOf(card, boss) + PrintStrengthOf(card, boss)
+                   + FocusToStrengthOf(card, boss);
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1510：这张牌是不是「**往后每个回合开始固定 +N 力量**」的能力牌（恶魔形态）。
+    /// 恶魔形态的变量名就叫 `Strength`（3，升级后 4）—— 和「立刻 +N」长得一样，
+    /// 只能按 entry 认（反编译：`DemonFormPower.AfterSideTurnStart` → `PowerCmd.Apply&lt;StrengthPower&gt;(Owner, Amount, …)`）。
+    /// </summary>
+    public static int StrengthPerTurnOf(CardModel card)
+    {
+        try
+        {
+            if (!string.Equals(EntryOf(card), "DEMON_FORM", StringComparison.Ordinal)) return 0;
+            foreach (var key in StrengthVarKeys)
+            {
+                int v = (int)Math.Round(VarValue(card, key, 0m));
+                if (v > 0) return v;
+            }
+            return 3;
+        }
+        catch { return 0; }
+    }
+
     public static int StrengthGainOf(CardModel card)
     {
         try
@@ -1070,6 +1139,12 @@ public static class BossDamagePredictor
             //   它真正的力量来自「以后每次失去生命」——那部分由
             //   <see cref="LosesHp"/> × 撕裂层数在 `BladesGrowth` 里记账。
             if (string.Equals(EntryOf(card), "RUPTURE", StringComparison.Ordinal)) return 0;
+            // ★★ v0.2.1510：**恶魔形态**（`DemonForm`，变量也叫 `Strength`）的力量是
+            //   「**她每个回合开始** +N」（`DemonFormPower.AfterSideTurnStart` → `PowerCmd.Apply<StrengthPower>`），
+            //   打出去的那一回合**一点都吃不到**。以前这里按「立刻 +3」算 ⇒ 打出它的那一回合
+            //   后面的牌凭空多 3 点（预览偏高）；真正该涨的后面几个回合反倒没人管（偏低）。
+            //   ⇒ 这里不立刻加；「往后每回合 +N」由意图状态机图的跨回合账（`StrengthPerTurn`）负责。
+            if (string.Equals(EntryOf(card), "DEMON_FORM", StringComparison.Ordinal)) return 0;
 
             foreach (var key in StrengthVarKeys)
             {
