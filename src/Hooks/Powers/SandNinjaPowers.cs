@@ -197,7 +197,14 @@ public sealed class SandSabiPower : PowerModel
             var pool = DebuffTypes();
             if (pool.Length == 0) { Log("负面池是空的（原版 Power 一个都没解析到）"); return; }
             int pick = Random.Shared.Next(pool.Length);
-            NinjaShared.ApplyPower(pool[pick], target, 1m);
+            // ★★ v0.2.1524（用户 2026-12-20：「多层的压倒（击倒）能正确影响 boss 的伤害预览」）：
+            //   `KnockdownPower`（击倒）的 `ModifyDamageMultiplicative` 返回 `Amount` 当倍率 ⇒
+            //   1 层 = ×1（等于没效果）。这里给它 **2 层**（×2），和「夹击 = ×2」同一档；
+            //   之后玩家再被打中会继续叠层（StackType.Counter）⇒ 就是「多层」。
+            decimal applyAmount = 1m;
+            try { if (string.Equals(pool[pick].Name, "KnockdownPower", StringComparison.Ordinal)) applyAmount = 2m; }
+            catch { applyAmount = 1m; }
+            NinjaShared.ApplyPower(pool[pick], target, applyAmount);
             string debuffName = "?";
             for (int i = 0; i < Debuffs.Length; i++)
             {

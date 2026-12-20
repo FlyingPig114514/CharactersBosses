@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -107,6 +107,11 @@ public static class BossScriptPlanner
         //   `playCount + 1`；`BeforeSideTurnStart` 每回合把 `WasUsedThisTurn` 清掉）。
         //   规划期照同一口径：这张牌还没打出去 ⇒ 它就是「本回合第一张」，记 `playCount = 2`。
         bool machineArmed = LexJiahaoMechanics.MachineNinjaArmed(boss);
+        // ★★ v0.2.1524（用户 2026-12-20）：玩家身上的「多人组队」`TagTeamPower` ⇒ **她的下一张攻击牌多打 N 次**
+        //   （见 `NinjaShared.TagTeamExtra` 的反编译说明）。只对**本回合第一张会打出的攻击牌**生效。
+        int tagTeamAmount = 0;
+        try { tagTeamAmount = NinjaShared.TagTeamExtra(boss); } catch { tagTeamAmount = 0; }
+        bool tagTeamArmed = tagTeamAmount > 0;
         // 瘀伤：他回合开始才给敌人上，而意图在玩家回合就算好了 ⇒ 每段攻击预览先补上这一笔
         int pendingBruise = BossIntentBuilder.PendingBruise(boss.Creature);        int energyAtStart = energy;      // 螺旋钻击的段数 = 本回合已花费的能量之和（见下面的 HELIX_DRILL）
         // ⚠ 规划发生在**玩家回合**，而「下回合辉星」（StarNextTurnPower）要到他回合开始才到账
@@ -697,6 +702,16 @@ public static class BossScriptPlanner
             // 月亮：印出来的 10 把小刀都会被真的打出去 ⇒ 群蛇形态那条按 10 段画
             // 用户 2026-11-14：月亮**本身也算一张牌** ⇒ 10 把小刀 + 月亮自己 = 11 段（4×11 / 恐惧 6×11）
             if (moonShivs > 0) echoPlayCount = Math.Max(echoPlayCount, 1) * (moonShivs + 1);
+            // ★★ v0.2.1524（用户 2026-12-20）：「让玩家身上的**多人组队**…能正确影响 boss 的伤害预览」：
+            //   砂忍的 sabi 会把「多人组队」`TagTeamPower` 塞给玩家；反编译确认挂在玩家身上的那层
+            //   会让**她的下一张攻击牌**（AnyEnemy / AllEnemies）多打 `Amount` 次（打完即移除）。
+            //   以前预览只认回响形态 ⇒ 显示 1 次、实际 2 次。这里把它并进 `echoPlayCount`。
+            if (tagTeamArmed && card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack)
+            {
+                tagTeamArmed = false;
+                echoPlayCount += tagTeamAmount;
+                skipped.Add($"{card.Id.Entry}(多人组队：你身上那层 ⇒ 这张攻击牌多打 {tagTeamAmount} 次)");
+            }
             // 月亮自己那一条群蛇伤害：他**打出**月亮时身上已经有群蛇形态（第 9 回合拿到的）
             int serpentForMoon = moonShivs > 0 ? (serpentNow + serpentSoFar) : -1;
             // 群蛇形态：这一张牌**自己**会不会给出层数（群蛇形态那张牌自己不标，之后的牌才吃到）

@@ -204,6 +204,44 @@ internal static class NinjaShared
         catch { return null; }
     }
 
+    /// <summary>
+    /// ★★ v0.2.1524（用户 2026-12-20：「让玩家身上的**多人组队**、夹击、多层的压倒能正确影响 boss 的伤害预览」）：
+    /// 玩家身上挂着「多人组队」（`TagTeamPower`）⇒ **她的下一张攻击牌会多打 Amount 次**。
+    /// 反编译 `TagTeamPower.ModifyCardPlayCount`：
+    /// <code>
+    /// if (card.Type != Attack) return playCount;
+    /// if (card.Owner.Creature == Applier) return playCount;              // 施加者自己的牌不算
+    /// if (card.TargetType == AnyEnemy &amp;&amp; target != Owner) return playCount;
+    /// if ((uint)(TargetType - 2) > 1u) return playCount;                 // 只认 AnyEnemy(2) / AllEnemies(3)
+    /// return playCount + Amount;                                        // 之后 `AfterModifyingCardPlayCount` 立刻 Remove
+    /// </code>
+    /// 我们施加时 Applier = 被挂的那个玩家自己 ⇒ 她的牌全都符合条件（她不是 Applier）⇒ 打两遍。
+    /// 返回玩家侧那些层的**合计**（没有就 0）。
+    /// </summary>
+    internal static int TagTeamExtra(CharBossMonster? boss)
+    {
+        try
+        {
+            var me = boss?.Creature;
+            var combat = me?.CombatState;
+            if (me == null || combat == null) return 0;
+            int total = 0;
+            foreach (var c in combat.Creatures)
+            {
+                if (c == null || !c.IsAlive) continue;
+                if (ReferenceEquals(c, me) || c.Side == me.Side) continue;
+                foreach (var p in c.Powers)
+                {
+                    if (p == null) continue;
+                    if (p.GetType().Name != "TagTeamPower") continue;
+                    total += Math.Max(0, (int)Math.Round((double)p.Amount));
+                }
+            }
+            return total;
+        }
+        catch { return 0; }
+    }
+
     /// <summary>施放任意 Power 子类型（蕾忍的 Power 基类不在本程序集里，泛型约束过不去 ⇒ 运行期闭合）。</summary>
     internal static void ApplyPower(Type? powerType, Creature? target, decimal amount)
     {

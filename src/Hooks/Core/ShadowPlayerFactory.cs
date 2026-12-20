@@ -218,7 +218,14 @@ public static class ShadowPlayerFactory
                 var blessing = ModelDb.GetById<RelicModel>(ModelDb.GetId(typeof(CharacterBosses.Relics.NeowBlessing)));
                 if (blessing != null && shadow.GetRelicById(blessing.Id) == null)
                 {
-                    shadow.AddRelicInternal(blessing.ToMutable(), relicIndex++, true);
+                    // ★★ v0.2.1524（用户 2026-12-20：「把他的涅奥的祝福补上」）：
+                    //   上面「摘掉藕盒 / 缚魂命匣」会让遗物列表**变短**，而 `relicIndex` 还在往上数
+                    //   ⇒ `AddRelicInternal(…, relicIndex++)` 抛
+                    //     `Index must be within the bounds of the List. (Parameter 'index')`
+                    //   ⇒ **涅奥的祝福挂不上**（日志实证：`Attach: 涅奥的祝福挂载失败: Index must be within…`，
+                    //   砂忍遗物清单因此只有 6 件）。这里把下标夹回合法范围。
+                    int idx = Math.Min(relicIndex++, Math.Max(0, (shadow.Relics?.Count ?? 0)));
+                    shadow.AddRelicInternal(blessing.ToMutable(), idx, true);
                     relicsAdded++;
                 }
             }

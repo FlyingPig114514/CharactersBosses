@@ -12610,3 +12610,12 @@ Chronological action log.
 | 2026-12-20 22:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/SandNinjaPowers.cs` | ok | 0 |
 | 2026-12-20 22:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/SandNinjaPowers.cs` | ok | 0 |
 | 2026-12-20 22:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/SandNinjaPowers.cs` | ok | 0 |
+| 2026-12-20 22:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/ShadowPlayerFactory.cs` | ok | 0 |
+| 2026-12-20 22:51 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaRuntime.cs` | ok | 0 |
+| 2026-12-20 22:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-20 22:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-20 22:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-20 22:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-20 22:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-20 22:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/SandNinjaPowers.cs` | ok | 0 |
+| 2026-12-20 22:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/SandNinjaPowers.cs` | ok | 0 |

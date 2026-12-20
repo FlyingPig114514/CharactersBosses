@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1523 / 2026-12-20（砂忍：①负面池从 12 项扩到 **53 项**（原版全部 debuff 去掉心灵腐化/懒惰/衰朽/失忆/孤注一掷/紧勒/永世沙漏的支配，再加 9 个 `TemporaryStrengthPower/ FocusPower` 临时减益）；②特殊效果加「中毒改为在你的回合结束时结算，且伤害可以被格挡抵消」（`PoisonStrikePower.Applies` 也认 `SandSabiPower`，周期结算在 `SandSabiPower.BeforeSideTurnEnd`）；③恶咒/抑制/魔法炸弹改成「砂忍存活时生效」——她死亡时从玩家身上摘掉）；";
+    public const string Tag = "v0.2.1524 / 2026-12-20（砂忍：①涅奥的祝福挂不上 —— 摘掉藕盒后 `relicIndex` 越界（`Index must be within the bounds of the List`），现在把下标夹回合法范围（同修养手骨的缚魂命匣那条）；②「多人组队」（玩家身上的 `TagTeamPower`）并进伤害预览：她的下一张攻击牌多打 N 次（`NinjaShared.TagTeamExtra` + 规划器/图各一处）；③「击倒」施加 2 层（1 层 = ×1 等于没效果）；夹击/击倒的 ×N 本来就走原版伤害管道）；";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -1849,6 +1849,15 @@ internal static class IntentGraphCompat
                     sim.MachineArmed = false;
                     echoPlayCountOut = Math.Max(echoPlayCountOut, 2);
                 }
+                // ★★ v0.2.1524（用户 2026-12-20）：「多人组队」`TagTeamPower` —— 玩家身上那层 ⇒
+                //   她的**下一张攻击牌**（AnyEnemy / AllEnemies）多打 `Amount` 次（打完即移除）。
+                //   只在**当前这一格**（她马上要打的回合）生效，后面几回合那层早用掉了。
+                if (playedHere && sim.TagTeamArmed && turnIndex == sim.TagTeamTurn
+                    && card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack)
+                {
+                    sim.TagTeamArmed = false;
+                    echoPlayCountOut += sim.TagTeamAmount;
+                }
                 if (budgetTrace.Count < 40)
                 {
                     string tn2 = SafeEntryOf(card);
@@ -2796,6 +2805,13 @@ internal static class IntentGraphCompat
         internal int EchoCardsLeft;
         /// <summary>★ v0.2.1501：本回合的「忍机兵·烧油Machine」额度还在（第一张科学忍具牌打两遍）。</summary>
         internal bool MachineArmed;
+        /// <summary>
+        /// ★★ v0.2.1524（用户 2026-12-20）：「多人组队」`TagTeamPower`（挂在玩家身上）⇒
+        /// 她的**下一张攻击牌**多打 `TagTeamAmount` 次；只在 `TagTeamTurn` 那一格生效。
+        /// </summary>
+        internal bool TagTeamArmed;
+        internal int TagTeamAmount;
+        internal int TagTeamTurn = -1;
         internal int PlannedMinions;
         internal int EnergyAtStart;
         internal int OstyAttacks;
@@ -3250,6 +3266,15 @@ internal static class IntentGraphCompat
         try { s.EchoCardsLeft = BossScriptPlanner.EchoFormCardsLeft(boss); } catch { /* 忽略 */ }
         // ★ v0.2.1501：忍机兵·烧油Machine（恐惧模式）—— 每回合第一张科学忍具牌打两遍
         try { s.MachineArmed = LexJiahaoMechanics.MachineNinjaArmed(boss); } catch { s.MachineArmed = false; }
+        // ★★ v0.2.1524：「多人组队」（玩家身上）⇒ 她的下一张攻击牌多打 N 次；只在「当前这一格」算
+        try
+        {
+            int tt = NinjaShared.TagTeamExtra(boss);
+            s.TagTeamAmount = tt;
+            s.TagTeamArmed = tt > 0;
+            s.TagTeamTurn = tt > 0 ? GraphTurnIndex(boss, 0, out _) : -1;
+        }
+        catch { s.TagTeamArmed = false; }
         try { s.PlannedMinions = Monsters.BossMinionMonster.CountAlive(boss); } catch { /* 忽略 */ }
         try
         {
