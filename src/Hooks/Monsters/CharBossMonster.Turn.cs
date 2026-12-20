@@ -592,7 +592,14 @@ public abstract partial class CharBossMonster
             try
             {
                 bool resetEnergy = MegaCrit.Sts2.Core.Hooks.Hook.ShouldPlayerResetEnergy(CombatState, Shadow!);
-                if (!resetEnergy) carry = Math.Max(0, pcs.Energy);
+                // ★★ v0.2.1508（用户 2026-12-20：「根除骨 18/3 能量，很明显没修好」）：
+                //   `pcs.Energy` **不会随她出牌减少** —— `CardCmd.AutoPlay` 不扣费，我们只用
+                //   `ScriptEnergySpent` 记账（见上面第 366-370 行那条注释）。
+                //   所以 v0.2.1345 里「`carry = pcs.Energy`」等于把**整份预算**每回合重复累加：
+                //   实测 3 → 7 → 12 → 15 → 18 → 22 → 25…（冰淇淋 + 根除骨 X 费的根除直接 11×18）。
+                //   正确的「上回合实际剩多少」在 `PrepareTurn` 开头就算好了：`LeftoverEnergyLastTurn`
+                //   （= max(0, pcs.Energy − ScriptEnergySpent)，算完才把 ScriptEnergySpent 归零）。
+                if (!resetEnergy) carry = Math.Max(0, LeftoverEnergyLastTurn);
             }
             catch { carry = 0; }
             pcs.Energy = carry + Math.Max(0, energy) + plasma + charged + delayed;

@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1506 / 2026-12-20（快速 SL 加固：每场战斗开始复位「正在打哪张牌」栈 + 可命中敌人翻侧的 4 个深度计数（SL 会中途掐断上一场）；星星图标 / 塔罗宝石贴图缓存改成用前验活）";
+    public const string Tag = "v0.2.1508 / 2026-12-20（根除骨能量无限涨：`pcs.Energy` 不会随她出牌减少（AutoPlay 不扣费）⇒ 冰淇淋的「上回合剩多少」改用 `LeftoverEnergyLastTurn`(pcs.Energy − ScriptEnergySpent)，不再每回合把整份预算重复累加；同时把「死亡之舞」的 EnergyVar(2) 正确当成门槛值、不回能）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

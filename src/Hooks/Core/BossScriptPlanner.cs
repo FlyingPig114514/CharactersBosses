@@ -1321,7 +1321,16 @@ public static class BossScriptPlanner
                //   · 汇流 `Convergence`：本回合保留手牌，**下个回合**获得 1 能量；
                //   · 淬炼刀刃 `RefineBlade`：铸造之后**下个回合**获得 1 能量。
                //   不排除的话规划期会当成立刻回 1 费 ⇒ 该回合最后那张「隐秘藏品」被画成还能打。
-               || entry == "CONVERGENCE" || entry == "REFINE_BLADE";
+               || entry == "CONVERGENCE" || entry == "REFINE_BLADE"
+// ★★ v0.2.1507（用户 2026-12-20：根除骨 **7/3 能量**，`ERADICATE` 打出 `10×7`）：
+//   「死亡之舞」（`DanseMacabre`，亡灵契约师）的 `DynamicVars` 里也有一个 `EnergyVar(2)`，
+//   但那是**「每当你打出一张耗能 ≥ N 的牌」的门槛值**，不是「打出就回 2 费」
+//   （反编译 `DanseMacabrePower.AfterCardPlayed`：`card.EnergyCost.GetResolved() >= EnergyVar.Amount`
+//     → `CreatureCmd.GainBlock(...)`，给的是格挡）。
+//   而我们的「回能」补偿对**任何**带 `Energy` 变量的牌都 +N（本意是给「祭品」那种牌）
+//   ⇒ 她每打一张死亡之舞凭空多 2 费；根除骨身上还有**冰淇淋**（多余能量留到下回合）
+//   ⇒ 那 2 点被存下来 ⇒ 第 3 回合 3 + 4 = **7 费**、X 费的根除打 7 段。
+|| entry == "DANSE_MACABRE";
     }
 
     /// <summary>这张牌的 `Stars` 变量是「**下回合**获得」而不是现在就到手（汇流）。</summary>
