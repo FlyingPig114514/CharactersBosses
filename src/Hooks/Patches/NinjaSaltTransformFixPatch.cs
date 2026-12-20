@@ -42,6 +42,13 @@ internal static class NinjaSaltTransformFixPatch
 
     private static int _logs;
 
+    /// <summary>
+    /// 这一次 `TransformToRandom` 已经被本补丁接管（前缀置位、同一线程的后缀读它）。
+    /// 置位后 `NinjaBossTransformCopyPatch`（v0.2.1484 那层「变出来的牌复制给玩家」）就跳过，
+    /// 复制改由 <see cref="SwapAsync"/> 用**我们自己造的这张牌**直接做。
+    /// </summary>
+    internal static bool HandledThisCall;
+
     [HarmonyPrefix]
     private static bool Prefix(CardModel? original,
                                MegaCrit.Sts2.Core.Random.Rng rng,
@@ -50,6 +57,7 @@ internal static class NinjaSaltTransformFixPatch
     {
         try
         {
+            HandledThisCall = false;
             if (original == null) return true;
             if (original.Owner?.Creature?.Monster is not Monsters.NinjaJiahaoBoss boss) return true;
             if (!FromSaltStealth(out _)) return true;
@@ -66,33 +74,50 @@ internal static class NinjaSaltTransformFixPatch
             var made = combat.CreateCard(proto, owner);       // 她的那张（暗秽爬行）
             if (made == null) return true;
 
-            __result = SwapAsync(original, made, style);
+            HandledThisCall = true;
+            __result = SwapAsync(original, made, style, boss);
             if (_logs++ < 10)
                 Logger.Log($"[CharBoss] 拿盐弄模糊不清：变化结果固定成「暗秽爬行」" +
-                           $"（原版是随机牌；这张会被 I SEE YOU 复制给所有玩家）");
+                           $"（原版是随机牌；这张会直接复制给所有真人玩家）");
             return false;
         }
         catch (Exception e)
         {
+            HandledThisCall = false;
             Logger.Log("[CharBoss] 拿盐固定变化失败，按原版随机: " + e.Message);
             return true;
         }
     }
 
-    /// <summary>走原版 `CardCmd.Transform`（指定替换牌 ⇒ 不掷随机数），返回和原方法一样的 <see cref="Task"/>。</summary>
+    /// <summary>
+    /// 走原版 `CardCmd.Transform`（指定替换牌 ⇒ 不掷随机数），返回和原方法一样的 <see cref="Task"/>；
+    /// 变化完之后**直接把这张牌复制给所有真人玩家**（I SEE YOU）。
+    ///
+    /// ★★ v0.2.1499（用户 2026-12-20：「**刚刚拿盐弄模糊不清没有给玩家塞暗秽爬行**」）：
+    ///   v0.2.1484 那层复制是读 `await 结果.cardAdded` —— 实测 `CardCmd.Transform` 返回的结果里
+    ///   `cardAdded` 拿不到牌（日志里只有本补丁那一行、从来没有 `I SEE YOU：把「CRAWL」…`），
+    ///   于是玩家一张都没拿到。现在不再依赖返回值，用**我们自己造出来的 `made`** 去复制。
+    /// </summary>
     private static async Task<CardPileAddResult> SwapAsync(CardModel original, CardModel replacement,
-                                                           MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle style)
+                                                           MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle style,
+                                                           Monsters.NinjaJiahaoBoss boss)
     {
+        var res = default(CardPileAddResult);
         try
         {
-            var res = await CardCmd.Transform(original, replacement, style);
-            return res ?? default;
+            var r = await CardCmd.Transform(original, replacement, style);
+            res = r ?? default;
+            if (_logs++ < 20)
+                Logger.Log($"[CharBoss] 拿盐固定变化：Transform 完成 cardAdded=" +
+                           $"{(res.cardAdded == null ? "<null>" : NinjaShared.EntryOf(res.cardAdded))}");
         }
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 拿盐固定变化：Transform 抛异常（当作没变化）: " + e.Message);
-            return default;
         }
+        try { await LexJiahaoMechanics.GivePrintedToPlayersAsync(boss, replacement); }
+        catch (Exception e) { Logger.Log("[CharBoss] 拿盐：把变化牌塞给玩家失败: " + e.Message); }
+        return res;
     }
 
     /// <summary>

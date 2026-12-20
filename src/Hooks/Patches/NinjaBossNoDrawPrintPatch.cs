@@ -315,6 +315,13 @@ internal static class NinjaBossTransformCopyPatch
     {
         try
         {
+            // ★ v0.2.1499：「拿盐固定变化」那条补丁（`NinjaSaltTransformFixPatch`）接管了这一次调用时，
+            //   复制由它自己做（它手里有那张牌的实例，不依赖返回值）⇒ 这里让开，免得重复塞两张。
+            if (NinjaSaltTransformFixPatch.HandledThisCall)
+            {
+                NinjaSaltTransformFixPatch.HandledThisCall = false;
+                return;
+            }
             if (original == null) return;
             if (original.Owner?.Creature?.Monster is not Monsters.NinjaJiahaoBoss boss) return;
             var task = __result;

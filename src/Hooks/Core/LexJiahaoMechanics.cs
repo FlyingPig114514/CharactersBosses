@@ -258,20 +258,20 @@ internal static class LexJiahaoMechanics
     /// <summary>
     /// 这一回合第几张佛和神呐该给什么食物。
     ///
-    /// ★ v0.2.1497（用户 2026-12-20 的新剧本）：
-    ///   · T2：第 1 张勒里酥、其余大香蕉（不变）；
-    ///   · T7：勒里酥已换成大香蕉 ⇒ 本轮给大香蕉；
-    ///   · T9：勒里酥（不变）；
-    ///   · **T11：第 1 张勒里酥、第 2 张好荔枝**（用户原话「佛和神啊+（给玩家塞一张勒里酥）…
-    ///     佛和神啊+（给玩家塞一张好荔枝）」）。
+    /// ★ v0.2.1497（用户 2026-12-20 的新剧本，**第 2~6 回合的顺序后来又调过一次**）：
+    ///   · T3（原 T2）：第 1 张勒里酥、第 2 张大香蕉；
+    ///   · T7：勒里酥已换成大香蕉 ⇒ 给大香蕉；
+    ///   · T9：勒里酥；
+    ///   · **T11：第 1 张内蒙古区的大香蕉、第 2 张好荔枝**（用户 v0.2.1499 订正：第一张从勒里酥换成大香蕉）；
+    ///   · 其余回合（T2 / T4 / T6 / T8 / T10）：大香蕉。
     /// </summary>
     private static string FoodForTurn(int scriptTurn, int playIndex)
     {
         switch (scriptTurn)
         {
-            case 2: return playIndex == 0 ? "LeLiSu" : "MengguBanana";
+            case 3: return playIndex == 0 ? "LeLiSu" : "MengguBanana";
             case 9: return "LeLiSu";
-            case 11: return playIndex == 0 ? "LeLiSu" : "Lizhi";
+            case 11: return playIndex == 0 ? "MengguBanana" : "Lizhi";
             default: return "MengguBanana";
         }
     }

@@ -349,10 +349,49 @@ internal static class IntentGraphCompat
     //   调它自己的 `DrawMoveGlow` 画出来。
     private static MethodInfo? _mDrawMoveGlow;
 
+    /// <summary>上一次记过的「高亮落在哪一格」（只在变化时打日志，避免每帧刷屏）。</summary>
+    private static string _glowLogged = string.Empty;
+    private static bool _glowEnterLogged;
+
+    /// <summary>
+    /// 把「她此刻的第几回合」（1 起，可能是循环之后的第 12、13… 回合）**折成图里的格子下标**（0 起）。
+    ///
+    /// ★★ v0.2.1500（用户 2026-12-20）：以前高亮 / 当前回合判定都用 `TurnNumber - 1` 直接夹到最后一格 ⇒
+    ///   进入循环并走完第一个循环后，高亮永远停在循环最后一回合（嘉豪忍 = 第 11 格）。
+    ///   这里照 `BossScript.TurnAt` 的公式折回，并按 `LoopFrom` 的 0 起 / 1 起判据（同建图那边）对齐。
+    /// </summary>
+    private static int GraphTurnIndex(CharBossMonster boss, int n, out int loopFromEff)
+    {
+        loopFromEff = 0;
+        int loopLen = 0;
+        try
+        {
+            var script = boss.Def?.ScriptForAct(boss.ActIndex);
+            loopFromEff = script?.LoopFrom ?? 0;
+            loopLen = script?.LoopLength ?? 0;
+            // 与建图那边同一套「0 起 / 1 起」判据（见 v0.2.1470 的注释）
+            if (loopFromEff > 0 && loopLen > 0 && loopFromEff + loopLen == n) loopFromEff += 1;
+        }
+        catch { /* 忽略 */ }
+
+        int turnNo = Math.Max(1, boss.TurnNumber);
+        int turn = turnNo - 1;
+        if (loopFromEff > 0 && loopLen > 0 && turnNo >= loopFromEff)
+            turn = loopFromEff - 1 + (turnNo - loopFromEff) % loopLen;
+        if (turn < 0) turn = 0;
+        if (n > 0 && turn >= n) turn = n - 1;
+        return turn;
+    }
+
     private static bool DrawGlowPrefix(object __instance, object[] __args)
     {
         try
         {
+            if (!_glowEnterLogged)
+            {
+                _glowEnterLogged = true;
+                Logger.Log("[CharBoss] 意图状态机高亮：DrawGlow 被调用（前缀已生效）");
+            }
             if (_mDrawMoveGlow == null || __instance == null || __args == null || __args.Length == 0) return true;
             if (__args[0] is not System.Collections.IList moves || moves.Count == 0) return true;
             var monsterProp = __instance.GetType().GetProperty("Monster",
@@ -361,11 +400,19 @@ internal static class IntentGraphCompat
 
             var script = boss.Def?.ScriptForAct(boss.ActIndex);
             if (script == null) return true;
-            int turn = Math.Max(1, boss.TurnNumber) - 1;          // 0 起；玩家回合里 TurnNumber 已经是「即将到来的那一回合」
             int n = moves.Count;
-            if (turn < 0) turn = 0;
-            if (turn >= n) turn = n - 1;
-            string id = TurnLabel(turn, script.LoopFrom, script.LoopLength, script.LoopLabelOffset);
+            // ★★ v0.2.1500（用户 2026-12-20）：「**意图状态机的高亮（表示所处意图），进循环并完成第一个循环后
+            //   就一直停在循环的最后一回合了**」。
+            //   以前是 `turn = TurnNumber - 1` 再 `if (turn >= n) turn = n - 1` —— 直接把超出的回合号
+            //   **夹到最后一格**，于是第 12 回合以后（嘉豪忍 11 回合、循环 7~11）永远亮在最后一格。
+            //   现在先按 `LoopFrom / LoopLength` **折回循环**（与 `BossScript.TurnAt` 同一条公式），再夹。
+            int turn = GraphTurnIndex(boss, n, out int loopFromEff);
+            string id = TurnLabel(turn, loopFromEff, script.LoopLength, script.LoopLabelOffset);
+            if (!string.Equals(_glowLogged, id + "@" + boss.TurnNumber, StringComparison.Ordinal))
+            {
+                _glowLogged = id + "@" + boss.TurnNumber;
+                Logger.Log($"[CharBoss] 意图状态机高亮：她第 {boss.TurnNumber} 回合 ⇒ 点亮第 {turn + 1} 格（{id}）");
+            }
 
             foreach (var m in moves)
             {
@@ -1346,7 +1393,13 @@ internal static class IntentGraphCompat
         var exactEntries = new List<string>();      // ★ v0.2.1434：`boss.Plan` 里那些牌的 entry（判「这张会不会打」）
         try
         {
-            if (turnIndex >= 0 && boss.TurnNumber > 0 && turnIndex == boss.TurnNumber - 1)
+            // ★ v0.2.1500：这里的「当前回合」也要按**折回循环后**的下标比 —— 否则第二个循环开始后
+            //   （TurnNumber 已 ≥ 12）`turnIndex == TurnNumber - 1` 永远不成立 ⇒ 循环里的当前回合
+            //   拿不到规划器那份精确意图，数值退回近似值。
+            int nTurns = 0;
+            try { nTurns = boss.Def?.ScriptForAct(boss.ActIndex)?.Turns.Count ?? 0; } catch { nTurns = 0; }
+            if (turnIndex >= 0 && boss.TurnNumber > 0 &&
+                turnIndex == GraphTurnIndex(boss, nTurns > 0 ? nTurns : turnIndex + 1, out _))
             {
                 var plan = boss.Plan;
                 if (plan != null && plan.Count > 0)

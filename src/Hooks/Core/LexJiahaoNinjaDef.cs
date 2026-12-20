@@ -16,9 +16,10 @@ namespace CharacterBosses.Core;
 ///   <item>**遗物顺序**：准备背包挪到钗后面 ⇒ 藕盒 / 灯笼 / 棱彩宝石 / 骇人头盔 / 钗 / 准备背包（+ 涅奥的祝福）；</item>
 ///   <item>能量 4、手牌 5；血量走**涅奥口径**：68 + 120 + 180×2 = **548**（作者的 300 / 进阶 9 的 333 不再生效）。</item>
 ///   <item>**v0.2.1497 剧本大改**（用户 2026-12-20，逐条见各回合的注释）：
-///         T2 末尾加升龙（空手不烧牌）＋拿盐固定塞暗秽爬行；T3 去掉握握手；T4/T5 末尾各加一张防御；
-///         T7 勒里酥→内蒙古区大香蕉、防御→暗秽爬行；T8 末尾加防御；
-///         T10 改成 放血/龙火拳/双持(塞 2 张升龙)/升龙×2(各烧一张升龙)/防御；
+///         原第 6 回合（握握手→**防御**）挪到**第 2 回合**，原 2~5 回合顺延成 3~6 回合；
+///         拿盐固定塞暗秽爬行（T3/T7）；原 T2 末尾加升龙（空手不烧牌）；原 T3 去掉握握手；
+///         原 T4/T5 末尾各加一张防御；T7 勒里酥→内蒙古区大香蕉、防御→暗秽爬行；T8 末尾加防御；
+///         T10 改成 放血/龙火拳/双持+(塞 2 张升龙)/升龙×2(各烧一张升龙)/防御；
 ///         T11 改成 佛和神呐(塞勒里酥)/勒里酥/打击/防御/佛和神呐(塞好荔枝)/好荔枝/重振精神(空手)。</item>
 /// </list>
 ///
@@ -146,33 +147,36 @@ public static class LexJiahaoNinjaDef
             P(CBloodletting), P(CDualWield, true), P(CAlanWalker, true), P(CShakeShakeHands, true), P(CSecondWind),
             PrintHeld(CAlanWalker, true), PrintHeld(CAlanWalker, true)));
 
+        // ★★ v0.2.1497（用户 2026-12-20）：原「第 6 回合」挪到**第 2 回合**，并把那张握握手换成防御；
+        //   原来的 2~5 回合往后顺延成 3~6 回合。
+        turns.Add(Turn("T2 佛和神呐+香蕉+攻防（两张防御）",
+            P(CGodAndBuddha, true), P(CMengguBanana), P(CStrikeNinja), P(CDefendNinja), P(CDefendNinja)));
+
         // ★★ v0.2.1497（用户 2026-12-20）：
         //   · 末尾加一张「黑暗紊乱升龙」—— 此刻手牌已经空了 ⇒ 它一张牌都烧不到；
         //   · 「拿盐弄模糊不清」变化出来的那张**固定是暗秽爬行**
         //     （见 `Patches/NinjaSaltTransformFixPatch`，原来是随机牌）。
-        turns.Add(Turn("T2 佛和神呐+勒里酥+拿盐(塞暗秽爬行)+佛和神呐+香蕉+暗秽爬行+黑暗紊乱升龙(空手不烧牌)",
+        turns.Add(Turn("T3 佛和神呐+勒里酥+拿盐(塞暗秽爬行)+佛和神呐+香蕉+暗秽爬行+黑暗紊乱升龙(空手不烧牌)",
             P(CGodAndBuddha, true), P(CLeLiSu), P(CSaltStealth), P(CGodAndBuddha, true), P(CMengguBanana),
             P(CDarknessCrawl), P(CDarknessShoryuKen)));
 
         // v0.2.1497：移除「握握手，握握双手」
-        turns.Add(Turn("T3 导弹+炉石+佛和神呐+香蕉",
+        turns.Add(Turn("T4 导弹+炉石+佛和神呐+香蕉",
             P(CMambaMissile), P(CPlayHearthStone), P(CGodAndBuddha, true), P(CMengguBanana)));
 
         // v0.2.1497：末尾加一张「防御」
-        turns.Add(Turn("T4 防卫+离子手+升龙+大炮+防御",
-            P(CBladeDefence), P(CPlasmaHand), P(COiShengLong), P(CBlackZiCannon), P(CDefendNinja)));
+        turns.Add(Turn("T5 防卫+离子手+升龙+大炮+防御",
+            // ★★ v0.2.1499（用户 2026-12-20）：「**全难度升级离子手**」⇒ 两张离子手都写成升级版。
+            P(CBladeDefence), P(CPlasmaHand, true), P(COiShengLong), P(CBlackZiCannon), P(CDefendNinja)));
 
-        // ★★ v0.2.1486（用户 2026-12-19：「**第五回合的黑暗紊乱升龙应该固定烧神大力耶稣**」）：
+        // ★★ v0.2.1486（用户 2026-12-19：「**黑暗紊乱升龙应该固定烧神大力耶稣**」）：
         //   神大力耶稣这一格同时标 `HoldInstead`（照旧留在手里、这回合不打）+ `Burned`（点名「被烧掉」）。
         //   黑暗紊乱升龙忍术成立时会「随机烧手牌一张」（`Rng.CombatCardSelection.NextItem`），
         //   由 `Patches/NinjaHandRandomBurnPickPatch` 认 `Burned` 这张 ⇒ 固定烧神大力耶稣。
         // v0.2.1497：末尾再加一张「防御」。
-        turns.Add(Turn("T5 黑暗紊乱升龙+龙火拳+佛和神呐+香蕉（升龙烧神大力耶稣）+防御",
+        turns.Add(Turn("T6 黑暗紊乱升龙+龙火拳+佛和神呐+香蕉（升龙烧神大力耶稣）+防御",
             P(CDarknessShoryuKen), P(CDragonPunch), P(CGodAndBuddha, true), P(CMengguBanana),
             HoldBurn(CPowerJesus), P(CDefendNinja)));
-
-        turns.Add(Turn("T6 握握手+佛和神呐+香蕉+攻防",
-            P(CShakeShakeHands, true), P(CGodAndBuddha, true), P(CMengguBanana), P(CStrikeNinja), P(CDefendNinja)));
 
         // v0.2.1497（用户）：第 x 回合 —— 勒里酥换成内蒙古区大香蕉、防御换成暗秽爬行。
         turns.Add(Turn("T7 佛和神呐+香蕉+拿盐(塞暗秽爬行)+暗秽爬行",
@@ -180,7 +184,7 @@ public static class LexJiahaoNinjaDef
 
         // v0.2.1497：末尾加一张「防御」（炉石照旧摆手里不出）。
         turns.Add(Turn("T8 导弹+离子手+握握手+防御",
-            P(CMambaMissile), P(CPlasmaHand), P(CShakeShakeHands, true), Hold(CPlayHearthStone), P(CDefendNinja)));
+            P(CMambaMissile), P(CPlasmaHand, true), P(CShakeShakeHands, true), Hold(CPlayHearthStone), P(CDefendNinja)));
 
         turns.Add(Turn("T9 防卫+升龙+佛和神呐+攻防",
             P(CBladeDefence), P(COiShengLong), P(CGodAndBuddha, true), P(CLeLiSu), P(CStrikeNinja), P(CDefendNinja)));
@@ -207,15 +211,16 @@ public static class LexJiahaoNinjaDef
             P(CDarknessShoryuKen), P(CDarknessShoryuKen),
             P(CDefendNinja)));
 
-        // ★★ v0.2.1497（用户）：「x+4 回合改为 佛和神啊+（给玩家塞一张勒里酥）、勒里酥、打击、防御、
-        //   佛和神啊+（给玩家塞一张好荔枝）、好荔枝、重振精神（什么也没有烧掉）」。
+        // ★★ v0.2.1499（用户 2026-12-20）：「x+4 回合改为 佛和神啊+（给玩家塞内蒙古区的大香蕉）、
+        //   内蒙古区的大香蕉、佛和神啊+（给玩家塞好荔枝）、好荔枝、重振精神（什么都不烧）」。
+        //   （上一版这里是 勒里酥/勒里酥/打击/防御/…，用户把第一张食物换成大香蕉并删掉打击与防御。）
         //   · 两张「佛和神呐+」给玩家的食物由 `LexJiahaoMechanics.FoodForTurn` 点名：
-        //     本回合第 1 张 → 勒里酥、第 2 张 → 好荔枝（`Lizhi`）；
-        //   · 两种食物本来就在手牌里（下面两条），所以佛和神呐走「沿用手里已有的那张」那一支，
+        //     本回合第 1 张 → 内蒙古区的大香蕉、第 2 张 → 好荔枝（`Lizhi`）；
+        //   · 两种食物本来就在手牌里，所以佛和神呐走「沿用手里已有的那张」那一支，
         //     再经 I SEE YOU 复制给所有玩家；
-        //   · 末尾的「重振精神」出手时手牌已经空了 ⇒ 一张都烧不到（用户原话「什么也没有烧掉」）。
-        turns.Add(Turn("T11 佛和神呐(塞勒里酥)+勒里酥+打击+防御+佛和神呐(塞好荔枝)+好荔枝+重振精神(空手)",
-            P(CGodAndBuddha, true), P(CLeLiSu), P(CStrikeNinja), P(CDefendNinja),
+        //   · 末尾的「重振精神」出手时手牌已经空了 ⇒ 一张都烧不到（用户原话「什么都不烧」）。
+        turns.Add(Turn("T11 佛和神呐(塞大香蕉)+大香蕉+佛和神呐(塞好荔枝)+好荔枝+重振精神(空手)",
+            P(CGodAndBuddha, true), P(CMengguBanana),
             P(CGodAndBuddha, true), P(CLizhi), P(CSecondWind)));
 
         return new BossScript { Turns = turns, LoopFrom = 7, LoopLength = 5 };
