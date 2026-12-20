@@ -1,4 +1,4 @@
-{
+﻿{
     "BOSS_SYNC_POWER.title":  "Synchronize",
     "BOSS_SYNC_POWER.description":  "Whenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nThe first time you draw a Status card each turn, Exhaust it, draw 1 card and gain 1 Energy.\nคำเตือน: [gold]Smokestack[/gold] และ [gold]มีดเปิดจดหมาย[/gold]สร้างความเสียหายที่ไม่มีแหล่งที่มา สิ่งอัญเชิญที่มี “Die for You หรือ ความภักดีของวาปี” จะไม่รับความเสียหายนั้นแทนคุณ",
     "DEVIATION_POWER.title":  "อคติทางการรู้คิด",
@@ -8,7 +8,7 @@
     "SLEEVE_TRICK_POWER.description":  "ทุกเทิร์น ครั้งแรกที่คุณเล่นการ์ดที่มีค่าใช้จ่าย 2 ขึ้นไป เพิ่ม[gold]มีดสั้น[/gold] 3 ใบลงใน[gold]มือ[/gold]ของนักฆ่าแห่งความเงียบ",
     "POISON_STRIKE_POWER.title":  "จู่โจมอาบพิษ",
     "POISON_STRIKE_POWER.description":  "[gold]พิษ[/gold]จะคำนวณตอนจบเทิร์นของคุณแทน และความเสียหายนั้นถูก[gold]บล็อก[/gold]ต้านได้\nทุกครั้งที่สร้างความเสียหายที่ไม่ถูกบล็อกใส่ศัตรู ให้ย้าย[gold]พิษ[/gold]ของตัวเอง 1 หน่วยไปยังเป้าหมาย\nคำเตือน: [gold]พิษ[/gold]เป็นความเสียหายต่อเนื่อง สิ่งอัญเชิญที่มี “Die for You หรือ ความภักดีของวาปี” จะไม่รับความเสียหายนั้นแทนคุณ",
-    "NOT_YET_POWER.description":  "ทุกครั้งที่[gold]บล็อก[/gold]ของคุณจะหายไปตอนเริ่มต้นเทิร์น มันจะหักลบ[gold]อายุขัย[/gold]จำนวนเท่ากันแทน\nเมื่อเทิร์นของคุณใกล้จะจบ หาก[gold]อายุขัย[/gold]จะฆ่าคุณ ให้ใช้[gold]บล็อก[/gold]และ HP ของสิ่งอัญเชิญหักลบ[gold]อายุขัย[/gold]ทันที จนกว่า[gold]อายุขัย[/gold]จะฆ่าคุณไม่ได้อีก",
+    "NOT_YET_POWER.description":  "ทุกครั้งที่[gold]บล็อก[/gold]ของคุณจะหายไปตอนเริ่มต้นเทิร์น มันจะหักลบ[gold]อายุขัย[/gold]จำนวนเท่ากันแทน\nเมื่อเทิร์นของคุณใกล้จะจบ หาก[gold]อายุขัย[/gold]จะฆ่าคุณ ให้ใช้[gold]บล็อก[/gold]และ HP ของสัตว์เลี้ยงหักลบ[gold]อายุขัย[/gold]ทันที จนกว่า[gold]อายุขัย[/gold]จะฆ่าคุณไม่ได้อีก",
     "KNOW_THY_PLACE_POWER.description":  "ทุกครั้งที่ Regent สูญเสีย HP 25 ในเทิร์นเดียว เขาจะสูญเสีย[gold]หลอมสร้าง[/gold] 5 จากนั้นผู้เล่นทุกคนจะสูญเสีย[gold]ความแข็งแรง[/gold] 1 ในเทิร์นนี้ ทำงานได้สูงสุด 3 ครั้งต่อเทิร์น",
     "KNOW_THY_PLACE_POWER.title":  "รู้จักที่ของตน",
     "RESONANCE_POWER.title":  "สั่นพ้อง",
@@ -107,7 +107,7 @@
     "BOSS_RAINBOW_POWER.description_dread":  "Every 5 orbs the Defect generates, it gains 2 Focus. Its Dark orbs do not trigger their passive.\nWarning: Glass orbs deal damage from no source; summons with [gold]Die for You หรือ ความภักดีของวาปี[/gold] will not take it for you.",
     "BOSS_ALL_FOR_ONE_POWER.description_dread":  "The Defect [gold]All for One[/gold] only puts 0-cost [gold]Attacks[/gold] from its [gold]Discard Pile[/gold] into its [gold]Hand[/gold], instead of every 0-cost card.\nWhenever one of its cards returns from its Discard Pile to its Hand, ALL units gain 1 [gold]Strength[/gold].\nOn turns 4 and 9 it also plays an upgraded [gold]Feeding Frenzy[/gold] right after [gold]All for One[/gold].",
     "BOSS_SYNC_POWER.description_dread":  "Whenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nคำเตือน: [gold]Smokestack[/gold] และ [gold]มีดเปิดจดหมาย[/gold]สร้างความเสียหายที่ไม่มีแหล่งที่มา สิ่งอัญเชิญที่มี “Die for You หรือ ความภักดีของวาปี” จะไม่รับความเสียหายนั้นแทนคุณ",
-    "NOT_YET_POWER.description_dread":  "ทุกครั้งที่[gold]บล็อก[/gold]ของคุณจะหายไปตอนเริ่มต้นเทิร์น มันจะหักลบ[gold]อายุขัย[/gold]จำนวนเท่ากันแทน\nOn Dread the rule above still applies, but the safety net that spent Block and summons to cancel Doom at the end of your turn no longer exists.",
+    "NOT_YET_POWER.description_dread":  "ทุกครั้งที่[gold]บล็อก[/gold]ของคุณจะหายไปตอนเริ่มต้นเทิร์น มันจะหักลบ[gold]อายุขัย[/gold]จำนวนเท่ากันแทน\nOn Dread the rule above still applies, but the safety net that spent Block and pet to cancel Doom at the end of your turn no longer exists.",
     "BOSS_SOUL_BOUND_POWER.description_dread":  "การ์ดที่คุณจั่วในเทิร์นจะนับเป็นการจั่วของนักปลุกผีผูกจิตด้วย (เพิ่มตัวนับของ[gold]กลไกอัตโนมัติ[/gold]และความเสียหายของ Death March)\nOn Dread the cards you draw at the start of every turn count too (they also raise the Automation counter and Death March damage).",
     "BORROWED_TIME_BOSS_POWER.description_dread":  "ทุกครั้งที่คุณใช้ [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]6 ค่าใช้จ่ายของการ์ดทั้งหมดของคุณในเทิร์นนี้จะเพิ่มขึ้น 1 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img] และนักปลุกผีผูกจิตจะได้รับ [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img] 1",
     "BOSS_DEVOUR_LIFE_POWER.description_dread":  "Whenever the Necrobinder applies a debuff, she gains [gold]6[/gold] Block.\nHer [gold]Sleight of Flesh[/gold] is upgraded: each stack deals [gold]13[/gold] instead of [gold]9[/gold].\n[gold]โล่ป้องของเธอ[/gold] จะทำงานเมื่อเริ่มตาของเธอ โดยอิงจากเกราะที่เธอมีตอนนั้น.\n[red]Warning: [/red][gold]Sleight of Flesh[/gold] กับ [gold]โล่ป้อง[/gold] deals unpowered damage from no source: summons with [gold]Die for You หรือ ความภักดีของวาปี[/gold] will not absorb it for you.",
@@ -185,6 +185,7 @@
   "PET_DEBUFF_IMMUNITY_POWER.title": "ไร้ที่ติ",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet}ไม่ได้รับผลกระทบจากผลเชิงลบ",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "สิ่งอัญเชิญนี้",
+  "PET_ORB_GUARD_POWER.title": "ผู้พิทักษ์",   "PET_ORB_GUARD_POWER.description": "ลูกแก้วสายฟ้าและลูกแก้วความมืดของศัตรูจะโจมตี{Pet}ก่อน",   "PET_ORB_GUARD_POWER.pet_default": "สัตว์เลี้ยงนี้",
     "INSTINCT_REACTION_POWER.title":  "สัญชาตญาณ",
     "INSTINCT_REACTION_POWER.description":  "เมื่อเริ่มการต่อสู้ คุณได้รับ[gold]ใบมีดไร้ที่สิ้นสุด[/gold] [blue]1[/blue] ระดับ\nทุกครั้งที่คุณเล่น[gold]การ์ดโจมตี[/gold] Silent จะทิ้ง 1 ใบและจั่ว 1 ใบ การ์ดที่จั่วหรือทิ้งด้วยวิธีนี้นับเป็นการจั่วหรือทิ้งในเทิร์นของเธอ\nทุกครั้งที่ Silent เล่น[gold]Grand Finale[/gold] เพิ่มมีดสั้น 3 ใบลงใน[gold]กองทิ้ง[/gold]ของผู้เล่นทุกคน",
     "INSTINCT_REACTION_POWER.description_dread":  "เมื่อเริ่มการต่อสู้ คุณได้รับ[gold]ใบมีดไร้ที่สิ้นสุด[/gold] [blue]2[/blue] ระดับ\nทุกครั้งที่คุณเล่น[gold]การ์ดโจมตี[/gold] Silent จะทิ้ง 1 ใบและจั่ว 1 ใบ การ์ดที่จั่วหรือทิ้งด้วยวิธีนี้นับเป็นการจั่วหรือทิ้งในเทิร์นของเธอ\nทุกครั้งที่ Silent เล่น[gold]Grand Finale[/gold] เพิ่มมีดสั้น 3 ใบลงใน[gold]กองจั่ว[/gold]ของผู้เล่นทุกคน",

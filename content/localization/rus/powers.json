@@ -1,4 +1,4 @@
-{
+﻿{
     "BOSS_SYNC_POWER.title":  "Synchronize",
     "BOSS_SYNC_POWER.description":  "Whenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nThe first time you draw a Status card each turn, Exhaust it, draw 1 card and gain 1 Energy.\nВНИМАНИЕ: «[gold]Дымоход[/gold]» и «[gold]Нож для писем[/gold]» наносят урон без источника — призванное существо с «Друзья до гроба или Верность Вапи» не поглотит этот урон за вас.",
     "DEVIATION_POWER.title":  "Предвзятость",
@@ -8,7 +8,7 @@
     "SLEEVE_TRICK_POWER.description":  "Каждый ход, когда вы впервые разыгрываете карту стоимостью 2 и выше, добавьте 3 «Заточки» в руку Безмолвной.",
     "POISON_STRIKE_POWER.title":  "Отравленный удар",
     "POISON_STRIKE_POWER.description":  "Яд теперь срабатывает в конце вашего хода, и его урон можно заблокировать.\nКаждый раз, когда врагу наносится незаблокированный урон, перенесите 1 яда с нанесшего урон на цель.\nВНИМАНИЕ: яд — это урон со временем, поэтому призванное существо с «Друзья до гроба или Верность Вапи» не поглотит его за вас.",
-    "NOT_YET_POWER.description":  "Каждый раз, когда ваша защита должна исчезнуть в начале хода, она вместо этого гасит столько же злого рока.\nКогда ваш ход подходит к концу и злой рок должен вас убить, ваша защита и ОЗ призванных существ сразу гасят злой рок, пока он не перестанет быть смертельным.",
+    "NOT_YET_POWER.description":  "Каждый раз, когда ваша защита должна исчезнуть в начале хода, она вместо этого гасит столько же злого рока.\nКогда ваш ход подходит к концу и злой рок должен вас убить, ваша защита и ОЗ питомцев сразу гасят злой рок, пока он не перестанет быть смертельным.",
     "KNOW_THY_PLACE_POWER.description":  "Каждый раз, когда Наследник теряет 25 ОЗ за один ход, он теряет 5 ед. Закалки, после чего все игроки теряют 1 силы в этот ход. Не более 3 раз за ход.",
     "KNOW_THY_PLACE_POWER.title":  "Знай свое место",
     "RESONANCE_POWER.title":  "Резонанс",
@@ -107,7 +107,7 @@
     "BOSS_RAINBOW_POWER.description_dread":  "Every 5 orbs the Defect generates, it gains 2 Focus. Its Dark orbs do not trigger their passive.\nWarning: Glass orbs deal damage from no source; summons with [gold]Die for You или Верность Вапи[/gold] will not take it for you.",
     "BOSS_ALL_FOR_ONE_POWER.description_dread":  "The Defect [gold]All for One[/gold] only puts 0-cost [gold]Attacks[/gold] from its [gold]Discard Pile[/gold] into its [gold]Hand[/gold], instead of every 0-cost card.\nWhenever one of its cards returns from its Discard Pile to its Hand, ALL units gain 1 [gold]Strength[/gold].\nOn turns 4 and 9 it also plays an upgraded [gold]Feeding Frenzy[/gold] right after [gold]All for One[/gold].",
     "BOSS_SYNC_POWER.description_dread":  "Whenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nВНИМАНИЕ: «[gold]Дымоход[/gold]» и «[gold]Нож для писем[/gold]» наносят урон без источника — призванное существо с «Друзья до гроба или Верность Вапи» не поглотит этот урон за вас.",
-    "NOT_YET_POWER.description_dread":  "Каждый раз, когда ваша защита должна исчезнуть в начале хода, она вместо этого гасит столько же злого рока.\nOn Dread the rule above still applies, but the safety net that spent Block and summons to cancel Doom at the end of your turn no longer exists.",
+    "NOT_YET_POWER.description_dread":  "Каждый раз, когда ваша защита должна исчезнуть в начале хода, она вместо этого гасит столько же злого рока.\nOn Dread the rule above still applies, but the safety net that spent Block and pet to cancel Doom at the end of your turn no longer exists.",
     "BOSS_SOUL_BOUND_POWER.description_dread":  "Карты, которые вы добираете за ход, также считаются добытыми Призывающей (это увеличивает счетчик «Автоматизации» и урон «Похоронного марша»).\nOn Dread the cards you draw at the start of every turn count too (they also raise the Automation counter and Death March damage).",
     "BORROWED_TIME_BOSS_POWER.description_dread":  "Каждый раз, когда вы тратите 6 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img], ваши карты стоят в этот ход на 1 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img] больше, а Призывающая получает 1 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img].",
     "BOSS_DEVOUR_LIFE_POWER.description_dread":  "Whenever the Necrobinder applies a debuff, she gains [gold]6[/gold] Block.\nHer [gold]Sleight of Flesh[/gold] is upgraded: each stack deals [gold]13[/gold] instead of [gold]9[/gold].\nЕё [gold]Парирующий щит[/gold] теперь срабатывает в начале её хода — по тому блоку, который у неё есть в этот момент.\n[red]Warning: [/red][gold]Sleight of Flesh[/gold] и [gold]Парирующий щит[/gold] deals unpowered damage from no source: summons with [gold]Die for You или Верность Вапи[/gold] will not absorb it for you.",
@@ -185,6 +185,7 @@
   "PET_DEBUFF_IMMUNITY_POWER.title": "Безупречность",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} не подвержен негативным эффектам.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Этот призыв",
+  "PET_ORB_GUARD_POWER.title": "Охранник",   "PET_ORB_GUARD_POWER.description": "Вражеские сферы молнии и тьмы атакуют {Pet} в первую очередь.",   "PET_ORB_GUARD_POWER.pet_default": "этот питомец",
     "INSTINCT_REACTION_POWER.title":  "Инстинкт",
     "INSTINCT_REACTION_POWER.description":  "В начале боя вы получаете [blue]1[/blue] слой [gold]Бесконечных клинков[/gold].\nКаждый раз, когда вы разыгрываете [gold]Атаку[/gold], Тишина сбрасывает 1 карту и берёт 1 карту. Карты, взятые или сброшенные таким образом, считаются взятыми или сброшенными в её ход.\nКаждый раз, когда Тишина разыгрывает [gold]Гранд-финал[/gold], добавьте 3 кинжала в [gold]стопку сброса[/gold] всех игроков.",
     "INSTINCT_REACTION_POWER.description_dread":  "В начале боя вы получаете [blue]2[/blue] слоя [gold]Бесконечных клинков[/gold].\nКаждый раз, когда вы разыгрываете [gold]Атаку[/gold], Тишина сбрасывает 1 карту и берёт 1 карту. Карты, взятые или сброшенные таким образом, считаются взятыми или сброшенными в её ход.\nКаждый раз, когда Тишина разыгрывает [gold]Гранд-финал[/gold], добавьте 3 кинжала в [gold]колоду добора[/gold] всех игроков.",

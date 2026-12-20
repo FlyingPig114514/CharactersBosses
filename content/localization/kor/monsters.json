@@ -1,4 +1,4 @@
-{
+﻿{
     "DEFECT_BOSS.status":  "State Machine\nWhenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nThe first time you draw a Status card each turn, Exhaust it, draw 1 card and gain 1 Energy.\n경고: [gold]배기 장치[/gold]와 [gold]편지 칼[/gold]은 근원이 없는 피해이므로, \u0027살신성인\u0027을 지닌 소환물이 대신 받아 주지 않습니다. «바피의 충성» 소환물도 대신 받지 않는다.",
     "DEFECT_BOSS.status_dread":  "State Machine\nWhenever the Defect generates a Status card, a copy of it is also added to your discard pile.\n경고: [gold]배기 장치[/gold]와 [gold]편지 칼[/gold]은 근원이 없는 피해이므로, \u0027살신성인\u0027을 지닌 소환물이 대신 받아 주지 않습니다. «바피의 충성» 소환물도 대신 받지 않는다.",
     "IRONCLAD_BOSS.name":  "아이언클래드",
@@ -45,7 +45,7 @@
     "SILENT_BOSS.sly":  "운명 공유\n침묵의 사냥꾼이 매 턴 처음으로 카드를 버릴 때, 당신은 \u0027운명 공유\u0027를 1중첩 얻습니다: 다음 턴 시작 시 중첩 수만큼 손패를 버립니다.",
     "SILENT_BOSS.sly_dread":  "운명 공유\n침묵의 사냥꾼이 매 턴 처음으로 카드를 버릴 때, 당신은 \u0027운명 공유\u0027를 2중첩 얻습니다: 다음 턴 시작 시 중첩 수만큼 손패를 버립니다.",
     "SILENT_BOSS.special_act2":  "독 묻은 찌르기\n중독은 내 턴이 끝날 때 정산되며, 그 피해는 방어도로 막을 수 있습니다.\n적에게 막히지 않은 피해를 줄 때마다 자신의 중독 1을 대상에게 옮깁니다.",
-    "NECROBINDER_BOSS.special":  "아직 때가 아니다\n내 턴 시작 시 방어도가 사라지려 할 때, 대신 같은 양의 종말을 상쇄합니다.\n내 턴이 끝나려 할 때 종말 때문에 죽게 된다면, 종말로 더 이상 죽지 않게 될 때까지 방어도와 소환물의 체력으로 종말을 즉시 상쇄합니다.",
+    "NECROBINDER_BOSS.special":  "아직 때가 아니다\n내 턴 시작 시 방어도가 사라지려 할 때, 대신 같은 양의 종말을 상쇄합니다.\n내 턴이 끝나려 할 때 종말 때문에 죽게 된다면, 종말로 더 이상 죽지 않게 될 때까지 방어도와 펫의 체력으로 종말을 즉시 상쇄합니다.",
     "NECROBINDER_BOSS.soul_bound":  "영혼 유대\n당신이 턴 중에 카드를 뽑으면 네크로바인더가 뽑은 것으로도 취급됩니다(\u0027자동화\u0027의 카운트와 \u0027죽음의 행진\u0027의 피해가 증가합니다).",
     "REGENT_BOSS.special":  "네 주제를 알라\n리젠트가 한 턴에 체력을 25 잃을 때마다 단조를 5 잃고, 이어서 모든 플레이어가 이번 턴 힘을 1 잃습니다. 턴마다 최대 3회.",
     "REGENT_BOSS.stellar":  "별들의 집회\n리젠트가 \u0027보존\u0027을 얻을 때마다 모든 플레이어가 \u0027보존\u0027과 다음 턴 에너지를 얻습니다.\n경고: 블랙홀은 근원이 없는 피해이므로, \u0027살신성인\u0027을 지닌 소환물이 대신 받아 주지 않습니다. «바피의 충성» 소환물도 대신 받지 않는다.",
@@ -195,7 +195,7 @@
     "NECROBINDER_BOSS.borrowed_time_dread":  "연명\n당신이 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]6을 소모할 때마다, 이번 턴 당신의 모든 카드 비용이 1[img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img] 증가하고, 네크로바인더가 1[img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]을 얻습니다.",
     "REGENT_BOSS.comet_dread":  "혜성\n리젠트가 잔해를 생성할 때마다 대신 당신의 버린 카드 더미에 추가합니다.\n당신이 잔해를 사용할 때마다 모든 플레이어의 모든 약화와 취약을 제거합니다.",
     "REGENT_BOSS.special_dread":  "네 주제를 알라\nWhenever the Regent loses [gold]25[/gold] HP in a single turn, all players lose [gold]1[/gold] Strength this turn.\nOn Dread he no longer loses Forge from this, and there is no per-turn trigger limit.",
-    "NECROBINDER_BOSS.special_dread":  "아직 때가 아니다\n내 턴 시작 시 방어도가 사라지려 할 때, 대신 같은 양의 종말을 상쇄합니다.\nOn Dread the rule above still applies, but the safety net that spent Block and summons to cancel Doom at the end of your turn no longer exists.",
+    "NECROBINDER_BOSS.special_dread":  "아직 때가 아니다\n내 턴 시작 시 방어도가 사라지려 할 때, 대신 같은 양의 종말을 상쇄합니다.\nOn Dread the rule above still applies, but the safety net that spent Block and pet to cancel Doom at the end of your turn no longer exists.",
     "REGENT_BOSS.stellar_dread":  "별들의 집회\n리젠트가 '보존'을 얻을 때마다 모든 플레이어가 '보존'을 얻습니다.\n경고: 블랙홀은 근원이 없는 피해이므로, '살신성인' 또는 «바피의 충성»을 지닌 소환물이 대신 받아 주지 않습니다.",
     "REGENT_BOSS.orbital_dread":  "Orbital Bombardment\nAt the start of combat you gain [gold]1[/gold] [gold]Spectrum Shift[/gold].\nOn [gold]turn 1[/gold] the Regent drinks 2 [gold]Mazaleth's Gift[/gold] and plays [gold]1[/gold] [gold]Bombardment[/gold], then is Stunned.\nAfter [gold]5[/gold] of your turns in which you played a colorless card, the Regent wakes up and [gold]Bombardment[/gold] starts hitting the Regent himself.",
     "REGENT_BOSS.minion_dread":  "Call to Arms\n[gold]Dive Bomb Minion[/gold] keeps its damage at [gold]16[/gold] (the upgraded copy is 16 too).\nWhenever the Regent plays a Minion card and has fewer than [gold]1[/gold] minions, he summons the matching minion instead.\nWhenever the Regent gains Strength from a card, his other allies gain the same amount.\nSo on some turns the Regent always plays a [gold]Minion Dive Bomb[/gold] that hits you directly.",

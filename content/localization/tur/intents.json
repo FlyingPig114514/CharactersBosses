@@ -5,6 +5,6 @@
     "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
     "JUDGEMENT.title": "Hüküm",
     "JUDGEMENT.description": "This enemy will kill you immediately.",
-    "SOURCELESS_ATTACK.description": "Bu düşman [gold]saldırmayı[/gold] planlıyor{IsAoE: (herkes)|}: [blue]{Damage}[/blue] hasar{Repeat:plural:| [blue]{}[/blue] kez} [gold]kaynaksız hasar[/gold]. Bu hasarı senin uşakların üstlenmez.",
+    "SOURCELESS_ATTACK.description": "Bu düşman [gold]saldırmayı[/gold] planlıyor{IsAoE: (herkes)|}: [blue]{Damage}[/blue] hasar{Repeat:plural:| [blue]{}[/blue] kez} [gold]kaynaksız hasar[/gold]. Bu hasarı evcil hayvanın üstlenmez.",
     "GIVE_CARDS.description": "这个敌人将会给你[blue]{Cards}[/blue]张牌。"
 }

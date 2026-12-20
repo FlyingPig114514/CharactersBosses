@@ -1,4 +1,4 @@
-{
+﻿{
     "DEFECT_BOSS.status":  "State Machine\nWhenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nThe first time you draw a Status card each turn, Exhaust it, draw 1 card and gain 1 Energy.\n警告：[gold]煙突[/gold]と[gold]レターオープナー[/gold]は発生源のないダメージのため、「身代わり」を持つ召喚物はあなたの代わりに受けません。 「ヴァピの忠誠」を持つ召喚物も身代わりにならない。",
     "DEFECT_BOSS.status_dread":  "State Machine\nWhenever the Defect generates a Status card, a copy of it is also added to your discard pile.\n警告：[gold]煙突[/gold]と[gold]レターオープナー[/gold]は発生源のないダメージのため、「身代わり」を持つ召喚物はあなたの代わりに受けません。 「ヴァピの忠誠」を持つ召喚物も身代わりにならない。",
     "IRONCLAD_BOSS.name":  "アイアンクラッド",
@@ -45,7 +45,7 @@
     "SILENT_BOSS.sly":  "運命共有\n静寂の者が毎ターン最初にカードを捨てた時、あなたは「運命共有」を1スタック得る：次のターン開始時、スタック数と同じ枚数の手札を捨てる。",
     "SILENT_BOSS.sly_dread":  "運命共有\n静寂の者が毎ターン最初にカードを捨てた時、あなたは「運命共有」を2スタック得る：次のターン開始時、スタック数と同じ枚数の手札を捨てる。",
     "SILENT_BOSS.special_act2":  "毒の刺撃\n毒はあなたのターン終了時に精算され、そのダメージはブロックで防げる。\n敵に未ブロックのダメージを与えるたび、自身の毒を1点、対象に移す。",
-    "NECROBINDER_BOSS.special":  "時は未だ来ず\nあなたのブロックがターン開始で消える時、代わりに同じ値の[gold]破滅[/gold]を相殺する。\nあなたのターンが終わろうとする時、[gold]破滅[/gold]であなたが死ぬ場合、ブロックと召喚物のHPで、[gold]破滅[/gold]で死ななくなるまで相殺する。",
+    "NECROBINDER_BOSS.special":  "時は未だ来ず\nあなたのブロックがターン開始で消える時、代わりに同じ値の[gold]破滅[/gold]を相殺する。\nあなたのターンが終わろうとする時、[gold]破滅[/gold]であなたが死ぬ場合、ブロックとペットのHPで、[gold]破滅[/gold]で死ななくなるまで相殺する。",
     "NECROBINDER_BOSS.soul_bound":  "魂の拘束\nターン中にあなたがカードを引く時、それはネクロバインダーが引いたものとして扱われる（「オートメーション」のカウントと「死の行進」のダメージが増える）。",
     "REGENT_BOSS.special":  "身の程を知れ\nリージェントが1ターンに25HPを失うたび、彼は[gold]鍛造[/gold]を5失い、その後、全プレイヤーはこのターン[gold]筋力[/gold]を1失う。1ターンに最大3回。",
     "REGENT_BOSS.stellar":  "星々の集い\nリージェントが「[gold]保留[/gold]」を得るたび、全プレイヤーは「[gold]保留[/gold]」と次ターンのエナジーを得る。\n警告：ブラックホールは発生源のないダメージのため、「身代わり」を持つ召喚物はあなたの代わりに受けません。 「ヴァピの忠誠」を持つ召喚物も身代わりにならない。",
@@ -195,7 +195,7 @@
     "NECROBINDER_BOSS.borrowed_time_dread":  "前借り\nあなたが[img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]を6消費するたび、このターンあなたのカードのコストが1増え、ネクロバインダーは[img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]を1得る。",
     "REGENT_BOSS.comet_dread":  "彗星\nリージェントが[gold]デブリ[/gold]を生成するたび、代わりにあなたの捨て札に加える。\nあなたが[gold]デブリ[/gold]をプレイするたび、全プレイヤーの[gold]脱力[/gold]と[gold]弱体[/gold]をすべて除去する。",
     "REGENT_BOSS.special_dread":  "身の程を知れ\nWhenever the Regent loses [gold]25[/gold] HP in a single turn, all players lose [gold]1[/gold] Strength this turn.\nOn Dread he no longer loses Forge from this, and there is no per-turn trigger limit.",
-    "NECROBINDER_BOSS.special_dread":  "時は未だ来ず\nあなたのブロックがターン開始で消える時、代わりに同じ値の[gold]破滅[/gold]を相殺する。\nOn Dread the rule above still applies, but the safety net that spent Block and summons to cancel Doom at the end of your turn no longer exists.",
+    "NECROBINDER_BOSS.special_dread":  "時は未だ来ず\nあなたのブロックがターン開始で消える時、代わりに同じ値の[gold]破滅[/gold]を相殺する。\nOn Dread the rule above still applies, but the safety net that spent Block and pet to cancel Doom at the end of your turn no longer exists.",
     "REGENT_BOSS.stellar_dread":  "星々の集い\nリージェントが「[gold]保留[/gold]」を得るたび、全プレイヤーは「[gold]保留[/gold]」を得る。\n警告：ブラックホールは発生源のないダメージのため、「身代わり」または「ヴァピの忠誠」を持つ召喚物はあなたの代わりに受けません。",
     "REGENT_BOSS.orbital_dread":  "Orbital Bombardment\nAt the start of combat you gain [gold]1[/gold] [gold]Spectrum Shift[/gold].\nOn [gold]turn 1[/gold] the Regent drinks 2 [gold]Mazaleth's Gift[/gold] and plays [gold]1[/gold] [gold]Bombardment[/gold], then is Stunned.\nAfter [gold]5[/gold] of your turns in which you played a colorless card, the Regent wakes up and [gold]Bombardment[/gold] starts hitting the Regent himself.",
     "REGENT_BOSS.minion_dread":  "Call to Arms\n[gold]Dive Bomb Minion[/gold] keeps its damage at [gold]16[/gold] (the upgraded copy is 16 too).\nWhenever the Regent plays a Minion card and has fewer than [gold]1[/gold] minions, he summons the matching minion instead.\nWhenever the Regent gains Strength from a card, his other allies gain the same amount.\nSo on some turns the Regent always plays a [gold]Minion Dive Bomb[/gold] that hits you directly.",

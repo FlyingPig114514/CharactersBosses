@@ -5,6 +5,6 @@
     "TEMPTATION.description": "Dieser Gegner gibt dir einen positiven Effekt, um einen starken Effekt zu erhalten.",
     "JUDGEMENT.title": "Urteil",
     "JUDGEMENT.description": "Dieser Gegner tötet dich sofort.",
-    "SOURCELESS_ATTACK.description": "Dieser Gegner möchte {IsAoE:alle |}für [blue]{Damage}[/blue] Schaden{Repeat:plural:| [blue]{}[/blue] Mal}[gold]quellenlosen Schaden[/gold] [gold]angreifen[/gold], der nicht von deinen Dienern übernommen werden kann.",
+    "SOURCELESS_ATTACK.description": "Dieser Gegner möchte {IsAoE:alle |}für [blue]{Damage}[/blue] Schaden{Repeat:plural:| [blue]{}[/blue] Mal}[gold]quellenlosen Schaden[/gold] [gold]angreifen[/gold], der nicht von deinem Haustier übernommen werden kann.",
     "GIVE_CARDS.description": "这个敌人将会给你[blue]{Cards}[/blue]张牌。"
 }

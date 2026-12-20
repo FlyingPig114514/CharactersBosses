@@ -29,6 +29,24 @@ public static class BossSpecialPowerIconPatch
     [HarmonyPrefix]
     public static bool Prefix(PowerModel __instance, ref string __result)
     {
+        // ★ v0.2.1496（用户 2026-12-20：「新增 buff『护卫』…图标从原版 buff 里挑一个合适的」）：
+        //   「护卫」（`PetOrbGuardPower`，我方瓦皮 / 奥斯提身上那层「敌方充能球会优先攻击它」）用
+        //   **原版「引雷针」（`LightningRodPower`）** 的图标 —— 引雷针的语义就是「把雷电引到它身上」，
+        //   与「敌方的闪电 / 暗黑充能球会优先攻击{宠物}」完全对得上。
+        if (__instance is Powers.PetOrbGuardPower)
+        {
+            try
+            {
+                var rod = ModelDb.Power<MegaCrit.Sts2.Core.Models.Powers.LightningRodPower>();
+                if (rod != null)
+                {
+                    __result = rod.PackedIconPath;
+                    return false;
+                }
+            }
+            catch { /* 拿不到就退回下面的通用规则（好奇灯泡） */ }
+        }
+
         // ★ v0.2.1059（用户 2026-12-05：「buff图标你从原版里找个合适的」）：
         //   「无瑕」（`PetDebuffImmunityPower`，玩家召唤物身上那层「不会受到负面效果影响」）用
         //   **原版「人工制品」**的图标 —— 它就是「挡掉负面效果」这个含义，最贴切。

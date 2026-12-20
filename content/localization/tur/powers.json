@@ -1,4 +1,4 @@
-{
+﻿{
     "BOSS_SYNC_POWER.title":  "Synchronize",
     "BOSS_SYNC_POWER.description":  "Whenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nThe first time you draw a Status card each turn, Exhaust it, draw 1 card and gain 1 Energy.\nUYARI: [gold]Ağır Sanayi[/gold] ve [gold]Zarf Açacağı[/gold] kaynaksız hasar verir - “Senin İçin Öl veya Vapi Sadakati” özellikli çağırılan yaratıklar bu hasarı senin yerine üstlenmez.",
     "DEVIATION_POWER.title":  "Taraflı Algı",
@@ -8,7 +8,7 @@
     "SLEEVE_TRICK_POWER.description":  "Her turda maliyeti 2 veya daha fazla olan bir kartı ilk kez oynadığında, Sessiz\u0027in [gold]El[/gold]\u0027ine 3 [gold]Kama[/gold] ekle.",
     "POISON_STRIKE_POWER.title":  "Zehirli Vuruş",
     "POISON_STRIKE_POWER.description":  "[gold]Zehir[/gold] artık turunun sonunda işler ve hasarı [gold]Blok[/gold] ile engellenebilir.\nBir düşmana bloklanmamış hasar verdiğinde, kendi [gold]Zehir[/gold]\u0027inden 1 puanı hedefe aktar.\nUYARI: [gold]Zehir[/gold] sürekli hasardır - “Senin İçin Öl veya Vapi Sadakati veya Vapi Sadakatiürüm” özellikli çağırılan yaratıklar bu hasarı senin yerine üstlenmez.",
-    "NOT_YET_POWER.description":  "[gold]Blok[/gold]\u0027un tur başında kaybolacak olduğunda, bunun yerine aynı miktarda [gold]Kader[/gold] dengeler.\nTurun sona ermek üzereyken [gold]Kader[/gold] seni öldürecekse, [gold]Kader[/gold] artık seni öldürmeyecek hale gelene kadar [gold]Blok[/gold] ve çağırılan yaratıkların CP\u0027si ile dengelenir.",
+    "NOT_YET_POWER.description":  "[gold]Blok[/gold]\u0027un tur başında kaybolacak olduğunda, bunun yerine aynı miktarda [gold]Kader[/gold] dengeler.\nTurun sona ermek üzereyken [gold]Kader[/gold] seni öldürecekse, [gold]Kader[/gold] artık seni öldürmeyecek hale gelene kadar [gold]Blok[/gold] ve evcil hayvanların CP\u0027si ile dengelenir.",
     "KNOW_THY_PLACE_POWER.description":  "Naip tek turda 25 CP kaybettiğinde, 5 [gold]Döv[/gold] kaybeder, ardından tüm oyuncular bu tur 1 [gold]Kuvvet[/gold] kaybeder. Tur başına en fazla 3 kez.",
     "KNOW_THY_PLACE_POWER.title":  "Yerini Bil",
     "RESONANCE_POWER.title":  "Rezonans",
@@ -107,7 +107,7 @@
     "BOSS_RAINBOW_POWER.description_dread":  "Every 5 orbs the Defect generates, it gains 2 Focus. Its Dark orbs do not trigger their passive.\nWarning: Glass orbs deal damage from no source; summons with [gold]Die for You veya Vapi Sadakati[/gold] will not take it for you.",
     "BOSS_ALL_FOR_ONE_POWER.description_dread":  "The Defect [gold]All for One[/gold] only puts 0-cost [gold]Attacks[/gold] from its [gold]Discard Pile[/gold] into its [gold]Hand[/gold], instead of every 0-cost card.\nWhenever one of its cards returns from its Discard Pile to its Hand, ALL units gain 1 [gold]Strength[/gold].\nOn turns 4 and 9 it also plays an upgraded [gold]Feeding Frenzy[/gold] right after [gold]All for One[/gold].",
     "BOSS_SYNC_POWER.description_dread":  "Whenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nUYARI: [gold]Ağır Sanayi[/gold] ve [gold]Zarf Açacağı[/gold] kaynaksız hasar verir - “Senin İçin Öl veya Vapi Sadakati” özellikli çağırılan yaratıklar bu hasarı senin yerine üstlenmez.",
-    "NOT_YET_POWER.description_dread":  "[gold]Blok[/gold]\u0027un tur başında kaybolacak olduğunda, bunun yerine aynı miktarda [gold]Kader[/gold] dengeler.\nOn Dread the rule above still applies, but the safety net that spent Block and summons to cancel Doom at the end of your turn no longer exists.",
+    "NOT_YET_POWER.description_dread":  "[gold]Blok[/gold]\u0027un tur başında kaybolacak olduğunda, bunun yerine aynı miktarda [gold]Kader[/gold] dengeler.\nOn Dread the rule above still applies, but the safety net that spent Block and pet to cancel Doom at the end of your turn no longer exists.",
     "BOSS_SOUL_BOUND_POWER.description_dread":  "Tur içinde kart çektiğinde, bu Ölübağlayan\u0027ın çektiği kart sayılır ([gold]Otomasyon[/gold] sayacını ve [gold]Ölüm Yürüyüşü[/gold] hasarını artırır).\nOn Dread the cards you draw at the start of every turn count too (they also raise the Automation counter and Death March damage).",
     "BORROWED_TIME_BOSS_POWER.description_dread":  "Her [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]6 harcadığında, bu tur tüm kartlarının maliyeti 1 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img] artar ve Ölübağlayan 1 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img] elde eder.",
     "BOSS_DEVOUR_LIFE_POWER.description_dread":  "Whenever the Necrobinder applies a debuff, she gains [gold]6[/gold] Block.\nHer [gold]Sleight of Flesh[/gold] is upgraded: each stack deals [gold]13[/gold] instead of [gold]9[/gold].\nOnun [gold]Paralama Kalkanı[/gold] artık sırası başlarken o andaki Blok miktarına göre çalışır.\n[red]Warning: [/red][gold]Sleight of Flesh[/gold] ve [gold]Paralama Kalkanı[/gold] deals unpowered damage from no source: summons with [gold]Die for You veya Vapi Sadakati[/gold] will not absorb it for you.",
@@ -185,6 +185,7 @@
   "PET_DEBUFF_IMMUNITY_POWER.title": "Kusursuz",
   "PET_DEBUFF_IMMUNITY_POWER.description": "{Pet} olumsuz etkilerden etkilenmez.",
   "PET_DEBUFF_IMMUNITY_POWER.pet_default": "Bu çağrı",
+  "PET_ORB_GUARD_POWER.title": "Muhafız",   "PET_ORB_GUARD_POWER.description": "Düşmanın Yıldırım ve Karanlık küreleri önce {Pet} hedef alır.",   "PET_ORB_GUARD_POWER.pet_default": "bu evcil hayvan",
     "INSTINCT_REACTION_POWER.title":  "Ic gudusu",
     "INSTINCT_REACTION_POWER.description":  "Savasin basinda [blue]1[/blue] Sonsuz Bicak kazanirsin.\nHer [gold]Saldiri[/gold] oynadiginda Sessiz 1 kart atar ve 1 kart ceker. Bu sekilde cekilen veya atilan kartlar onun sirasinda cekilmis veya atilmis sayilir.\nSessiz [gold]Grand Finale[/gold] oynadiginda tum oyuncularin [gold]atilan kartlar destesine[/gold] 3 Hanci ekle.",
     "INSTINCT_REACTION_POWER.description_dread":  "avasin basinda [blue]2[/blue] Sonsuz Bicak kazanirsin.\nHer [gold]Saldiri[/gold] oynadiginda Sessiz 1 kart atar ve 1 kart ceker. Bu sekilde cekilen veya atilan kartlar onun sirasinda cekilmis veya atilmis sayilir.\nessiz [gold]Grand Finale[/gold] oynadiginda tum oyuncularin [gold]cekme destesine[/gold] 3 Hanci ekle.",

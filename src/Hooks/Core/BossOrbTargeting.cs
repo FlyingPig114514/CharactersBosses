@@ -18,6 +18,10 @@ namespace CharacterBosses.Core;
 ///
 /// 用户口径（已确认）：**先打「被这只 Boss 锁定的那位玩家」的召唤物（奥斯提等），没有召唤物才打玩家本人**。
 ///
+/// ★ v0.2.1496（用户 2026-12-20 新增 buff 「护卫」）：索敌顺序是
+///   **瓦皮 → 带「护卫」的宠物（奥斯提）→ 其它宠物 → 玩家本人**。
+///   「玩家同时有两者时先索敌瓦皮」是用户原话。
+///
 /// 为什么需要接管：原版 `LightningOrb.Passive` / `DarkOrb.Passive` 在 `target` 为空时会从
 /// **施法者视角的 `HittableEnemies`** 里随机挑一个 —— 而我们这只 Boss 的「敌人」里除了真人玩家，
 /// 还包含**别的 Boss 的影子玩家**和它们的随从（多 Boss 同场），于是球会电到自己人身上
@@ -84,12 +88,25 @@ internal static class BossOrbTargeting
             //   只要 `PetOwner` 是这位玩家本人即可（不再要求 `IsPet` 同时成立）。
             try
             {
-                Creature? firstPet = null;
-                int pets = 0;
-                foreach (var c in combat.Creatures)
+                // ★ v0.2.1496（用户 2026-12-20：「新增 buff『护卫』：『敌方的闪电充能球和暗黑充能球
+                //   会优先攻击{宠物名字}。』只给我方的奥斯提和瓦皮（玩家同时有两者时**先索敌瓦皮**）」）：
+                //   索敌分三档（档内仍按列表顺序取第一个 ⇒ 两端确定性一致）：
+                //     ① **瓦皮**（原版 0.113 的宠物；「瓦皮的忠诚」就是替主人承伤的机制）
+                //     ② 带**「护卫」**（`PetOrbGuardPower`）的宠物 —— 奥斯提拿的就是这层
+                //     ③ 其它宠物（老行为，含别的模组给的召唤物，如女王模组的火炬头）
+                //
+                //   ⚠ 必须再扫一遍 `victimCreature.Pets`：**宠物不在 `combat.Creatures` 里**（实测，
+                //     见 `PetsDebuffImmunePatch` 的注释：奥斯提只出现在 `Player.Pets` 上）——
+                //     以前只扫 `combat.Creatures` ⇒ 球压根看不到瓦皮这类宠物，只能落回玩家本人。
+                var seen = new HashSet<Creature>();
+                var tierWuppy = new List<Creature>();
+                var tierGuard = new List<Creature>();
+                var tierOther = new List<Creature>();
+
+                void Consider(Creature? c)
                 {
-                    if (c == null || ReferenceEquals(c, victimCreature)) continue;
-                    if (!c.IsAlive || c.IsDead) continue;
+                    if (c == null || ReferenceEquals(c, victimCreature)) return;
+                    if (!c.IsAlive || c.IsDead) return;
 
                     bool ownedByVictim = false;
                     try { ownedByVictim = c.PetOwner != null && ReferenceEquals(c.PetOwner, victim); }
@@ -99,19 +116,31 @@ internal static class BossOrbTargeting
                         // 退一步：`PetOwner` 拿不到时，至少要求它被标记成宠物
                         bool isPet = false;
                         try { isPet = c.IsPet; } catch { isPet = false; }
-                        if (!isPet) continue;
+                        if (!isPet) return;
                     }
+                    if (!seen.Add(c)) return;
 
-                    pets++;
-                    if (firstPet == null) firstPet = c;
+                    if (Patches.PetOrbGuard.IsWuppy(c)) tierWuppy.Add(c);
+                    else if (Patches.PetOrbGuard.HasGuard(c)) tierGuard.Add(c);
+                    else tierOther.Add(c);
                 }
+
+                foreach (var c in combat.Creatures) Consider(c);
+                try { foreach (var p in victimCreature.Pets) Consider(p); }
+                catch { /* 忽略 */ }
+
+                var firstPet = tierWuppy.Count > 0 ? tierWuppy[0]
+                             : tierGuard.Count > 0 ? tierGuard[0]
+                             : tierOther.Count > 0 ? tierOther[0]
+                             : null;
                 if (firstPet != null)
                 {
                     if (DiagCount < 40)
                     {
                         DiagCount++;
                         Core.LogLoudness.Diag($"[CharBoss] 球目标：{SafeName(boss!.Creature)} 锁定={SafeName(victimCreature)}" +
-                                              $" ⇒ 优先打它的召唤物 {SafeName(firstPet)}（场上候选 {pets} 只）");
+                                              $" ⇒ 优先打它的召唤物 {SafeName(firstPet)}" +
+                                              $"（瓦皮 {tierWuppy.Count} / 护卫 {tierGuard.Count} / 其它 {tierOther.Count}）");
                     }
                     return firstPet;
                 }

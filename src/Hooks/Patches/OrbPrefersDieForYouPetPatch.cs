@@ -78,10 +78,10 @@ public static class OrbPrefersDieForYouPetPatch
             var list = targets as List<Creature> ?? new List<Creature>(targets);
             if (list.Count == 0) return;
 
-            // 目标里已经有替身了 → 不用改
+            // 目标里已经有替身了 → 不用改（「为你而死」的，或带「护卫」的瓦皮）
             foreach (var t in list)
             {
-                if (t != null && t.GetPower<DieForYouPower>() != null) return;
+                if (t != null && (t.GetPower<DieForYouPower>() != null || PetOrbGuard.HasGuard(t))) return;
             }
 
             var pet = FindDieForYouPet(combat, list);
@@ -115,35 +115,49 @@ public static class OrbPrefersDieForYouPetPatch
     }
 
     /// <summary>
-    /// 找一只「替主人承伤」的召唤物：属于真人玩家、活着、可被命中、身上有 `DieForYouPower`。
+    /// 找一只「替主人承伤」的召唤物：属于真人玩家、活着、可被命中。
     /// 优先取**和原目标同一个主人**的那只（多人时不会串台）。
+    ///
+    /// ★ v0.2.1496（用户 2026-12-20：「新增 buff『护卫』… 玩家同时有两者时**先索敌瓦皮**」）
+    /// 索敌顺序：
+    ///   ① 我方**瓦皮**（原版 0.113 的宠物；「瓦皮的忠诚」就是它替主人顶伤害的机制）；
+    ///   ② 我方带**「护卫」**的宠物（`PetOrbGuardPower`）—— 奥斯提拿的就是这层；
+    ///   ③ 兜底：任何「为你而死」（`DieForYouPower`）的召唤物（v0.2.1059 起的老行为，含其它模组同类）。
     /// </summary>
     internal static Creature? FindDieForYouPet(ICombatState combat, List<Creature> originals)
     {
         try
         {
-            Creature? fallback = null;
-            foreach (var player in Core.BossLockOn.RealPlayers(combat))
-            {
-                var owner = player?.Creature;
-                if (owner == null || !owner.IsAlive) continue;
-                var pets = owner.Pets;
-                if (pets == null) continue;
-                foreach (var pet in pets)
-                {
-                    if (pet == null || !pet.IsAlive || !pet.IsHittable) continue;
-                    if (pet.GetPower<DieForYouPower>() == null) continue;
-                    foreach (var t in originals)
-                    {
-                        if (t == null || t.Monster != null) continue;
-                        if (ReferenceEquals(t.Player, player)) return pet;   // 同一个主人
-                    }
-                    fallback ??= pet;
-                }
-            }
-            return fallback;
+            return Pick(combat, originals, PetOrbGuard.IsWuppy)
+                ?? Pick(combat, originals, PetOrbGuard.HasGuard)
+                ?? Pick(combat, originals, p => p.GetPower<DieForYouPower>() != null);
         }
         catch { return null; }
+    }
+
+    /// <summary>按判据在**真人玩家自己的宠物**里挑一只（同主人优先，其次随便一只）。</summary>
+    private static Creature? Pick(ICombatState combat, List<Creature> originals, Func<Creature, bool> match)
+    {
+        Creature? fallback = null;
+        foreach (var player in Core.BossLockOn.RealPlayers(combat))
+        {
+            var owner = player?.Creature;
+            if (owner == null || !owner.IsAlive) continue;
+            var pets = owner.Pets;
+            if (pets == null) continue;
+            foreach (var pet in pets)
+            {
+                if (pet == null || !pet.IsAlive || !pet.IsHittable) continue;
+                if (!match(pet)) continue;
+                foreach (var t in originals)
+                {
+                    if (t == null || t.Monster != null) continue;
+                    if (ReferenceEquals(t.Player, player)) return pet;   // 同一个主人
+                }
+                fallback ??= pet;
+            }
+        }
+        return fallback;
     }
 
     private static string SafeName(Creature? creature)
@@ -193,6 +207,7 @@ public static class OrbPrefersDieForYouPetSinglePatch
             // 只换「真人玩家」目标（召唤物 / 她自己不动）
             if (target.Monster != null || target.Side != CombatSide.Player) return;
             if (target.GetPower<DieForYouPower>() != null) return;
+            if (PetOrbGuard.HasGuard(target)) return;      // 已经是「护卫」宠物（瓦皮）⇒ 就打在它身上
 
             var pet = OrbPrefersDieForYouPetPatch.FindDieForYouPet(combat, new List<Creature> { target });
             if (pet == null || ReferenceEquals(pet, target)) return;

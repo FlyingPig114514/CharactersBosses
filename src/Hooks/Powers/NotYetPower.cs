@@ -22,7 +22,7 @@ namespace CharacterBosses.Powers;
 ///    把灾厄减掉 B（不低于 0）。格挡本身照原版在回合开始被清掉，所以「消失的格挡」正好变成「抵消的灾厄」。
 ///    格挡有可能在钩子之前就被清掉了 —— 所以上一回合结束时记一份（<see cref="_blockCarry"/>），
 ///    钩子里拿不到实时格挡就用记录值。
-/// ② **玩家回合将要结束时，若会因灾厄死亡，立刻用格挡（再用奥斯提生命值）抵消灾厄直到不会死。**
+/// ② **玩家回合将要结束时，若会因灾厄死亡，立刻用格挡（再用宠物血量）抵消灾厄直到不会死。**
 ///    原版 <c>DoomPower</c> 在玩家回合结束时（`AfterSideTurnEnd`，side = Player）判定死亡并直接
 ///    <c>CreatureCmd.Kill</c>。所以这里在 <see cref="BeforeSideTurnEnd"/> 先救：
 ///    需要减掉的灾厄 = 灾厄 − 当前生命 + 1，格挡能付多少就抵消多少，并同步扣掉格挡。
@@ -149,7 +149,7 @@ public sealed class NotYetPower : PowerModel
                 }
 
                 SaveCarry(player, Math.Max(0, block - useBlock));
-                Logger.Log($"[CharBoss] 时候未到②: 灾厄 {doom}/生命 {hp} → 格挡 {useBlock} + 召唤物 {usedSummons} " +
+                Logger.Log($"[CharBoss] 时候未到②: 灾厄 {doom}/生命 {hp} → 格挡 {useBlock} + 宠物(瓦皮先/奥斯提) {usedSummons} " +
                            $"共抵消 {removed}，耗时 {sw.ElapsedMilliseconds}ms");
             }
             catch (Exception e)
@@ -220,21 +220,35 @@ public sealed class NotYetPower : PowerModel
     }
 
     /// <summary>
-    /// **玩家侧**的召唤物（不是她的）。
+    /// **玩家侧**的「宠物」（不是她的）—— v0.2.1496 起按用户口径收紧：
     ///
-    /// 用户明确：这条效果说的是「**你**将要用格挡和**召唤物**血量抵消灾厄」——
-    /// 召唤物归玩家，例如玩家自己那只奥斯提、或者别的模组给的召唤物（女王模组的火炬头）。
-    /// 判定：在**玩家侧**、且是被召唤出来的（<c>PetOwner != null</c> 宠物，或带原版 <c>MinionPower</c> 爪牙）。
+    /// 用户（2026-12-20）：这里的「宠物」**只算瓦皮和奥斯提**，异鸟宝宝、佩尔的士兵
+    /// 这类 9999 血的宠物**不算**；两只都在时**先扣瓦皮**。
+    ///
+    /// 判定（与 `BossDamagePredictor.WuppyPetHp` / `DieForYouPetHp` 同一套口径，不写死 0.113 类型）：
+    /// · 瓦皮：怪物 entry 含 `WUPPY`（原版 0.113 遗物+宠物，0.111 refs 里没有该类型）；
+    /// · 奥斯提：`Models.Monsters.Osty`（`BossOsty.IsAnyOsty`）或身上挂着原版 `DieForYouPower`。
+    /// 返回顺序即扣血顺序：**瓦皮 → 奥斯提**。
     /// </summary>
     private List<Creature> SummonsOf(Creature player)
     {
-        var result = new List<Creature>();
+        var wuppies = new List<Creature>();
+        var osties = new List<Creature>();
         try
         {
             var combat = Owner?.CombatState;
-            if (combat == null || player == null) return result;
+            if (combat == null || player == null) return new List<Creature>();
 
-            // 玩家侧的生物：同一边（player.Side）的都算候选
+            var candidates = new List<Creature>();
+            // ① 玩家自己的宠物（player.Pets）—— 最稳的一路
+            try
+            {
+                foreach (var pet in player.Pets)
+                    if (pet != null && pet.IsAlive && !ReferenceEquals(pet, player)) candidates.Add(pet);
+            }
+            catch { /* 忽略 */ }
+
+            // ② 同一边（player.Side）的生物兜底扫描
             var playerSide = player.Side;
             foreach (var list in new[] { combat.Allies, combat.Enemies })
             {
@@ -244,25 +258,55 @@ public sealed class NotYetPower : PowerModel
                     if (creature == null || !creature.IsAlive) continue;
                     if (ReferenceEquals(creature, player)) continue;
                     try { if (creature.Side != playerSide) continue; } catch { continue; }
-                    if (!IsSummon(creature, player)) continue;
-                    if (!result.Contains(creature)) result.Add(creature);
+                    if (!candidates.Contains(creature)) candidates.Add(creature);
                 }
+            }
+
+            foreach (var creature in candidates)
+            {
+                if (IsWuppy(creature)) { if (!wuppies.Contains(creature)) wuppies.Add(creature); continue; }
+                if (IsOsty(creature)) { if (!osties.Contains(creature)) osties.Add(creature); }
             }
         }
         catch (Exception e)
         {
-            Logger.Log("[CharBoss] 找玩家的召唤物失败: " + e.Message);
+            Logger.Log("[CharBoss] 找玩家的宠物失败: " + e.Message);
         }
+
+        // 两只都在 ⇒ 先扣瓦皮，再扣奥斯提
+        var result = new List<Creature>();
+        result.AddRange(wuppies);
+        result.AddRange(osties);
         return result;
     }
 
-    private static bool IsSummon(Creature creature, Creature player)
+    /// <summary>瓦皮（原版 0.113：遗物 + 宠物 `Models.Monsters.Wuppy`）—— 按 entry 判，0.111 refs 没有该类型。</summary>
+    private static bool IsWuppy(Creature creature)
     {
         try
         {
-            if (creature.PetOwner != null) return true;                       // 宠物（奥斯提这类）
-            if (creature.GetPowerAmount<MinionPower>() > 0) return true;      // 爪牙
-            if (creature.Player != null && ReferenceEquals(creature.Player.Creature, player)) return true;
+            string entry = creature.Monster?.Id.Entry ?? string.Empty;
+            if (entry.IndexOf("WUPPY", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            foreach (var power in creature.Powers)
+            {
+                string id = string.Empty;
+                try { id = power?.Id?.Entry ?? string.Empty; } catch { /* 忽略 */ }
+                if (id.IndexOf("WUPPY", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    /// <summary>奥斯提（原版宠物；0.111 refs 有 `Models.Monsters.Osty` 与 `DieForYouPower`）。</summary>
+    private static bool IsOsty(Creature creature)
+    {
+        try
+        {
+            if (Core.BossOsty.IsAnyOsty(creature)) return true;
+            if (creature.HasPower<MegaCrit.Sts2.Core.Models.Powers.DieForYouPower>()) return true;
+            string entry = creature.Monster?.Id.Entry ?? string.Empty;
+            if (entry.IndexOf("OSTY", StringComparison.OrdinalIgnoreCase) >= 0) return true;
         }
         catch { /* 忽略 */ }
         return false;

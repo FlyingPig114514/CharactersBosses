@@ -260,6 +260,14 @@ internal static class PetsDebuffStripPatch
                     PetsDebuffGuard.GrantAsync(combatState, new ThrowingPlayerChoiceContext()));
             }
             catch { /* 忽略 */ }
+
+            // ★ v0.2.1496：「护卫」同样在这里补发（战斗中途才召出来的我方瓦皮 / 奥斯提）。
+            try
+            {
+                MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(
+                    PetOrbGuard.GrantAsync(combatState, new ThrowingPlayerChoiceContext()));
+            }
+            catch { /* 忽略 */ }
         }
         catch { /* 绝不影响战斗 */ }
     }

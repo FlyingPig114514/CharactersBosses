@@ -1589,6 +1589,12 @@ public static partial class BossHookBridge
         try { await Patches.PetsDebuffGuard.GrantAsync(combat, ctx); }
         catch (Exception e) { Logger.Log("[CharBoss] 「无瑕」发放失败（不影响战斗）: " + e.Message); }
 
+        // ★ v0.2.1496（用户 2026-12-20）：「新增 buff『护卫』：『敌方的闪电充能球和暗黑充能球会
+        //   优先攻击{宠物名字}。』只给我方的奥斯提和瓦皮」——
+        //   与「无瑕」不同，这层 buff **只发玩家侧**（判据见 Patches/PetOrbGuard.IsOurSidePet）。
+        try { await Patches.PetOrbGuard.GrantAsync(combat, ctx); }
+        catch (Exception e) { Logger.Log("[CharBoss] 「护卫」发放失败（不影响战斗）: " + e.Message); }
+
         CharacterBosses.UI.BossHandUi.Refresh(boss);
     }
 
