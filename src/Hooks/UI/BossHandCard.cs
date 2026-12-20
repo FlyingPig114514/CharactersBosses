@@ -109,6 +109,9 @@ public static partial class BossHandCard
     /// <summary>已经退到「备用画法」的卡（每个 id 只打一行日志）。</summary>
     private static readonly HashSet<string> FaceFailedEntries = new(StringComparer.Ordinal);
 
+    /// <summary>★ v0.2.1503 诊断：每条「手牌栏意图行」只记一次。</summary>
+    private static readonly HashSet<string> _rowLogs = new(StringComparer.Ordinal);
+
     /// <summary>建一张卡面并刷新视觉；成功返回 true。失败时 <paramref name="why"/> 里是原因。</summary>
     private static bool TryBuildCardNode(Control cell, CardModel card, PlannedPlay? planned, bool bright,
                                          bool skipVisuals, ref string? why)
@@ -259,6 +262,30 @@ public static partial class BossHandCard
 
         foreach (var intent in ordered)
         {
+            // ★ v0.2.1503 诊断（用户：「用快速 SL 之后意图状态机和无来源伤害就坏了」）：
+            //   把「这一格到底画了哪几条意图」记一行，用来分清是**计划里就多了一条**还是**画了两遍**。
+            try
+            {
+                string sig = SafeEntry(planned.Card) + "/T" + boss.TurnNumber + "/" + planned.Intents.Count;
+                if (_rowLogs.Add(sig))
+                {
+                    var desc = new List<string>(planned.Intents.Count);
+                    foreach (var one in planned.Intents)
+                    {
+                        string d = one?.GetType().Name ?? "null";
+                        try
+                        {
+                            if (one is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent ai)
+                                d += $"({ai.GetSingleDamage(targets, boss.Creature)}×{ai.Repeats})";
+                        }
+                        catch { /* 诊断 */ }
+                        desc.Add(d);
+                    }
+                    Logger.Log($"[CharBoss] 手牌栏意图行：{SafeEntry(planned.Card)}（第 {boss.TurnNumber} 回合）" +
+                               $"共 {planned.Intents.Count} 条 → [{string.Join(",", desc)}]");
+                }
+            }
+            catch { /* 诊断而已 */ }
             AddIntent(boss, intent, targets, row);
         }
         // ★ 彩虹机（用户 2026-11-07）：「会触发节拍器的那张牌」下面再标一条**30 无来源群伤**。
@@ -281,6 +308,15 @@ public static partial class BossHandCard
         }
         catch { /* 纯显示 */ }
         try { ApplyIntentShift(boss, row); } catch { /* 忽略 */ }
+        // ★ v0.2.1503 诊断：这一格**实际画了几个徽章**（用来分辨「多画了」还是「计划里就多」）
+        try
+        {
+            string sig2 = "N/" + SafeEntry(planned.Card) + "/T" + boss.TurnNumber + "/" + row.GetChildCount();
+            if (_rowLogs.Add(sig2))
+                Logger.Log($"[CharBoss] 手牌栏意图行节点数：{SafeEntry(planned.Card)}（第 {boss.TurnNumber} 回合）" +
+                           $"计划 {planned.Intents.Count} 条 ⇒ 徽章 {row.GetChildCount()} 个");
+        }
+        catch { /* 诊断 */ }
         try { ApplyCrowdedIntentFade(boss, planned, row); } catch { /* 忽略 */ }
 
         // 激发球的意图（攻势 / `伤害×次数` / 守势）已经在计划阶段由 BossOrbSim 算好并塞进 Intents，
