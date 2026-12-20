@@ -147,6 +147,12 @@ public class NinjaMuBossEncounter : CharBossEncounterBase<NinjaMuBoss>
 {
     public override int? TierAct => 1;      // 第二幕
 
+    // ★ v0.2.1492（用户 2026-12-20：「蕾忍 boss 的地图图标和头像似乎都是同族小队。让地图图标先用他头像的剪影」）：
+    //   6 只蕾忍共用同一张地图徽章 = **她角色头像（`res://LexNinja2/images/charui/Ninja2.png`）的白色剪影**
+    //   （`tools\art\make-fool-icon.ps1` 生成 → `res://CharacterBosses/images/map/ninja_lex`）。
+    //   以前不覆写 ⇒ 走基类兜底的原版 TheKinBoss 占位图（就是「同族小队」那只）。
+    public override string BossNodePath => Core.NinjaArt.MapIconSilhouette;
+
 #if STS2_113
     /// <summary>恐惧模式的支配（姆忍的支配：玩家第 1、2 回合开始塞 1 张哈姆杀所有）—— 阶段 B 期间借用附属注册的那一只。</summary>
     public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
@@ -173,6 +179,9 @@ public class NinjaMuBossEncounter : CharBossEncounterBase<NinjaMuBoss>
 public class NinjaHandBossEncounter : CharBossEncounterBase<NinjaHandBoss>
 {
     public override int? TierAct => 1;      // 第二幕
+
+    /// <summary>地图徽章 = 她头像的剪影（见 <see cref="Core.NinjaArt.MapIconSilhouette"/>）。</summary>
+    public override string BossNodePath => Core.NinjaArt.MapIconSilhouette;
 
 #if STS2_113
     /// <summary>恐惧模式的支配（手忍的支配：玩家回合开始手牌塞 1 张蚊子手）—— 阶段 B 期间借用附属注册的那一只。</summary>
@@ -201,6 +210,9 @@ public class NinjaJiahaoBossEncounter : CharBossEncounterBase<NinjaJiahaoBoss>
 {
     public override int? TierAct => 2;      // 第三幕
 
+    /// <summary>地图徽章 = 她头像的剪影（见 <see cref="Core.NinjaArt.MapIconSilhouette"/>）。</summary>
+    public override string BossNodePath => Core.NinjaArt.MapIconSilhouette;
+
 #if STS2_113
     /// <summary>恐惧模式的支配（嘉豪的支配：玩家回合结束获得 2 层脆弱）—— 阶段 B 期间借用附属注册的那一只。</summary>
     public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
@@ -228,6 +240,9 @@ public class NinjaJiahaoBossEncounter : CharBossEncounterBase<NinjaJiahaoBoss>
 public class NinjaBladeBossEncounter : CharBossEncounterBase<NinjaBladeBoss>
 {
     public override int? TierAct => 0;      // 第一幕
+
+    /// <summary>地图徽章 = 她头像的剪影（见 <see cref="Core.NinjaArt.MapIconSilhouette"/>）。</summary>
+    public override string BossNodePath => Core.NinjaArt.MapIconSilhouette;
 
 #if STS2_113
     /// <summary>
@@ -263,7 +278,8 @@ public class NinjaChefBossEncounter : CharBossEncounterBase<NinjaChefBoss>
 {
     public override int? TierAct => 2;      // 第三幕
 
-    // 地图图标：作者没有给这只 Boss 单独画，走基类兜底的剪影（用户规则：一个图标只对应唯一一只 Boss）
+    // 地图徽章：6 只蕾忍暂时共用**她头像的剪影**（用户 2026-12-20：「让地图图标先用他头像的剪影」）
+    public override string BossNodePath => Core.NinjaArt.MapIconSilhouette;
 }
 
 /// <summary>
@@ -277,6 +293,9 @@ public class NinjaChefBossEncounter : CharBossEncounterBase<NinjaChefBoss>
 public class NinjaSandBossEncounter : CharBossEncounterBase<NinjaSandBoss>
 {
     public override int? TierAct => 2;      // 第三幕
+
+    /// <summary>地图徽章 = 她头像的剪影（见 <see cref="Core.NinjaArt.MapIconSilhouette"/>）。</summary>
+    public override string BossNodePath => Core.NinjaArt.MapIconSilhouette;
 
 #if STS2_113
     /// <summary>

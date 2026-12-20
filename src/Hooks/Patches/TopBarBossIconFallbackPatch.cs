@@ -329,7 +329,32 @@ public static class TopBarBossIconFallbackPatch
         }
 
         if (viaDef != null) return viaDef;
-        return WatcherCharacterFor(encounter);
+        return WatcherCharacterFor(encounter) ?? NinjaCharacterFor(encounter);
+    }
+
+    /// <summary>
+    /// ★★ v0.2.1492（用户 2026-12-20：「蕾忍 boss 的地图图标和**头像**似乎都是同族小队……**头像用他自己的**」）：
+    /// 蕾忍系那 6 只的**角色兜底** —— 它们的角色模型都是蕾忍模组（3747530622）的 `LexNinja2`。
+    ///
+    /// 为什么以前解析不到：`CharacterFor` 是拿**怪物 id** 去 `BossDefs.All` 查 `CharacterType`，
+    /// 而蕾忍不在那 7 个原版角色里（`BossKeys.CharacterOf` 返回 **7**）⇒ 查不到 ⇒ 顶栏 / 历史 / 结算
+    /// 退回原版占位图（同族小队）。这里按遭遇 id 的 `NINJA_` 前缀直接问蕾忍角色，
+    /// 拿到之后 `CharacterModel.IconTexture` 就是她自己的头像
+    /// （`res://LexNinja2/images/charui/Ninja2.png`）。
+    /// </summary>
+    private static CharacterModel? NinjaCharacterFor(EncounterModel? encounter)
+    {
+        try
+        {
+            string? entry = encounter?.Id.Entry;
+            if (string.IsNullOrEmpty(entry)) return null;
+            if (!entry!.StartsWith("NINJA_", StringComparison.Ordinal)) return null;
+
+            var type = Core.NinjaTypes.T(Core.NinjaArt.CharacterTypeName);
+            if (type == null) return null;          // 没装蕾忍 mod ⇒ 交回原版占位图
+            return ModelDb.GetById<CharacterModel>(ModelDb.GetId(type));
+        }
+        catch { return null; }
     }
 
     /// <summary>观者遭遇的角色兜底（`WATCHER_*` ⇒ 观者 mod 的角色；拿不准就返回 null）。</summary>

@@ -136,6 +136,31 @@ internal static class OurEncounterIconPaths
                 try { basePath = enc.BossNodePath; } catch { continue; }
                 if (string.IsNullOrEmpty(basePath)) continue;
 
+                // ★★ v0.2.1492（用户 2026-12-20：「蕾忍 boss 的地图图标和**头像**似乎都是同族小队……
+                //   **头像用他自己的**」）：蕾忍系 6 只的「头像」= **蕾忍模组自己的角色图标**
+                //   `res://LexNinja2/images/charui/Ninja2.png`（127×100，那个「忍者 + 刀」的头像）。
+                //
+                //   为什么不能走下面那条 `character.IconTexture`：`CharacterModel.IconTexturePath` 是
+                //   **写死的原版路径** `ui/top_panel/character_icon_<角色 id 小写>.png`
+                //   （反编译 `CharacterModel`：`IconTexturePath => ImageHelper.GetImagePath("ui/top_panel/character_icon_"
+                //    + Id.Entry.ToLowerInvariant() + ".png")`）—— 蕾忍模组的角色 id 是 `LEX_NINJA2`，
+                //   那条路径根本不存在 ⇒ `IconTexture` = null ⇒ 以前一路退回原版占位图（同族小队）。
+                //   这里有实测过的路径就直接用它（找不到再往下走原来那条链）。
+                if (entry.StartsWith("NINJA_", StringComparison.Ordinal))
+                {
+                    foreach (var cand in NinjaPortraitCandidates)
+                    {
+                        try
+                        {
+                            if (!ResourceLoader.Exists(cand)) continue;
+                            if (Logged.Add("ninja:" + cand))
+                                Logger.Log($"[CharBoss] 结算/历史图标：蕾忍用她自己的角色图标 {cand}");
+                            return cand;
+                        }
+                        catch { /* 试下一个 */ }
+                    }
+                }
+
                 // ★ v0.2.499（用户 2026-11-08：要的是「游戏内最上方那一栏放的头像」，不是地图徽章）：
                 //   那就是原版的**角色头像图** `res://images/ui/top_panel/character_icon_<角色>.png`
                 //   （顶栏那颗 Boss 图标用的同一套美术）。先找它，找不到再退回我们自己的地图徽章。
@@ -301,6 +326,18 @@ internal static class OurEncounterIconPaths
         }
         catch { return null; }
     }
+
+    /// <summary>
+    /// ★ v0.2.1492：蕾忍那 6 只的「头像」候选（按优先级）。
+    /// `Ninja2.png` = 蕾忍模组 `CharacterUiAssetSet` 里那张角色头像（127×100，忍者 + 背后那把刀）；
+    /// 后面两个是同一套美术的备选（角色选择立绘 / 大立绘），都没有就退回我们自己的地图徽章（剪影）。
+    /// </summary>
+    private static readonly string[] NinjaPortraitCandidates =
+    {
+        "res://LexNinja2/images/charui/Ninja2.png",
+        "res://LexNinja2/images/charui/char_select_Ninja.png",
+        "res://LexNinja2/images/charui/NinjaPortrait.png",
+    };
 
     private static readonly HashSet<string> Logged = new(StringComparer.Ordinal);
 }
