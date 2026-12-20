@@ -39,11 +39,17 @@ internal static class SourcelessAttackIcon
     }
 
     /// <summary>那一档的图标；加载失败返回 null（调用方退回原版攻势图标）。</summary>
+    /// <remarks>
+    /// ★★ v0.2.1505：缓存里的贴图**要先验活**。快速 SL（「重启房间」）会释放上一场战斗的贴图资源，
+    /// 静态缓存里那份就成了「已释放对象」⇒ `NIntent.UpdateVisuals` 抛 `ObjectDisposedException`
+    /// （日志 `NIntent failed, falling back to label: Cannot access a disposed object.`），
+    /// 于是意图徽章退化成文字、无来源那串 6 叠在一起。
+    /// </remarks>
     internal static Texture2D? For(int totalDamage)
     {
         int tier = TierOf(totalDamage);
         var hit = _cache[tier];
-        if (hit != null) return hit;
+        if (hit != null && GodotObject.IsInstanceValid(hit)) return hit;
         try
         {
             var tex = ResourceLoader.Load<Texture2D>(PathPrefix + tier + ".png");
@@ -64,7 +70,7 @@ internal static class SourcelessAttackIcon
     {
         tier = Math.Clamp(tier, 1, 5);
         var hit = _cache[tier];
-        if (hit != null) return hit;
+        if (hit != null && GodotObject.IsInstanceValid(hit)) return hit;   // ★ v0.2.1505 验活
         try
         {
             var tex = ResourceLoader.Load<Texture2D>(PathPrefix + tier + ".png");

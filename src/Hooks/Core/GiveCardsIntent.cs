@@ -31,7 +31,11 @@ internal static class GiveCardsIcon
 
     internal static Texture2D? Tex()
     {
-        if (_tex != null) return _tex;
+        // ★★ v0.2.1505（用户 2026-12-20：「用快速 SL 的**重启房间**之后再进战斗，手牌栏的无来源/给牌图标坏掉」）：
+        //   `NIntent failed, falling back to label: Cannot access a disposed object.` —— 重启房间会**释放**
+        //   上一场战斗的贴图资源，而我们这里静态缓存着那张 `Texture2D` ⇒ 缓存里是**已释放的对象**。
+        //   ⇒ 每次用之前先验一下还活着没，不活着就重新 Load。
+        if (_tex != null && GodotObject.IsInstanceValid(_tex)) return _tex;
         try { _tex = ResourceLoader.Load<Texture2D>(Path); } catch { _tex = null; }
         return _tex;
     }

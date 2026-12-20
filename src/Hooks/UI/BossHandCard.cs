@@ -218,6 +218,14 @@ public static partial class BossHandCard
         // 意图一条都没有、但有「天际钻头预告」的牌（星位序列）也要建这一行 —— 否则标签没地方挂
         if (planned.Intents.Count == 0 && planned.DrillPerHit <= 0) return;
 
+        // ★★ v0.2.1504（用户 2026-12-20：「用快速 SL 的**重启房间**之后，手牌栏的无来源伤害变成 6 6 / 6 6 6」）：
+        //   以前这里直接 `cell.AddChild(row)`，而 `RefreshIntents` 只按 `Name == IntentsRowName` 删**一个**。
+        //   一旦同一格上出现第二行，Godot 会把重名的子节点自动改名（`@HBoxContainer@123`）⇒
+        //   之后再也匹配不上那个名字 ⇒ **旧的意图行永远留在格子里**，与新行叠着画
+        //   （两个徽章叠在一起 = 「6 6」「6 6 6」）。
+        //   这里先把自己以前建过的意图行**统统清掉**（按「是 HBoxContainer」认，不依赖名字），再建新的。
+        RemoveIntentRows(cell);
+
         var row = new HBoxContainer
         {
             Name = IntentsRowName,
@@ -846,20 +854,51 @@ public static partial class BossHandCard
         try
         {
             if (cell == null || !GodotObject.IsInstanceValid(cell)) return;
-            foreach (var child in cell.GetChildren())
-            {
-                if (child is not Control c || !GodotObject.IsInstanceValid(c)) continue;
-                if (c.Name != IntentsRowName) continue;
-                cell.RemoveChild(c);
-                c.QueueFree();
-                break;
-            }
+            // ★ v0.2.1504：删**所有**旧意图行（不再只认第一个同名节点、也不再 break）
+            RemoveIntentRows(cell);
             BuildIntentRow(cell, boss, planned);
         }
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 原地刷新意图失败（忽略）: " + e.Message);
         }
+    }
+
+    /// <summary>
+    /// 把这一格上**所有**旧的意图行摘掉（★ v0.2.1504）。
+    ///
+    /// 认法：`Name` 等于 `IntentsRowName` 或者**以它开头**（Godot 给重名子节点自动改名时会在后面加数字），
+    /// 以及**任何 HBoxContainer** —— 这格里的 HBoxContainer 只有意图行一种。
+    /// </summary>
+    internal static void RemoveIntentRows(Control cell)
+    {
+        try
+        {
+            if (cell == null || !GodotObject.IsInstanceValid(cell)) return;
+            var doomed = new List<Godot.Node>();
+            foreach (var child in cell.GetChildren())
+            {
+                if (child is not Godot.Node node || !GodotObject.IsInstanceValid(node)) continue;
+                string nm = string.Empty;
+                try { nm = node.Name?.ToString() ?? string.Empty; } catch { nm = string.Empty; }
+                bool ours = node is HBoxContainer
+                            || nm == IntentsRowName
+                            || nm.StartsWith(IntentsRowName, StringComparison.Ordinal);
+                if (!ours) continue;
+                doomed.Add(node);
+            }
+            foreach (var node in doomed)
+            {
+                cell.RemoveChild(node);
+                node.QueueFree();
+            }
+            if (doomed.Count > 1 && _rowLogs.Add("RM/" + doomed.Count))
+            {
+                // 只在真的发现「不止一行」时记一行 —— 这就是那个 SL 之后图标叠在一起的现场
+                Logger.Log($"[CharBoss] 手牌栏：清掉同一格上叠着的 {doomed.Count} 条旧意图行（重名节点被 Godot 改过名，以前删不掉）");
+            }
+        }
+        catch { /* 纯 UI，失败就交给下次重建 */ }
     }
 
     private static void AddIntent(CharBossMonster boss, AbstractIntent intent, List<Creature> targets, Control row)
