@@ -102,13 +102,37 @@ internal static class NinjaExhaustBurnSwapPatch
 
             var hand = boss.Shadow?.PlayerCombatState?.Hand?.Cards;
             if (hand == null) return null;
+
+            // ★★ v0.2.1497（用户 2026-12-20 的第 10 回合：手牌里同时有「要打出去的黑暗紊乱升龙」
+            //   和「被烧掉的黑暗紊乱升龙」——**同一种牌**）：
+            //   以前只按类型挑「手里第一张」⇒ 可能把计划里要打出去的那张烧掉，
+            //   后面 `PlayOne` 就找不到牌了。现在先挑**不在本回合计划里**的那张（= 真正被点名的）。
+            CardModel? anyOfType = null;
             foreach (var c in hand)
             {
-                if (c != null && c.GetType() == wantType) return c;
+                if (c == null || c.GetType() != wantType) continue;
+                anyOfType ??= c;
+                if (!InPlan(boss, c)) return c;
             }
+            return anyOfType;
         }
         catch { /* 忽略 */ }
         return null;
+    }
+
+    /// <summary>这张牌是不是本回合计划里要打出去的那张（是 ⇒ 不能烧它）。</summary>
+    private static bool InPlan(CharBossMonster boss, CardModel card)
+    {
+        try
+        {
+            foreach (var p in boss.Plan)
+            {
+                if (p == null || p.Card == null) continue;
+                if (ReferenceEquals(p.Card, card)) return true;
+            }
+        }
+        catch { /* 取不到计划就当不在计划里 */ }
+        return false;
     }
 
     /// <summary>

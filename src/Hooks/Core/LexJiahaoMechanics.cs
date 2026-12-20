@@ -69,6 +69,7 @@ internal static class LexJiahaoMechanics
             state.GodTurn = -1;
             state.GodPlays = 0;
             state.FoodSeen = 0;
+            GodFoodSnapshot.Remove(jiahao);
             Seen.Remove(jiahao);
             Snapshots.Remove(jiahao);
         }
@@ -122,6 +123,11 @@ internal static class LexJiahaoMechanics
                 if (__instance is not NinjaJiahaoBoss boss) return;
                 var card = FindCard(__args);
                 if (card == null) return;
+                // ★★ v0.2.1497：**同步**拍一张「此刻她手里的食物」快照。
+                //   为什么要抢在这一刻：`HandleAfterPlayAsync` 里有 `await wait` + 160ms 的等待，
+                //   等回来时**下一张牌已经从手牌里拿出去了** —— 实机日志（15:28:44 手牌 6 张含勒里酥，
+                //   15:28:45 佛和神呐却「沿用 MENGGU_BANANA」）就是被这个时序坑的。
+                if (IsGod(card)) CaptureGodFoods(boss);
                 _ = HandleAfterPlayAsync(boss, card, __result as Task);
             }
             catch { /* 忽略 */ }
@@ -169,15 +175,44 @@ internal static class LexJiahaoMechanics
         "ColdCopper", "LeLiSu", "Lizhi", "MengguBanana", "PenglaiCan", "SaltyFish", "SpicyChicken", "YeSuanMilk",
     };
 
+    /// <summary>
+    /// 这张牌是不是「忍者食物」。
+    ///
+    /// ★★ v0.2.1497：以前只比 `card.GetType().Name` —— 实机日志（15:25:23 / 15:25:51）证明
+    /// **手牌里的「勒里酥」认不出来**（于是佛和神呐每次都「生成」一张新的、而不是沿用手里那张，
+    /// 玩家也就拿不到剧本点名的那张）。现在改成**按 entry 判**（`LEX_NINJA2_CARD_LE_LI_SU` 等，
+    /// 名字转大写下划线），类型名那一版留作兜底。
+    /// </summary>
     private static bool IsFood(CardModel? card)
     {
         if (card == null) return false;
+        string entry = NinjaShared.EntryOf(card);
+        if (entry.Length > 0)
+        {
+            foreach (var f in FoodNames)
+            {
+                if (entry.IndexOf(SnakeOf(f), StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+        }
         string name = card.GetType().Name;
         foreach (var f in FoodNames)
         {
             if (string.Equals(name, f, StringComparison.Ordinal)) return true;
         }
         return false;
+    }
+
+    /// <summary>`LeLiSu` → `LE_LI_SU`（蕾忍 token 的 entry 就是这个名字）。</summary>
+    private static string SnakeOf(string camel)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < camel.Length; i++)
+        {
+            char ch = camel[i];
+            if (char.IsUpper(ch) && i > 0) sb.Append('_');
+            sb.Append(char.ToUpperInvariant(ch));
+        }
+        return sb.ToString();
     }
 
     private static int CountFoods(Player? shadow)
@@ -220,25 +255,74 @@ internal static class LexJiahaoMechanics
     private static int ScriptTurnOf(int gameTurn)
         => gameTurn <= 11 ? gameTurn : 7 + (gameTurn - 12) % 5;
 
-    /// <summary>这一回合第几张佛和神呐该给什么（作者原表）：T2 第 1 张勒里酥、其余大香蕉；T7/T9/T11 勒里酥。</summary>
+    /// <summary>
+    /// 这一回合第几张佛和神呐该给什么食物。
+    ///
+    /// ★ v0.2.1497（用户 2026-12-20 的新剧本）：
+    ///   · T2：第 1 张勒里酥、其余大香蕉（不变）；
+    ///   · T7：勒里酥已换成大香蕉 ⇒ 本轮给大香蕉；
+    ///   · T9：勒里酥（不变）；
+    ///   · **T11：第 1 张勒里酥、第 2 张好荔枝**（用户原话「佛和神啊+（给玩家塞一张勒里酥）…
+    ///     佛和神啊+（给玩家塞一张好荔枝）」）。
+    /// </summary>
     private static string FoodForTurn(int scriptTurn, int playIndex)
     {
         switch (scriptTurn)
         {
             case 2: return playIndex == 0 ? "LeLiSu" : "MengguBanana";
-            case 7:
-            case 9:
-            case 11: return "LeLiSu";
+            case 9: return "LeLiSu";
+            case 11: return playIndex == 0 ? "LeLiSu" : "Lizhi";
             default: return "MengguBanana";
         }
     }
 
-    private static CardModel? NextFoodInHand(CharBossMonster boss)
+    /// <summary>
+    /// 手里已有的忍者食物 —— **优先挑本回合该给的那一种**（`LeLiSu` / `Lizhi` …）。
+    ///
+    /// ★ v0.2.1497：第 11 回合手牌里同时有「勒里酥」和「好荔枝」，两张佛和神呐要分别给
+    /// 勒里酥、好荔枝（用户原话）；以前只按手牌顺序取第一张 ⇒ 两张都挑到同一张。
+    /// ★★ 同一版的第二个坑：`NiceFood` 一定要看**出牌那一刻的快照**（<see cref="GodFoodSnapshot"/>），
+    ///   不能看实时手牌 —— 那个异步回调回来时下一张牌已经被拿出手牌了。
+    /// </summary>
+    private static CardModel? NextFoodInHand(CharBossMonster boss, string wantFood)
     {
-        var hand = NinjaShared.HandOf(boss);
+        IReadOnlyList<CardModel>? hand = null;
+        if (GodFoodSnapshot.TryGetValue(boss, out var snap) && snap != null) hand = snap;
+        if (hand == null) hand = NinjaShared.HandOf(boss);
         if (hand == null) return null;
-        foreach (var c in hand) if (IsFood(c)) return c;
-        return null;
+        string wantSnake = SnakeOf(wantFood ?? string.Empty);
+        CardModel? any = null;
+        foreach (var c in hand)
+        {
+            if (!IsFood(c)) continue;
+            any ??= c;
+            if (wantSnake.Length > 0 &&
+                NinjaShared.EntryOf(c).IndexOf(wantSnake, StringComparison.OrdinalIgnoreCase) >= 0)
+                return c;
+            if (string.Equals(c.GetType().Name, wantFood, StringComparison.Ordinal)) return c;
+        }
+        return any;
+    }
+
+    /// <summary>出牌那一刻她手里有哪些食物（同步快照，见 <see cref="LexJiahaoPlayPatch"/> 的注释）。</summary>
+    private static readonly Dictionary<CharBossMonster, List<CardModel>> GodFoodSnapshot = new();
+
+    private static bool IsGod(CardModel? card)
+        => card != null && NinjaShared.EntryOf(card).Contains("GOD_AND_BUDDHA", StringComparison.OrdinalIgnoreCase);
+
+    private static void CaptureGodFoods(CharBossMonster boss)
+    {
+        try
+        {
+            var hand = NinjaShared.HandOf(boss);
+            var foods = new List<CardModel>();
+            if (hand != null)
+            {
+                foreach (var c in hand) if (IsFood(c)) foods.Add(c);
+            }
+            GodFoodSnapshot[boss] = foods;
+        }
+        catch { /* 忽略 */ }
     }
 
     private static async Task EnsureGodFoodAsync(CharBossMonster boss, CardModel played)
@@ -260,7 +344,7 @@ internal static class LexJiahaoMechanics
             string pick = FoodForTurn(scriptTurn, state.GodPlays);
             state.GodPlays++;
 
-            var existing = NextFoodInHand(boss);
+            var existing = NextFoodInHand(boss, pick);
             if (existing != null)
             {
                 Log($"佛和神呐（剧本T{scriptTurn} 第{state.GodPlays}张）：沿用手里已有的「{NinjaShared.EntryOf(existing)}」" +

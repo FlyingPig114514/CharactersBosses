@@ -15,6 +15,11 @@ namespace CharacterBosses.Core;
 ///         艾伦·沃克+ ×2（双持复制的两张，直接写进剧本、摆手里不出，不再由双持自己印）；</item>
 ///   <item>**遗物顺序**：准备背包挪到钗后面 ⇒ 藕盒 / 灯笼 / 棱彩宝石 / 骇人头盔 / 钗 / 准备背包（+ 涅奥的祝福）；</item>
 ///   <item>能量 4、手牌 5；血量走**涅奥口径**：68 + 120 + 180×2 = **548**（作者的 300 / 进阶 9 的 333 不再生效）。</item>
+///   <item>**v0.2.1497 剧本大改**（用户 2026-12-20，逐条见各回合的注释）：
+///         T2 末尾加升龙（空手不烧牌）＋拿盐固定塞暗秽爬行；T3 去掉握握手；T4/T5 末尾各加一张防御；
+///         T7 勒里酥→内蒙古区大香蕉、防御→暗秽爬行；T8 末尾加防御；
+///         T10 改成 放血/龙火拳/双持(塞 2 张升龙)/升龙×2(各烧一张升龙)/防御；
+///         T11 改成 佛和神呐(塞勒里酥)/勒里酥/打击/防御/佛和神呐(塞好荔枝)/好荔枝/重振精神(空手)。</item>
 /// </list>
 ///
 /// 「I SEE YOU」（每当她生成牌 ⇒ 同一张复制品塞进所有玩家抽牌堆顶）与「佛和神呐固定给食物」
@@ -38,6 +43,7 @@ public static class LexJiahaoNinjaDef
     internal const string CLeLiSu = "LeLiSu";
     internal const string CSaltStealth = "SaltStealth";
     internal const string CMengguBanana = "MengguBanana";
+    internal const string CLizhi = "Lizhi";                        // 好荔枝（第 11 回合第二张佛和神呐给的那张）
     internal const string CDarknessCrawl = "DarknessCrawl";
     internal const string CMambaMissile = "MambaMissile";
     internal const string CPlayHearthStone = "PlayHearthStone";
@@ -140,42 +146,92 @@ public static class LexJiahaoNinjaDef
             P(CBloodletting), P(CDualWield, true), P(CAlanWalker, true), P(CShakeShakeHands, true), P(CSecondWind),
             PrintHeld(CAlanWalker, true), PrintHeld(CAlanWalker, true)));
 
-        turns.Add(Turn("T2 佛和神呐+拿盐",
-            P(CGodAndBuddha, true), P(CLeLiSu), P(CSaltStealth), P(CGodAndBuddha, true), P(CMengguBanana), P(CDarknessCrawl)));
+        // ★★ v0.2.1497（用户 2026-12-20）：
+        //   · 末尾加一张「黑暗紊乱升龙」—— 此刻手牌已经空了 ⇒ 它一张牌都烧不到；
+        //   · 「拿盐弄模糊不清」变化出来的那张**固定是暗秽爬行**
+        //     （见 `Patches/NinjaSaltTransformFixPatch`，原来是随机牌）。
+        turns.Add(Turn("T2 佛和神呐+勒里酥+拿盐(塞暗秽爬行)+佛和神呐+香蕉+暗秽爬行+黑暗紊乱升龙(空手不烧牌)",
+            P(CGodAndBuddha, true), P(CLeLiSu), P(CSaltStealth), P(CGodAndBuddha, true), P(CMengguBanana),
+            P(CDarknessCrawl), P(CDarknessShoryuKen)));
 
-        turns.Add(Turn("T3 导弹+炉石+握握手+佛和神呐+香蕉",
-            P(CMambaMissile), P(CPlayHearthStone), P(CShakeShakeHands, true), P(CGodAndBuddha, true), P(CMengguBanana)));
+        // v0.2.1497：移除「握握手，握握双手」
+        turns.Add(Turn("T3 导弹+炉石+佛和神呐+香蕉",
+            P(CMambaMissile), P(CPlayHearthStone), P(CGodAndBuddha, true), P(CMengguBanana)));
 
-        turns.Add(Turn("T4 防卫+离子手+升龙+大炮",
-            P(CBladeDefence), P(CPlasmaHand), P(COiShengLong), P(CBlackZiCannon)));
+        // v0.2.1497：末尾加一张「防御」
+        turns.Add(Turn("T4 防卫+离子手+升龙+大炮+防御",
+            P(CBladeDefence), P(CPlasmaHand), P(COiShengLong), P(CBlackZiCannon), P(CDefendNinja)));
 
         // ★★ v0.2.1486（用户 2026-12-19：「**第五回合的黑暗紊乱升龙应该固定烧神大力耶稣**」）：
         //   神大力耶稣这一格同时标 `HoldInstead`（照旧留在手里、这回合不打）+ `Burned`（点名「被烧掉」）。
         //   黑暗紊乱升龙忍术成立时会「随机烧手牌一张」（`Rng.CombatCardSelection.NextItem`），
         //   由 `Patches/NinjaHandRandomBurnPickPatch` 认 `Burned` 这张 ⇒ 固定烧神大力耶稣。
-        turns.Add(Turn("T5 黑暗紊乱升龙+龙火拳+佛和神呐+香蕉（升龙烧神大力耶稣）",
+        // v0.2.1497：末尾再加一张「防御」。
+        turns.Add(Turn("T5 黑暗紊乱升龙+龙火拳+佛和神呐+香蕉（升龙烧神大力耶稣）+防御",
             P(CDarknessShoryuKen), P(CDragonPunch), P(CGodAndBuddha, true), P(CMengguBanana),
-            HoldBurn(CPowerJesus)));
+            HoldBurn(CPowerJesus), P(CDefendNinja)));
 
         turns.Add(Turn("T6 握握手+佛和神呐+香蕉+攻防",
             P(CShakeShakeHands, true), P(CGodAndBuddha, true), P(CMengguBanana), P(CStrikeNinja), P(CDefendNinja)));
 
-        turns.Add(Turn("T7 佛和神呐+勒里酥+拿盐",
-            P(CGodAndBuddha, true), P(CLeLiSu), P(CSaltStealth), P(CDefendNinja)));
+        // v0.2.1497（用户）：第 x 回合 —— 勒里酥换成内蒙古区大香蕉、防御换成暗秽爬行。
+        turns.Add(Turn("T7 佛和神呐+香蕉+拿盐(塞暗秽爬行)+暗秽爬行",
+            P(CGodAndBuddha, true), P(CMengguBanana), P(CSaltStealth), P(CDarknessCrawl)));
 
-        turns.Add(Turn("T8 导弹+离子手+握握手",
-            P(CMambaMissile), P(CPlasmaHand), P(CShakeShakeHands, true), Hold(CPlayHearthStone)));
+        // v0.2.1497：末尾加一张「防御」（炉石照旧摆手里不出）。
+        turns.Add(Turn("T8 导弹+离子手+握握手+防御",
+            P(CMambaMissile), P(CPlasmaHand), P(CShakeShakeHands, true), Hold(CPlayHearthStone), P(CDefendNinja)));
 
         turns.Add(Turn("T9 防卫+升龙+佛和神呐+攻防",
             P(CBladeDefence), P(COiShengLong), P(CGodAndBuddha, true), P(CLeLiSu), P(CStrikeNinja), P(CDefendNinja)));
 
-        turns.Add(Turn("T10 紊乱升龙+龙火拳+佛和神呐+香蕉",
-            P(CDarknessShoryuKen), P(CDragonPunch), P(CGodAndBuddha, true), P(CMengguBanana), Hold(CPowerJesus)));
+        // ★★ v0.2.1497（用户）：「x+3 回合改为 放血、龙火拳、双持（给玩家塞两张黑暗紊乱升龙）、
+        //   黑暗紊乱升龙（烧一张黑暗紊乱升龙）、黑暗紊乱升龙（烧一张黑暗紊乱升龙）、防御」。
+        //
+        // 三件事要对上：
+        //   · **双持+**（`DualWield` 升级版：2 张复制品；不升级只有 1 张 ⇒ 必须写 `true`）
+        //     会去复制手牌里的一张攻击/能力牌 —— 它印牌那一步被 `NinjaBossNoGeneratedCardsPatch` 拦住，
+        //     但 `LexJiahaoMechanics.OnPrinted` 的 I SEE YOU 照样把「要印的那张」复制给所有玩家
+        //     ⇒ **玩家拿到 2 张黑暗紊乱升龙**；
+        //     这里用 `PickOrder` 把自动选择器钉死在「黑暗紊乱升龙」（不然它会挑 2 费的龙火拳）；
+        //   · 两张被烧的「黑暗紊乱升龙」：两张 `Burned` 点名（`HoldBurn`）——
+        //     由 `NinjaExhaustBurnSwapPatch` 把「随机烧手牌」换成点名的那张（固定烧升龙）；
+        //   · 放血(0 费) → 龙火拳(2) → 双持(1) → 升龙(0) → 升龙(0) → 防御(1) = 4 费，正好 4 点能量。
+        //   ⚠ 手牌里因此有 **4 张**「黑暗紊乱升龙」：两张被烧（`HoldBurn`）、两张打出去（`P`）。
+        //     被烧的那两张写在前面，规划期先被它们占掉；执行期的烧牌点名也优先挑
+        //     「不在本回合计划里」的那张（见 `NinjaExhaustBurnSwapPatch.BurnedCardInHand`）。
+        turns.Add(TurnWithPick("T10 放血+龙火拳+双持+(塞2张升龙)+升龙(烧升龙)+升龙(烧升龙)+防御",
+            new[] { CDarknessShoryuKen },
+            P(CBloodletting), P(CDragonPunch), P(CDualWield, true),
+            HoldBurn(CDarknessShoryuKen), HoldBurn(CDarknessShoryuKen),
+            P(CDarknessShoryuKen), P(CDarknessShoryuKen),
+            P(CDefendNinja)));
 
-        turns.Add(Turn("T11 守+握握手+佛和神呐+勒里酥",
-            P(CShakeShakeHands, true), P(CGodAndBuddha, true), P(CLeLiSu), P(CStrikeNinja), P(CDefendNinja), P(CDefendNinja)));
+        // ★★ v0.2.1497（用户）：「x+4 回合改为 佛和神啊+（给玩家塞一张勒里酥）、勒里酥、打击、防御、
+        //   佛和神啊+（给玩家塞一张好荔枝）、好荔枝、重振精神（什么也没有烧掉）」。
+        //   · 两张「佛和神呐+」给玩家的食物由 `LexJiahaoMechanics.FoodForTurn` 点名：
+        //     本回合第 1 张 → 勒里酥、第 2 张 → 好荔枝（`Lizhi`）；
+        //   · 两种食物本来就在手牌里（下面两条），所以佛和神呐走「沿用手里已有的那张」那一支，
+        //     再经 I SEE YOU 复制给所有玩家；
+        //   · 末尾的「重振精神」出手时手牌已经空了 ⇒ 一张都烧不到（用户原话「什么也没有烧掉」）。
+        turns.Add(Turn("T11 佛和神呐(塞勒里酥)+勒里酥+打击+防御+佛和神呐(塞好荔枝)+好荔枝+重振精神(空手)",
+            P(CGodAndBuddha, true), P(CLeLiSu), P(CStrikeNinja), P(CDefendNinja),
+            P(CGodAndBuddha, true), P(CLizhi), P(CSecondWind)));
 
         return new BossScript { Turns = turns, LoopFrom = 7, LoopLength = 5 };
+    }
+
+    /// <summary>带「自动选择器点名」的一回合（见 <see cref="BossTurn.PickOrder"/>）。</summary>
+    private static BossTurn TurnWithPick(string note, string[] pickEntries, params ScriptCard?[] cards)
+    {
+        var turn = Turn(note, cards);
+        foreach (var name in pickEntries)
+        {
+            var t = NinjaTypes.Any(name);
+            if (t == null) { NinjaTypes.NoteMissing("点名 " + name); continue; }
+            turn.PickOrder.Add(t);
+        }
+        return turn;
     }
 
     private static BossTurn Turn(string note, params ScriptCard?[] cards)
