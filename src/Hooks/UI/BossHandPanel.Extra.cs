@@ -845,6 +845,8 @@ private static int OrbPassiveDamageCore(CharBossMonster boss, bool quiet, ref in
         //   （用户口径：其它 Boss 在这个位置放"回合结束时会打多少"的伤害预览）。
         try { BossSlyPreview.Place(this, _boss, intentTop, cardW, BossStatusRow.EnergyCenterX(_statusRow)); }
         catch (Exception e) { Logger.Log("[CharBoss] 本能反应预告定位失败: " + e.Message); }
+        // ★ v0.2.1526（砂忍）：**同一行**放「玩家接下来会吃到的两个负面」图标（华丽猎那条的同款位置）
+        try { BossSandPreview.Place(this, _boss); } catch { /* 纯显示 */ }
     }
 
     /// <summary>独立意图行定位日志限流。</summary>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using MegaCrit.Sts2.Core.Helpers;
 using CharacterBosses;
 
@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1525 / 2026-12-21（砂忍：①负面池放宽到**原版全部 60 个 debuff**（加回心灵腐化/懒惰/衰朽/失忆/孤注一掷/紧勒/永世沙漏的支配）；②「强效果」分两张到期表 —— 只本回合：恶咒/抑制/懒惰/孤注一掷/柔嫩/烟雾弥漫/昏眩；只下回合生效一次：永世沙漏的支配/失忆/心灵腐化/衰朽/幽魂形态/混乱（`SandSabiPower.ExpireAsync` 在玩家回合结束时摘掉）；③特殊效果文案在第一部分后补「部分较为强大的效果只会生效一回合或只在下回合生效。」）";
+    public const string Tag = "v0.2.1526 / 2026-12-21（砂忍：①**失衡**不再 `CreatureCmd.Stun(玩家)`（会把真人玩家卡死）⇒ 改成**直接结束玩家当前回合**（`Patches/NinjaImbalancedPatch` 挂 `ImbalancedPower.AfterDamageGiven` 前缀），并归到「只在本回合生效的强效果」表；②**失忆**移出「只在下回合生效一次」表（它自己回合结束就消失 = 留作无用 debuff）；③新增**「下两次负面」图标预览**（`UI/BossSandPreview`，和华丽猎的「下两张牌」同一行）+ sabi 改成**洗好的发牌队列**（`SandSabiPower.PeekNext/TakeNext`）⇒ 预览 = 实际发放）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

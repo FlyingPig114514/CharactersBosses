@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -193,6 +193,9 @@ public partial class BossHandPanel : Control
             //   意图右侧（能量栏下面）那句「接下来会抽到的牌」。内部有签名闸门，
             //   只有「丢谁 / 抽牌堆顶两张 / 手牌张数」变了才重建节点 ⇒ 每帧调用也只是一次字典比对。
             try { BossSlyPreview.Refresh(_boss, this); } catch { /* 纯显示 */ }
+            // ★ v0.2.1526（砂忍）：「玩家接下来会吃到的两个负面」图标预览（华丽猎那条的同款位置；
+            //   不是砂忍 ⇒ 一次引用比较就返回）。
+            try { BossSandPreview.Refresh(_boss, this); } catch { /* 纯显示 */ }
             // ★ v0.2.1349（姆忍）：手牌里「下次挨攻击牌伤害时会被丢掉的那张」标红框（华丽猎同款原版框）。
             //   只有姆忍那一条会走，其余 Boss 一次引用比较就返回。
             try { Core.NinjaMuCompat.RefreshFrames(_boss, this); } catch { /* 纯显示 */ }

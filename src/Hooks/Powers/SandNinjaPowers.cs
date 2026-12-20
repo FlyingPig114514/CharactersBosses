@@ -124,6 +124,12 @@ public sealed class SandSabiPower : PowerModel
     ///   · <see cref="ThisTurnOnly"/>：**只在本回合生效** ⇒ 玩家这一回合结束时移除；
     ///   · <see cref="NextTurnOnly"/>：**只在下回合生效一次** ⇒ 玩家下一回合结束时移除。
     /// 移除走 `PowerCmd.Remove`（恶咒 / 抑制 的原版 `AfterRemoved` 会把附魔 / 升级还原）。
+    ///
+    /// ★★ v0.2.1526（用户 2026-12-21）两处改动：
+    ///   · **失衡**（`ImbalancedPower`）从「原版眩晕 ⇒ 玩家卡死」改成「直接结束玩家当前回合」
+    ///     （`Patches/NinjaImbalancedPatch.cs`），并**归类到 `ThisTurnOnly`**（只在本回合生效的强效果）；
+    ///   · **失忆**（`AmnesiaPower`）在回合结束时自己就消失了、根本不生效 ⇒ 用户要求
+    ///     **移出 `NextTurnOnly`**（留在池子里当无用 debuff）。
     /// </summary>
     private static readonly HashSet<string> ThisTurnOnly = new(StringComparer.Ordinal)
     {
@@ -134,12 +140,12 @@ public sealed class SandSabiPower : PowerModel
         "TenderPower",     // 柔嫩：本回合每打一张牌失 1 力量 + 1 敏捷
         "SmoggyPower",     // 烟雾弥漫：每回合只能打 1 张技能牌
         "RingingPower",    // 昏眩：本回合只能打 1 张牌
+        "ImbalancedPower", // 失衡：攻击被完全格挡 ⇒ 直接结束玩家回合（见 NinjaImbalancedPatch）
     };
 
     private static readonly HashSet<string> NextTurnOnly = new(StringComparer.Ordinal)
     {
         "AeonglassDominionPower",  // 永世沙漏的支配：回合开始往抽牌堆顶塞 1 张凋萎
-        "AmnesiaPower",            // 失忆：本回合少抽 2 张 + 少 1 能量
         "MindRotPower",            // 心灵腐化：每回合少抽 1 张
         "WasteAwayPower",          // 衰朽：每回合能量 −1
         "WraithFormPower",         // 幽魂形态：回合开始失去 1 敏捷
@@ -186,6 +192,75 @@ public sealed class SandSabiPower : PowerModel
             }
         }
         catch (Exception e) { Log("到期清理失败: " + e.Message); }
+    }
+
+    // ── ★★ v0.2.1526（用户 2026-12-21：「在蕾忍右侧整一个ui，显示玩家下二次会获得的debuff的图标
+    //    （类似华丽猎的下两张卡牌预览）」）─────────────────────────────────────────────
+    //    「预览」能成立的前提是**发牌可预测**：原来 `Random.Shared.Next(pool.Length)`
+    //    下一秒抽到谁算不出来。现在改成**洗好的队列**（`_bag`）：
+    //      ① 池子（能解析到的 60 个 debuff）洗一副 ⇒ 从队头发；
+    //      ② 发完一副再洗一副接着发（和抽牌堆一个道理）；
+    //      ③ 吃负面 = `TakeNext()`（取队头）；屏幕上的图标 = `PeekNext(2)`（看队头两张）。
+    //    ⇒ 屏幕上那两个图标就是接下来**真的会吃到**的两个。
+    //    ⚠ 队列挂在**这颗 Power 的实例**上 ⇒ 一场战斗一条队列（换场 / 换局重新洗）。
+
+    /// <summary>洗好的发放队列（队头 = 下一次会吃到的那个）。</summary>
+    private readonly List<Type> _bag = new();
+
+    /// <summary>洗牌用的随机源（这颗 Power 第一次用到时才建，随机种子只影响「这副牌怎么洗」）。</summary>
+    private Random? _rng;
+
+    /// <summary>
+    /// 接下来会吃到的 <paramref name="count"/> 个负面（**只读地看队头，不改队列内容**；
+    /// 队列不够长就补洗一副 —— 只补货，不动已经在队头的那几个）。
+    /// 屏幕上的「下两次负面」就是它（见 `UI/BossSandPreview`）。
+    /// </summary>
+    internal List<Type> PeekNext(int count)
+    {
+        var result = new List<Type>();
+        try
+        {
+            if (count <= 0) return result;
+            var pool = DebuffTypes();
+            if (pool.Length == 0) return result;
+            _rng ??= new Random(unchecked(Environment.TickCount * 397 ^ GetHashCode()));
+            int guard = 0;
+            while (_bag.Count < count && guard++ < 8)
+            {
+                var fresh = new List<Type>(pool);
+                for (int i = fresh.Count - 1; i > 0; i--)
+                {
+                    int j = _rng.Next(i + 1);
+                    (fresh[i], fresh[j]) = (fresh[j], fresh[i]);
+                }
+                _bag.AddRange(fresh);
+            }
+            for (int i = 0; i < count && i < _bag.Count; i++) result.Add(_bag[i]);
+        }
+        catch (Exception e) { Log("排队失败: " + e.Message); }
+        return result;
+    }
+
+    /// <summary>吃一个负面：取队头并从队列里摘掉（预览就是按这个顺序看的）。</summary>
+    private Type? TakeNext()
+    {
+        var peek = PeekNext(1);
+        if (peek.Count == 0) return null;
+        var next = peek[0];
+        try { if (_bag.Count > 0) _bag.RemoveAt(0); } catch { /* 忽略 */ }
+        return next;
+    }
+
+    /// <summary>短类名 → 中文名（日志 / 预览用；查不到返回 null）。</summary>
+    internal static string? ZhOf(string typeName)
+    {
+        try
+        {
+            for (int i = 0; i < Debuffs.Length; i++)
+                if (Debuffs[i].TypeName == typeName) return Debuffs[i].Zh;
+        }
+        catch { /* 忽略 */ }
+        return null;
     }
 
     /// <summary>负面池里**这个版本真能解析到**的那些（按短类名，缓存）。</summary>
@@ -269,28 +344,29 @@ public sealed class SandSabiPower : PowerModel
                 return;
             }
 
-            // 没打穿 ⇒ 玩家随机吃 1 层负面
+            // 没打穿 ⇒ 玩家吃 1 层负面（★ v0.2.1526：不再 `Random.Shared`，从**排队**的队头取
+            //   ⇒ 屏幕上「下两次负面」那两个图标就是接下来真会吃到的）
             var pool = DebuffTypes();
             if (pool.Length == 0) { Log("负面池是空的（原版 Power 一个都没解析到）"); return; }
-            int pick = Random.Shared.Next(pool.Length);
+            var after = PeekNext(2);
+            string preview = after.Count > 0 ? string.Join(", ", after.ConvertAll(t => ZhOf(t.Name) ?? t.Name)) : "-";
+            var chosen = TakeNext();
+            if (chosen == null) { Log("队列空了（补货失败）"); return; }
             // ★★ v0.2.1524（用户 2026-12-20：「多层的压倒（击倒）能正确影响 boss 的伤害预览」）：
             //   `KnockdownPower`（击倒）的 `ModifyDamageMultiplicative` 返回 `Amount` 当倍率 ⇒
             //   1 层 = ×1（等于没效果）。这里给它 **2 层**（×2），和「夹击 = ×2」同一档；
             //   之后玩家再被打中会继续叠层（StackType.Counter）⇒ 就是「多层」。
             decimal applyAmount = 1m;
-            try { if (string.Equals(pool[pick].Name, "KnockdownPower", StringComparison.Ordinal)) applyAmount = 2m; }
+            try { if (string.Equals(chosen.Name, "KnockdownPower", StringComparison.Ordinal)) applyAmount = 2m; }
             catch { applyAmount = 1m; }
-            NinjaShared.ApplyPower(pool[pick], target, applyAmount);
+            NinjaShared.ApplyPower(chosen, target, applyAmount);
             // ★ v0.2.1525：「比较强的那些只生效一回合 / 只在下回合生效一次」⇒ 挂号到期移除
-            ScheduleExpiry(target, pool[pick].Name);
-            string debuffName = "?";
-            for (int i = 0; i < Debuffs.Length; i++)
-            {
-                if (Debuffs[i].TypeName == pool[pick].Name) { debuffName = Debuffs[i].Zh; break; }
-            }
+            ScheduleExpiry(target, chosen.Name);
+            string debuffName = ZhOf(chosen.Name) ?? "?";
             string cardEntry = "?";
             try { cardEntry = cardPlay?.Card?.Id.Entry ?? "?"; } catch { /* 用问号 */ }
-            Log($"攻击没打穿（{cardEntry}）⇒ {target.Name} 获得 1 层{debuffName}");
+            Log($"攻击没打穿（{cardEntry}）⇒ {target.Name} 获得 1 层{debuffName}" +
+                $"（发牌队列：本次={debuffName}；发之前预览到的接下来两个=[{preview}]）");
         }
         catch (Exception e)
         {
