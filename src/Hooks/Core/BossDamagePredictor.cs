@@ -1726,7 +1726,7 @@ public static class BossDamagePredictor
     ///   · `cardSource` 传 **null** ⇒ 「一心化万」这类按牌判定的增伤不会重复加，
     ///     致死性也不会在这里被乘第二次（它由 `BossIntentBuilder` 按「本回合第一张攻击牌」手工乘一次）。
     /// </summary>
-    public static int OstyFinalDamage(CardModel card, int baseDamage, Creature? target)
+    public static int OstyFinalDamage(CardModel card, int baseDamage, Creature? target, int lethalityPct = 0)
     {
         if (baseDamage <= 0) return 0;
         try
@@ -1768,6 +1768,14 @@ public static class BossDamagePredictor
             decimal value = CharacterBosses.Core.GameCompat.ModifyDamage(run, combat, victim, dealer!, baseWithCalcify,
                 ValueProp.Move, null,
                 ModifyDamageHookType.All, CardPreviewMode.None, out _);
+            // ★★ v0.2.1519（用户 2026-12-20：「第四回合没有算」的后续 —— 养手骨 T6 出击+ 算成 34 而不是 38）：
+            //   「致死性」（`LethalityPower`）= 乘法增伤（每回合第一张攻击牌 +N%），而
+            //   「钙化」（`CalcifyPower`）= 加法增伤。原版管道是**先加法、再乘法** ⇒
+            //   `(牌面 + 钙化) × 1.75`。以前我们在 `BossIntentBuilder` 的 `fromOsty` 那一支
+            //   **提前**把 `damage` 乘掉（那时钙化还没加上）⇒ 成了 `牌面 × 1.75 + 钙化`
+            //   （实测 16×1.75=28 + 6 = **34**，应为 (16+6)×1.75 = 38.5 → **38**）。
+            //   现在把致死性挪到这条管道的**最后一步**（和真实结算同序），而且只取整一次。
+            if (lethalityPct > 0) value = value * (100 + lethalityPct) / 100m;
             int result = Math.Max(0, FloorToInt(value));
 
             if ((result != baseWithCalcify || manualCalcify > 0) && _ostyLogs++ < 30)

@@ -517,7 +517,7 @@ internal static class IntentGraphCompat
     private const float LabelLineGap = 0.06f;    // 标签块与图标格之间
     private const float LabelFontPx = 15f;       // 原版 AddMoveName 的字号
     private const float LabelLinePx = 17f;       // 原版 DrawLabel 的行距 = fontSize + 2
-    private const int MaxLabelHalfChars = 20;    // 标签每行最多「半角字数」（汉字算 2）⇒ 10 个汉字
+    private const int MaxLabelHalfChars = 16;    // 标签每行最多「半角字数」（汉字算 2）⇒ 8 个汉字（v0.2.1520：20 → 16）
     // ⚠ 不要给备注设长度上限（v0.2.1415）：用户 2026-12-19「为什么有的写一半就省略号了」——
     //   原版 `DrawLabel` 本来就支持 `\n` 多行，折行就够了，截断是我自己多加的，已去掉。
     // ★ v0.2.1441（用户 2026-12-19 截图：塔罗愚 x+2 那一行 19 个图标，**冲出面板右边界**）：
@@ -594,6 +594,32 @@ internal static class IntentGraphCompat
         internal bool Sourceless;
     }
 
+    /// <summary>
+    /// ★★ v0.2.1517：**逐回合问 `BossScript.Resolve`**（运行期改写）—— 图里的回合表要跟
+    /// 造手牌 / 规划器拿到的那一份**完全一致**。
+    ///   · 养手骨恐惧模式第 5 回合 = 「钙化+(1) + 来生 + 死亡之舞」（静态表是普通模式的「来生 + 来生 + 死亡之舞」）；
+    ///   · 其它 Boss（轰击储 / 辉星储 / 涂毒猎 / 华丽猎 / 塔罗愚 / 抉择储…）也都有 `Resolve` 改写的回合。
+    /// ⚠ 这里**不走 `TurnAt()`**：那个还会处理「玩家打出攻击牌 ⇒ 换成切换段（红蓝观）」并**带副作用**
+    ///   （会置位 `_switchLocked` 并打日志）⇒ 悬停一次就改状态。
+    /// </summary>
+    private static List<BossTurn> GraphTurns(BossScript script)
+    {
+        var list = new List<BossTurn>();
+        try
+        {
+            int n = script.Turns.Count;
+            for (int i = 0; i < n; i++)
+            {
+                BossTurn? custom = null;
+                try { if (script.Resolve != null) custom = script.Resolve(i + 1); }
+                catch { custom = null; }
+                list.Add(custom ?? script.Turns[i]);
+            }
+        }
+        catch { /* 推不出来就用已经加进去的那些 */ }
+        return list;
+    }
+
     private static object? BuildGraph(CharBossMonster boss)
     {
         GraphBuiltForCurrent = false;   // ★ v0.2.1477：先清，建成功才置 true
@@ -604,7 +630,10 @@ internal static class IntentGraphCompat
         if (SkipDefKeys.Contains(key)) return null;                 // R11
         var script = def.ScriptForAct(boss.ActIndex);
         if (script == null) return null;                            // 没剧本（姆忍那类）已跳过；其余 AI Boss 先不接管
-        var turns = script.Turns;
+        // ★★ v0.2.1517（用户 2026-12-20：「此时是恐惧模式，但第五回合的第一张来生没有被替换为钙化+」）：
+        //   以前这里直接读**静态**回合表 `script.Turns` ⇒ 运行期改写（`BossScript.Resolve`）
+        //   一个都不生效（养手骨恐惧第 5 回合 / 轰击储 / 辉星储 / 涂毒猎 / 华丽猎 / 塔罗愚 …全靠它）。
+        var turns = GraphTurns(script);
         if (turns.Count == 0) return null;
 
         int n = turns.Count;
@@ -782,12 +811,33 @@ internal static class IntentGraphCompat
         var moves = new List<object>(n);
         var arrows = new List<object>();
         var labels = new List<object>();
+        // ★★ v0.2.1520（用户 2026-12-20：「这里怎么还是空了一块」）：
+        //   一列的宽度 = max(图标宽度, 标签宽度)。像养手骨 T5 那样只出 1 个图标、标签却有 10 个字时，
+        //   列宽被标签撑到 ~9.5 格，而图标以前**贴在最左边** ⇒ 右边整片空着。
+        //   现在两件事一起改：
+        //     ① 图标在那一段里**居中**（标签本来就是居中的）；
+        //     ② 顺序箭头的起止点改成按**图标组的左右边缘**连（不再连块边缘）。
+        float[] iconX = new float[n];
+        float[] iconW = new float[n];
         for (int i = 0; i < n; i++)
         {
             var turn = turns[i];
-            var icons = MakeIcons(specsByTurn[i], pos[i].X, pos[i].IconY);
+            iconW[i] = MoveWidth(specsByTurn[i].Count);
+            iconX[i] = pos[i].X + Math.Max(0f, (pos[i].W - iconW[i]) / 2f);
+            var icons = MakeIcons(specsByTurn[i], iconX[i], pos[i].IconY);
+            // ★ v0.2.1517 诊断（用户 2026-12-20 截图：养手骨 T5 那格「空了一块」）：
+            //   `MakeIcons` 里某格构造失败会留 null ⇒ 那一格什么都不画。这里把差额打出来。
+            try
+            {
+                int made = 0;
+                for (int k = 0; k < icons.Length; k++) if (icons.GetValue(k) != null) made++;
+                if (made != specsByTurn[i].Count && _iconMakeLogs++ < 40)
+                    Logger.Log($"[CharBoss] 意图状态机图：T{i + 1} 计划 {specsByTurn[i].Count} 个图标、" +
+                               $"实际造出 {made} 个（差额 = MakeIcons 构造失败）");
+            }
+            catch { /* 纯诊断 */ }
             string id = TurnLabel(i, loopFromEff, script.LoopLength, script.LoopLabelOffset);
-            var move = MakeMove(id, id, pos[i].X, pos[i].IconY, icons);
+            var move = MakeMove(id, id, iconX[i], pos[i].IconY, icons);
             if (move != null) moves.Add(move);
             // 标签左对齐（原版多行 + center 会把整段宽算错），X 自己居中到回合块上
             float labelX = pos[i].X + (pos[i].W - labelWidth[i]) / 2f;
@@ -799,7 +849,10 @@ internal static class IntentGraphCompat
         for (int i = 0; i + 1 < n; i++)
         {
             if (phaseStartAt.Contains(i + 1)) continue;    // ★ 只有真正的阶段边界才不画顺序箭头
-            AddArrow(arrows, pos[i], pos[i + 1]);
+            // ★ v0.2.1520：按**图标组**边缘连（图标居中后，块边缘是内边距）
+            AddArrow(arrows,
+                (iconX[i], pos[i].LabelY, pos[i].IconY, iconW[i]),
+                (iconX[i + 1], pos[i + 1].LabelY, pos[i + 1].IconY, iconW[i + 1]));
         }
         int loopFrom = loopFromEff, loopLen = script.LoopLength;
         if (graphRows != null)
@@ -1000,12 +1053,20 @@ internal static class IntentGraphCompat
 
         foreach (var seg in text.Split('\n'))
         {
+            // ★★ v0.2.1520（用户 2026-12-20：「这里怎么还是空了一块」）：
+            //   以前是**贪心填满**（每行塞到上限）⇒ 常常剩一个孤零零的字
+            //   （养手骨 T5「钙化+、来生、死亡之」/「舞」）⇒ 那一列被撑得很宽，图标却只有一个。
+            //   现在：先按上限算出要几行，再把总宽**均分**到各行（不留孤字），上限也从 20 收到 16 半角（8 个汉字）。
+            int totalHalf = 0;
+            foreach (char c0 in seg) totalHalf += (c0 > 0x2E80 ? 2 : 1);
+            int lineCount = Math.Max(1, (int)Math.Ceiling((double)totalHalf / MaxLabelHalfChars));
+            int perLine = (int)Math.Ceiling((double)totalHalf / lineCount);
             float used = 0f;
             string cur = string.Empty;
             foreach (char c in seg)
             {
                 float w = c > 0x2E80 ? 2f : 1f;              // 半角字数
-                if (used + w > MaxLabelHalfChars && cur.Length > 0)
+                if (used + w > perLine && cur.Length > 0)
                 {
                     lines.Add(cur);
                     cur = string.Empty;
@@ -1390,10 +1451,25 @@ internal static class IntentGraphCompat
                 }
                 arr.SetValue(_cIcon.Invoke(args), i);
             }
-            catch { /* 这个图标跳过 */ }
+            catch
+            {
+                // ★ v0.2.1517 诊断：哪一格、什么类型、为什么构造失败（`MakeIcons` 以前默默跳过 ⇒ 图上空一格）
+                try
+                {
+                    if (_iconFailLogs++ < 40)
+                        Logger.Log($"[CharBoss] 意图状态机图：图标构造失败 x={baseX + i * IconStep} y={baseY} " +
+                                   $"type={specs[i].Type} value={specs[i].Value} times={specs[i].Times} " +
+                                   $"img={specs[i].ImagePath ?? "<null>"} give={specs[i].GiveCards} " +
+                                   $"sourceless={specs[i].Sourceless}");
+                }
+                catch { /* 纯诊断 */ }
+            }
         }
         return arr;
     }
+
+    private static int _iconFailLogs;
+    private static int _iconMakeLogs;
 
     // ── 图标聚合（R2–R7）──────────────────────────────────────────────────
     private static List<IconSpec> Aggregate(CharBossMonster boss, BossTurn turn, int turnIndex = -1,
@@ -1507,6 +1583,14 @@ internal static class IntentGraphCompat
             }
         }
         catch { upgradesThisTurn = null; }
+
+        // ★★ v0.2.1517（用户 2026-12-20：「开致死性后意图状态机没有计算致死性的伤害加成」）：
+        //   致死性 = **每回合第一张攻击牌 +N%**。`buffs.Lethality` = 这一回合开始时已经上身的百分比；
+        //   本回合内先打出致死性的（养手骨第 4 回合就是「致死性 → 击掌」），从后面那张起算。
+        //   逐张牌判断「这是不是本回合第一张攻击牌」，再经 `BossIntentBuilder.PlannedLethalityPct` 喂进去。
+        int lethalityHere = 0;
+        bool attackSeenThisTurn = false;
+        try { if (buffs != null) lethalityHere = Math.Max(0, buffs.Lethality); } catch { /* 忽略 */ }
 
         // ★★ v0.2.1425（用户 2026-12-19：「故障机器人 boss 的意图中没有包含充能球的伤害」）：
         //   **充能球那一段不在 `IntentsFor` 里** —— 激发 / 生成球的伤害是 `BossScriptPlanner`
@@ -1790,6 +1874,26 @@ internal static class IntentGraphCompat
                     if (orbSim != null) orbSim.VirtualThunder = sim.Thunder;
                 }
                 catch { /* 忽略 */ }
+                // ★★ v0.2.1517：致死性 —— 本回合内打出它就从后面那张起算；本回合**第一张攻击牌**吃 +N%
+                int lethalityForCard = 0;
+                try
+                {
+                    if (playedHere && string.Equals(ent, "LETHALITY", StringComparison.Ordinal))
+                    {
+                        int p = (int)Math.Round(ReadVar(card, "Lethality"));
+                        if (p <= 0) p = (int)Math.Round(ReadVar(card, "LethalityPower"));
+                        if (p <= 0) p = 50;
+                        lethalityHere = Math.Max(lethalityHere, p);
+                    }
+                    if (playedHere && !attackSeenThisTurn
+                        && card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack)
+                    {
+                        attackSeenThisTurn = true;
+                        lethalityForCard = lethalityHere;
+                    }
+                }
+                catch { /* 纯推演 */ }
+                try { BossIntentBuilder.PlannedLethalityPct = lethalityForCard; } catch { /* 忽略 */ }
                 // ★★★ v0.2.1488（用户 2026-12-19：「**艾伦沃克的伤害呢？仅第一回合不显示**」）：
                 //   `exact` 里装的是**规划器 `Plan` 的那份 intent 列表实例**（手牌栏也在读它）。
                 //   下面「群蛇 / 艾伦·沃克整回合合并」会用 `ExtractSerpentRows` **把这行从列表里删掉**
@@ -1830,6 +1934,7 @@ internal static class IntentGraphCompat
                         //   ⚠ 只补正差：模拟后球变少（被激发）时 `extraHits` 会被 `Math.Max(0,…)` 夹掉，
                         //   那种回合仍会高估（下轮再改成直接覆盖 `hits`）。
                         extraHits: extraHitsSim + BarrageDelta(card, orbSim));
+                try { BossIntentBuilder.PlannedLethalityPct = 0; } catch { /* 忽略 */ }
                 if (consumedPlan) playOrd++;
                 // ★★ v0.2.1442：群蛇形态——把这张牌下面那一行摘出来，整回合合成一条 `伤害×次数`
                 if (playedHere)
@@ -2744,6 +2849,16 @@ internal static class IntentGraphCompat
         /// 值 = 每回合要掉的集中（0 = 没有这层 power）；第 1 回合不扣（那是她第 1 回合开始前的事）。
         /// </summary>
         internal int FocusDecay;
+
+        /// <summary>
+        /// ★★ v0.2.1517（用户 2026-12-20：「开致死性后意图状态机没有计算致死性的伤害加成」）：
+        /// 「致死性」（<c>LethalityPower</c>）= **每回合第一张攻击牌 +N%**。
+        /// 值 = 这一回合开始时已经上身的百分比（前面某回合打的 / 此刻身上就有的）。
+        /// 图里由 `Aggregate` 逐张牌判断「这是不是本回合第一张攻击牌」，再经
+        /// `BossIntentBuilder.PlannedLethalityPct` 喂进去（正常代码路径只看 live power /
+        /// 本回合的 `boss.Plan`，后续回合两样都不满足）。
+        /// </summary>
+        internal int Lethality;
     }
 
     /// <summary>这张牌会给多少层 <paramref name="powerType"/>（读牌面的 `PowerVar&lt;T&gt;`，读不到 0）。</summary>
@@ -2890,6 +3005,16 @@ internal static class IntentGraphCompat
             catch { thunder = 0; }
             try { serpent = BossScriptPlanner.SerpentStacksOf(boss.Creature); } catch { /* 忽略 */ }
             try { mul = Math.Max(1, BossIntentBuilder.StanceMultiplierOf(boss.Creature)); } catch { mul = 1; }
+            // ★★ v0.2.1517（用户 2026-12-20：「开致死性后意图状态机没有计算致死性的伤害加成」）：
+            //   致死性（`LethalityPower`）= **每回合第一张攻击牌 +N%**。此刻身上有就按它起算，
+            //   前面某个回合打出的致死性由下面扫剧本时累进来（从下一回合起生效）。
+            int lethalityPct = 0;
+            try
+            {
+                lethalityPct = Math.Max(0, (int)Math.Round((double)(boss.Creature?
+                    .GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.LethalityPower>() ?? 0)));
+            }
+            catch { lethalityPct = 0; }
             try { corrupt = BossScriptPlanner.HasPower<MegaCrit.Sts2.Core.Models.Powers.CorruptionPower>(boss); }
             catch { corrupt = false; }
             try
@@ -2898,7 +3023,8 @@ internal static class IntentGraphCompat
                 if (hpp != null) hail = Math.Max(0, (int)Math.Round((double)hpp.Amount));
             }
             catch { hail = 0; }
-            for (int i = 0; i < script.Turns.Count; i++)
+            var resolvedTurns = GraphTurns(script);     // ★ v0.2.1517：跟造手牌同一份（含 Resolve 改写）
+            for (int i = 0; i < resolvedTurns.Count; i++)
             {
                 // ★ v0.2.1510：回合开始先结算「每回合固定 +N 力量」（第 1 回合不算，那时还没到账）
                 if (i > 0) strengthDelta += strengthPerTurn;
@@ -2930,6 +3056,7 @@ internal static class IntentGraphCompat
                     Calcify = calcify, Accuracy = accuracy, Phantom = phantom, Thunder = thunder,
                     Smokestack = smoke, BladeDamage = bladeDamage, BladeHits = bladeHits,
                     Stars = starsRun, Strength = strengthDelta, FocusDecay = i > 0 ? focusDecay : 0,
+                    Lethality = lethalityPct,
                 });
                 // ★ v0.2.1509：这一回合的难度升级（循环 + 进阶 + 恐惧）要作用到剧本牌副本上 ——
                 //   不然「钙化」在进阶 9~10 / 恐惧下也按基础值 +4 累，其实应该是 +6（钙化+）。
@@ -2940,7 +3067,7 @@ internal static class IntentGraphCompat
                     if (upsT.Length > 0) upsHere = upsT;
                 }
                 catch { upsHere = null; }
-                foreach (var sc in script.Turns[i].Cards)
+                foreach (var sc in resolvedTurns[i].Cards)
                 {
                     if (sc?.Card == null) continue;
                     if (!WillBePlayed(sc, boss, i)) continue;
@@ -2994,6 +3121,18 @@ internal static class IntentGraphCompat
                             }
                             catch { /* 忽略 */ }
                             try { strengthPerTurn += BossDamagePredictor.StrengthPerTurnOf(card); }
+                            catch { /* 忽略 */ }
+                            // ★ v0.2.1517：她打出「致死性」⇒ 从**下一回合**起每回合第一张攻击牌 +N%
+                            try
+                            {
+                                if (string.Equals(SafeEntryOf(card), "LETHALITY", StringComparison.Ordinal))
+                                {
+                                    int p = (int)Math.Round(ReadVar(card, "Lethality"));
+                                    if (p <= 0) p = (int)Math.Round(ReadVar(card, "LethalityPower"));
+                                    if (p <= 0) p = 50;
+                                    lethalityPct = Math.Max(lethalityPct, p);
+                                }
+                            }
                             catch { /* 忽略 */ }
                             // ★ v0.2.1513：「偏差认知」牌打出去 ⇒ 往后她每个回合开始掉 N 点集中
                             try

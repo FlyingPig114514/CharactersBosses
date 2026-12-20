@@ -706,17 +706,31 @@ public static class BossIntentBuilder
             try
             {
                 var lethalBoss = card.Owner?.Creature?.Monster as Monsters.CharBossMonster;
-                if (lethalBoss != null && lethalBoss.IsFirstPlannedAttackCard(card))
+                // ★★ v0.2.1517：图里「这是不是本回合第一张攻击牌」由 `IntentGraphCompat` 逐张算好
+                //   （`PlannedLethalityPct`）⇒ **不要再问 `IsFirstPlannedAttackCard`** ——
+                //   那个只看**当前回合**的 `boss.Plan`，后续回合永远是 false（这正是 v0.2.1516 里
+                //   开了致死性却一点加成都没有的原因）。
+                bool lethalityFromGraph = PlannedLethalityPct > 0;
+                if (lethalBoss != null && (lethalityFromGraph || lethalBoss.IsFirstPlannedAttackCard(card)))
                 {
                     int pct = LethalityPercentFor(lethalBoss, card);
                     if (pct > 0)
                     {
                         if (fromOsty)
                         {
-                            // 奥斯提那几张走 Raw 意图、全程不过伤害管道 ⇒ 只能当场乘掉
-                            int before = damage;
-                            damage = Math.Max(0, (int)Math.Round(damage * (100 + pct) / 100.0));
-                            Logger.Log($"[CharBoss] 致死性：{entry} 是本回合第一张攻击牌 ⇒ 意图 {before} → {damage}（+{pct}%）");
+                            // ★★ v0.2.1519：**不在这里乘**（钙化还没加）—— 交给 `OstyFinalDamage`
+                            //   的最后一步（先加法后乘法、只取整一次），和真实结算同序。
+                            pendingLethalityPct = pct;
+                            if (lethalityFromGraph)
+                            {
+                                if (_graphLethalityLogs++ < 40)
+                                    Logger.Log($"[CharBoss] 致死性（意图状态机图）：{entry} 是该回合第一张攻击牌 ⇒ " +
+                                               $"按 +{pct}% 在钙化之后乘（见 `奥斯提牌伤害管道`）");
+                            }
+                            else
+                            {
+                                Logger.Log($"[CharBoss] 致死性：{entry} 是本回合第一张攻击牌 ⇒ 按 +{pct}% 在钙化之后乘");
+                            }
                         }
                         else
                         {
@@ -831,7 +845,8 @@ public static class BossIntentBuilder
                 //   现在改用 `OstyFinalDamage`：把原版伤害管道整条跑一遍，但 **dealer 换成奥斯提本人**
                 //   ⇒ 目标侧的易伤/摧残等等照常生效，而她自己的力量/虚弱/致死性不会误加进来
                 //   （致死性由上面那段按「本回合第一张攻击牌」手工乘，`cardSource` 传 null 所以不会双份）。
-                int capped = BossDamagePredictor.OstyFinalDamage(card, damage, target);
+                // ★ v0.2.1519：致死性（`pendingLethalityPct`）在管道**最后一步**乘（钙化之后），同真实结算
+                int capped = BossDamagePredictor.OstyFinalDamage(card, damage, target, pendingLethalityPct);
                 // ⚠ 段数 ≤ 1 时必须是**单段**意图：戳击是 1 段，以前无条件建多段 ⇒ 显示成「6×1」
                 //（用户 2026-10-28 实测）。
                 intents.Add(AttackIntent.Raw(capped, hits * plays));
@@ -1880,10 +1895,22 @@ public static class BossIntentBuilder
     ///   ⚠ 只给 `fromOsty`（走 Raw 意图、不过 `Hook.ModifyDamage`）那条路用 —— 普通攻击牌的加成由
     ///     power 自己在渲染期乘，这里再乘就会双份（见上面那段长注释）。
     /// </summary>
+    /// <summary>
+    /// ★★ v0.2.1517（用户 2026-12-20：「开致死性后意图状态机没有计算致死性的伤害加成」）：
+    /// **意图状态机图**逐张牌算好的「这张吃多少致死性」。图的后续回合里
+    /// `LethalityPercentFor` 的两条判据都不成立（power 还没上身、`boss.Plan` 只有当前回合）
+    /// ⇒ 由调用方（`IntentGraphCompat.Aggregate`）直接给出。
+    /// </summary>
+    internal static int PlannedLethalityPct;
+
+    private static int _graphLethalityLogs;
+
     internal static int LethalityPercentFor(Monsters.CharBossMonster? boss, CardModel card)
     {
         try
         {
+            // ★ v0.2.1517：意图状态机图的逐张牌口径（0 = 没给）
+            if (PlannedLethalityPct > 0) return PlannedLethalityPct;
             int pct = card.Owner?.Creature?
                 .GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.LethalityPower>() ?? 0;
             if (pct > 0) return pct;      // 已经在身上：直接用它
