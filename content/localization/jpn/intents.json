@@ -5,6 +5,6 @@
     "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
     "JUDGEMENT.title": "審判",
     "JUDGEMENT.description": "This enemy will kill you immediately.",
-    "SOURCELESS_ATTACK.description": "この敵は[gold]攻撃[/gold]しようとしている{IsAoE:（全体）|}：[blue]{Damage}[/blue]ダメージ{Repeat:plural:| [blue]{}[/blue]回}の[gold]発生源なしダメージ[/gold]。他のユニットが代わりに受けることはできない。",
+    "SOURCELESS_ATTACK.description": "この敵は[gold]攻撃[/gold]しようとしている{IsAoE:（全体）|}：[blue]{Damage}[/blue]ダメージ{Repeat:plural:| [blue]{}[/blue]回}の[gold]発生源なしダメージ[/gold]。あなたの手下が代わりに受けることはできない。",
     "GIVE_CARDS.description": "这个敌人将会给你[blue]{Cards}[/blue]张牌。"
 }

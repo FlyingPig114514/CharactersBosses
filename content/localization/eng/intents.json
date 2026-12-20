@@ -5,6 +5,6 @@
     "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
     "JUDGEMENT.title": "Judgment",
     "JUDGEMENT.description": "This enemy will kill you immediately.",
-    "SOURCELESS_ATTACK.description": "This enemy intends to [gold]Attack[/gold] {IsAoE:everyone |}for [blue]{Damage}[/blue] damage{Repeat:plural:| [blue]{}[/blue] times} of [gold]sourceless damage[/gold], which cannot be absorbed by other units.",
+    "SOURCELESS_ATTACK.description": "This enemy intends to [gold]Attack[/gold] {IsAoE:everyone |}for [blue]{Damage}[/blue] damage{Repeat:plural:| [blue]{}[/blue] times} of [gold]sourceless damage[/gold], which cannot be absorbed by your minions.",
     "GIVE_CARDS.description": "This enemy will give you [blue]{Cards}[/blue] cards."
 }

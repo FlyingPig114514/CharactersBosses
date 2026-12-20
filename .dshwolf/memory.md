@@ -12345,3 +12345,9 @@ Chronological action log.
 | 2026-12-20 10:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/SandNinjaMechanics.cs` | ok | 0 |
 | 2026-12-20 10:52 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/RunHistoryBossVariantPatch.cs` | ok | 0 |
 | 2026-12-20 10:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-20 10:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-20 11:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zhs/intents.json` | error | 0 |
+| 2026-12-20 11:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zht/intents.json` | error | 0 |
+| 2026-12-20 11:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/eng/intents.json` | error | 0 |
+| 2026-12-20 11:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/deu/intents.json` | error | 0 |
+| 2026-12-20 11:15 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |

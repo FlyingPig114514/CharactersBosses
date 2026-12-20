@@ -5,6 +5,6 @@
     "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
     "JUDGEMENT.title": "Wyrok",
     "JUDGEMENT.description": "This enemy will kill you immediately.",
-    "SOURCELESS_ATTACK.description": "Ten wróg zamierza [gold]zaatakować[/gold] {IsAoE:wszystkich |}za [blue]{Damage}[/blue] obrażeń{Repeat:plural:| [blue]{}[/blue] razy} [gold]obrażeń bez źródła[/gold], których nie mogą przejąć inne jednostki.",
+    "SOURCELESS_ATTACK.description": "Ten wróg zamierza [gold]zaatakować[/gold] {IsAoE:wszystkich |}za [blue]{Damage}[/blue] obrażeń{Repeat:plural:| [blue]{}[/blue] razy} [gold]obrażeń bez źródła[/gold], których nie mogą przejąć twoi słudzy.",
     "GIVE_CARDS.description": "这个敌人将会给你[blue]{Cards}[/blue]张牌。"
 }
