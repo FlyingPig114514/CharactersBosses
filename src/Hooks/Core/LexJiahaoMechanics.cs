@@ -36,6 +36,37 @@ internal static class LexJiahaoMechanics
 
     internal static bool IsJiahao(CharBossMonster? boss) => boss is NinjaJiahaoBoss;
 
+    /// <summary>
+    /// 她身上有没有「**忍机兵·烧油Machine**」（`LexNinja2.LexNinja2Code.Relics.MachineNinja`，**恐惧模式**才发）。
+    ///
+    /// 有的话：**每回合第一张「科学忍具」牌会打出两次**。反编译依据：
+    /// <code>
+    /// BeforeSideTurnStart: if (side != Owner.Creature.Side) return; WasUsedThisTurn = false;   // ← 每回合重置
+    /// ModifyCardPlayCount: if (card.Owner != Owner || WasUsedThisTurn || !card.Keywords.Contains(NinjaKeyword.Science))
+    ///                          return playCount;
+    ///                      WasUsedThisTurn = true; return playCount + 1;                       // ← 打出两次
+    /// </code>
+    /// ⇒ 规划期 / 意图图都要按「这一张会打两遍」算（`playCount = 2`），见
+    /// `BossScriptPlanner` 与 `IntentGraphCompat` 里的 `machineArmed`。
+    /// </summary>
+    internal static bool MachineNinjaArmed(CharBossMonster? boss)
+    {
+        try
+        {
+            var shadow = NinjaShared.ShadowOf(boss);
+            if (shadow == null) return false;
+            foreach (var r in shadow.Relics)
+            {
+                if (r == null) continue;
+                string tn;
+                try { tn = r.GetType().Name; } catch { continue; }
+                if (string.Equals(tn, "MachineNinja", StringComparison.Ordinal)) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
     /// <summary>「佛和神呐」那张牌的短类名（LexNinja2 的牌）。</summary>
     internal const string GodCard = "GodAndBuddha";
 
@@ -89,9 +120,11 @@ internal static class LexJiahaoMechanics
             NinjaShared.ApplyPain(self);
         }
         // 恐惧模式的额外遗物：钨合金棍（作者写在 BossTurnTick 里）
+        // ★★ v0.2.1501（用户 2026-12-20）：「恐惧：获得钨合金棍和**忍机兵烧油 machine**」——两件都给。
         if (turn <= 1 && NinjaShared.DreadActive)
         {
             NinjaShared.GiveRelic(NinjaShared.ShadowOf(jiahao), NinjaTypes.Any("TungstenRod"));
+            NinjaShared.GiveRelic(NinjaShared.ShadowOf(jiahao), NinjaTypes.Any("MachineNinja"));
         }
 
         state.FoodSeen = CountFoods(NinjaShared.ShadowOf(jiahao));

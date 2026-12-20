@@ -127,6 +127,18 @@ public static class LexJiahaoNinjaDef
             if (t != null) def.Priority.Add(t);
         }
 
+        // ★★ v0.2.1501（用户 2026-12-20）：
+        //   · **进阶 8**：额外获得「腰带扣」（`BeltBuckle`）+「红面具」（`RedMask`）；
+        //   · **进阶 9**：额外获得「玉之剑」（`SwordOfJade`）—— 状态条上的顺序要**插在
+        //     「涅奥的祝福」与「灯笼」之间**。显示顺序由 `BossStatusRow.OrderRelics` 把
+        //     涅奥的祝福挪到第 2 格，所以这里用 `AscensionRelicsByAct` 的 `InsertBefore=灯笼`
+        //     （它插在遗物队列里灯笼之前）⇒ 最终显示为 藕盒 / 涅奥的祝福 / **玉之剑** / 灯笼 / …
+        def.AscensionRelics.Add((8, typeof(MegaCrit.Sts2.Core.Models.Relics.BeltBuckle)));
+        def.AscensionRelics.Add((8, typeof(MegaCrit.Sts2.Core.Models.Relics.RedMask)));
+        def.AscensionRelicsByAct.Add((9, 0,
+            typeof(MegaCrit.Sts2.Core.Models.Relics.SwordOfJade),
+            typeof(MegaCrit.Sts2.Core.Models.Relics.Lantern)));
+
         var script = BuildScript();
         for (int act = 0; act < def.ScriptByAct.Length; act++)
         {

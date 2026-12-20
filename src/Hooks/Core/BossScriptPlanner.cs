@@ -102,6 +102,11 @@ public static class BossScriptPlanner
         //   反编译 `EchoFormPower`：`ModifyCardPlayCount` 对本回合**前 `Amount` 张**牌 +1，
         //   计数在 `AfterCardPlayed` 里推进。规划期从「还剩几张额度」起算，逐张扣。
         int echoCardsLeft = EchoFormCardsLeft(boss);
+        // ★★ v0.2.1501（用户 2026-12-20）：「忍机兵·烧油Machine」（恐惧模式才发）——
+        //   **每回合第一张「科学忍具」牌会打出两次**（反编译 `MachineNinja.ModifyCardPlayCount`：
+        //   `playCount + 1`；`BeforeSideTurnStart` 每回合把 `WasUsedThisTurn` 清掉）。
+        //   规划期照同一口径：这张牌还没打出去 ⇒ 它就是「本回合第一张」，记 `playCount = 2`。
+        bool machineArmed = LexJiahaoMechanics.MachineNinjaArmed(boss);
         // 瘀伤：他回合开始才给敌人上，而意图在玩家回合就算好了 ⇒ 每段攻击预览先补上这一笔
         int pendingBruise = BossIntentBuilder.PendingBruise(boss.Creature);        int energyAtStart = energy;      // 螺旋钻击的段数 = 本回合已花费的能量之和（见下面的 HELIX_DRILL）
         // ⚠ 规划发生在**玩家回合**，而「下回合辉星」（StarNextTurnPower）要到他回合开始才到账
@@ -682,6 +687,13 @@ public static class BossScriptPlanner
             int moonShivs = 0;
             try { if (string.Equals(card.Id.Entry, "THE_MOON", StringComparison.Ordinal)) moonShivs = BossIntentBuilder.ShivsFrom(card); }
             catch { moonShivs = 0; }            int echoPlayCount = echoCardsLeft > 0 ? 2 : 1;
+            // ★ v0.2.1501：忍机兵·烧油Machine —— 本回合**第一张**科学忍具牌打两遍（整张牌两次）。
+            if (machineArmed && CharacterBosses.Core.NinjaKela.IsScienceCard(card))
+            {
+                machineArmed = false;
+                echoPlayCount = Math.Max(echoPlayCount, 2);
+                skipped.Add($"{card.Id.Entry}(忍机兵·烧油Machine：本回合第 1 张科学忍具 ⇒ 打 2 遍)");
+            }
             // 月亮：印出来的 10 把小刀都会被真的打出去 ⇒ 群蛇形态那条按 10 段画
             // 用户 2026-11-14：月亮**本身也算一张牌** ⇒ 10 把小刀 + 月亮自己 = 11 段（4×11 / 恐惧 6×11）
             if (moonShivs > 0) echoPlayCount = Math.Max(echoPlayCount, 1) * (moonShivs + 1);

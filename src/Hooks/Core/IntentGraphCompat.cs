@@ -1696,6 +1696,12 @@ internal static class IntentGraphCompat
                 //   （临时力量 / 回合格挡 / 姿态倍率 / 群蛇形态 / 铸造 / 奥斯提生命 / 爪击 / 丢弃张数 / 回响重打…）
                 string ent = SafeEntryOf(card);
                 echoPlayCountOut = sim.EchoCardsLeft > 0 ? 2 : 1;
+                // ★ v0.2.1501：忍机兵·烧油Machine —— 本回合第一张**真会打出**的科学忍具牌打两遍
+                if (playedHere && sim.MachineArmed && Core.NinjaKela.IsScienceCard(card))
+                {
+                    sim.MachineArmed = false;
+                    echoPlayCountOut = Math.Max(echoPlayCountOut, 2);
+                }
                 if (budgetTrace.Count < 40)
                 {
                     string tn2 = SafeEntryOf(card);
@@ -2530,7 +2536,12 @@ internal static class IntentGraphCompat
                 var it = intents[i];
                 if (it == null) continue;
                 if (it.IntentType != IntentType.Attack) continue;
-                if (!(it is Core.SourcelessAttackIntent)) continue;
+                // ★★ v0.2.1502：**多段版的「无来源」意图也要认** ——
+                //   `SourcelessAttack.Make(6, 2)` 返回的是 `SourcelessMultiAttackIntent`（不是
+                //   `SourcelessAttackIntent` 的子类）⇒ 以前这里认不出来：
+                //   被「打两遍」的那张牌的艾伦·沃克 6×2 既不会并进整回合的 `6×N`，也不计入总次数
+                //   （恐惧模式实测：T4 显示 6×2 + 6×4，正确应为 6×5）。
+                if (!(it is Core.SourcelessAttackIntent) && !(it is Core.SourcelessMultiAttackIntent)) continue;
                 if (!(it is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent ai)) continue;
                 if (ai.GetSingleDamage(ts, owner) != expectedPerHit) continue;
                 triggers += Math.Max(1, ai.Repeats);
@@ -2622,6 +2633,8 @@ internal static class IntentGraphCompat
         internal int DiscardsThisTurn;
         internal int StormDiscards;
         internal int EchoCardsLeft;
+        /// <summary>★ v0.2.1501：本回合的「忍机兵·烧油Machine」额度还在（第一张科学忍具牌打两遍）。</summary>
+        internal bool MachineArmed;
         internal int PlannedMinions;
         internal int EnergyAtStart;
         internal int OstyAttacks;
@@ -2865,6 +2878,8 @@ internal static class IntentGraphCompat
         try { s.SimBlock = BossScriptPlanner.TurnStartBlockOf(boss.Creature); } catch { /* 忽略 */ }
         try { s.DiscardsThisTurn = BossScriptPlanner.HasToolsOfTrade(boss) ? 1 : 0; } catch { /* 忽略 */ }
         try { s.EchoCardsLeft = BossScriptPlanner.EchoFormCardsLeft(boss); } catch { /* 忽略 */ }
+        // ★ v0.2.1501：忍机兵·烧油Machine（恐惧模式）—— 每回合第一张科学忍具牌打两遍
+        try { s.MachineArmed = LexJiahaoMechanics.MachineNinjaArmed(boss); } catch { s.MachineArmed = false; }
         try { s.PlannedMinions = Monsters.BossMinionMonster.CountAlive(boss); } catch { /* 忽略 */ }
         try
         {

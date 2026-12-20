@@ -1651,7 +1651,9 @@ public static class BossIntentBuilder
         {
             int aw = AlanWalkerExtra(card);
             // v0.2.1418：艾伦·沃克那 6 点也是无来源（单体）⇒ 新意图
-            if (aw > 0) intents.Add(Core.SourcelessAttack.Make(aw, 1, aoe: false));
+            // ★ v0.2.1501：这张牌被**打出两遍**（回响形态 / 忍机兵·烧油Machine）时，
+            //   艾伦·沃克那 6 点也跟着触发两次 —— 段数跟着 `plays` 走（意图画成 6×2）。
+            if (aw > 0) intents.Add(Core.SourcelessAttack.Make(aw, plays, aoe: false));
         }
         catch { /* 纯预览 */ }
 
