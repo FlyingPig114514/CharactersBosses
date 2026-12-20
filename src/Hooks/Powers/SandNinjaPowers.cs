@@ -330,6 +330,100 @@ public sealed class SandSabiPower : PowerModel
     /// <summary>负面池里**这个版本真能解析到**的那些（按短类名，缓存）。</summary>
     private static Type?[]? _debuffTypes;
 
+    /// <summary>
+    /// 这场战斗里有没有砂忍的那颗 `SandSabiPower`（= 「这是砂忍场」的唯一判据）。
+    /// 给「只在本模组砂忍场里改原版行为」的补丁当前提用：中毒可格挡、消亡可格挡。
+    /// </summary>
+    internal static bool AnyIn(ICombatState? combat)
+    {
+        try
+        {
+            if (combat == null) return false;
+            foreach (var c in combat.Creatures)
+            {
+                if (c == null) continue;
+                if (c.GetPower<SandSabiPower>() != null) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    // ── ★★ v0.2.1528（用户 2026-12-21：「**你确定你扫全原版所有 debuff 了吗？目前用的是不是白名单？**」）
+    //   答案：**是白名单** —— `Debuffs` 表写死 60 个短类名，运行期 `NinjaTypes.Any(短类名)` 解析，
+    //   解析不到的那一项跳过（所以 0.111 少一个 `YouAreMinePower` 也不会炸）。
+    //   白名单的毛病是「漏了没人知道」⇒ 这里加一条**运行期自检**（每局只跑一次）：
+    //   用游戏自己的 `ModelDb` 把**所有具体 PowerModel 子类**过一遍，凡是 `Type == PowerType.Debuff`
+    //   的都应该在我们的池子里，缺的直接写进 mod_log。
+    //   （不靠反编译猜：这是游戏运行期真实的 `PowerType`。）
+
+    private static bool _poolAudited;
+
+    internal static void AuditPoolOnce()
+    {
+        if (_poolAudited) return;
+        _poolAudited = true;
+        try
+        {
+            var ours = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (typeName, _) in Debuffs) ours.Add(typeName);
+
+            int total = 0, resolved = 0;
+            var missing = new List<string>();
+            var unresolved = new List<string>();
+            var modDebuffs = new List<string>();
+            var mocks = new List<string>();
+            var vanillaAsm = typeof(PowerModel).Assembly;      // 原版那一份 `sts2`（模组程序集不算）
+            foreach (var t in MegaCrit.Sts2.Core.Models.ModelDb.AllAbstractModelSubtypes)
+            {
+                if (t == null || t.IsAbstract) continue;
+                if (!t.IsSubclassOf(typeof(PowerModel))) continue;
+
+                PowerModel? model = null;
+                try { model = MegaCrit.Sts2.Core.Models.ModelDb.GetById<PowerModel>(
+                                  MegaCrit.Sts2.Core.Models.ModelDb.GetId(t)); }
+                catch { model = null; }
+                if (model == null) continue;
+
+                PowerType kind;
+                try { kind = model.Type; } catch { continue; }
+                if (kind != PowerType.Debuff) continue;
+
+                bool vanilla = false;
+                try { vanilla = ReferenceEquals(t.Assembly, vanillaAsm); } catch { vanilla = false; }
+                if (!vanilla)
+                {
+                    // 其它模组（蕾忍 / 斗兽场 / …）自己的 debuff：**故意不在池子里**，只报个数
+                    if (ours.Contains(t.Name)) modDebuffs.Add(t.Name + "(已在池内)");
+                    continue;
+                }
+
+                total++;
+                if (ours.Contains(t.Name)) { resolved++; continue; }
+                // 原版 dll 里那几个 `Mock*`（单元测试用的替身，例如 `MockModifyEnergyCostPower`）
+                // 不是真 debuff（也不该发给玩家）⇒ 单独计数、不算「漏」
+                if (t.Name.StartsWith("Mock", StringComparison.Ordinal)) { mocks.Add(t.Name); continue; }
+                missing.Add(t.Name);
+            }
+
+            foreach (var (typeName, _) in Debuffs)
+            {
+                try { if (NinjaTypes.Any(typeName) == null) unresolved.Add(typeName); }
+                catch { unresolved.Add(typeName); }
+            }
+
+            Logger.Log($"[CharBoss] 砂忍负面池自检（白名单 {Debuffs.Length} 项）：**原版** `PowerType.Debuff` 的具体 Power 共 {total} 个" +
+                       $"（其中 `Mock*` 测试替身 {mocks.Count} 个，不收）⇒ 真实 debuff {total - mocks.Count} 个；" +
+                       $"白名单命中 {resolved} 个" +
+                       (missing.Count == 0 ? "（**没有漏**）" : "；★白名单漏了 " + missing.Count + " 个 = " + string.Join(", ", missing)) +
+                       (unresolved.Count == 0 ? "" : "；本版本解析不到（自动跳过）= " + string.Join(", ", unresolved)) +
+                       (modDebuffs.Count == 0 ? "" : "；⚠ 池子里混进了非原版： " + string.Join(", ", modDebuffs)) +
+                       (mocks.Count == 0 ? "" : "；Mock = " + string.Join(", ", mocks)));
+        }
+        catch (Exception e) { Log("负面池自检失败: " + e.Message); }
+    }
+
+
     private static Type?[] DebuffTypes()
     {
         if (_debuffTypes != null) return _debuffTypes;
@@ -557,6 +651,8 @@ public sealed class SandSabiPower : PowerModel
                                                    IReadOnlyList<Creature> participants, ICombatState combatState)
     {
         if (side != CombatSide.Player) return;
+        // ★ v0.2.1528：每局一次，把「原版 debuff 到底有几个 / 白名单漏没漏」写进日志
+        AuditPoolOnce();
         // ★ v0.2.1527：上一回合的「恶咒」到这里才摘（上一回合结束的烧牌那步已经走完）
         await ExpireAtTurnStartAsync();
         _grantedImbalanced = false;      // 新回合 ⇒ 上回合「sabi 发过失衡」的记账作废

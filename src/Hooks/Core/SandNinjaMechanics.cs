@@ -421,7 +421,8 @@ internal static class SandLoc
         ["NINJA_SAND_BOSS.name"] = "蕾忍",
         ["NINJA_SAND_BOSS.special"] =
             "沙壁：蕾忍的护身沙层。玩家的攻击牌没能打穿它时，你会随机吃到 1 种负面效果；" +
-            "打穿了，就削掉蕾忍一层沙壁。\n" + StrongEffectLine + "\n" + DoomBlockLine + "\n" + PoisonTimingLine,
+            "打穿了，就削掉蕾忍一层沙壁。\n" + StrongEffectLine + "\n" + DoomBlockLine + "\n" + PoisonTimingLine
+            + "\n" + DemiseBlockLine,
     };
 
     /// <summary>
@@ -443,6 +444,13 @@ internal static class SandLoc
     /// </summary>
     private const string PoisonTimingLine = "中毒改为在你的回合结束时结算，且伤害可以被格挡抵消。";
 
+    /// <summary>
+    /// ★★ v0.2.1528（用户 2026-12-21）：「在他特殊效果中毒那一部分下面再加一条：
+    /// **消亡的伤害可以被格挡抵消**。」——落点 `Patches/NinjaDemiseBlockablePatch.cs`
+    /// （原版 `DemisePower` 那笔伤害是 `Unblockable|Unpowered`，我们只摘掉 `Unblockable`）。
+    /// </summary>
+    private const string DemiseBlockLine = "消亡的伤害可以被格挡抵消。";
+
     private static readonly Dictionary<string, string> PowerEntries = new(StringComparer.Ordinal)
     {
         ["SAND_SABI_POWER.title"] = "sabi",
@@ -450,7 +458,7 @@ internal static class SandLoc
         ["SAND_SABI_POWER.description"] =
             "当玩家使用攻击牌未对蕾忍造成伤害时，随机获得 1 种负面状态；" +
             "当玩家的攻击牌对蕾忍造成伤害时，蕾忍失去 1 层沙壁。\n" +
-            StrongEffectLine + "\n" + DoomBlockLine + "\n" + PoisonTimingLine,
+            StrongEffectLine + "\n" + DoomBlockLine + "\n" + PoisonTimingLine + "\n" + DemiseBlockLine,
     };
 
     private static readonly Dictionary<string, string> EncounterEntries = new(StringComparer.Ordinal)
