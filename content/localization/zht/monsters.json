@@ -59,7 +59,7 @@
     "IRONCLAD_BOSS.rending":  "死亡收割\n每當鐵甲戰士造成未被格擋的傷害時，他恢復等同於該傷害量的生命值。",
     "IRONCLAD_BOSS.rending_dread":  "死亡收割\n每当铁甲战士造成伤害时，他恢复等同于[gold]伤害总量[/gold]的生命值——被格挡掉的部分也算。",
     "REGENT_BOSS.conqueror":  "征服者\n每當儲君將1張牌放回抽牌堆頂部時，所有玩家下1張攻擊牌的傷害就減少 50%。\n警告：抱抱先生屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
-    "NECROBINDER_BOSS.undying":  "Undying\nOsty cannot die. It still absorbs unblocked attack damage for the Necrobinder until it is down to 1 HP; after that the Necrobinder takes the damage Osty would have taken instead.\nWARNING: Osty is a summon - summons with \"Die for You\" do not absorb damage for each other. 「瓦皮的忠誠」的寵物同樣不會替你承受該傷害。",
+    "NECROBINDER_BOSS.undying":  "不死\n奧斯提不會死亡。它仍會替亡靈契約師承擔未被格擋的攻擊傷害，直到奧斯提只剩 1 點生命值；此後亡靈契約師會替奧斯提承擔它受到的傷害。\n警告：奧斯提同樣算作寵物，而帶有「為你而死」和「瓦皮的忠誠」的寵物之間不會互相替對方承受傷害。",
     "SILENT_BOSS.well_laid":  "Well-Laid Plans\nThe first time the Silent draws a card costing 3 each turn, she retains it.\n她的[gold]謀殺[/gold]只會在保留在手牌中時才會因抽牌增加傷害。\n警告：抱抱先生屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "SILENT_BOSS.well_laid_dread":  "Well-Laid Pla\n静默猎手每回合第1次抽到耗能为 3 的卡牌时，将其保留。\n她的[gold]谋杀[/gold]的伤害会随着她每抽1张牌而增加，不再需要把它保留在手牌里才生效。\n警告：抱抱先生属于无来源伤害，带有「为你而死」的寵物不会替你承受该伤害。 「瓦皮的忠誠」的寵物同樣不會替你承受該傷害。",
     "DEFECT_BOSS.one_for_all":  "一為全\n故障機器人的[gold]全為一[/gold]只會把[gold]棄牌堆[/gold]中耗能為 0 的[gold]攻擊[/gold]牌放回它的[gold]手牌[/gold]，而不是所有耗能為 0 的牌。\n每當它有1張牌從[gold]棄牌堆[/gold]回到[gold]手牌[/gold]，所有單位都獲得 1 點[gold]力量[/gold]。",

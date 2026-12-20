@@ -12525,3 +12525,14 @@ Chronological action log.
 | 2026-12-20 20:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
 | 2026-12-20 20:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-20 20:16 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |
+| 2026-12-20 20:22 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/loc-summon-words.json` | ok | 0 |
+| 2026-12-20 20:23 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/loc-summon-scan.ps1` | ok | 0 |
+| 2026-12-20 20:23 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/loc-pet-collect.ps1` | ok | 0 |
+| 2026-12-20 20:23 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/loc-pet-pairs.json` | ok | 0 |
+| 2026-12-20 20:23 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/loc-pet-apply.ps1` | ok | 0 |
+| 2026-12-20 20:24 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/loc-undying-pairs.json` | ok | 0 |
+| 2026-12-20 20:24 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/loc-apply-pairs.ps1` | ok | 0 |
+| 2026-12-20 20:24 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/loc-undying-pairs.json` | ok | 0 |
+| 2026-12-20 20:25 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/loc-english-pet-pairs.json` | ok | 0 |
+| 2026-12-20 20:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-20 20:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/CharacterBosses.json` | ok | 0 |

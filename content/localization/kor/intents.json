@@ -5,6 +5,6 @@
     "TEMPTATION.description": "This enemy will give you a positive effect in exchange for a powerful effect.",
     "JUDGEMENT.title": "심판",
     "JUDGEMENT.description": "This enemy will kill you immediately.",
-    "SOURCELESS_ATTACK.description": "이 적은 [gold]공격[/gold]{IsAoE: (전체)|}하려 합니다: [blue]{Damage}[/blue] 피해{Repeat:plural:| [blue]{}[/blue]회}의 [gold]출처 없는 피해[/gold]. 당신의 펫이 대신 받을 수 없습니다.",
+    "SOURCELESS_ATTACK.description": "이 적은 [gold]공격[/gold]{IsAoE: (전체)|}하려 합니다: [blue]{Damage}[/blue] 피해{Repeat:plural:| [blue]{}[/blue]회}의 [gold]출처 없는 피해[/gold]. 당신의 애완동물이 대신 받을 수 없습니다.",
     "GIVE_CARDS.description": "这个敌人将会给你[blue]{Cards}[/blue]张牌。"
 }
