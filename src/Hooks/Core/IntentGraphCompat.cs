@@ -774,7 +774,9 @@ internal static class IntentGraphCompat
                 variant = EntryOfScriptType(firstTurn.Cards[0]?.Card);
         }
         catch { variant = string.Empty; }
-        LogSpecsOnce(key + (variant.Length > 0 ? ":" + variant : string.Empty),
+        // ★ v0.2.1509：tag 里再带上**难度档**（进阶 ≤7 / 进阶 8 / 进阶 9~10 / 恐惧）——
+        //   同一只 Boss 在不同难度下是 4 份不同的意图状态机，日志也要分得开。
+        LogSpecsOnce(key + (variant.Length > 0 ? ":" + variant : string.Empty) + "@" + DifficultyTierTag(boss),
             boss.ActIndex, turns, specsByTurn);
 
         var moves = new List<object>(n);
@@ -1478,21 +1480,16 @@ internal static class IntentGraphCompat
         //   + `AscensionUpgradeTypes()`（进阶升级，**恐惧模式下还含 `DreadUpgrades`**）
         //   + `PersistentlyUpgradedTypes()`（常驻升级）。
         //   以前图里只看剧本牌自己的 `sc.Upgraded` ⇒ 进阶 / 恐惧带来的数值差**一个都没体现**。
+        // ⚠ `PersistentlyUpgradedTypes()` 是 protected，这里取不到 —— 少这一项只影响
+        //   「跨回合常驻升级」那种牌（能量汲取），先不接。
         Type[]? upgradesThisTurn = null;
         try
         {
-            var def2 = boss.Def;
-            var sc2 = def2?.ScriptForAct(boss.ActIndex);
-            if (sc2 != null)
+            var scriptNow = boss.Def?.ScriptForAct(boss.ActIndex);
+            if (scriptNow != null)
             {
-                var list = new List<Type>();
-                try { foreach (var t in sc2.UpgradeSetFor(sc2.CycleAt(Math.Max(1, turnIndex + 1)))) if (t != null) list.Add(t); }
-                catch { /* 忽略 */ }
-                try { foreach (var t in boss.AscensionUpgradeTypes()) if (t != null && !list.Contains(t)) list.Add(t); }
-                catch { /* 忽略 */ }
-                // ⚠ `PersistentlyUpgradedTypes()` 是 protected，这里取不到 —— 少这一项只影响
-                //   「跨回合常驻升级」那种牌（能量汲取），先不接。
-                if (list.Count > 0) upgradesThisTurn = list.ToArray();
+                var ups = UpgradeSetForTurn(boss, scriptNow, Math.Max(1, turnIndex + 1));
+                if (ups.Length > 0) upgradesThisTurn = ups;
             }
         }
         catch { upgradesThisTurn = null; }
@@ -2793,6 +2790,15 @@ internal static class IntentGraphCompat
                     Smokestack = smoke, BladeDamage = bladeDamage, BladeHits = bladeHits,
                     Stars = starsRun,
                 });
+                // ★ v0.2.1509：这一回合的难度升级（循环 + 进阶 + 恐惧）要作用到剧本牌副本上 ——
+                //   不然「钙化」在进阶 9~10 / 恐惧下也按基础值 +4 累，其实应该是 +6（钙化+）。
+                Type[]? upsHere = null;
+                try
+                {
+                    var upsT = UpgradeSetForTurn(boss, script, i + 1);
+                    if (upsT.Length > 0) upsHere = upsT;
+                }
+                catch { upsHere = null; }
                 foreach (var sc in script.Turns[i].Cards)
                 {
                     if (sc?.Card == null) continue;
@@ -2802,6 +2808,12 @@ internal static class IntentGraphCompat
                         var card = ResolveCard(sc, boss);
                         if (card != null)
                         {
+                            try
+                            {
+                                if (!card.IsUpgraded && upsHere != null && Array.IndexOf(upsHere, sc.Card) >= 0)
+                                    card.UpgradeInternal();
+                            }
+                            catch { /* 忽略 */ }
                             int gain = BossScriptPlanner.SerpentGainOf(card);
                             if (gain > 0) serpent += gain;
                             if (string.Equals(SafeEntryOf(card), "CORRUPTION", StringComparison.Ordinal))
@@ -3009,6 +3021,59 @@ internal static class IntentGraphCompat
         }
         catch { /* 忽略 */ }
         return 0;
+    }
+
+    /// <summary>
+    /// ★★ v0.2.1509（用户 2026-12-20：「根除骨的手牌伤害在意图状态机里**固定在开钙化后 +4**，
+    ///   但进阶 9 及以上是 **+6**（钙化+）—— 进阶 ≤7 / 进阶 8 / 进阶 9~10 / 恐惧 要分成 4 个意图状态机」）：
+    ///   图里那份 `ToMutable()` 副本必须跟 `CharBossMonster.PrepareTurn` 造手牌时**同一套升级集** ——
+    ///     · `script.UpgradeSetFor(script.CycleAt(第几回合))`（循环升级）
+    ///     · `boss.AscensionUpgradeTypes()`（进阶升级；恐惧模式下它已经含 `DreadUpgrades`）
+    ///   以前只有主循环（`Aggregate`）应用了这套升级，`ComputeTurnBuffs` 的**跨回合 buff 推演**没应用 ⇒
+    ///   `PowerGainOf(牌, CalcifyPower)` 读到的是基础值 4 ⇒ 「钙化」在后面每一回合都按 +4 算（其实该 +6）。
+    /// </summary>
+    private static Type[] UpgradeSetForTurn(CharBossMonster? boss, BossScript? script, int turnNumber)
+    {
+        try
+        {
+            if (boss == null || script == null) return Array.Empty<Type>();
+            var list = new List<Type>();
+            try
+            {
+                foreach (var t in script.UpgradeSetFor(script.CycleAt(Math.Max(1, turnNumber))))
+                    if (t != null) list.Add(t);
+            }
+            catch { /* 忽略 */ }
+            try
+            {
+                foreach (var t in boss.AscensionUpgradeTypes())
+                    if (t != null && !list.Contains(t)) list.Add(t);
+            }
+            catch { /* 忽略 */ }
+            return list.ToArray();
+        }
+        catch { return Array.Empty<Type>(); }
+    }
+
+    /// <summary>
+    /// 难度档（只用于日志 tag / 去重，不参与计算）：进阶 ≤7 / 进阶 8 / 进阶 9~10 / 恐惧。
+    /// 用户 2026-12-20：「这 4 个要分成 4 个意图状态机」。
+    /// </summary>
+    private static string DifficultyTierTag(CharBossMonster? boss)
+    {
+        try
+        {
+            if (boss == null) return "?";
+            bool dread = false;
+            try { dread = Core.DreadMode.IsActive; } catch { dread = false; }
+            if (dread) return "恐惧";
+            int asc = 0;
+            try { asc = boss.AscensionLevel; } catch { asc = 0; }
+            if (asc >= 9) return "进阶9-10";
+            if (asc == 8) return "进阶8";
+            return "进阶≤7";
+        }
+        catch { return "?"; }
     }
 
     private static CardModel? ResolveCard(ScriptCard sc, CharBossMonster? boss)
