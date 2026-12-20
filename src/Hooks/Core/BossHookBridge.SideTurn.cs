@@ -1258,6 +1258,22 @@ public static partial class BossHookBridge
         var shadow = boss.Shadow;
         if (combat == null || shadow == null) return;
 
+        // ★★ v0.2.1506（用户 2026-12-20：「快速 SL 还会导致本模组出现别的问题吗？」）：
+        //   快速 SL（重启房间 / 读档）会**中途掐断**上一场战斗 ⇒ 那几个**静态**状态可能带着残留
+        //   进入新战斗。这里每场战斗开始时统一复位（不清「按 Boss 实例」的缓存，新战斗是新实例）：
+        //     · `_playingStack`（她正在打哪张牌）—— 残留会让印牌拦截 / 充能球改打替身判据错位；
+        //     · `HittableEnemiesSidePatch` 的 4 个深度计数 —— 残留会让「可命中敌人」一直翻成玩家侧；
+        //     · `LexJiahaoMechanics` 的食物快照等（键是 Boss 实例，无需清）。
+        try
+        {
+            CharBossMonster.ResetPlayingStack();
+            Patches.HittableEnemiesSidePatch.BossActingDepth = 0;
+            Patches.HittableEnemiesSidePatch.PlayerSideBossDepth = 0;
+            Patches.HittableEnemiesSidePatch.MultiTargetCardDepth = 0;
+            Patches.HittableEnemiesSidePatch.NarrowToTargetDepth = 0;
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 战斗开始复位静态计数失败（忽略）: " + e.Message); }
+
         // ★ v0.2.780（三机联机不同步）：**战斗开始前**再核对一次「本幕支配」。
         //   支配的 power 是「进入房间」那一刻挂到敌人身上的，而客人拿房主结论可能晚于进幕
         //   ⇒ 只要在**这场战斗开始前**补上，两端敌人身上的 power 就一致（晚于这个点就只能等断线重连了）。

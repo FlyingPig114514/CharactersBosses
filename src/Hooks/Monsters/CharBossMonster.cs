@@ -662,6 +662,20 @@ public abstract partial class CharBossMonster : MonsterModel
     }
 
     /// <summary>
+    /// ★★ v0.2.1506（用户 2026-12-20：「快速 SL 还会导致本模组出现别的问题吗？」）：
+    /// **清空「她正在打哪张牌」的栈** —— 每场战斗开始时调（见 `BossHookBridge.FireCombatStart`）。
+    ///
+    /// 为什么需要：快速 SL（「重启房间」/ 读档）会**中途掐断**上一场战斗，`PlayOne` 的 `finally`
+    /// 不一定跑得到 ⇒ 栈里留着上一张牌的 entry。残留会让「当前正在打哪张牌」判据全线错位：
+    ///   · `SeveranceNoCardGenerationPatch`（印牌拦截）误拦 / 漏拦；
+    ///   · `OrbPrefersDieForYouPetPatch` 里 `playing.Length > 0` 直接 return ⇒「充能球改打替身」整条失效。
+    /// </summary>
+    internal static void ResetPlayingStack()
+    {
+        try { _playingStack.Clear(); } catch { /* 忽略 */ }
+    }
+
+    /// <summary>
     /// **印牌要被拦掉的牌**（按 entry 点名）：它们生成出来的牌，剧本里已经摆好了，
     /// 再印一张就会让手牌/计划对不上。
     ///   · 「切断」（`SEVERANCE` → 3 张灵魂：抽牌堆随机一张 / 弃牌堆一张 / **手牌一张**）；

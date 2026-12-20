@@ -368,6 +368,14 @@ public static partial class BossStatusRow
     /// <summary>原版星星图标（和原版 <c>StarIconsFormatter</c> 用的是同一张图）。</summary>
     private static Texture2D? LoadStarIcon()
     {
+        // ★ v0.2.1506（用户 2026-12-20：「快速 SL 还会导致本模组出现别的问题吗？」）：
+        //   快速 SL「重启房间」会释放上一场战斗的贴图资源 ⇒ 静态缓存里那颗 `_starIcon`
+        //   可能已经是「已释放对象」（和刚修掉的无来源图标同一个坑）。用前验活，失效就重新加载。
+        if (_starIconTried && _starIcon != null && !Godot.GodotObject.IsInstanceValid(_starIcon))
+        {
+            _starIcon = null;
+            _starIconTried = false;
+        }
         if (_starIconTried) return _starIcon;
         _starIconTried = true;
         try

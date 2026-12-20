@@ -162,6 +162,13 @@ internal static class TarotCardFrame
 
     private static Texture2D WatcherGem()
     {
+        // ★ v0.2.1506（快速 SL「重启房间」）：上一场战斗的贴图会被释放 ⇒ 缓存里那份可能是
+        //   已释放对象（和无来源图标同一个坑）。用前验活，失效就重新加载。
+        if (_watcherGemLooked && _watcherGem != null && !GodotObject.IsInstanceValid(_watcherGem))
+        {
+            _watcherGem = null;
+            _watcherGemLooked = false;
+        }
         if (_watcherGemLooked) return _watcherGem;
         _watcherGemLooked = true;
         _watcherGem = LoadGem(TarotCardArt.WatcherGem, "观者紫");
@@ -170,6 +177,11 @@ internal static class TarotCardFrame
 
     private static Texture2D HermitGem()
     {
+        if (_hermitGemLooked && _hermitGem != null && !GodotObject.IsInstanceValid(_hermitGem))
+        {
+            _hermitGem = null;
+            _hermitGemLooked = false;
+        }
         if (_hermitGemLooked) return _hermitGem;
         _hermitGemLooked = true;
         _hermitGem = LoadGem(TarotCardArt.HermitGem, "亡命之徒黄褐");
