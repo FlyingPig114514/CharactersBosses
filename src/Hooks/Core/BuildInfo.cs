@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1526 / 2026-12-21（砂忍：①**失衡**不再 `CreatureCmd.Stun(玩家)`（会把真人玩家卡死）⇒ 改成**直接结束玩家当前回合**（`Patches/NinjaImbalancedPatch` 挂 `ImbalancedPower.AfterDamageGiven` 前缀），并归到「只在本回合生效的强效果」表；②**失忆**移出「只在下回合生效一次」表（它自己回合结束就消失 = 留作无用 debuff）；③新增**「下两次负面」图标预览**（`UI/BossSandPreview`，和华丽猎的「下两张牌」同一行）+ sabi 改成**洗好的发牌队列**（`SandSabiPower.PeekNext/TakeNext`）⇒ 预览 = 实际发放）";
+    public const string Tag = "v0.2.1527 / 2026-12-21（砂忍两处修正：①**恶咒移除过早** —— `HexPower` 改到「玩家下一回合开始」才摘（`SandSabiPower.NextTurnStartOnly` + `ExpireAtTurnStartAsync`），本回合结束时手里被 `Hexed` 的虚无牌照常烧掉；②**失衡接管范围收紧** —— 只有 sabi 这一回合真发出去的那层失衡才走「直接结束玩家回合」（`SandSabiPower.GrantedImbalanced` 闸门），原版盛碗虫石自己的失衡一律原样走 `CreatureCmd.Stun`）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

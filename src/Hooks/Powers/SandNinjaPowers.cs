@@ -130,17 +130,38 @@ public sealed class SandSabiPower : PowerModel
     ///     （`Patches/NinjaImbalancedPatch.cs`），并**归类到 `ThisTurnOnly`**（只在本回合生效的强效果）；
     ///   · **失忆**（`AmnesiaPower`）在回合结束时自己就消失了、根本不生效 ⇒ 用户要求
     ///     **移出 `NextTurnOnly`**（留在池子里当无用 debuff）。
+    ///
+    /// ★★ v0.2.1527（用户 2026-12-21）：
+    ///   · 「**恶咒的移除时间过早**，导致玩家回合结束时手里的虚无牌还没被消耗恶咒就没了」
+    ///     ⇒ 新增 <see cref="NextTurnStartOnly"/>：**恶咒**改到**玩家下一回合开始时**才摘。
+    ///     为什么：`HexPower` 不是自己给牌加虚无，而是给牌上 `Hexed` 附魔 +
+    ///     `TryModifyKeywordsInCombat` 在**它还在场时**把 `Ethereal`（虚无）加进关键字；
+    ///     一旦 `PowerCmd.Remove`，原版 `AfterRemoved` 会 `CardCmd.ClearAffliction` **立刻把虚无清掉**。
+    ///     而 `CombatManager.EndPlayerTurnPhaseOneInternal` 的顺序是
+    ///     `Hook.BeforeSideTurnEnd`（我们的到期清理在这里）→ 才跑 flush（手牌的虚无牌**在这之后**才烧掉）
+    ///     ⇒ 上一版相当于「先撤恶咒、再烧牌」，手里那些虚无牌就不烧了。
+    ///     改成下一回合开始才摘，本回合结束时虚无牌照常烧掉，下一回合的手牌干干净净。
+    ///   · **失衡**的接管范围收紧：只有在「**sabi 这一回合真给玩家发过失衡**」时才走
+    ///     `Patches/NinjaImbalancedPatch`（`GrantedImbalanced`），原版「盛碗虫石」自己的失衡一律不动。
     /// </summary>
     private static readonly HashSet<string> ThisTurnOnly = new(StringComparer.Ordinal)
     {
-        "HexPower",        // 恶咒：所有牌获得虚无
         "DampenPower",     // 抑制：所有牌被降级
         "SlothPower",      // 懒惰：每回合最多打 3 张牌
         "TheGambitPower",  // 孤注一掷：本场受到未格挡攻击伤害即死
         "TenderPower",     // 柔嫩：本回合每打一张牌失 1 力量 + 1 敏捷
         "SmoggyPower",     // 烟雾弥漫：每回合只能打 1 张技能牌
-        "RingingPower",    // 昏眩：本回合只能打 1 张牌
+        "RingingPower",    // 昏眩：本回合只能打 1 张牌（原版自己也在 AfterSideTurnEnd 移除，这里只求一致）
         "ImbalancedPower", // 失衡：攻击被完全格挡 ⇒ 直接结束玩家回合（见 NinjaImbalancedPatch）
+    };
+
+    /// <summary>
+    /// 「只在本回合生效、但**必须等到玩家下一回合开始**才摘」的（v0.2.1527，用户报「恶咒移除过早」）。
+    /// 只放**不能让原版立刻清掉附魔**的那一类：`HexPower`（恶咒，虚无牌要靠它撑到本回合结束烧牌那一步）。
+    /// </summary>
+    private static readonly HashSet<string> NextTurnStartOnly = new(StringComparer.Ordinal)
+    {
+        "HexPower",        // 恶咒：所有牌获得虚无（本回合结束烧牌之后才撤）
     };
 
     private static readonly HashSet<string> NextTurnOnly = new(StringComparer.Ordinal)
@@ -155,15 +176,32 @@ public sealed class SandSabiPower : PowerModel
     /// <summary>待移除的「强效果」：`RemoveAtEnd` = 玩家回合结束的第几次（见 `_playerTurnsEnded`）。</summary>
     private readonly List<(Creature Target, string TypeName, int RemoveAtEnd)> _expiring = new();
 
+    /// <summary>等「玩家下一回合开始」才摘的那几层（见 <see cref="NextTurnStartOnly"/>）。</summary>
+    private readonly List<(Creature Target, string TypeName)> _expiringAtTurnStart = new();
+
     /// <summary>已经过去的「玩家回合结束」次数（用来给上面那些排到期时间）。</summary>
     private int _playerTurnsEnded;
+
+    /// <summary>
+    /// ★ v0.2.1527：**这一回合 sabi 是否给玩家发过「失衡」**。
+    /// 只给 <c>Patches/NinjaImbalancedPatch</c> 当闸门用 —— 用户口径：
+    /// 「失衡是盛碗虫石（`BowlbugRock`）自带的吧，你别乱改」⇒
+    /// 只有**我们 sabi 发出去的**那层失衡才由我们接管（改成「直接结束玩家当前回合」），
+    /// 原版怪物自己的失衡、其它模组给的失衡，一律走原版 `CreatureCmd.Stun`，一个字节都不动。
+    /// 回合结束（`ExpireAsync`）/ 下一回合开始（`BeforeSideTurnStart`）时复位。
+    /// </summary>
+    private bool _grantedImbalanced;
+
+    internal bool GrantedImbalanced => _grantedImbalanced;
 
     /// <summary>把刚施加的那层按两张表挂号（不在表里的不管，按原版自己的寿命走）。</summary>
     private void ScheduleExpiry(Creature target, string typeName)
     {
         try
         {
-            if (ThisTurnOnly.Contains(typeName))
+            if (NextTurnStartOnly.Contains(typeName))
+                _expiringAtTurnStart.Add((target, typeName));   // ★ v0.2.1527：恶咒 ⇒ 下一回合开始才摘
+            else if (ThisTurnOnly.Contains(typeName))
                 _expiring.Add((target, typeName, _playerTurnsEnded + 1));
             else if (NextTurnOnly.Contains(typeName))
                 _expiring.Add((target, typeName, _playerTurnsEnded + 2));
@@ -171,10 +209,36 @@ public sealed class SandSabiPower : PowerModel
         catch { /* 忽略 */ }
     }
 
+    /// <summary>
+    /// ★ v0.2.1527：玩家**下一回合开始**时摘掉 <see cref="NextTurnStartOnly"/> 那几层（恶咒）。
+    /// 这时本回合结束的「虚无牌烧掉」那一步已经走完了 ⇒ 才真正等于「只在本回合生效」。
+    /// </summary>
+    private async Task ExpireAtTurnStartAsync()
+    {
+        if (_expiringAtTurnStart.Count == 0) return;
+        try
+        {
+            for (int i = _expiringAtTurnStart.Count - 1; i >= 0; i--)
+            {
+                var (target, typeName) = _expiringAtTurnStart[i];
+                _expiringAtTurnStart.RemoveAt(i);
+                if (target == null || !target.IsAlive) continue;
+                foreach (var p in new List<PowerModel>(target.Powers ?? new List<PowerModel>()))
+                {
+                    if (p == null || !string.Equals(p.GetType().Name, typeName, StringComparison.Ordinal)) continue;
+                    await PowerCmd.Remove(p);
+                    Log($"到期（玩家下一回合开始）：移除 {target.Name} 身上的 {typeName}");
+                }
+            }
+        }
+        catch (Exception e) { Log("回合开始到期清理失败: " + e.Message); }
+    }
+
     /// <summary>玩家回合结束：把到期的「强效果」摘掉。</summary>
     private async Task ExpireAsync()
     {
         _playerTurnsEnded++;
+        _grantedImbalanced = false;      // ★ v0.2.1527：上回合的记账作废
         try
         {
             for (int i = _expiring.Count - 1; i >= 0; i--)
@@ -362,6 +426,9 @@ public sealed class SandSabiPower : PowerModel
             NinjaShared.ApplyPower(chosen, target, applyAmount);
             // ★ v0.2.1525：「比较强的那些只生效一回合 / 只在下回合生效一次」⇒ 挂号到期移除
             ScheduleExpiry(target, chosen.Name);
+            // ★ v0.2.1527：记账「这一回合 sabi 发过失衡」——只给 NinjaImbalancedPatch 当闸门
+            //   （原版「盛碗虫石」自己的失衡不走我们这条路）
+            if (string.Equals(chosen.Name, "ImbalancedPower", StringComparison.Ordinal)) _grantedImbalanced = true;
             string debuffName = ZhOf(chosen.Name) ?? "?";
             string cardEntry = "?";
             try { cardEntry = cardPlay?.Card?.Id.Entry ?? "?"; } catch { /* 用问号 */ }
@@ -490,6 +557,9 @@ public sealed class SandSabiPower : PowerModel
                                                    IReadOnlyList<Creature> participants, ICombatState combatState)
     {
         if (side != CombatSide.Player) return;
+        // ★ v0.2.1527：上一回合的「恶咒」到这里才摘（上一回合结束的烧牌那步已经走完）
+        await ExpireAtTurnStartAsync();
+        _grantedImbalanced = false;      // 新回合 ⇒ 上回合「sabi 发过失衡」的记账作废
         if (participants == null) return;
         foreach (var player in participants)
         {

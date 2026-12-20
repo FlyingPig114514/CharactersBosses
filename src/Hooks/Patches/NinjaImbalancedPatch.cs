@@ -50,8 +50,10 @@ public static class NinjaImbalancedPatch
             if (owner == null || dealer == null || !ReferenceEquals(dealer, owner)) return true;   // 不是她自己在挨打
             if (result == null || !result.WasFullyBlocked) return true;                            // 没被完全格挡：原版什么都不做
 
-            // 只接我们的砂忍场（别的 Boss 若也发失衡，仍按原版走，不动它们的平衡）
-            bool sandFight = false;
+            // ★ v0.2.1527（用户：「失衡是盛碗虫石自带的吧，你别乱改」）：
+            //   闸门收紧成「**这一回合 sabi 真的给玩家发过这层失衡**」——
+            //   原版 `BowlbugRock`（盛碗虫石）自己的失衡、其它模组给的失衡，一律 `return true` 走原版。
+            SandSabiPower? sabi = null;
             try
             {
                 var combat = owner.CombatState;
@@ -60,12 +62,13 @@ public static class NinjaImbalancedPatch
                     foreach (var c in combat.Creatures)
                     {
                         if (c == null) continue;
-                        if (c.GetPower<SandSabiPower>() != null) { sandFight = true; break; }
+                        sabi = c.GetPower<SandSabiPower>();
+                        if (sabi != null) break;
                     }
                 }
             }
-            catch { sandFight = false; }
-            if (!sandFight) return true;
+            catch { sabi = null; }
+            if (sabi == null || !sabi.GrantedImbalanced) return true;
 
             // 只有「真人玩家」才有「结束我的回合」这回事；怪物（含我们的影子玩家）照原版眩晕
             Player? player = null;
