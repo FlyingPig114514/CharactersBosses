@@ -518,6 +518,12 @@ internal static class IntentGraphCompat
     private const float LabelFontPx = 15f;       // 原版 AddMoveName 的字号
     private const float LabelLinePx = 17f;       // 原版 DrawLabel 的行距 = fontSize + 2
     private const int MaxLabelHalfChars = 16;    // 标签每行最多「半角字数」（汉字算 2）⇒ 8 个汉字（v0.2.1520：20 → 16）
+    /// <summary>
+    /// ★★ v0.2.1521：一个回合的标签最多几行（含第 1 行的回合号）。
+    /// 塔罗愚一回合十几张牌 ⇒ 标签十几行 ⇒ 整张图 1232px 高、掉出屏幕（用户 2026-12-20 截图）。
+    /// 限到 5 行，多出来的压进最后一行加「…」。
+    /// </summary>
+    private const int MaxLabelLines = 5;
     // ⚠ 不要给备注设长度上限（v0.2.1415）：用户 2026-12-19「为什么有的写一半就省略号了」——
     //   原版 `DrawLabel` 本来就支持 `\n` 多行，折行就够了，截断是我自己多加的，已去掉。
     // ★ v0.2.1441（用户 2026-12-19 截图：塔罗愚 x+2 那一行 19 个图标，**冲出面板右边界**）：
@@ -1077,6 +1083,31 @@ internal static class IntentGraphCompat
             }
             if (cur.Length > 0) lines.Add(cur);
         }
+        // ★★ v0.2.1521（用户 2026-12-20：「塔罗愚意图太长了，下界超出了屏幕范围」）：
+        //   整张图的高度 = 各行「行内最高标签的行数」累加；塔罗愚一回合十几二十张牌 ⇒ 标签 10+ 行
+        //   ⇒ 面板 1232px 高，屏幕只有 ~1080（实测 `意图状态机面板：size=(1653, 1232)`）⇒ 下半截看不见。
+        //   这里给标签**行数**封顶：最多 `MaxLabelLines` 行（第 1 行是 T9/x+2 这种回合号），
+        //   超出的全部压进最后一行并加「…」（**按半角宽度截断，不会把字切一半**）。
+        if (lines.Count > MaxLabelLines)
+        {
+            var clipped = new List<string>();
+            for (int k = 0; k < MaxLabelLines - 1; k++) clipped.Add(lines[k]);
+            var rest = new System.Text.StringBuilder();
+            for (int k = MaxLabelLines - 1; k < lines.Count; k++) rest.Append(lines[k]);
+            var tail = new System.Text.StringBuilder();
+            int budget = MaxLabelHalfChars - 2;      // 给「…」留 2 半角
+            int used2 = 0;
+            foreach (char c2 in rest.ToString())
+            {
+                int w2 = c2 > 0x2E80 ? 2 : 1;
+                if (used2 + w2 > budget) break;
+                tail.Append(c2);
+                used2 += w2;
+            }
+            tail.Append('…');
+            clipped.Add(tail.ToString());
+            return clipped;
+        }
         return lines;
     }
 
@@ -1281,14 +1312,22 @@ internal static class IntentGraphCompat
         try
         {
             if (turn?.Cards == null || turn.Cards.Count == 0) return string.Empty;
-            var names = new List<string>();
+            // ★★ v0.2.1521（用户 2026-12-20：「塔罗愚意图太长了，下界超出了屏幕范围」）：
+            //   **同名卡合并成「名×N」**（塔罗愚 T1 是「神话形态」×3、T9 二十多张牌里还重复好几张）
+            //   ⇒ 信息一点不丢，但标签短一大截（整张图的高度主要就是被标签行数撑起来的）。
+            var order = new List<string>();
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var sc in turn.Cards)
             {
                 if (!WillBePlayed(sc, boss, turnIndex)) continue;
                 string one = CardTitle(sc);
-                if (one.Length > 0) names.Add(one);
+                if (one.Length <= 0) continue;
+                if (!counts.ContainsKey(one)) { counts[one] = 0; order.Add(one); }
+                counts[one] = counts[one] + 1;
             }
-            return string.Join("、", names);
+            var parts = new List<string>();
+            foreach (var n in order) parts.Add(counts[n] > 1 ? n + "×" + counts[n] : n);
+            return string.Join("、", parts);
         }
         catch { return string.Empty; }
     }

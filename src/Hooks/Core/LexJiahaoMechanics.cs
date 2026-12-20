@@ -570,11 +570,18 @@ internal static class LexJiahaoMechanics
 /// <summary>嘉豪（以及后续蕾忍）的本地化注入（键用我们自己的模型 id）。</summary>
 internal static class LexJiahaoLoc
 {
+    /// <summary>
+    /// ★★ v0.2.1521（用户 2026-12-20：「给嘉豪忍补上警告（艾伦沃克是无来源伤害）」）：
+    /// 和其它 Boss 同一句口径 —— 宠物（`为你而死` / `瓦皮的忠诚`）不会替玩家承担无来源伤害。
+    /// </summary>
+    private const string PetWarning =
+        "警告：艾伦·沃克属于无来源伤害，带有「为你而死」和「瓦皮的忠诚」的宠物不会替你承受该伤害。";
+
     private static readonly Dictionary<string, string> MonsterEntries = new(StringComparer.Ordinal)
     {
         ["NINJA_JIAHAO_BOSS.name"] = "蕾忍",
         ["NINJA_JIAHAO_BOSS.special"] =
-            "I SEE YOU：每当蕾忍生成牌（印牌/塞牌），把同一张的复制品塞到所有玩家的抽牌堆顶。",
+            "I SEE YOU：每当蕾忍生成牌（印牌/塞牌），把同一张的复制品塞到所有玩家的抽牌堆顶。\n" + PetWarning,
     };
 
     private static readonly Dictionary<string, string> PowerEntries = new(StringComparer.Ordinal)
@@ -582,7 +589,7 @@ internal static class LexJiahaoLoc
         ["SEE_YOU_POWER.title"] = "I SEE YOU",
         ["SEE_YOU_POWER.name"] = "I SEE YOU",
         ["SEE_YOU_POWER.description"] =
-            "每当蕾忍生成牌（印牌/塞牌），把同一张的复制品塞到所有玩家的抽牌堆顶。",
+            "每当蕾忍生成牌（印牌/塞牌），把同一张的复制品塞到所有玩家的抽牌堆顶。\n" + PetWarning,
     };
 
     private static bool _applied;
