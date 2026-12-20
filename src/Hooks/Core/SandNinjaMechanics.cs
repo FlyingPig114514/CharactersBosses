@@ -421,8 +421,15 @@ internal static class SandLoc
         ["NINJA_SAND_BOSS.name"] = "蕾忍",
         ["NINJA_SAND_BOSS.special"] =
             "沙壁：蕾忍的护身沙层。玩家的攻击牌没能打穿它时，你会随机吃到 1 种负面效果；" +
-            "打穿了，就削掉蕾忍一层沙壁。\n" + DoomBlockLine + "\n" + PoisonTimingLine,
+            "打穿了，就削掉蕾忍一层沙壁。\n" + StrongEffectLine + "\n" + DoomBlockLine + "\n" + PoisonTimingLine,
     };
+
+    /// <summary>
+    /// ★★ v0.2.1525（用户 2026-12-21）：「在他特殊效果中加一条，**放在第一部分后面**：
+    /// 部分较为强大的效果只会生效一回合或只在下回合生效。」（对应 `SandSabiPower` 的
+    /// `ThisTurnOnly` / `NextTurnOnly` 两张到期表）
+    /// </summary>
+    private const string StrongEffectLine = "部分较为强大的效果只会生效一回合或只在下回合生效。";
 
     /// <summary>
     /// ★★ v0.2.1522（用户 2026-12-20：「给他特殊效果加一条：**每当你的格挡将要因回合开始而消失时，
@@ -443,7 +450,7 @@ internal static class SandLoc
         ["SAND_SABI_POWER.description"] =
             "当玩家使用攻击牌未对蕾忍造成伤害时，随机获得 1 种负面状态；" +
             "当玩家的攻击牌对蕾忍造成伤害时，蕾忍失去 1 层沙壁。\n" +
-            DoomBlockLine + "\n" + PoisonTimingLine,
+            StrongEffectLine + "\n" + DoomBlockLine + "\n" + PoisonTimingLine,
     };
 
     private static readonly Dictionary<string, string> EncounterEntries = new(StringComparer.Ordinal)

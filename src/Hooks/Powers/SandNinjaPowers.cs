@@ -42,14 +42,13 @@ public sealed class SandSabiPower : PowerModel
     private static int _logs;
 
     /// <summary>
-    /// 负面池。**v0.2.1523（用户 2026-12-20）扩表**：
-    /// 从「作者 v0.1.13 的 12 项」换成「**原版全部 debuff 去掉 7 个**」+ 后来补的 9 个临时减益：
-    ///   · 去掉（用户点名）：心灵腐化 `MindRotPower`、懒惰 `SlothPower`、衰朽 `WasteAwayPower`、
-    ///     失忆 `AmnesiaPower`、孤注一掷 `TheGambitPower`、紧勒 `StranglePower`、永世沙漏的支配 `AeonglassDominionPower`；
-    ///   · 保留原版 `PowerType.Debuff` 的另外 44 个；
-    ///   · 再加 9 个「类里不写 `PowerType.Debuff`、而是 `TemporaryStrengthPower` 子类 + `IsPositive => false`」
-    ///     的临时减益（尖啸 / 王之凝视 / 黑暗镣铐 / 下砸 / 星灭 / 弱化之触 / 凌虐 / 束缚药水 / 超能光束）。
-    /// 合计 **53** 项，全部是**原版** Power。
+    /// 负面池 —— **v0.2.1525（用户 2026-12-21）：「把池子放宽到**所有的 debuff**」** ⇒
+    /// 原版 60 个 debuff 全在里面：51 个直接声明 `PowerType.Debuff` 的 + 9 个
+    /// 「`TemporaryStrengthPower` / `TemporaryFocusPower` 子类 + `IsPositive => false`」的临时减益
+    /// （尖啸 / 王之凝视 / 黑暗镣铐 / 下砸 / 星灭 / 弱化之触 / 凌虐 / 束缚药水 / 超能光束）。
+    /// 上一版删掉的 7 个（心灵腐化 / 懒惰 / 衰朽 / 失忆 / 孤注一掷 / 紧勒 / 永世沙漏的支配）已加回来。
+    /// 「比较强的那些只生效一回合 / 只在下回合生效一次」由 <see cref="ThisTurnOnly"/> /
+    /// <see cref="NextTurnOnly"/> 两张表控制（见 `Expire`）。
     ///
     /// ⚠ 按**短类名**运行期解析（`NinjaTypes.Any`）：0.111 里没有 `YouAreMinePower`
     /// （0.113/0.115 才有）⇒ 编译期写 `typeof` 会让 111 那份构建炸掉。解析不到的那一项就跳过。
@@ -57,6 +56,8 @@ public sealed class SandSabiPower : PowerModel
     private static readonly (string TypeName, string Zh)[] Debuffs =
     {
         ("BiasedCognitionPower", "偏差认知"),
+        ("AeonglassDominionPower", "永世沙漏的支配"),
+        ("AmnesiaPower", "失忆"),
         ("BorrowedTimePower", "预借时间"),
         ("ChainsOfBindingPower", "魂缚锁链"),
         ("ConfusedPower", "混乱"),
@@ -78,6 +79,7 @@ public sealed class SandSabiPower : PowerModel
         ("KnockdownPower", "击倒"),
         ("LagavulinMatriarchDominionPower", "乐加维林族母的支配"),
         ("MagicBombPower", "魔法炸弹"),
+        ("MindRotPower", "心灵腐化"),
         ("NeurosurgePower", "精神过载"),
         ("NoBlockPower", "不可格挡"),
         ("NoDrawPower", "不可抽牌"),
@@ -89,14 +91,18 @@ public sealed class SandSabiPower : PowerModel
         ("ShriekPower", "尖叫"),
         ("ShrinkPower", "缩小"),
         ("SicEmPower", "紧追不放"),
+        ("SlothPower", "懒惰"),
         ("SlowPower", "缓慢"),
         ("SmoggyPower", "烟雾弥漫"),
+        ("StranglePower", "紧勒"),
         ("SurroundedPower", "遭到包围"),
         ("TagTeamPower", "多人组队"),
         ("TaintedPower", "污染"),
         ("TangledPower", "缠结"),
         ("TenderPower", "柔嫩"),
+        ("TheGambitPower", "孤注一掷"),
         ("VulnerablePower", "易伤"),
+        ("WasteAwayPower", "衰朽"),
         ("WeakPower", "虚弱"),
         ("WraithFormPower", "幽魂形态"),
         ("YouAreMinePower", "你是我的了"),
@@ -111,6 +117,76 @@ public sealed class SandSabiPower : PowerModel
         ("PiercingWailPower", "尖啸（本回合失去力量）"),
         ("ShacklingPotionPower", "束缚药水（本回合失去力量）"),
     };
+
+    /// <summary>
+    /// ★★ v0.2.1525（用户 2026-12-21）：「部分较为强大的效果只会生效一回合或只在下回合生效。」
+    /// 两张表按**短类名**列（都是原版 Power）：
+    ///   · <see cref="ThisTurnOnly"/>：**只在本回合生效** ⇒ 玩家这一回合结束时移除；
+    ///   · <see cref="NextTurnOnly"/>：**只在下回合生效一次** ⇒ 玩家下一回合结束时移除。
+    /// 移除走 `PowerCmd.Remove`（恶咒 / 抑制 的原版 `AfterRemoved` 会把附魔 / 升级还原）。
+    /// </summary>
+    private static readonly HashSet<string> ThisTurnOnly = new(StringComparer.Ordinal)
+    {
+        "HexPower",        // 恶咒：所有牌获得虚无
+        "DampenPower",     // 抑制：所有牌被降级
+        "SlothPower",      // 懒惰：每回合最多打 3 张牌
+        "TheGambitPower",  // 孤注一掷：本场受到未格挡攻击伤害即死
+        "TenderPower",     // 柔嫩：本回合每打一张牌失 1 力量 + 1 敏捷
+        "SmoggyPower",     // 烟雾弥漫：每回合只能打 1 张技能牌
+        "RingingPower",    // 昏眩：本回合只能打 1 张牌
+    };
+
+    private static readonly HashSet<string> NextTurnOnly = new(StringComparer.Ordinal)
+    {
+        "AeonglassDominionPower",  // 永世沙漏的支配：回合开始往抽牌堆顶塞 1 张凋萎
+        "AmnesiaPower",            // 失忆：本回合少抽 2 张 + 少 1 能量
+        "MindRotPower",            // 心灵腐化：每回合少抽 1 张
+        "WasteAwayPower",          // 衰朽：每回合能量 −1
+        "WraithFormPower",         // 幽魂形态：回合开始失去 1 敏捷
+        "ConfusedPower",           // 混乱：卡牌耗能抽取时随机 0–3
+    };
+
+    /// <summary>待移除的「强效果」：`RemoveAtEnd` = 玩家回合结束的第几次（见 `_playerTurnsEnded`）。</summary>
+    private readonly List<(Creature Target, string TypeName, int RemoveAtEnd)> _expiring = new();
+
+    /// <summary>已经过去的「玩家回合结束」次数（用来给上面那些排到期时间）。</summary>
+    private int _playerTurnsEnded;
+
+    /// <summary>把刚施加的那层按两张表挂号（不在表里的不管，按原版自己的寿命走）。</summary>
+    private void ScheduleExpiry(Creature target, string typeName)
+    {
+        try
+        {
+            if (ThisTurnOnly.Contains(typeName))
+                _expiring.Add((target, typeName, _playerTurnsEnded + 1));
+            else if (NextTurnOnly.Contains(typeName))
+                _expiring.Add((target, typeName, _playerTurnsEnded + 2));
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>玩家回合结束：把到期的「强效果」摘掉。</summary>
+    private async Task ExpireAsync()
+    {
+        _playerTurnsEnded++;
+        try
+        {
+            for (int i = _expiring.Count - 1; i >= 0; i--)
+            {
+                var (target, typeName, removeAt) = _expiring[i];
+                if (removeAt > _playerTurnsEnded) continue;
+                _expiring.RemoveAt(i);
+                if (target == null || !target.IsAlive) continue;
+                foreach (var p in new List<PowerModel>(target.Powers ?? new List<PowerModel>()))
+                {
+                    if (p == null || !string.Equals(p.GetType().Name, typeName, StringComparison.Ordinal)) continue;
+                    await PowerCmd.Remove(p);
+                    Log($"到期：移除 {target.Name} 身上的 {typeName}");
+                }
+            }
+        }
+        catch (Exception e) { Log("到期清理失败: " + e.Message); }
+    }
 
     /// <summary>负面池里**这个版本真能解析到**的那些（按短类名，缓存）。</summary>
     private static Type?[]? _debuffTypes;
@@ -205,6 +281,8 @@ public sealed class SandSabiPower : PowerModel
             try { if (string.Equals(pool[pick].Name, "KnockdownPower", StringComparison.Ordinal)) applyAmount = 2m; }
             catch { applyAmount = 1m; }
             NinjaShared.ApplyPower(pool[pick], target, applyAmount);
+            // ★ v0.2.1525：「比较强的那些只生效一回合 / 只在下回合生效一次」⇒ 挂号到期移除
+            ScheduleExpiry(target, pool[pick].Name);
             string debuffName = "?";
             for (int i = 0; i < Debuffs.Length; i++)
             {
@@ -247,6 +325,8 @@ public sealed class SandSabiPower : PowerModel
     {
         if (side != CombatSide.Player) return;
         await SaveBlockCarryAsync(participants);
+        // ★ v0.2.1525：把到期的「强效果」（只本回合 / 只下回合生效一次）摘掉
+        await ExpireAsync();
         var combat = Owner?.CombatState;
         if (combat == null) return;
         bool otherHandles = false;
