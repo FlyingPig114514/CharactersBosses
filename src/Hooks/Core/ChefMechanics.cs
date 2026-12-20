@@ -882,7 +882,9 @@ internal static class ChefLoc
 
     private static readonly Dictionary<string, string> EncounterEntries = new(StringComparer.Ordinal)
     {
-        ["NINJA_CHEF_BOSS_ENCOUNTER.title"] = "蕾忍",
+        // ★ v0.2.1494（用户 2026-12-20「让蕾忍 boss 与其它 boss 对齐」）：遭遇标题统一成
+        //   `角色 · 设计名（第N幕）`（和 zhs/encounters.json 里 `静默猎手 · 刀猎（第三幕）` 同一格式）。
+        ["NINJA_CHEF_BOSS_ENCOUNTER.title"] = "蕾忍 · 厨忍（第三幕）",
         ["NINJA_CHEF_BOSS_ENCOUNTER.description"] = "蕾忍端着盘子，说这顿他请。",
         ["NINJA_CHEF_BOSS_ENCOUNTER.loss"] = "{character}被蕾忍用食物淹没。",
         ["NINJA_CHEF_BOSS_ENCOUNTER.loss_cooked"] = "{character}竟成为了厨师长的食材。",

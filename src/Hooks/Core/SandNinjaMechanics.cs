@@ -435,9 +435,12 @@ internal static class SandLoc
 
     private static readonly Dictionary<string, string> EncounterEntries = new(StringComparer.Ordinal)
     {
-        ["NINJA_SAND_BOSS_ENCOUNTER.title"] = "蕾忍",
+        // ★ v0.2.1494（用户 2026-12-20「让蕾忍 boss 与其它 boss 对齐」）：遭遇标题统一成
+        //   `角色 · 设计名（第N幕）`；败北台词里的 `{encounter}` 换成「蕾忍」（和别的 boss 一样直接写角色名，
+        //   否则标题一长，死亡提示就变成「蕾忍 · 砂忍（第三幕）用沙子淹没了…」）。
+        ["NINJA_SAND_BOSS_ENCOUNTER.title"] = "蕾忍 · 砂忍（第三幕）",
         ["NINJA_SAND_BOSS_ENCOUNTER.description"] = "蕾忍蹲在沙里，抬手把沙子扬了起来。",
-        ["NINJA_SAND_BOSS_ENCOUNTER.loss"] = "{character}被[gold]{encounter}[/gold]用沙子淹没了。",
+        ["NINJA_SAND_BOSS_ENCOUNTER.loss"] = "{character}被[gold]蕾忍[/gold]用沙子淹没了。",
     };
 
     /// <summary>

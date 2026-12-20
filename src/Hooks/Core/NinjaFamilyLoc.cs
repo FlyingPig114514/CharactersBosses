@@ -23,17 +23,25 @@ internal static class LexNinjaEncounters
 {
     private static readonly Dictionary<string, string> EncounterEntries = new(StringComparer.Ordinal)
     {
-        ["NINJA_BLADE_BOSS_ENCOUNTER.title"] = "蕾忍",
-        ["NINJA_HAND_BOSS_ENCOUNTER.title"] = "蕾忍",
-        ["NINJA_JIAHAO_BOSS_ENCOUNTER.title"] = "蕾忍",
-        ["NINJA_MU_BOSS_ENCOUNTER.title"] = "蕾忍",
+        // ★★ v0.2.1494（用户 2026-12-20：「**让蕾忍 boss 与其它 boss 对齐**」）：
+        //   遭遇标题改成和其它 49 套**同一格式** `角色 · 设计名（第N幕）`
+        //   （对照 zhs/encounters.json：`"SILENT_SHIV_BOSS_ENCOUNTER.title": "静默猎手 · 刀猎（第三幕）"`）。
+        //   作者原来这 4 只的标题只有一个「蕾忍」—— v0.2.1180 起其它 boss 全改成了长标题，
+        //   于是本幕 Boss 预告 / BossPool 的设置列表里，只剩这几只还只有角色名、彼此分不清。
+        //   ⚠ 败北台词里的 `{encounter}` 是**遭遇标题**，标题一长那几句就会变成「蕾忍 · 嘉豪忍（第三幕）看着…」；
+        //     其它 boss 的败北台词本来就是**直接写角色名**（例：`{character} 被[gold]静默猎手[/gold]的刀雨淹没了。`）
+        //     ⇒ 这里同样把 `{encounter}` 换成「蕾忍」，让死亡提示读起来和以前一模一样。
+        ["NINJA_BLADE_BOSS_ENCOUNTER.title"] = "蕾忍 · 刀忍（第一幕）",
+        ["NINJA_HAND_BOSS_ENCOUNTER.title"] = "蕾忍 · 手忍（第二幕）",
+        ["NINJA_JIAHAO_BOSS_ENCOUNTER.title"] = "蕾忍 · 嘉豪忍（第三幕）",
+        ["NINJA_MU_BOSS_ENCOUNTER.title"] = "蕾忍 · 姆忍（第二幕）",
         ["NINJA_BLADE_BOSS_ENCOUNTER.description"] = "蕾忍把刀架在你脖子上，问你要不要先还手。",
         ["NINJA_HAND_BOSS_ENCOUNTER.description"] = "蕾忍伸手，说这些都是他的。",
         ["NINJA_JIAHAO_BOSS_ENCOUNTER.description"] = "蕾忍看见了。",
         ["NINJA_MU_BOSS_ENCOUNTER.description"] = "蕾忍手里捏着一封信，信封上写着你的名字。",
-        ["NINJA_BLADE_BOSS_ENCOUNTER.loss"] = "{character}被[gold]{encounter}[/gold]握了握手，然后就没有然后了。",
-        ["NINJA_HAND_BOSS_ENCOUNTER.loss"] = "{character}的手被[gold]{encounter}[/gold]收走了，牌也是。",
-        ["NINJA_JIAHAO_BOSS_ENCOUNTER.loss"] = "[gold]{encounter}[/gold]看着{character}倒下，说：I SEE YOU。",
+        ["NINJA_BLADE_BOSS_ENCOUNTER.loss"] = "{character}被[gold]蕾忍[/gold]握了握手，然后就没有然后了。",
+        ["NINJA_HAND_BOSS_ENCOUNTER.loss"] = "{character}的手被[gold]蕾忍[/gold]收走了，牌也是。",
+        ["NINJA_JIAHAO_BOSS_ENCOUNTER.loss"] = "[gold]蕾忍[/gold]看着{character}倒下，说：I SEE YOU。",
         ["NINJA_MU_BOSS_ENCOUNTER.loss"] = "哈姆 哈姆 哈姆的哈贝贝哈姆 哈姆的哈贝贝",
     };
 

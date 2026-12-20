@@ -76,6 +76,18 @@ internal static class RunHistoryBossVariantPatch
     /// <summary>变体显示名：优先 `<KEY>_BOSS.name`（各语言自带），取不到就用中文设计短名。</summary>
     private static string VariantLabel(string key)
     {
+        // ★★ v0.2.1494（用户 2026-12-20：「**我还是希望历史记录里是事件机这样**」）：
+        //   蕾忍那 6 只**不能**走下面那条 `<KEY>_BOSS.name` —— 对它们来说那个键是**怪物名**（「蕾忍」，
+        //   局内也用它，用户明确「这和其它的又不冲突」⇒ 局内仍叫蕾忍），
+        //   而其它 boss 的 `<KEY>_BOSS.name` 是**设计名**（事件机 / 黑球机 …，因为它们的变体怪物
+        //   共用同一个基础怪物类 `DEFECT_BOSS` 之类，那个键只给我们自己的查表用）。
+        //   ⇒ 蕾忍这里直接用设计短名（刀忍 / 手忍 / 姆忍 / 嘉豪忍 / 厨忍 / 砂忍），和「事件机」那一行对齐。
+        if (IsNinjaKey(key))
+        {
+            string viaIcon = Core.BossKeys.DesignNameOf(key);
+            if (!string.IsNullOrWhiteSpace(viaIcon)) return viaIcon;
+        }
+
         try
         {
             var ls = new LocString("monsters", key + "_BOSS.name");
@@ -89,5 +101,16 @@ internal static class RunHistoryBossVariantPatch
         }
         catch { /* 忽略 */ }
         return Core.BossKeys.DesignNameOf(key);
+    }
+
+    /// <summary>是不是蕾忍那 6 只（角色下标 7 / Key 以 NINJA_ 开头）。</summary>
+    private static bool IsNinjaKey(string key)
+    {
+        try
+        {
+            if (Core.BossKeys.CharacterOf(key) == 7) return true;
+        }
+        catch { /* 忽略 */ }
+        return key.StartsWith("NINJA_", StringComparison.Ordinal);
     }
 }
