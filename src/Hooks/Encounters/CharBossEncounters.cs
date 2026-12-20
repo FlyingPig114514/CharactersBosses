@@ -922,6 +922,21 @@ public static class CharBossEncounters
         ModelDb.Encounter<WatcherFlurryBossEncounter>(),                 // 一层 2 号：疾风观（用户 2026-11-23）
         ModelDb.Encounter<WatcherRushdownBossEncounter>(),              // 三层 3 号：红蓝观（用户 2026-11-18）
 #endif
+        // ★★ v0.2.1493（用户 2026-12-20：「**让蕾忍 boss 也兼容 bosspool**」）：
+        //   蕾忍那 6 只（刀忍 / 手忍 / 姆忍 / 嘉豪忍 / 厨忍 / 砂忍）的遭遇**一直没登记进这张表**。
+        //   这张表不只是「哪一档是哪只」，它还是 `IsOurs()` 与 `OurEncounterIconPaths.IsOurEncounter()`
+        //   的**白名单**（两处都直接遍历它）⇒ 漏登记的后果：
+        //     · `IsOurs(蕾忍遭遇)` = false ⇒ `BossSlotPatches` / `BossReplacementPatches` 把槽里的蕾忍 Boss
+        //       当成「不是我们的」，会再替换一次；**装了 BossPool 时它抽出来的蕾忍 Boss 也走这条路**；
+        //     · `IsOurEncounter(蕾忍遭遇)` = false ⇒ `EncounterIconPathPatch.Fix` 直接 return、
+        //       `BossMapPointCharacterIconPatch` 也不接管 ⇒ 地图徽章 / 顶栏 / 结算头像退回原版
+        //       「同族小队」占位图（v0.2.1492 给蕾忍做的那套头像 / 剪影**因此根本没生效**）。
+        ModelDb.Encounter<NinjaBladeBossEncounter>(),     // 一层 刀忍
+        ModelDb.Encounter<NinjaHandBossEncounter>(),      // 二层 手忍
+        ModelDb.Encounter<NinjaMuBossEncounter>(),        // 二层 姆忍
+        ModelDb.Encounter<NinjaJiahaoBossEncounter>(),    // 三层 嘉豪忍
+        ModelDb.Encounter<NinjaChefBossEncounter>(),      // 三层 厨忍
+        ModelDb.Encounter<NinjaSandBossEncounter>(),      // 三层 砂忍
     });
 
     /// <summary>

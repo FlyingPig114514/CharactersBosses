@@ -12335,3 +12335,6 @@ Chronological action log.
 | 2026-12-20 10:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/EncounterIconPathPatch.cs` | ok | 0 |
 | 2026-12-20 10:33 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/EncounterIconPathPatch.cs` | ok | 0 |
 | 2026-12-20 10:36 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.recon/check_pck_icons.gd` | ok | 0 |
+| 2026-12-20 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Encounters/CharBossEncounters.cs` | error | 0 |
+| 2026-12-20 10:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-20 10:43 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
