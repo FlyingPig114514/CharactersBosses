@@ -28,7 +28,124 @@
 | 船舵 第 3 回合 +18 格挡、崩坠藏品改超临界态、双持不印牌、全息不捞牌 | 代码 + 0 error 三份构建 |
 | 文案 16 语言 | zhs 139 字符（用户原话两段），14 语言砍到首尾两句 |
 
-## 三、**当前卡住的两个问题（新会话从这里开始）**
+## 三、v0.2.1535（2026-12-21 下午）已修并**实机验证**（新会话从这里接手）
+
+> 这一段是**本轮的结论**。下面原来的「三、卡住的两个问题」保留着当历史记录。
+
+### A ✅ 站位 + 朝向（问题 A 已解决）
+
+**反编译定论**：
+* `NCombatRoom._allyContainer` **不镜像**（`AdjustCreatureScaleForAspectRatio` 里 `Scale = Vector2.One * num2`），
+  只是它自己在**屏幕中线**、子节点 X 为**负**（`PositionPlayersAndPets` 算 `0 - targetXPos`）⇒ 局部 X 越大＝越靠右，和屏幕一致；
+* 但局部坐标要乘 `容器缩放 0.8 × SceneContainer 相机缩放` ⇒ **原来写死的 72px 间隔到屏幕上只剩 ~40px**，而双尾鼠立绘本身 160（屏幕）宽 ⇒ 看着就是叠在一起；
+* **朝向 = `Visuals.Scale.X` 符号 × `Body.Scale.X` 符号的净值**。v0.2.1533 写的 `Body.Scale.X = +|X|` 是**幂等空操作**
+  （`Body.Scale.X` 本来就是 `0.33` 正数）⇒ 一行日志都没打、朝向一点没变。双尾鼠是**敌方怪物立绘（原版画的是朝左）**，
+  放到玩家侧必须自己翻成**负数**。
+
+**改法（`Core/BossRats.cs`）**：
+* `LayoutAlliedRats` 全部改用**屏幕坐标** `node.GlobalPosition` + **每只鼠自己的立绘屏幕宽度**
+  （`Visuals.Bounds.Size.X × GetGlobalTransformWithCanvas().Scale.X`）排布；可用区间 = 主人立绘右缘 +18 → 屏幕中线 −60；
+  挤不下就先压间隔到 4、再按比例压 `Visuals.Scale`（只缩立绘，不动血条/名字）；
+* `EnforceRatFacing`：**玩家侧 = `-|X|`（朝右）**、**已转阵营（敌方侧）= `+|X|`（朝左，保持原版）**。
+
+**实机证据**（`mod_log.txt`）：
+```
+排位：主人 node=Creature gpos=(480, 680) 宽=183 父=AllyContainer 父缩放=0.800 屏幕中线=960 可用宽=310 鼠数=2 间隔=4
+排位#0 目标=(666.2, 690) 当前gpos=(666.2, 690) 立绘宽=153 Visuals.Scale=(0.9575, 1) Body=Visuals Body.Scale=(-0.33, 0.33) 净缩放X=0.800
+朝向：玩家侧朝右 双尾鼠 Body.Scale.X 0.330 → -0.330
+朝向：敌方侧朝左 双尾鼠 Body.Scale.X -0.330 → 0.330
+```
+截图 `\.tmp\shots\fight1-rats.png`：3 只并排、朝右、在主人右侧；`\.tmp\shots\r9-now.png`：转阵营后 3 只在敌方侧、朝左。
+
+### B ✅ 转阵营 + 「一只接一只消失 / 战斗卡住」（问题 B 已解决）
+
+**真根因（不是原来猜的那两条）**：黑球机一死，原版 `CombatManager.IsCombatEnding`
+＝「`Enemies` 里还有没有活着的 primary 敌人」当场判 true（那会儿双尾鼠还是**玩家侧宠物**、不在 `Enemies` 里）
+⇒ **战斗立刻结算、房间拆掉** ⇒ 3 只被一只接一只摘掉（用户看到的「一只接一只消失」），
+后两只的转阵营是在已经拆掉的房间里做的。我们原来的转阵营第一个 `await` 就让出了控制权，抢不过它。
+
+**改法**：
+1. `OnBossDiedAsync` 拆成**同步 + 异步**两段：`DetachToEnemySync`（摘 `_pets` → 置空 `PetOwner` → `SetSide(Enemy)` →
+   `MoveInRoster(toEnemies)` → `SetSpawnedThisTurn(true)` → 按持芝士玩家 `RollMove`），**一个 await 都不许有**；
+   之后才 `FinishFlipAsync`（清 power / 挪节点 / 钉朝向）。
+2. 兜底桥 `Patches.BossRatCombatEndBridgePatch`：`CombatManager.IsCombatEnding` 后缀
+   —— `BossRats.ShouldKeepCombatAlive()`（场上还有活着的双尾鼠 + 有玩家带天选芝士；`IsAboutToLose` 时**绝不拦**）
+   为真就把结果按回 false。
+3. `StripPetPowersAsync` 补上 **`PetOrbGuardPower`**：本模组的「护卫」是这颗，不是原版 `GuardedPower`
+   （实机 `死亡诊断` 里 `powers=[PET_ORB_GUARD_POWER]` 一直没被摘）。
+4. 立绘挪位改成「**Reparent 到 `_enemyContainer`** + 原版 `PositionEnemies` 公式 `150 + i*(宽+70)`」。
+   原来那句 `x = 1920 - x` 算出来的 2424 是**屏幕外**（原来两侧不是镜像关系，只是符号不同）。
+
+**实机证据**：
+```
+她倒下了、[P#c7868b] 身上有天选芝士 ⇒ 3 只双尾鼠已**同步**翻到敌方名册（抢在原版「战斗结束」判定之前）
+双尾鼠 已翻到敌方侧（Side=Enemy，意图=SCRATCH_MOVE）  ×3
+转阵营后把 双尾鼠 的立绘挪进敌方容器（局部 pos=(250, 200) / (520, 200) / (790, 200)）
+移除 双尾鼠 身上的 DieForYouPower / PetDebuffImmunityPower / PetOrbGuardPower
+state=boss（战斗继续）→ 打死后 round=2/3/4 一路正常推进
+```
+⚠ 注意：`数据记录（一场一行）… win` / `战斗结束（BeforeRemovedFromRoom）` 这两行**仍在打**，
+因为它们是挂在「Boss **生物**被移出房间」上的，不等于战斗真的结束 —— 战斗这次真的继续了（MCP 全程 `state=boss`）。
+
+### C ✅ 每回合只出手一次（用户 2026-12-21 追加报的「意图执行 2 次」）
+
+根因：转阵营后它们在 `Enemies` 里 ⇒ 原版敌方回合 `await enemy.TakeTurn()` 也驱动一遍，
+而我们自己在 `AfterAllPlayersReadyToEndTurn` 之后已经驱动过一遍（为了精确选靶）。
+**改法**：`Patches.BossRatNoVanillaTurnPatch` —— `Creature.TakeTurn()` 前缀，`BossRats.IsManagedRat` 为真就跳过。
+* ⚠⚠ **async 方法的前缀 return false 必须自己给 `__result = Task.CompletedTask`**。
+  第一版没给 ⇒ `await enemy.TakeTurn()` 抛 NRE ⇒
+  `godot.log`：`Combat #1 turn loop died while its combat is in progress; the combat is stuck until the room is restarted`
+  ⇒ 敌方回合整条挂掉、战斗卡住（那一版实机就是这样卡住的）。
+
+### D ✅ 「呼唤同伴」原本永远掷不到（用户 2026-12-21 追加报的「不尝试召唤」）
+
+根因（反编译 `TwoTailedRat.CanSummon`）：三条闸里第 3 条是
+`string.IsNullOrEmpty(CombatState.Encounter?.GetNextSlot(CombatState))` —— **要求遭遇有空槽位**；
+而 `CharBossEncounterBase` **没有覆盖 `Slots`（空表）** ⇒ `GetNextSlot` 恒空 ⇒ 召唤分支权重恒为 **0**
+（宠物侧 / 敌方侧都一样，从 v0.2.1532 起就没召过）。第 4 条还会遍历同侧队友取 `item.Monster.NextMove`
+—— 玩家侧那一半是真人玩家（`Monster == null`）⇒ 原版那句会直接 NRE。
+
+**改法**：
+* `Patches.BossRatCanSummonPatch`：`TwoTailedRat.CanSummon()` 前缀 → 换成 `BossRats.CanSummonRat`
+  （回合数 ≥ 2、`CallForBackupCount < 3`、同侧没有别的鼠已经把召唤摆在意图上；**不要求槽位**）。
+  闸门是 `BossRats.IsManagedRat`（只认我们自己召出来的），原版战斗里的双尾鼠照旧。
+* `BossRats.SummonBackupAsync`：真召唤也自己来 —— 玩家侧同伴用 `AddRatAsync(主人)`（= 玩家宠物，为你而死/无瑕/护卫全给），
+  已转阵营的用 `CreatureCmd.Add<TwoTailedRat>(combat, null)`（`SlotName = null`，不需要 `EncounterSlots` 节点）
+  再 `MoveNodeToEnemySide` 摆到敌方侧；最后照原版口径把全体 `CallForBackupCount` 同步成 `max+1`。
+* `PerformRatMoveAsync` 里遇到 `CALL_FOR_BACKUP_MOVE` 直接走上面那条（不再调原版 `CallForBackup`，
+  它那句 `Enemies.Select(…).OfType<TwoTailedRat>().Max(...)` 在玩家侧一侧是空集合会抛）。
+
+**⚠ 这一条（D）本轮只做到「代码 + 编译 0 error + 装机」，`CALL_FOR_BACKUP_MOVE` 还没在实机掷到过**
+（`CanSummon` 日志在第 1 回合是 `False`（回合数不够），第 3 回合起 `Log` 上限用完了没打出来）。
+
+### E ⚠ 挂着的一个怪现象：转阵营的鼠「打中了但玩家 0 掉血」（**未定位，可疑是第三方交互**）
+
+实测（`mod_log.txt` 16:00:26）：
+```
+AttackCommand.Execute 进入 attacker=双尾鼠 每段=9 段数=1 属性=Move   → 结束 ⇒ 正常完成
+写玩家 CurrentHp = 45（原 54）实例#59184986 Player.Creature#59184986     ← 写进去了（同一个实例）
+玩家 LoseHpInternal amount=9 dryRun=False 实际掉血=9 致死=False ⇒ 调用后 CurrentHp=45
+出手后：P#c7868b HP 54 → 54 …实例#59184986 …roster里 Players[0]=[P#c7868b#59184986=54]
+```
+即：**同一个实例**先被写成 45，几十毫秒后又读到 54，而且**没有走 `set_CurrentHp`**（我们挂了前缀探针，没打第二行）。
+`Hook.ModifyDamage(9) = 9`、改这笔的监听者 = `[]`（不是我们或别人的 Mod 改的数值）。
+但**下一回合那一下 7 点（DISEASE_BITE）正常落地了**（`⇒ 调用后 CurrentHp=47`）⇒ **间歇性**。
+* 用户自己的实机是掉血的（他们说「意图执行 2 次」，能看到掉血）⇒ 大概率是**这一局测试环境**（蕾忍角色 + 15 个 mod）的交互，
+  或那一下恰好撞上回合切换。**待用户在正常局里复验**：转阵营的鼠打人到底掉不掉血。
+* 若复验仍为 0：下一步在 `Creature.get_CurrentHp` 也挂一层探针（看是不是有人后置改读取值），
+  并对比「普通原版敌人打玩家」是否也不掉血（若是 ⇒ 与本模组无关）。
+
+### F 还没做（非阻塞）
+
+* 「呼唤同伴」实机复验（见 D 末尾）。
+* 多人局细则（只打持芝士玩家、与所有 Boss 全死才结束）：代码已写（`BossRats.TargetsFor` 只挑 `HasCheese` 的真人），**未实测**。
+* 打包 / 上传工坊（item **3830639796**）/ 推 GitHub / 重跑 wiki：**都要先问用户**。
+* 本轮的临时诊断探针（`BossRatAttackTracePatch` / `BossRatPlayerHpLossTracePatch` / `BossRatPlayerHpWriteTracePatch` /
+  `BossRats.RosterDiag` / `Diag` 日志）**都在**，各自有上限（12~40 行），等 E 定位完再删。
+
+---
+
+## 三（历史）、v0.2.1533 时卡住的两个问题（已解决，留档）
 
 ### 问题 A（最新、用户刚报）：双尾鼠**站位还是叠在一起、而且朝左**
 

@@ -9,6 +9,14 @@ while (((Get-Date) - $startTime).TotalSeconds -lt $TimeoutSeconds) {
     Remove-Item $tmpFile -Force -ErrorAction SilentlyContinue
     if ($content -and $content -match "SlayTheSpire2\.exe\s+(\d+)") {
         Write-Host "Game started (PID: $($Matches[1]))"
+        # 2026-12-22: do NOT stop here. The process exists long before its window and
+        # the main menu do, so a click fired now just lands somewhere random
+        # ("launching keeps going off"). Hand off to sts2_window.ps1 which waits for
+        # the main window and forces ONE deterministic geometry (maximized at 0,0).
+        $fix = Join-Path $PSScriptRoot "sts2_window.ps1"
+        if (Test-Path $fix) {
+            & powershell -ExecutionPolicy Bypass -File $fix -TimeoutSeconds 90
+        }
         exit 0
     }
     Start-Sleep -Seconds 2

@@ -38,27 +38,29 @@ public static class DarkOrbBossScript
 
             // 2：起始 3 能量（上回合充电 +1）
             //    分离(3) → 击杀一只双尾鼠 +3 → 双持(1) → 缓冲+(2) → 第二张缓冲+ 没费不出
+            //    ★ v0.2.1544（用户 2026-12-22「削弱黑球机，**降级所有分离**，进阶 9 改为升级 3、5、9 回合的分离」）：
+            //   基础难度下**所有分离都不再是升级版**；升到进阶 9 才升 3 / 5 / 9 回合那三张（按张标）。
             Turn("分离（击杀双尾鼠 +3 能量）、双持（复制缓冲+，有费就出）、缓冲+（有费就出）；第二张缓冲+不出", 2,
                 C<Sunder>(), C<DualWield>(wouldPlayIfEnergy: true), C<MegaCrit.Sts2.Core.Models.Cards.Buffer>(true, wouldPlayIfEnergy: true),
                 C<MegaCrit.Sts2.Core.Models.Cards.Buffer>(true, holdInstead: true)),
 
-            // 3：超临界态(0，+4) → 漆黑(1) → 分离(3)
+            // 3：超临界态(0，+4) → 漆黑(1) → 分离(3)｜**进阶 9 起分离升级**
             Turn("超临界态（+4 能量）、漆黑、分离", 3,
-                C<Supercritical>(), C<Darkness>(), C<Sunder>()),
+                C<Supercritical>(), C<Darkness>(), C<Sunder>(upgradeMinAscension: 9)),
 
             // 4：热修复(0，本回合 +2 集中) + 打击(1) + 光束射线(0)
             Turn("热修复（本回合 +2 集中）、打击、光束射线", 4,
                 C<Hotfix>(), C<StrikeDefect>(), C<BeamCell>()),
 
-            // 5：双倍能量+(0，能量翻倍 2→4) → 全息影像(1) → 分离(3)；笨拙是诅咒打不出
+            // 5：双倍能量+(0，能量翻倍 2→4) → 全息影像(1) → 分离(3)；笨拙是诅咒打不出｜**进阶 9 起分离升级**
             Turn("双倍能量+（能量翻倍）、全息影像、分离、笨拙（诅咒，打不出）", 5,
-                C<DoubleEnergy>(true), C<Hologram>(), C<Sunder>(), C<Clumsy>()),
+                C<DoubleEnergy>(true), C<Hologram>(), C<Sunder>(upgradeMinAscension: 9), C<Clumsy>()),
 
             // 6：遗传算法(1，剧本写死 15 格挡) + 高速脱离(0) + 充电(1)
             Turn("遗传算法（15 点格挡）、高速脱离（塞晕眩）、充电", 6,
                 C<GeneticAlgorithm>(blockOverride: 15), C<BoostAway>(), C<ChargeBattery>()),
 
-            // 7：与第 2 回合同（起始 3 能量，来自第 6 回合的充电）
+            // 7：与第 2 回合同（起始 3 能量，来自第 6 回合的充电）｜分离**不再**随进阶升级
             Turn("分离（击杀双尾鼠 +3 能量）、双持（复制缓冲+，有费就出）、缓冲+（有费就出）；第二张缓冲+不出", 7,
                 C<Sunder>(), C<DualWield>(wouldPlayIfEnergy: true), C<MegaCrit.Sts2.Core.Models.Cards.Buffer>(true, wouldPlayIfEnergy: true),
                 C<MegaCrit.Sts2.Core.Models.Cards.Buffer>(true, holdInstead: true)),
@@ -67,9 +69,9 @@ public static class DarkOrbBossScript
             Turn("漆黑、充电、光束射线", 8,
                 C<Darkness>(), C<ChargeBattery>(), C<BeamCell>()),
 
-            // 9：高速脱离(0) → 分离(3，击杀 +3) → 打击(1)（起始 3 能量，来自第 8 回合的充电）
+            // 9：高速脱离(0) → 分离(3，击杀 +3) → 打击(1)（起始 3 能量，来自第 8 回合的充电）｜**进阶 9 起分离升级**
             Turn("高速脱离、分离（击杀双尾鼠 +3 能量）、打击", 9,
-                C<BoostAway>(), C<Sunder>(), C<StrikeDefect>()),
+                C<BoostAway>(), C<Sunder>(upgradeMinAscension: 9), C<StrikeDefect>()),
 
             // 10：漆黑(1) + 充电(1) + 晕眩（上回合高速脱离塞的状态牌，打不出）
             Turn("漆黑、充电、晕眩（状态牌，打不出）", 10,
@@ -137,11 +139,13 @@ public static class DarkOrbBossScript
 
     /// <summary>剧本里的一张牌。</summary>
     private static ScriptCard C<T>(bool upgraded = false, string from = "deck", int blockOverride = 0,
-                                   bool wouldPlayIfEnergy = false, bool holdInstead = false)
+                                   bool wouldPlayIfEnergy = false, bool holdInstead = false,
+                                   int upgradeMinAscension = 0)
         where T : CardModel
         => new()
         {
             Card = typeof(T), Upgraded = upgraded, From = from, BlockOverride = blockOverride,
             WouldPlayIfEnergy = wouldPlayIfEnergy, HoldInstead = holdInstead,
+            UpgradeMinAscension = upgradeMinAscension,
         };
 }

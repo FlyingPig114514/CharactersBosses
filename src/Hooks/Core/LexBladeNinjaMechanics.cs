@@ -153,6 +153,31 @@ internal static class LexBladeNinjaMechanics
         catch (Exception e) { Log("手牌升级失败: " + e.Message); }
     }
 
+    // ── ①b 玩家回合开始 ⇒ 「本回合打过攻击牌」清零（v0.2.1536）────────────────
+    /// <summary>
+    /// 用户 2026-12-21：「刀忍的特殊效果怎么不触发了？」
+    /// 根因不是判定没跑（实机 `刀忍：我们谁也别还手：玩家打过攻击牌，不触发` 每回合都在打），
+    /// 而是旧判据 `lastTurn == turn || lastTurn == turn - 1` 的「上一回合也算」把**没打攻击牌的
+    /// 那一回合**也判成「打过」（第 3 回合打过 ⇒ 第 4 回合只出格挡牌仍然不触发）。
+    /// 现在：玩家回合一开始就把这个玩家的「本回合打过攻击牌」清零（`NinjaStates.ResetAttack`）。
+    /// ⚠ `Hook.AfterPlayerTurnStart(ICombatState, PlayerChoiceContext, Player)` —— 已用本模组
+    ///   `PlayerTurnStartTracePatch` 同一个签名核对过（它挂的就是这个方法）。
+    /// </summary>
+    [HarmonyPatch(typeof(Hook), "AfterPlayerTurnStart")]
+    internal static class LexBladeTurnStartResetPatch
+    {
+        [HarmonyPostfix]
+        private static void Postfix(Player? player)
+        {
+            try
+            {
+                if (player == null) return;
+                NinjaStates.ResetAttack(player);
+            }
+            catch { /* 纯记账，失败不影响战斗 */ }
+        }
+    }
+
     // ── ② 攻击牌记账 ────────────────────────────────────────────────────────
     /// <summary>
     /// 真人玩家打出**攻击牌**就记一笔（作者 `PlayerAttackWatch`）。判据三条：
@@ -181,7 +206,19 @@ internal static class LexBladeNinjaMechanics
         }
     }
 
-    // ── ③ 我们谁也别还手（敌方回合结束时判定）──────────────────────────────
+    // ── ③ 我们谁也别还手（**玩家回合结束**时判定）──────────────────────────
+    /// <summary>★ v0.2.1537（用户 2026-12-21：「很明显不对，触发时机错了」）：
+    /// 文案是「**在你的回合结束时**，若你本回合没有打出过攻击牌…」，所以判定挂在
+    /// `AfterSideTurnEnd(side == Player)`，不是在敌方回合结束时。
+    ///
+    /// 反编译实证（`IntangiblePower.AfterSideTurnEnd`）：**无实体只在 `side == Enemy` 那一侧回合结束时减 1 层**
+    /// （对所有人都一样）。所以判定点一挪：
+    ///   · 玩家 1 层无实体 → 覆盖接下来那一整个**敌方回合**（蕾忍打你每下只掉 1）→ 敌方回合结束正好减掉 ✓；
+    ///   · 蕾忍 2 层无实体 → 覆盖你接下来的**两个回合**（你打每下只掉 1）✓。
+    /// 以前挂敌方回合结束：玩家那 1 层无实体是盖在**自己的回合**上的（那个回合根本没人打你）⇒ 白给一层，
+    /// 这也是用户看到「不对劲」的地方。
+    /// ⚠ `Hook.AfterSideTurnEnd(ICombatState combatState, CombatSide side, IEnumerable&lt;Creature&gt; participants)`。
+    /// </summary>
     [HarmonyPatch(typeof(Hook), "AfterSideTurnEnd")]
     internal static class LexBladeTurnEndPatch
     {
@@ -190,7 +227,7 @@ internal static class LexBladeNinjaMechanics
         {
             try
             {
-                if (side != CombatSide.Enemy || combatState == null) return;
+                if (side != CombatSide.Player || combatState == null) return;
                 foreach (var c in combatState.Creatures)
                 {
                     if (c?.Monster is NinjaBladeBoss blade && c.IsAlive) Judge(blade);
@@ -210,19 +247,26 @@ internal static class LexBladeNinjaMechanics
             var locked = NinjaShared.LockedPlayerOf(boss);
             bool attacked = NinjaStates.ConsumeAttack(locked);
 
-            if (state.Cooldown > 0)
-            {
-                state.Cooldown--;
-                Log($"我们谁也别还手：冷却中（还剩 {state.Cooldown} 回合）");
-            }
-            else if (!attacked)
+            // ★ v0.2.1538（用户 2026-12-21：「我测了，触发时间没问题，但冷却是不是长了一回合」）：
+            //   以前是「冷却 > 0 就只递减、这一回合不再判」，于是
+            //     触发(T1, cd=3) → T2 剩 2 → T3 剩 1 → **T4 剩 0 但依然不触发** → T5 才触发
+            //   ⇒ 玩家看到图标都 0 了还白等一回合（冷却实际是 4 个回合的间隔）。
+            //   现在**先递减、再判**：cd 3→2（T2 挡）、2→1（T3 挡）、1→0（T4 直接触发）
+            //   ⇒ 触发间隔正好 3 回合（T1 / T4 / T7 …），与「冷却 3 回合」一致。
+            if (state.Cooldown > 0) state.Cooldown--;
+
+            if (state.Cooldown == 0 && !attacked)
             {
                 state.Cooldown = 3;
                 GiveIntangible(boss, locked);
             }
+            else if (state.Cooldown > 0)
+            {
+                Log($"我们谁也别还手：冷却中（还剩 {state.Cooldown} 回合）");
+            }
             else
             {
-                Log("我们谁也别还手：玩家打过攻击牌，不触发");
+                Log($"我们谁也别还手：玩家本回合打过 {NinjaStates.AttackCountOf(locked)} 张攻击牌，不触发");
             }
             SetCooldown(boss, state.Cooldown);
         }

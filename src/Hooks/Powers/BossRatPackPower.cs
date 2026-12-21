@@ -106,6 +106,16 @@ public sealed class BossRatPackPower : PowerModel
             await BossRats.SpawnAsync(owner.Monster as Monsters.CharBossMonster, choiceContext);
         }
         catch (Exception e) { Log("召唤双尾鼠失败: " + e.Message); }
+        // ★ v0.2.1540（用户 2026-12-22：「我方老鼠不显示意图（我希望他们显示）」）：
+        //   原版只在玩家回合开始给**敌人**刷意图，玩家侧宠物没人刷 ⇒ 这里每回合给我们的双尾鼠补上
+        //   （掷下一手 + `NCreature.RefreshIntents()`，见 `BossRats.PrepareAlliedIntents`）。
+        //   放在召唤之后（同一钩子），第 1 回合也能立刻显示。
+        try
+        {
+            if (side == MegaCrit.Sts2.Core.Combat.CombatSide.Player)
+                BossRats.PrepareAlliedIntents(combatState);
+        }
+        catch { /* 纯显示 */ }
     }
 
     private static int _logs;

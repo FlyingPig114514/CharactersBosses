@@ -503,6 +503,7 @@ public abstract partial class CharBossMonster : MonsterModel
     /// 就能看出「谁的记账先飘了」（牌数则已经不再受它影响）。
     /// </summary>
     private static int _energyMismatchLogs;
+    private static int _energySkipLogs;
     private static int _starMismatchLogs;
 
     /// <summary>「目标为空 ⇒ 走兜底链」日志的配额（v0.2.1195，≤8 行）。</summary>
@@ -2657,6 +2658,25 @@ public abstract partial class CharBossMonster : MonsterModel
         {
             bool shortEnergy = play.Cost > pcs.Energy;
             bool shortStars = play.StarCost > pcs.Stars;
+            // ★★ v0.2.1540（用户 2026-12-22：「黑球机**即使没有用分离击杀老鼠**也会有费打双持和缓冲」）：
+            //   剧本里标了「**有费就出**」（`WouldPlayIfEnergy`）的牌，**真到出手这一刻费不够就不打**。
+            //   根因：规划期把「分离击杀双尾鼠 +3 能量」按乐观口径算进去了（26 伤 vs 22 血「必杀」），
+            //   可实际上分离打的是**被锁定的真人玩家**、伤害会先被玩家的**格挡**吃掉，
+            //   「为你而死」只转移**未格挡**的那部分 ⇒ 玩家格挡住时老鼠根本没死 ⇒ 没有那 3 点费。
+            //   以前这里是「记账不一致只打一行日志、牌照打」⇒ 双持(1) + 缓冲+(2) 凭空打了出来。
+            //   注意：只有 `WouldPlayIfEnergy` 那些才跳过（其它牌仍是「宁可打出去也不要两端牌数分叉」，
+            //   那句 v0.2.1195 的联机理由对它们照旧有效）。
+            if (shortEnergy && play.WouldPlayIfEnergy)
+            {
+                try { ScriptEnergySpent -= Math.Max(0, play.Cost); } catch { /* 忽略 */ }
+                if (_energySkipLogs < 8)
+                {
+                    _energySkipLogs++;
+                    Logger.Log($"[CharBoss] 跳过 {play.Card.Id.Entry}：剧本说「有费就出」，但出手时能量 {pcs.Energy} < 需要 {play.Cost}" +
+                               "（多半是「分离击杀双尾鼠 +3」没发生 —— 玩家格挡住了 ⇒ 老鼠没死）");
+                }
+                return;
+            }
             if (shortEnergy || shortStars)
             {
                 if (shortEnergy && _energyMismatchLogs < 8)

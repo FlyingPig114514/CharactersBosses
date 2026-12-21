@@ -832,6 +832,7 @@ public static class BossScriptPlanner
                 StarCost = starCost,
                 Intents = intents,
                 EvokeDamage = evoke.TotalDamage,
+                WouldPlayIfEnergy = entry.WouldPlayIfEnergy,   // ★ v0.2.1540：出牌那一刻真没费就不打
                 GeneratedShivs = BossIntentBuilder.ShivsFrom(card)
                                  + (SafeEntry(card) == "STORM_OF_STEEL" ? stormDiscards : 0),
                 StampedeOnly = stampedeOnly,
@@ -982,10 +983,27 @@ public static class BossScriptPlanner
                     energy = Math.Max(0, energy) * 2;
                     Logger.Log("[CharBoss] 黑球机：" + $"双倍能量：{before} → {energy} 能量");
                 }
-                else if (cardEntry == "SUNDER" && BossRats.AnyAlliedRat(boss?.Creature?.CombatState))
+                else if (cardEntry == "SUNDER")
                 {
-                    energy += 3;
-                    Logger.Log("[CharBoss] 黑球机：" + $"分离击杀双尾鼠宠物：+3 能量 ⇒ 预算 {energy}");
+                    // ★ v0.2.1540（用户 2026-12-22：「黑球机**即使没有用分离击杀老鼠**也会有费打双持和缓冲
+                    //   （没计算玩家的格挡还是什么？）」）：以前只看「场上有活着的双尾鼠」就 +3（26 伤 vs 22 血
+                    //   「必杀」）—— 可分离打的是**被锁定的玩家**，伤害先被玩家的**格挡**吃掉，而「为你而死」
+                    //   只转移**未格挡**的那部分 ⇒ 玩家格挡住时老鼠根本没死、也就没有这 3 点费。
+                    //   现在按「伤害 − 玩家当前格挡 ≥ 老鼠血量」判（再加上出牌那一刻的资源检查兜底：
+                    //   `CharBossMonster.PlayOne` 里 `WouldPlayIfEnergy` 的牌真没费就不打）。
+                    int sunderDamage = 26;
+                    try { sunderDamage = (int)Math.Round(ReadVar(card, "Damage")); } catch { /* 用 26 */ }
+                    if (BossRats.WouldSunderKillPetRat(boss?.Creature?.CombatState, sunderDamage, out int need))
+                    {
+                        energy += 3;
+                        Logger.Log("[CharBoss] 黑球机：" + $"分离击杀双尾鼠宠物：+3 能量 ⇒ 预算 {energy}" +
+                                   $"（分离 {sunderDamage} 伤 ≥ 血量+格挡 {need}）");
+                    }
+                    else
+                    {
+                        Logger.Log("[CharBoss] 黑球机：" + $"分离**打不死**双尾鼠（分离 {sunderDamage} 伤 < 血量+格挡 {need}）" +
+                                   "⇒ 不记那 +3 能量（后面「有费就出」的双持 / 缓冲+ 会被跳过）");
+                    }
                 }
             }
             catch { /* 记账失败不影响出牌 */ }

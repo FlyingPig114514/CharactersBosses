@@ -120,3 +120,15 @@
 - ⚠ 控制台 `kill <index>` 的下标是 **`Enemies`**（不是全部生物）：`kill 0` 才是黑球机。
 - ⚠ 发现并修：死亡事件里**立刻** `RemoveCreature` 会打断原版 `kill all` 的遍历（3 只只死了 1 只）⇒ 改成延迟 0.35s 收尸（`BossRats.DelayedCorpseCleanupAsync`）。
 - 仍未验证：呼唤同伴成为宠物、转阵营后双尾鼠的**站位**（名册已翻到敌方，但节点还在玩家侧位置）、朝右朝向的成品复验。
+
+## §7 v0.2.1542（2026-12-22）用户追加的 5 条
+
+| # | 用户原话 | 落点 |
+|---|---|---|
+| 1 | 「增强黑球机，**第 3、9 回合的分离全难度升级**」 | `DarkOrbBossScript.cs`：第 3 / 9 回合的 `Sunder` 改成 `C<Sunder>(true)` |
+| 2 | 「特殊效果应该**只给被它锁定的玩家**发老鼠」 | `BossRats.SpawnAsync`：不再遍历所有真人，只给 `BossLockOn.TargetFor(boss)`（拿不到退回第一位真人）；日志 `只为被锁定的 P#… 召唤了 N 只双尾鼠` |
+| 3 | 「**进阶 8：升级所有充电**（＋启动流程）」 | `BossDefs.cs` 的 `AscensionUpgradesByAct` 加 `(8, 1, BootSequence)` / `(8, 1, ChargeBattery)` —— 按**类型**升 ⇒ 剧本 1 / 6 / 8 / 10 回合的充电全升 |
+| 4 | 「**进阶 9：升级第 2、7 回合的分离**」 | 按**张**（不是按类型，否则 3/9 回合那张也会被一起升）：`C<Sunder>(upgradeMinAscension: 9)`，机制见 `ScriptCard.UpgradeMinAscension`（`BossScript.cs:1071`） |
+| 5 | 「**恐惧模式老鼠变为 2 只**」 | `BossRats.DreadCount = 2`，`SpawnAsync` 里 `DreadMode.IsActive ? 2 : 3` |
+
+⚠ 注意 #4 与 #1 的关系：3、9 回合的分离**所有难度**都是升级版；2、7 回合的分离**只有进阶 ≥ 9** 才升级。

@@ -30,6 +30,16 @@ public sealed class PlannedPlay
     /// 于是惊逃那张的预览「直接叠加起来」（用户 2026-11-02 实测）。
     /// </summary>
     public bool StampedeOnly { get; init; }
+
+    /// <summary>
+    /// 剧本里标了「**有费就出**」（`ScriptCard.WouldPlayIfEnergy`）的牌。
+    /// ★ v0.2.1540（用户 2026-12-22：「黑球机即使没有用分离击杀老鼠也会有费打双持和缓冲」）：
+    /// 出一张牌那一刻**真的**没费就不打（判据在 `CharBossMonster.PlayOne` 的资源检查里）。
+    /// 以前是「照剧本预算硬打、只打一行『能量记账不一致』」⇒ 规划期乐观地把
+    /// 「分离击杀双尾鼠 +3 能量」算进去了，可实际上那一下被玩家的**格挡**吃掉、老鼠没死
+    /// ⇒ 她手里根本没那 3 点费，双持 / 缓冲+ 却照打（用户实测看到的）。
+    /// </summary>
+    public bool WouldPlayIfEnergy { get; init; }
     /// <summary>这张牌会显示的全部意图（可能不止一个：痛击 = 攻击 + 易伤）。</summary>
     public List<AbstractIntent> Intents { get; set; } = new();
 

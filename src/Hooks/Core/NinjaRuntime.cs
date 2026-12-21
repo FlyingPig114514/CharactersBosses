@@ -58,6 +58,29 @@ internal static class NinjaStates
     private static readonly Dictionary<Player, int> AtkTurnOf = new();
     private static readonly Dictionary<Player, int> AtkCountOf = new();
 
+    /// <summary>
+    /// ★ v0.2.1536（用户 2026-12-21：「刀忍的特殊效果怎么不触发了？」）：
+    /// **「该玩家在这一整个玩家回合里打过攻击牌没有」** —— 由 `Hook.AfterPlayerTurnStart` 清空、
+    /// 由 `NoteAttack` 置位。判据只看这一个集合，**不再做回合号算术**（见 <see cref="ConsumeAttack"/>）。
+    /// </summary>
+    private static readonly HashSet<Player> AttackedThisTurn = new();
+
+    /// <summary>玩家回合开始 ⇒ 这个玩家的「本回合打过攻击牌」清零（`LexBladeTurnStartResetPatch` 调）。</summary>
+    internal static void ResetAttack(Player? player)
+    {
+        if (player == null) return;
+        try
+        {
+            lock (AtkCountOf)
+            {
+                AttackedThisTurn.Remove(player);
+                AtkCountOf[player] = 0;
+                AtkTurnOf[player] = -999;
+            }
+        }
+        catch { /* 忽略 */ }
+    }
+
     internal static NinjaBossState Of(CharBossMonster boss)
     {
         lock (Map)
@@ -96,6 +119,7 @@ internal static class NinjaStates
             int turn = TurnOf(player);
             lock (AtkCountOf)
             {
+                AttackedThisTurn.Add(player);        // ★ 判据只看它（见 ConsumeAttack）
                 AtkTurnOf.TryGetValue(player, out var lastTurn);
                 AtkCountOf.TryGetValue(player, out var count);
                 int now = lastTurn != turn ? 1 : count + 1;
@@ -108,22 +132,24 @@ internal static class NinjaStates
 
     /// <summary>
     /// 「这个玩家的**本回合**打过攻击牌吗」—— 返回 true = 打过（「我们谁也别还手」就不触发）。
-    /// 作者的判据留了一点宽容：上一回合的计数也算（`lastTurn == turn || lastTurn == turn - 1`），
-    /// 因为我们的回合号对齐有时差一。
+    ///
+    /// ★★ v0.2.1536 修正（用户 2026-12-21：「刀忍的特殊效果怎么不触发了？」）：
+    ///   以前是 `count > 0 && (lastTurn == turn || lastTurn == turn - 1)` —— **那个「上一回合也算」的
+    ///   宽容把每个攻击回合的下一回合也毒掉了**（实机铁证：第 3 回合玩家打过攻击牌、第 4 回合只出了
+    ///   3 张格挡牌（日志 `效果追踪 BLK Silent +1` ×3、boss 只掉 1 点），21:58:12 的判定仍然说
+    ///   「玩家打过攻击牌，不触发」）。
+    ///   现在判据改成**一个集合**：玩家回合开始（`Hook.AfterPlayerTurnStart` → `ResetAttack`）清空，
+    ///   打出攻击牌（`NoteAttack`）置位 ⇒ 不做任何回合号算术，**不可能差一**。
     /// </summary>
     internal static bool ConsumeAttack(Player? player)
     {
         if (player == null) return false;
         try
         {
-            int turn = TurnOf(player);
-            int lastTurn, count;
             lock (AtkCountOf)
             {
-                AtkTurnOf.TryGetValue(player, out lastTurn);
-                AtkCountOf.TryGetValue(player, out count);
+                return AttackedThisTurn.Contains(player);
             }
-            return count > 0 && (lastTurn == turn || lastTurn == turn - 1);
         }
         catch { return false; }
     }

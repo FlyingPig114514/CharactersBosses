@@ -663,7 +663,12 @@ public static class BossDefs
         //   · 第三幕（能力机）：进阶 8 充电、究极防御、高速脱离升级；进阶 9 多一件「数据磁盘」。
         AscensionUpgradesByAct = new List<(int, int, Type)>
         {
-            // ⚠ 黑球机（第一幕）：v0.2.1531 重做后**这一格是空的**（进阶 8/9 都不再有提升）
+            // ★ v0.2.1542（用户 2026-12-22）黑球机（第一幕）的进阶回来了：
+            //   · 进阶 8 = 升级**启动流程** ＋ **所有「充电」**（按类型升 ⇒ 剧本里 1/6/8/10 回合那几张全升）；
+            //   · 进阶 9 = 升级**第 2、7 回合的「分离」** —— 这条**不是**按类型（按类型会把 3/9 回合那张
+            //     也一起升），走剧本里按张的 `UpgradeMinAscension: 9`（见 Core/DarkOrbBossScript.cs）。
+            (8, 1, typeof(BootSequence)),
+            (8, 1, typeof(ChargeBattery)),
             (8, 2, typeof(BootSequence)),
             (8, 2, typeof(ChargeBattery)),
             (9, 2, typeof(Coolant)),
