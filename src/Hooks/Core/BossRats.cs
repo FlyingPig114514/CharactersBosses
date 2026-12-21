@@ -343,6 +343,20 @@ internal static class BossRats
         {
             var rats = AllRats(combat);
             if (rats.Count == 0) return;
+            // ★ v0.2.1533（用户：「老鼠死后的尸体怎么不消失…只改老鼠别改其它宠物」）：
+            //   除了死亡事件，这里再兜一道地扫：**每回合都把死了的双尾鼠收掉**
+            //   （`Died` 万一不触发 / 宠物被别的路径杀死时也保证不留尸体；只碰 `IsRat`）。
+            try
+            {
+                foreach (var r in new List<Creature>(combat.Creatures))
+                {
+                    if (r == null || r.IsAlive || !IsRat(r)) continue;
+                    try { RemoveFromOwnerPets(r); } catch { /* 忽略 */ }
+                    try { if (combat is CombatState cs0) cs0.RemoveCreature(r, false); } catch { /* 忽略 */ }
+                    if (_deathLogs++ < 12) Log($"兜底收尸：{r.Name} 已死 ⇒ 从战斗里移除");
+                }
+            }
+            catch { /* 忽略 */ }
             foreach (var rat in rats)
             {
                 try
