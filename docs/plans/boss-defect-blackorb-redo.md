@@ -113,3 +113,10 @@
 **还没做的**：其余 14 语言的「群起攻之」文案（`content\localization\{deu,esp,fra,ind,ita,jpn,kor,pol,ptb,rus,spa,tha,tur,zht}\{powers,monsters}.json` 各加 `BOSS_RAT_PACK_POWER.*` 与 `DEFECT_BOSS.rats`）；多人局（只打持芝士玩家、与所有 Boss 全死才结束）未实测。
 
 ⚠ 排查过的两个坑（别再踩）：`MonsterModel.PerformMove()` 把目标写死为 `combatState.PlayerCreatures`（玩家侧宠物照它跑会打玩家）⇒ 要自己 `MoveState.PerformMove(敌方目标)`；宠物的 `SpawnedThisTurn` 永远是 true ⇒ 不能拿它当闸门。
+### 实机验证补充（2026-12-21 13:14–13:16）
+
+- **黑球机死亡·无人带天选芝士**：`群起攻之：她倒下了、没有玩家带天选芝士 ⇒ 3 只双尾鼠直接消失`（三种宠物 power 已移除）⇒ 战斗正常结算到 `rewards`。
+- **黑球机死亡·玩家带天选芝士**（控制台 `relic CHOSEN_CHEESE` 后再打）：`群起攻之：她倒下了、[P#c7868b] 身上有天选芝士 ⇒ 3 只双尾鼠立刻转阵营（血量/意图不变，宠物 power 已移除）`，战斗**继续**（`state=boss`，敌方名册里出现 双尾鼠(22)）——与用户口径「它们全死完战斗才结束」一致。
+- ⚠ 控制台 `kill <index>` 的下标是 **`Enemies`**（不是全部生物）：`kill 0` 才是黑球机。
+- ⚠ 发现并修：死亡事件里**立刻** `RemoveCreature` 会打断原版 `kill all` 的遍历（3 只只死了 1 只）⇒ 改成延迟 0.35s 收尸（`BossRats.DelayedCorpseCleanupAsync`）。
+- 仍未验证：呼唤同伴成为宠物、转阵营后双尾鼠的**站位**（名册已翻到敌方，但节点还在玩家侧位置）、朝右朝向的成品复验。

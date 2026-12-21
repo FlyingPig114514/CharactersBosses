@@ -318,11 +318,11 @@ internal static class BossRats
                 {
                     var combat = rat.CombatState;
                     try { RemoveFromOwnerPets(rat); } catch { /* 忽略 */ }
-                    if (combat is CombatState cs)
-                    {
-                        try { cs.RemoveCreature(rat, false); } catch (Exception e) { Log("收尸失败: " + e.Message); }
-                    }
-                    if (_deathLogs++ < 12) Log($"双尾鼠死亡 ⇒ 尸体已收掉（{rat.Name}）");
+                    // ⚠ v0.2.1533 实测：**不能在死亡事件里立刻 `RemoveCreature`** ——
+                    //   原版 `kill all` 是 `foreach (e in Enemies.ToList()) Kill(e)`，我们在循环里动名册
+                    //   会把后面的目标跳过（实测 3 只只死了 1 只、另外 2 只还活着）。
+                    //   ⇒ 延迟一下（`Cmd.Wait`）再收尸。
+                    _ = DelayedCorpseCleanupAsync(rat);
                 }
                 catch (Exception e) { Log("死亡收尸异常: " + e.Message); }
             };
@@ -332,6 +332,21 @@ internal static class BossRats
 
     private static readonly HashSet<Creature> _deathHooked = new();
     private static int _deathLogs;
+    /// <summary>延迟收尸：等原版那轮遍历走完再 `RemoveCreature`（立即移除会打断 `kill all` 之类的外层循环）。</summary>
+    private static async Task DelayedCorpseCleanupAsync(Creature rat)
+    {
+        try
+        {
+            try { await MegaCrit.Sts2.Core.Commands.Cmd.Wait(0.35f); } catch { /* 忽略 */ }
+            var combat = rat.CombatState;
+            if (combat is CombatState cs)
+            {
+                try { cs.RemoveCreature(rat, false); } catch (Exception e) { Log("收尸失败: " + e.Message); }
+            }
+            if (_deathLogs++ < 12) Log($"双尾鼠死亡 ⇒ 尸体已收掉（{rat.Name}）");
+        }
+        catch (Exception e) { Log("收尸异常: " + e.Message); }
+    }
     // ═══════════════════════════════════════════════════════════════════
     // ② 行动时机：所有玩家回合结束后、所有敌方回合开始前
     // ═══════════════════════════════════════════════════════════════════
