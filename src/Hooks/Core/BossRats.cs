@@ -251,7 +251,20 @@ internal static class BossRats
                 }
             }
             catch (Exception e) { Log("掷招失败: " + e.Message); }
-            if (!monster.SpawnedThisTurn) await monster.PerformMove();
+            if (true)   // ⚠ 宠物的 `SpawnedThisTurn` 永远是 true（没人替它清）⇒ 不能拿它当闸门
+            {
+                // ⚠ 不能调 `monster.PerformMove()`：反编译它里面把目标**写死**成
+                //   `combatState.PlayerCreatures`（那是给敌方怪物用的）⇒ 我们的双尾鼠在**玩家侧**，
+                //   照它跑就会去打玩家。这里照它的实质自己做：拿**敌方**当目标直接跑 `MoveState.PerformMove`。
+                var move = monster.NextMove;
+                var opponents = combat?.GetOpponentsOf(rat);
+                if (move != null && opponents != null && opponents.Count > 0)
+                {
+                    await move.PerformMove(opponents);
+                    try { monster.MoveStateMachine?.OnMovePerformed(move); } catch { /* 忽略 */ }
+                    if (_driveLogs++ < 60) Log($"双尾鼠出手 {move.Id} → 目标 {string.Join(",", opponents.Select(c => c?.Name))}");
+                }
+            }
         }
         catch (Exception e) { Log("出手失败: " + e.Message); }
         finally { try { EnforceRatFacing(rat); } catch { /* 忽略 */ } }
