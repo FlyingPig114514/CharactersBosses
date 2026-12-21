@@ -12715,3 +12715,6 @@ Chronological action log.
 | 2026-12-21 12:20 | edit | `src/Hooks/Core/BossRats.cs` | error | 0 |
 | 2026-12-21 13:18 | write | `.tmp/loc-rats.json` | ok | 0 |
 | 2026-12-21 13:19 | write | `.tmp/apply-rats-loc.ps1` | ok | 0 |
+| 2026-12-21 15:10 | write | `.tmp/trim-rats-loc.ps1` | ok | 0 |
+| 2026-12-21 15:11 | write | `.tmp/loc-rats-short.json` | ok | 0 |
+| 2026-12-21 15:11 | write | `.tmp/apply-rats-short.ps1` | ok | 0 |

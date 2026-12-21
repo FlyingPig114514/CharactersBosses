@@ -154,6 +154,7 @@ internal static class BossRats
             }
             if (total > 0)
                 Log($"战斗开始：为玩家们召唤了 {total} 只双尾鼠（宠物；为你而死 + 无瑕 + 护卫）");
+            try { foreach (var pl in RealPlayers(combat)) LayoutAlliedRats(pl); } catch { /* 忽略 */ }
         }
         catch (Exception e) { Log("召唤失败: " + e.Message); }
     }
@@ -271,6 +272,44 @@ internal static class BossRats
     }
 
     /// <summary>
+    /// 双尾鼠的**站位与朝向**（用户 2026-12-21：「老鼠都叠在一起了，并且朝左。让它们分开站，不重叠，并且朝右」）。
+    /// 原版只给「主人 + 一只宠物」算过相对位置 ⇒ 3 只宠物会叠在同一点。
+    /// 这里按序号把它们在**主人右侧**依次排开（间隔 72px），并把立绘翻成朝右；只碰 `IsRat`。
+    /// </summary>
+    internal static void LayoutAlliedRats(Player? player)
+    {
+        try
+        {
+            var owner = player?.Creature;
+            if (owner == null) return;
+            var room = MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance;
+            if (room == null) return;
+            var ownerNode = room.GetCreatureNode(owner) as MegaCrit.Sts2.Core.Nodes.Combat.NCreature;
+            if (ownerNode == null || !GodotObject.IsInstanceValid(ownerNode)) return;
+            var pets = owner.Pets;
+            if (pets == null) return;
+            var basePos = ownerNode.Position;
+            int idx = 0;
+            foreach (var pet in pets)
+            {
+                if (pet == null || !pet.IsAlive || !IsRat(pet)) continue;
+                var node = room.GetCreatureNode(pet) as MegaCrit.Sts2.Core.Nodes.Combat.NCreature;
+                if (node == null || !GodotObject.IsInstanceValid(node)) { idx++; continue; }
+                var target = new Vector2(basePos.X + 96f + idx * 72f, basePos.Y);
+                try
+                {
+                    if (node.Position.DistanceTo(target) > 4f) node.Position = target;
+                }
+                catch { /* 忽略 */ }
+                EnforceRatFacing(pet);
+                idx++;
+            }
+        }
+        catch (Exception e) { if (_layoutLogs++ < 4) Log("双尾鼠排位失败: " + e.Message); }
+    }
+
+    private static int _layoutLogs;
+    /// <summary>
     /// 双尾鼠的**朝向钉成朝右**（它们是玩家侧宠物，敌人在右手边）。
     /// 原版只有「主人 + 全部宠物一起翻」（`SurroundedPower.FaceDirection`）⇒ 当宠物在玩家侧时会被翻成朝左。
     /// **只改双尾鼠**（`IsRat`），其它宠物（奥斯提 / 瓦皮 / 别的模组）一个都不碰。
@@ -387,6 +426,7 @@ internal static class BossRats
                     if (_driveLogs++ < 40)
                         Log($"行动：双尾鼠（{(rat.PetOwner != null ? "玩家侧宠物" : "敌方")}）出手 {move}");
                     await PerformRatMoveAsync(rat, combat);
+                    try { foreach (var pl in RealPlayers(combat)) LayoutAlliedRats(pl); } catch { /* 忽略 */ }
                 }
                 catch (Exception e) { Log("单只双尾鼠行动失败: " + e.Message); }
             }
@@ -407,7 +447,26 @@ internal static class BossRats
             var rats = AllRats(combat);
             if (rats.Count == 0) { Log("她倒下了，但场上没有双尾鼠"); return; }
 
-            var cheesePlayers = RealPlayers(combat).Where(HasCheese).ToList();
+            var reals = RealPlayers(combat).ToList();
+            var cheesePlayers = reals.Where(HasCheese).ToList();
+            try
+            {
+                var relicNames = new List<string>();
+                foreach (var p in reals)
+                {
+                    var rs = p.Relics;
+                    if (rs == null) continue;
+                    foreach (var r in rs)
+                    {
+                        if (r == null) continue;
+                        string e; try { e = r.Id.Entry; } catch { continue; }
+                        if (e.IndexOf("CHEESE", StringComparison.OrdinalIgnoreCase) >= 0) relicNames.Add(p.Creature?.Name + ":" + e);
+                    }
+                }
+                Log($"死亡结算诊断：真人玩家 {reals.Count} 位（{string.Join(",", reals.Select(PlayerName))}），" +
+                    $"带天选芝士的 {cheesePlayers.Count} 位；玩家身上含 CHEESE 的遗物 = [{string.Join(",", relicNames)}]");
+            }
+            catch { /* 纯诊断 */ }
             if (cheesePlayers.Count == 0)
             {
                 // 没人有天选芝士 ⇒ 直接消失
@@ -446,8 +505,8 @@ internal static class BossRats
     private static async Task RemoveRatAsync(ICombatState combat, Creature rat)
     {
         try { await StripPetPowersAsync(rat); } catch { /* 忽略 */ }
+        try { RemoveFromOwnerPets(rat); } catch { /* 忽略 */ }   // ⚠ 必须在 PetOwner 置空**之前**读它
         try { rat.PetOwner = null; } catch { /* 忽略 */ }
-        try { RemoveFromOwnerPets(rat); } catch { /* 忽略 */ }
         try
         {
             if (combat is CombatState cs) cs.RemoveCreature(rat, false);
@@ -460,8 +519,8 @@ internal static class BossRats
     private static async Task FlipToEnemyAsync(ICombatState combat, Creature rat, PlayerChoiceContext? ctx)
     {
         try { await StripPetPowersAsync(rat); } catch { /* 忽略 */ }
+        try { RemoveFromOwnerPets(rat); } catch { /* 忽略 */ }   // ⚠ 必须在 PetOwner 置空**之前**读它
         try { rat.PetOwner = null; } catch { /* 忽略 */ }
-        try { RemoveFromOwnerPets(rat); } catch { /* 忽略 */ }
 
         // `Creature.Side` 是只读属性（`<Side>k__BackingField`）⇒ 反射改；名册从 `_allies` 搬到 `_enemies`
         SetSide(rat, CombatSide.Enemy);
