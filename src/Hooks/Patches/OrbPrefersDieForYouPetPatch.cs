@@ -129,6 +129,9 @@ public static class OrbPrefersDieForYouPetPatch
         try
         {
             return Pick(combat, originals, PetOrbGuard.IsWuppy)
+                // ★ v0.2.1532（黑球机重做·群起攻之）：**双尾鼠**插在「瓦皮」后面、「护卫」前面 ——
+                //   用户口径「承伤优先级 瓦皮＞双尾鼠＞奥斯提」+「会被故障机器人的暗黑充能球优先锁定」。
+                ?? Pick(combat, originals, p => Core.BossRats.IsAlliedRat(p))
                 ?? Pick(combat, originals, PetOrbGuard.HasGuard)
                 ?? Pick(combat, originals, p => p.GetPower<DieForYouPower>() != null);
         }

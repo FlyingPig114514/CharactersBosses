@@ -836,7 +836,9 @@ public static class DownfallCollectibleCompat
         [("REGENT_BOSS", 1)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.CrashLanding), false),   // 碎屑储君 → 迫降
         [("NECROBINDER_BOSS", 1)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.Misery), false),    // 灾厄骨 → 苦难
         [("SILENT_BOSS", 2)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.Envenom), true),         // 涂毒猎 → 涂毒+
-        [("DEFECT_BOSS", 1)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.GeneticAlgorithm), false),  // 黑球机 → 遗传算法（用户 2026-10-27）
+        // ★★ v0.2.1532（用户 2026-12-21，黑球机重做）：「收藏家藏品改成**超临界态**」
+        //   （用户原话：「是对崩坠收藏家的藏品的兼容。黑球机原本的藏品是遗传算法」）⇒ 遗传算法 → 超临界态。
+        [("DEFECT_BOSS", 1)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.Supercritical), false),     // 黑球机 → 超临界态
         [("DEFECT_BOSS", 2)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.Hyperbeam), true),       // 物理机 → 超能光束+
         [("NECROBINDER_BOSS", 2)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.GlimpseBeyond), false), // 灵魂骨 → 彼岸一窥
         [("REGENT_BOSS", 2)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.BeatIntoShape), false),  // 铸剑储 → 锻打成型

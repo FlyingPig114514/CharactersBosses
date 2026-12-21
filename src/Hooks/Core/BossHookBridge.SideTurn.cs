@@ -1002,6 +1002,37 @@ public static partial class BossHookBridge
     /// 就算到了账也会被抹掉。所以由这里按卡面直接算进本回合预算。
     /// 原版那条已被 <see cref="Patches.BossRelicSuppressChandelierPatch"/> 压掉，不会双份。
     /// </summary>
+    /// <summary>
+    /// ★★ v0.2.1532（黑球机重做）：**「船舵」（`CaptainsWheel`）在第 3 回合开始时给格挡**。
+    /// 反编译原版 `CaptainsWheel.AfterBlockCleared`：`Owner` 第 3 回合、格挡被清掉那一刻 +18 格挡（Unpowered）。
+    /// 影子玩家的遗物收不到那个钩子 ⇒ 按卡面在她第 3 回合开始时直接补（与「吊灯」同一个套路）。
+    /// </summary>
+    internal static int CaptainsWheelBlockAtTurnStart(CharBossMonster boss, int bossTurnNumber)
+    {
+        try
+        {
+            if (boss?.Shadow == null) return 0;
+            if (bossTurnNumber != 3) return 0;
+            var relics = boss.Shadow.Relics;
+            if (relics == null) return 0;
+            for (int i = 0; i < relics.Count; i++)
+            {
+                var relic = relics[i];
+                if (relic == null) continue;
+                string entry;
+                try { entry = relic.Id.Entry; } catch { continue; }
+                if (entry != "CAPTAINS_WHEEL") continue;
+                int amount = 18;
+                try { amount = (int)Math.Round((double)relic.DynamicVars["Block"].BaseValue); }
+                catch { amount = 18; }
+                if (amount <= 0) return 0;
+                Logger.Log($"[CharBoss] 船舵：第 3 回合开始 +{amount} 格挡（原版 AfterBlockCleared 对影子玩家不生效，这里补）");
+                return amount;
+            }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 船舵格挡计算失败: " + e.Message); }
+        return 0;
+    }
     internal static int ChandelierEnergyBonusAtTurnStart(CharBossMonster boss, MegaCrit.Sts2.Core.Entities.Players.PlayerCombatState pcs,
                                                         int bossTurnNumber)
     {

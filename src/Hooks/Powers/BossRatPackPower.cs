@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -43,6 +44,42 @@ public sealed class BossRatPackPower : PowerModel
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Single;
+
+    /// <summary>这场战斗里「群起攻之」是不是已经派过双尾鼠 / 挂过死亡钩子了（幂等）。</summary>
+    private static readonly HashSet<Creature> Armed = new();
+
+    /// <summary>
+    /// 战斗开始时（框架按 `SpecialPowerByAct[0]` 挂上这颗 power）：
+    /// ① 给每位真人玩家召唤 **3 只双尾鼠宠物**（`Core/BossRats.cs`）；
+    /// ② 给黑球机自己挂一次「死亡 → 双尾鼠转阵营 / 消失」的事件。
+    /// </summary>
+    public override async Task AfterApplied(Creature? applier, CardModel? cardSource)
+    {
+        try
+        {
+            var owner = Owner;
+            if (owner == null) return;
+            if (Armed.Contains(owner)) return;
+            Armed.Add(owner);
+
+            await BossRats.SpawnAsync(owner.Monster as Monsters.CharBossMonster, new ThrowingPlayerChoiceContext());
+
+            try
+            {
+                owner.Died += dead =>
+                {
+                    try
+                    {
+                        var task = BossRats.OnBossDiedAsync(owner.Monster as Monsters.CharBossMonster, null);
+                        if (task != null) _ = task.ContinueWith(t => Log("死亡结算异常: " + t.Exception?.Message));
+                    }
+                    catch (Exception e) { Log("死亡回调异常: " + e.Message); }
+                };
+            }
+            catch (Exception e) { Log("挂死亡事件失败: " + e.Message); }
+        }
+        catch (Exception e) { Log("AfterApplied 失败: " + e.Message); }
+    }
 
     private static int _logs;
 

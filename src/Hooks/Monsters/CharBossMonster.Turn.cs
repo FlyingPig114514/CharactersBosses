@@ -445,6 +445,22 @@ public abstract partial class CharBossMonster
             catch (Exception e) { Logger.Log("[CharBoss] 天人形态加费失败: " + e.Message); }
             try { energy += BossHookBridge.ChandelierEnergyBonusAtTurnStart(this, pcs, TurnNumber); }
             catch (Exception e) { Logger.Log("[CharBoss] 吊灯加费失败: " + e.Message); }
+            // ★★ v0.2.1532：黑球机的「船舵」（第 3 回合开始 +18 格挡）
+            try
+            {
+                int wheel = BossHookBridge.CaptainsWheelBlockAtTurnStart(this, TurnNumber);
+                if (wheel > 0)
+                {
+                    var self = Creature;
+                    if (self != null)
+                    {
+                        var grant = MegaCrit.Sts2.Core.Commands.CreatureCmd.GainBlock(
+                            self, wheel, MegaCrit.Sts2.Core.ValueProps.ValueProp.Unpowered, null, false);
+                        if (grant != null) _ = grant.ContinueWith(t => Logger.Log("[CharBoss] 船舵给格挡失败: " + t.Exception?.Message));
+                    }
+                }
+            }
+            catch (Exception e) { Logger.Log("[CharBoss] 船舵给格挡失败: " + e.Message); }
 
             // 「明耀酊剂」留下的 `RadiancePower`：**每个回合开始时 +1 能量**（用户 2026-10-25）。
             // ⚠ 只在剧本**没有**逐回合写死能量时才补这一笔：炼药猎的剧本现在整轮写死 3 费

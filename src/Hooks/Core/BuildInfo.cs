@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1531 / 2026-12-21（**重做黑球机**第 1 步：卡组/剧本/遗物/血量/文案已换 —— ①新卡组 16 张、10 回合剧本（7～10 循环）：启动流程/漆黑/充电/分离/双持/缓冲+×2/超临界态/热修复/打击/光束射线/双倍能量+/全息影像/笨拙/遗传算法15/高速脱离；②遗物 = 破损核心/涅奥的祝福/天选芝士/梨/船舵（移除战纹涂料、面包、共生病毒）；③天选芝士+梨 ⇒ 第 1 幕最大生命 +17（新字段 `BossDefinition.RelicHpByAct`）；④进阶 8 遗物「不安油灯」与进阶 9「趁势打击+」已删、恐惧槽位清空（用户：进阶和恐惧暂时不做）；⑤特殊效果换「群起攻之」（`BossRatPackPower`，文案 zhs/eng 已写；**双尾鼠的召唤/AI/转阵营下一步接**）；⑥新补丁 `DefectDarkNoPrintPatch`：黑球机的「双持」不印牌、「全息影像」只给格挡不捞牌）";
+    public const string Tag = "v0.2.1532 / 2026-12-21（重做黑球机第 2 步：**双尾鼠系统**接上 —— `Core/BossRats.cs` + `Patches/BossRatPackPatches.cs`：①战斗开始每位玩家 3 只双尾鼠宠物（`PlayerCmd.AddPet<TwoTailedRat>` + 为你而死；无瑕/护卫走现有宠物流程）；②原版 AI：所有玩家回合结束后逐只 `TakeTurn()`（`CombatManager.AfterAllPlayersReadyToEndTurn` 后置）；③「呼唤同伴」经 `CreatureCmd.Add(Creature)` 后置改成玩家宠物；④承伤优先级 瓦皮＞双尾鼠＞奥斯提（`Hook.ModifyUnblockedDamageTarget` 前缀）+ 暗黑充能球索敌顺序插在瓦皮之后护卫之前；⑤黑球机死亡：有玩家带天选芝士 ⇒ 原地转阵营（清三颗宠物 power、翻侧、搬名册），没人带 ⇒ 直接消失；⑥「船舵」第 3 回合 +18 格挡（`BossHookBridge.CaptainsWheelBlockAtTurnStart`）；⑦崩坠收藏家藏品：黑球机 遗传算法→超临界态）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
