@@ -432,6 +432,13 @@ internal static class RandomForeseerDamagePreviewCompat
     /// ⇒ 它的投影里**已经有毒伤那一条**，我们再加就是双份。
     /// 所以中毒这一项只有在「它的投影里找不到任何来自 `PoisonPower` 的条目」时才补
     /// （`<paramref name="aggregate"/>` 为 null = 它这一帧没有任何条目，那就照补）。
+    /// ★ v0.2.1530：这两个分支现在都认**触媒**（`Accelerant`）——
+    ///   · 我们自己补的那条走 `MintySpireDamagePreviewCompat.PoisonIncomingDamage`，已经按
+    ///     `min(层数, 1 + Σ 对手触媒层数)` 把每一跳都加起来；
+    ///   · 它自己投影里那份（`HasPoisonEntry == true` 时我们不插手）也认触媒 ——
+    ///     反编译 `RandomForeseer.InCombat.Mirrors.Shared.PoisonPowerMirrors.Trigger`：
+    ///     `num2 = min(层数, 1 + Σ 存活对手的 AccelerantPower)`，循环 `num2` 次、每次打「当前层数」再 −1。
+    ///   ⇒ 用户 2026-12-21 报的「开触媒后预测不正确」是我们那条补的数字只算了 1 跳，已修。
     /// 其余几笔（冰雹 / 炸弹 / 球被动 / 药水 / 抱抱先生 / 水银沙漏 / 黑洞 / 欧米伽 / 支配）都是
     /// **我们自己的模型和脚本路径**，它那条「只跑 `NextMove.Intents` 里的 AttackIntent」的模拟
     /// 一条都碰不到，所以照补。

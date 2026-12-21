@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1528 / 2026-12-21（砂忍：①特殊效果在中毒那条下面**再加一条「消亡的伤害可以被格挡抵消。」** —— 新增 `Patches/NinjaDemiseBlockablePatch`（原版 `DemisePower.AfterSideTurnEnd` 那笔是 `Unblockable|Unpowered`，砂忍在场且持有者是玩家时只摘掉 `Unblockable`；其它战斗走原版一个字节不动）；②新增**负面池运行期自检**：用游戏自己的 `ModelDb` 数一遍本版本 `PowerType.Debuff` 的具体 Power，把「白名单 60 项命中几个 / 漏了谁 / 本版本解析不到谁」写进 mod_log）";
+    public const string Tag = "v0.2.1530 / 2026-12-21（**修触媒（Accelerant）的伤害预览**：用户「它们在猎人开触媒后对玩家会受到伤害的预测不正确」 ⇒ `MintySpireDamagePreviewCompat.PoisonIncomingDamage` 以前只算 1 跳，现在按原版 `min(层数, 1 + Σ 对手触媒层数)` 把**每一跳**都加起来（第 i 跳 = 层数 − i）⇒ 薄荷尖塔「←N」与随机数预测的合计同时修正；随机数预测自己的 `PoisonPowerMirrors.Trigger` 本来就认触媒，只有「它没模拟出毒伤、由我们补」那条受影响。同版还含：**削弱涂毒猎**（第 7 回合刀刃之舞→蜃景、异蛇头骨改成进阶 9 遗物、进阶 9 不再升级毒雾；恐惧模式升级毒雾 + 第 7 回合蜃景→触媒+）)";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

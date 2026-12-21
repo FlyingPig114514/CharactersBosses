@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Relics;
@@ -364,8 +364,10 @@ public static class BossDefs
         // 2026-11-13（恐惧模式）：第三幕「刀猎·袖里乾坤」= 每次塞 4 张小刀（正常 3 张）
         // ★★ v0.2.1158（用户 2026-12-09，最终定稿）：「涂毒猎恐惧增强：第六回合的狩猎换成触媒，
         //   **特殊效果与普通模式保持一致**」⇒ 第二幕那一格置 null（`SpecialLocForAct` 会回落到
-        //   普通版的 `SILENT_BOSS.special_act2`）。恐惧版的强化变成剧本第 6 回合那张牌
+        //   普通版的 `SILENT_BOSS.special_act2`）。恐惧版的强化变成剧本里的那一张牌
         //   （`Core/SilentPoisonScript` 的 `Resolve`），不再是「中毒结算两次」。
+        //   ★★ v0.2.1529（用户 2026-12-21）：恐惧版强化改成「**升级毒雾** + **第 7 回合的蜃景 → 触媒+**」
+        //   （不再动第 6 回合的狩猎）⇒ 见 `DreadUpgradesByAct` 与 `SilentPoisonScript.Resolve`。
         SpecialLocDreadByAct = new string?[] { "SILENT_BOSS.sly_dread", null, "SILENT_BOSS.special_dread", null },
         SpecialPowerByAct = new Type?[]
         {
@@ -374,9 +376,11 @@ public static class BossDefs
         // 进阶加成（用户设计）：
         //   · **奇巧猎（第一幕）**进阶 8：**中和**升级；进阶 9：**连续反弹**、**铭记死亡**升级
         //     （用户 2026-10-26）；
-        //   · 涂毒猎（第二幕）进阶 8：中和升级；进阶 9：**连续反弹**、毒雾升级
-        //     （2026-10-25 用户订正：原来写的是「弹跳药瓶」，但她的 23 张卡组里**没有**这张牌 ⇒ 那条升级空转，
-        //       改成卡组里真有的「连续反弹」；牌名 entry 见 Core/SilentPoisonScript.cs 第 2 回合那张）
+        //   · 涂毒猎（第二幕）进阶 8：中和升级；进阶 9：**连续反弹**升级 + **获得遗物「异蛇头骨」**
+        //     ★★ v0.2.1529（用户 2026-12-21：「**削弱涂毒猎**：第七回合的刀刃之舞改成蜃景、**移除其异蛇头骨**，
+        //       进阶 9 改为升级连续反弹和**获得异蛇头骨**（**不再升级毒雾**）」）⇒
+        //       「毒雾+」那条升级删掉（改由**恐惧模式**升级毒雾，见 `Silent.DreadUpgradesByAct[1]`），
+        //       异蛇头骨从常备遗物挪到进阶 9 的 `AscensionRelicsByAct` 那一行。
         //   · 刀猎（第三幕）进阶 8：**中和升级**（用户 2026-10-25 削弱：原来是「多一件遗物 风的女儿」，
         //     现在中和在剧本里是未升级的，进阶 8 才升；风的女儿**不再出现**）；
         //                 进阶 9：斗篷与匕首、隐秘匕首、刀刃之舞升级
@@ -388,7 +392,7 @@ public static class BossDefs
             (9, 1, typeof(FlickFlack)),          // 奇巧猎：进阶 9 翻越撑击+（2026-11-07 用户：铭记死亡已移除）
             (8, 2, typeof(Neutralize)),
             (9, 2, typeof(Ricochet)),
-            (9, 2, typeof(NoxiousFumes)),
+            // ★ v0.2.1529：涂毒猎进阶 9 **不再升级毒雾**（毒雾改由恐惧模式升级）
             (8, 3, typeof(Neutralize)),
             (9, 3, typeof(CloakAndDagger)),
             (9, 3, typeof(HiddenDaggers)),
@@ -398,6 +402,17 @@ public static class BossDefs
         //   改成「升级中和」⇒ 这件遗物不再发放，所以这张表里已经没有猎手的条目。
         AscensionRelicsByAct = new List<(int, int, Type, Type?)>
         {
+            // ★★ v0.2.1529（用户 2026-12-21）：涂毒猎（二层）进阶 9 获得「异蛇头骨」（每次给敌人中毒 +1 层）。
+            //   它以前是常备遗物，这版从 `SilentPoisonScript.Relics()` 里移除了。
+            (9, 2, typeof(SneckoSkull), null),
+        },
+        // ★★ v0.2.1529（用户 2026-12-21）：「**恐惧模式改为升级毒雾**并把第七回合的蜃景替换为触媒+
+        //   （不再替换狩猎）」⇒ 第二幕（下标 1）恐惧模式升级「毒雾」。
+        //   （`DreadUpgradeTypesFor`：只有变体自己没填 `DreadUpgrades` 时才用这张表 ——
+        //     本幕的蛇眼猎变体没填，所以涂毒猎 / 蛇眼猎都会走这条；蛇眼猎卡组里没有毒雾 ⇒ 自然空转。）
+        DreadUpgradesByAct = new List<Type>?[]
+        {
+            null, new List<Type> { typeof(NoxiousFumes) }, null, null,
         },
         // 三层静默猎手的**第二套设计「炼药猎」**（群友投稿、用户 2026-10-25 实验）：
         //   刀猎 / 炼药猎 **50/50**，由「本局种子 + salt」定（`BossLineups.SilentBrewerAt3`，两端一致）。

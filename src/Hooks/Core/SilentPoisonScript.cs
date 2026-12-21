@@ -9,17 +9,26 @@ namespace CharacterBosses.Core;
 /// <summary>
 /// 静默猎手（二层：**涂毒猎**）的剧本。用户设计，原话要点记在这里免得后面改乱：
 ///
-///   · 遗物：蛇之戒指、涅奥的祝福、异蛇头骨（每次给敌人中毒 +1 层）、烘焙手套、锚。
+///   · 遗物：蛇之戒指、涅奥的祝福、烘焙手套、锚。
+///     ★★ v0.2.1529（用户 2026-12-21：「**削弱涂毒猎**……**移除其异蛇头骨**，进阶 9 改为升级连续反弹
+///       和**获得异蛇头骨**」）⇒ 异蛇头骨（`SneckoSkull`）从常备遗物里删掉，
+///       改成**进阶 9 才给**（`BossDefs.Silent` 的 `AscensionRelicsByAct` 那一行）。
 ///   · 烘焙手套（<c>ToastyMittens</c>）= **烧牌**：原版实现是
 ///     <c>AfterPlayerTurnStart</c> → <c>CardSelectCmd.FromHand(ExhaustSelectionPrompt, 1)</c> → <c>CardCmd.Exhaust</c>，
 ///     也就是每回合开始从手牌**消耗 1 张**。剧本里用 <c>Burned</c> 点名"这回合烧哪张"
 ///     （登记成优先消耗，免得自动选择器乱烧要打的牌）。
 ///   · 第 1～7 回合烧掉：打击 ×4、防御 ×3；洗牌后（8～10 回合）只烧小刀。
-///   · 消耗牌（尖啸/背刺/刀刃之舞/狩猎）与能力牌（涂毒/毒雾/无尽刀刃）不参与洗牌 →
+///   · 消耗牌（尖啸/背刺/**蜃景**/狩猎）与能力牌（涂毒/毒雾/无尽刀刃）不参与洗牌 →
 ///     洗牌后剩余 9 张：防御 ×2、生存者、中和+、带毒刺击、匕首雨、回响斩击、连续反弹、偏折。
+///     （★ v0.2.1529：第 7 回合那张**刀刃之舞**换成**蜃景** `Mirage` —— 她也是 `Exhaust` 牌，
+///       所以「洗牌后剩余 9 张」这本账不用改。）
 ///   · 连续反弹是「奇巧」牌：被生存者丢弃时会**免费自动打出** → 剧本里给它 <c>CostOverride = 0</c>，
 ///     否则按卡面 2 费规划会被误判成"打不起"。
 ///   · 每回合 2 费（涅奥祝福 −1：基础 3）。
+///   · ★★ v0.2.1529（用户 2026-12-21）**恐惧模式改动**：「升级毒雾并把第七回合的蜃景替换为**触媒+**
+///     （不再替换狩猎）」⇒
+///       · 升级毒雾走 `BossDefs.Silent.DreadUpgradesByAct[1] = { NoxiousFumes }`；
+///       · 第 6 回合的「狩猎 → 触媒」那条**删掉**（见下面 `Resolve`）。
 /// </summary>
 public static class SilentPoisonScript
 {
@@ -58,8 +67,9 @@ public static class SilentPoisonScript
             Turn("无尽刀刃（之后每回合 1 刀）、狩猎（10 伤，斩杀加成）；打击被烧掉", 6,
                 C<InfiniteBlades>(), C<TheHunt>(), C<StrikeSilent>(burned: true)),
 
+            // ★ v0.2.1529（用户 2026-12-21 削弱）：「第七回合的刀刃之舞改成蜃景」
             Turn("", 7,
-                C<Shiv>(), C<Neutralize>(), C<BladeDance>(), C<DefendSilent>(burned: true)),
+                C<Shiv>(), C<Neutralize>(), C<Mirage>(), C<DefendSilent>(burned: true)),
 
             Turn("洗牌。", 8,
                 C<Shiv>(burned: true), C<PoisonedStab>(), C<EchoingSlash>(), C<Deflect>()),
@@ -77,19 +87,20 @@ public static class SilentPoisonScript
             Turns = turns,
             LoopFrom = 8,     // 8～10 回合循环
             LoopLength = 3,
-            // ★★ v0.2.1158（用户 2026-12-09，最终定稿）：
-            //   「涂毒猎恐惧增强：**第六回合的狩猎换成触媒**，特殊效果与普通模式保持一致」
-            //   ⇒ 只覆盖第 6 回合（恐惧模式换成「触媒」`Accelerant`），其它回合返回 null
-            //     走原来的静态表（连 8～10 的循环也不受影响）。
+            // ★★ v0.2.1158：恐惧模式曾经是「第 6 回合的狩猎换成触媒」。
+            // ★★ v0.2.1529（用户 2026-12-21）**改口径**：
+            //   「恐惧模式改为升级毒雾并把**第七回合的蜃景替换为触媒+**（**不再替换狩猎**）」
+            //   ⇒ 现在只覆盖第 7 回合：蜃景 → **触媒+**（`Accelerant` 升级版）；
+            //     第 6 回合回到静态表（无尽刀刃 + 狩猎 + 打击被烧），恐惧模式不再动它。
             //   `DreadMode.IsActive` 只能**运行期**读（`BossDefs` 静态初始化那一刻恒为 false）⇒ 必须走 Resolve。
-            //   能量账：无尽刀刃 1 费 + 触媒 1 费 = 2 = 她的每回合 2 费，正好花完。
+            //   能量账：第 7 回合 = 小刀 0 费 + 中和 0 费 + 触媒+ 1 费 ≤ 她的每回合 2 费。
             Resolve = turn =>
             {
                 try
                 {
-                    if (turn != 6 || !Core.DreadMode.IsActive) return null;
-                    return Turn("无尽刀刃（之后每回合 1 刀）、**触媒**（恐惧模式：狩猎 → 触媒，中毒额外触发）；打击被烧掉", 6,
-                                C<InfiniteBlades>(), C<Accelerant>(), C<StrikeSilent>(burned: true));
+                    if (turn != 7 || !Core.DreadMode.IsActive) return null;
+                    return Turn("（恐惧模式：蜃景 → 触媒+，中毒额外触发）", 7,
+                                C<Shiv>(), C<Neutralize>(), C<Accelerant>(true), C<DefendSilent>(burned: true));
                 }
                 catch { return null; }
             },
@@ -105,15 +116,18 @@ public static class SilentPoisonScript
         typeof(StrikeSilent), typeof(StrikeSilent), typeof(StrikeSilent), typeof(StrikeSilent),
         typeof(Survivor), typeof(Neutralize), typeof(Ricochet), typeof(DaggerSpray),
         typeof(EchoingSlash), typeof(Deflect), typeof(PoisonedStab), typeof(PiercingWail),
-        typeof(BladeDance), typeof(TheHunt),
+        typeof(Mirage), typeof(TheHunt),
     };
 
-    /// <summary>遗物（用户清单，5 个）。涅奥的祝福由 <c>CarriesNeowBlessing</c> 自动带，这里写出来是为了顺序显示。</summary>
+    /// <summary>
+    /// 遗物（**4 个**）。涅奥的祝福由 <c>CarriesNeowBlessing</c> 自动带，这里写出来是为了顺序显示。
+    /// ★ v0.2.1529（用户 2026-12-21）：**异蛇头骨（`SneckoSkull`）已从这里移除** ——
+    ///   现在它是**进阶 9 的奖励**（`BossDefs.Silent.AscensionRelicsByAct`）。
+    /// </summary>
     public static List<Type> Relics() => new()
     {
         typeof(RingOfTheSnake),   // 蛇之戒指
         typeof(NeowBlessing),     // 涅奥的祝福（已在身上时会被跳过，不会重复）
-        typeof(SneckoSkull),      // 异蛇头骨：每次给敌人中毒 +1 层
         typeof(ToastyMittens),    // 烘焙手套：每回合开始消耗手牌 1 张（"烧掉"）
         typeof(Anchor),           // 锚：战斗开始给格挡
     };

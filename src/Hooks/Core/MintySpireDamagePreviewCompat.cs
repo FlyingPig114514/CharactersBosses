@@ -310,8 +310,11 @@ internal static class MintySpireDamagePreviewCompat
     ///   CreatureCmd.Damage(ctx, Owner, Amount, ValueProp.Unblockable | ValueProp.Unpowered, null, null);
     ///   await PowerCmd.Decrement(this);        // 掉完血层数 −1
     /// </code>
-    /// ⇒ 这一跳的伤害 = **当前层数**，**无视格挡**（Unblockable）、**不吃力量**（Unpowered），
-    ///    所以这里直接返回层数，不做任何倍率换算。
+    /// ⇒ 这一跳的伤害 = **当前层数**，**无视格挡**（Unblockable）、**不吃力量**（Unpowered）。
+    /// ★★ v0.2.1530（用户 2026-12-21）：「它们（薄荷尖塔 / 随机数预测）在猎人**开触媒**后对玩家会受到
+    ///   伤害的预测不正确」⇒ 这里不再「只算 1 跳」，而是按原版跳数把**所有跳数**加起来：
+    ///   `跳数 = min(层数, 1 + Σ 对手身上的 AccelerantPower(触媒) 层数)`，第 i 跳打 `层数 − i` 点。
+    ///   见下面正文里的 `ticks` 那段。
     ///
     /// ⚠ 只在**场上有我们自己的 Boss** 时才算：薄荷尖塔的显示是它自己的功能，
     ///   我们只补「我们 Boss 造成的、它看不见的那部分」，原版战斗里的数字一个字节都不动。
@@ -335,10 +338,46 @@ internal static class MintySpireDamagePreviewCompat
             int stacks = 0;
             try { stacks = player.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.PoisonPower>(); }
             catch { return 0; }
-            return Math.Max(0, stacks);
+            if (stacks <= 0) return 0;
+
+            // ★★ v0.2.1530（用户 2026-12-21：「它们在猎人**开触媒**后对玩家会受到伤害的预测不正确」）：
+            //   以前这里直接 `return stacks`（= **只算 1 跳**）。可原版中毒的跳数是
+            //     `TriggerCount = min(层数, 1 + Σ 对手身上的 AccelerantPower(触媒) 层数)`
+            //   每一跳造成「**当前**层数」点伤害、然后层数 −1
+            //   —— 与 `Powers/PoisonStrikePower.TriggerCountOf` / `TriggerBlockableAsync` 一字不差。
+            //   涂毒猎的「触媒」（`Accelerant`，恐惧模式第 7 回合打出 **触媒+ = 2 层**）就在做这件事：
+            //   玩家身上 3 层毒 + 她 2 层触媒 ⇒ 实际会跳 3 次 = 3 + 2 + 1 = **6** 点，
+            //   而这里以前只报 3 点 ⇒ 薄荷尖塔的「←N」和随机数预测的合计都偏小（用户就是看到这个）。
+            int ticks = 1;
+            int accelerant = 0;
+            try
+            {
+                foreach (var other in combat.GetOpponentsOf(player))
+                {
+                    if (other == null || !other.IsAlive) continue;
+                    try { accelerant += other.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.AccelerantPower>(); }
+                    catch { /* 这一只读不到就当 0 */ }
+                }
+                ticks = Math.Min(stacks, 1 + Math.Max(0, accelerant));
+            }
+            catch { ticks = 1; }
+            if (ticks < 1) ticks = 1;
+
+            int total = 0;
+            for (int i = 0; i < ticks; i++) total += Math.Max(0, stacks - i);
+
+            if (ticks > 1 && _poisonTickLogs++ < 6)
+            {
+                Logger.Log($"[CharBoss] 中毒预览（含触媒）：{player.Name} 中毒 {stacks} 层 + 对手触媒 {accelerant} 层" +
+                           $" ⇒ 会触发 {ticks} 次，合计 {total} 点（单跳只有 {stacks} 点）");
+            }
+            return Math.Max(0, total);
         }
         catch { return 0; }
     }
+
+    /// <summary>「中毒 + 触媒」这条核对日志最多打几次。</summary>
+    private static int _poisonTickLogs;
 
     internal static int PendingSourcelessDamage(Creature? player)
     {
