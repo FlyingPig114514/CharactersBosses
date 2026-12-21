@@ -526,6 +526,17 @@ internal static class BossRats
         SetSide(rat, CombatSide.Enemy);
         MoveInRoster(combat, rat, toAllies: false);
         try { rat.Monster?.OnSideSwitch(); } catch { /* 忽略 */ }
+        // ★ 转阵营后要让**原版敌方回合**真的驱动它：`Creature.TakeTurn()` 里有闸门
+        //   `if (!Monster.SpawnedThisTurn) await Monster.PerformMove();`，而宠物的 SpawnedThisTurn
+        //   一直是 true（没人替它清）⇒ 必须手动清掉，否则它们被当成「本回合刚召唤的」永远不出手
+        try
+        {
+            // `SpawnedThisTurn` 是只读属性（`_spawnedThisTurn` 私有字段）⇒ 反射清掉
+            var sf = typeof(MonsterModel).GetField("_spawnedThisTurn", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (sf != null && rat.Monster != null) sf.SetValue(rat.Monster, false);
+        }
+        catch { /* 忽略 */ }
+        try { rat.Monster?.RollMove(combat.GetOpponentsOf(rat)); } catch { /* 忽略 */ }
         try { combat.SortEnemiesBySlotName(); } catch { /* 忽略 */ }
         MirrorNodeToEnemySide(rat);
     }
