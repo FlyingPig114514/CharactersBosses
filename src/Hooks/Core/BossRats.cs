@@ -468,6 +468,29 @@ internal static class BossRats
         MoveInRoster(combat, rat, toAllies: false);
         try { rat.Monster?.OnSideSwitch(); } catch { /* 忽略 */ }
         try { combat.SortEnemiesBySlotName(); } catch { /* 忽略 */ }
+        MirrorNodeToEnemySide(rat);
+    }
+
+    /// <summary>
+    /// 转阵营后把**节点**挪到敌方一侧（用户实测：名册翻过去了，但立绘还站在玩家旁边）。
+    /// 玩家侧在左、敌方侧在右，两边基本镜像 ⇒ 以父容器宽度做 X 镜像（只碰双尾鼠）。
+    /// </summary>
+    private static void MirrorNodeToEnemySide(Creature? rat)
+    {
+        try
+        {
+            if (rat == null) return;
+            var room = MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance;
+            if (room == null) return;
+            var node = room.GetCreatureNode(rat) as MegaCrit.Sts2.Core.Nodes.Combat.NCreature;
+            if (node == null || !GodotObject.IsInstanceValid(node)) return;
+            var vp = node.GetViewportRect().Size.X;
+            if (!(vp > 1f)) return;
+            var pos = node.Position;
+            node.Position = new Vector2(vp - pos.X, pos.Y);
+            Log($"转阵营后把 {rat.Name} 的立绘挪到敌方侧（x {pos.X:0} → {node.Position.X:0}）");
+        }
+        catch (Exception e) { Log("挪位失败: " + e.Message); }
     }
 
     /// <summary>清掉三颗宠物 power：为你而死 / 无瑕 / 护卫。</summary>
