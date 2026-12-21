@@ -12832,3 +12832,9 @@ Chronological action log.
 | 2026-12-21 22:41 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-21 22:41 | edit | `src/CharacterBosses.json` | ok | 0 |
 | 2026-12-21 22:56 | edit | `workshop/changenote.txt` | ok | 0 |
+| 2026-12-21 23:08 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | error | 0 |
+| 2026-12-21 23:08 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | ok | 0 |
+| 2026-12-21 23:09 | write | `src/Hooks/Patches/DownfallCollectibleDrawCompat.cs` | ok | 0 |
+| 2026-12-21 23:09 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-21 23:11 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-21 23:12 | edit | `workshop/changenote.txt` | ok | 0 |

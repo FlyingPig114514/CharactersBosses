@@ -104,6 +104,11 @@ public static class DownfallCollectibleCompat
     /// </summary>
     internal static void TryInstall()
     {
+        // ★ v0.2.1545（用户 2026-12-22）：「崩坠收藏家藏品堆是**检索式取出**
+        //   （`CollectorCmd.DrawCollected` → `DownfallCardCmd.DrawFromCustomPile`），不走原版抽牌
+        //   ⇒ 观者「机械将神」被取出时不触发 `AfterCardDrawn`、少给 2 张奇迹」⇒ 那条特判在
+        //   `Patches/DownfallCollectibleDrawCompat.cs`，这里顺带也探一次（它自己有 2 秒节流）。
+        try { Patches.DownfallCollectibleDrawCompat.TryInstall(); } catch { /* 忽略 */ }
         if (_installed) return;
         // ★ v0.2.927：**没找到就不锁死**（2 秒最多探一次）；只有真的挂上才 `_installed = true`。
         try

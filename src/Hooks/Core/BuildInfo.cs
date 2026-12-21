@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1544 / 2026-12-22（削弱黑球机：**所有「分离」降级**（基础难度下第 3、9 回合那张不再是分离+），**进阶 9 改成升级第 3、5、9 回合的分离**（第 2、7 回合的分离不再随进阶升级））";
+    public const string Tag = "v0.2.1545 / 2026-12-22（崩坠「收藏家藏品堆」是**检索式取出**（`CollectorCmd.DrawCollected` → `DownfallCardCmd.DrawFromCustomPile`），不走原版抽牌 ⇒ 观者**机械将神**（DeusExMachina）取出时不触发 `AfterCardDrawn`、少给 2 张奇迹；现给 `DrawFromCustomPile` 两个重载挂后缀，只对这张牌反射补跑它自己的 `AfterCardDrawn` + 按牌实例幂等）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
@@ -117,6 +117,12 @@ public static class BuildInfo
         // 所以等所有程序集都到位后再反射挂补丁（拿不到就安静跳过）。
         try { Core.MintySpireDamagePreviewCompat.TryInstall(); }
         catch (Exception e) { try { Logger.Log("[CharBoss] 薄荷尖塔兼容安装失败（忽略）: " + e.Message); } catch { } }
+
+        // ★ v0.2.1545（用户 2026-12-22）：「收藏家藏品堆是**检索式取出**（不走原版抽牌）⇒ 观者「机械将神」
+        //   取出时不触发 `AfterCardDrawn`、少给 2 张奇迹」⇒ 启动就挂一次（它自己 2 秒节流；崩坠排在后面时
+        //   由 `BossFrameTick` 里的重试继续探）。
+        try { Patches.DownfallCollectibleDrawCompat.TryInstall(); }
+        catch (Exception e) { try { Logger.Log("[CharBoss] 收藏家藏品·机械将神 补丁安装失败（忽略）: " + e.Message); } catch { } }
 
         // ★ v0.2.1246（用户 2026-12-14：「兼容一下**随机数预测**的伤害预览（之前只兼容了薄荷尖塔的）」）：
         //   随机数预测（RandomForeseer，工坊 3747531952）同样按「意图」算回合结束伤害，
