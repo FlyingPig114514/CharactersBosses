@@ -93,3 +93,23 @@
 4. **进阶/恐惧旧条目**（进阶 9「趁势打击+」、进阶 8「不安油灯」）是否清空。
 5. **船舵 / 战纹涂料 / 天选芝士** 对 Boss 要不要真效果（船舵：第 3 回合给格挡；战纹涂料：战斗开始随机升级 2 张技能牌；天选芝士：无效果只占位）。
 6. **转阵营后**如果玩家没死而是它们全死 → 战斗结束；若玩家**没有**天选芝士 ⇒ 它们一直是玩家宠物。确认。
+
+## §6 进度（2026-12-21，v0.2.1533，提交 3892240 / da2f675 / 21c9aa9 / 5cb5e5e）
+
+已落地并**实机验证**的：
+- 卡组 16 张 + 10 回合剧本（7～10 循环）、遗物换成 破损核心/涅奥的祝福/天选芝士/梨/船舵、**血量 212**（75+17+120，实证 `enemyhp=212`）；
+- 进阶 8/9 与恐惧的提升已清空；特殊效果「群起攻之」文案（zhs/eng）；
+- 「双持」不印牌、「全息影像」只给格挡不捞牌（`Patches/DefectDarkNoPrintPatch.cs`，只拦 DEFECT_BOSS 第 1 幕）；
+- 能量账：超临界态 +4、双倍能量翻倍、**分离击杀双尾鼠 +3**（`BossScriptPlanner` + `IntentGraphCompat`；日志 `分离击杀双尾鼠宠物：+3 能量 ⇒ 预算 3`）；
+- 双尾鼠：战斗开始（实为玩家第一回合开始，`AfterApplied` 那刻战斗还没进行中）为每位玩家召唤 3 只宠物、自动获得无瑕/护卫、**按原版招表出手并打中黑球机**（日志 `双尾鼠出手 SCRATCH_MOVE → 目标 故障机器人`、`SCREECH_MOVE`，黑球机身上出现 `脆弱(1)`）；
+- 暗黑充能球索敌顺序：瓦皮 → 双尾鼠 → 护卫（日志 `优先打它的召唤物 双尾鼠（瓦皮 0 / 护卫 3 / 其它 0）`）；
+- 船舵第 3 回合 +18 格挡（`BossHookBridge.CaptainsWheelBlockAtTurnStart`）；崩坠收藏家藏品 遗传算法→超临界态。
+
+**还没实机验证的（下一轮先做）**：
+1. 黑球机死亡：有玩家带天选芝士 ⇒ 原地转阵营；没人带 ⇒ 双尾鼠直接消失。⑨ 测试方法：先用 `type-text.ps1 -Text " " -LeadingTick` 打开控制台并截图确认它真的开着，再发 `kill`/`damage` 之类；上一轮 `kill 1` 没生效（`enemyhp` 仍 212、无死亡日志）。
+2. 呼唤同伴：新双尾鼠应变成玩家宠物（`CreatureCmd.Add(Creature)` 后置）。
+3. 画面复验：朝向朝右（`BossRats.EnforceRatFacing`）、死后收尸（`BossRats.HookRatDeath`）。
+
+**还没做的**：其余 14 语言的「群起攻之」文案（`content\localization\{deu,esp,fra,ind,ita,jpn,kor,pol,ptb,rus,spa,tha,tur,zht}\{powers,monsters}.json` 各加 `BOSS_RAT_PACK_POWER.*` 与 `DEFECT_BOSS.rats`）；多人局（只打持芝士玩家、与所有 Boss 全死才结束）未实测。
+
+⚠ 排查过的两个坑（别再踩）：`MonsterModel.PerformMove()` 把目标写死为 `combatState.PlayerCreatures`（玩家侧宠物照它跑会打玩家）⇒ 要自己 `MoveState.PerformMove(敌方目标)`；宠物的 `SpawnedThisTurn` 永远是 true ⇒ 不能拿它当闸门。
