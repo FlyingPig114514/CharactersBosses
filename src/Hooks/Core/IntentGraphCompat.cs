@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -2515,6 +2515,22 @@ internal static class IntentGraphCompat
             }
             catch { /* 忽略 */ }
             if (sc.SpendsAllEnergy) ledger.Energy = 0;
+            // ★★ v0.2.1533（黑球机重做）：双倍能量翻倍 + 分离击杀双尾鼠 +3
+            //   （超临界态那 +4 由上面那条通用的 `ReadVar(card,"Energy")` 自动算进）
+            try
+            {
+                string e2 = SafeEntryOf(card);
+                if (string.Equals(e2, "DOUBLE_ENERGY", StringComparison.Ordinal))
+                {
+                    ledger.Energy = Math.Max(0, ledger.Energy) * 2;
+                }
+                else if (string.Equals(e2, "SUNDER", StringComparison.Ordinal)
+                         && BossRats.AnyAlliedRat(boss?.Creature?.CombatState))
+                {
+                    ledger.Energy += 3;
+                }
+            }
+            catch { /* 记账失败不影响图 */ }
             if (string.Equals(SafeEntryOf(card), "CORRUPTION", StringComparison.Ordinal)) ledger.Corruption = true;
             if (sc.EnchantSown) ledger.Energy += 1;
             if (cost >= 3 && ledger.IvoryTile) ledger.Energy += 1;

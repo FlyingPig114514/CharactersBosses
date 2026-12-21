@@ -1,4 +1,5 @@
 using System;
+using Godot;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -57,6 +58,20 @@ internal static class BossRats
     private static int _logs;
     private static int _driveLogs;
 
+    /// <summary>场上还有没有「替玩家作战」的双尾鼠宠物（分离击杀 +3 能量的规划期判据）。</summary>
+    internal static bool AnyAlliedRat(ICombatState? combat)
+    {
+        try
+        {
+            if (combat == null) return false;
+            foreach (var c in combat.Creatures)
+            {
+                if (IsAlliedRat(c)) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
     internal static bool IsRat(Creature? creature)
     {
         try { return creature?.Monster is TwoTailedRat; }
@@ -154,6 +169,7 @@ internal static class BossRats
             catch (Exception e) { Log("AddPet 失败: " + e.Message); return null; }
             if (pet == null) return null;
 
+            try { HookRatDeath(pet); } catch { /* 忽略 */ }
             try { await PowerCmd.Apply<DieForYouPower>(ctx ?? new ThrowingPlayerChoiceContext(), pet, 1m, null, null); }
             catch (Exception e) { Log("「为你而死」发放失败: " + e.Message); }
 
@@ -211,6 +227,98 @@ internal static class BossRats
         return list;
     }
 
+    /// <summary>
+    /// 宠物双尾鼠跑一次原版 AI。⚠ `Creature.TakeTurn()` 对**玩家侧宠物**会抛
+    /// `Only enemy monsters can take automated turns.`（它内部只有两句：
+    /// `if (!Monster.SpawnedThisTurn) await Monster.PerformMove();`）⇒ 这里照它的实质自己做：
+    /// 宠物没人替它掷招 ⇒ 先 `RollMove(对手)`，再 `PerformMove()`。
+    /// </summary>
+    private static async Task PerformRatMoveAsync(Creature rat, ICombatState? combat)
+    {
+        try
+        {
+            var monster = rat.Monster;
+            if (monster == null || !rat.IsAlive) return;
+            try
+            {
+                bool unset;
+                try { unset = monster.NextMove == null || string.Equals(monster.NextMove.Id, "UNSET_MOVE", StringComparison.Ordinal); }
+                catch { unset = true; }
+                if (unset)
+                {
+                    var targets = combat?.GetOpponentsOf(rat);
+                    if (targets != null && targets.Count > 0) monster.RollMove(targets);
+                }
+            }
+            catch (Exception e) { Log("掷招失败: " + e.Message); }
+            if (!monster.SpawnedThisTurn) await monster.PerformMove();
+        }
+        catch (Exception e) { Log("出手失败: " + e.Message); }
+        finally { try { EnforceRatFacing(rat); } catch { /* 忽略 */ } }
+    }
+
+    /// <summary>
+    /// 双尾鼠的**朝向钉成朝右**（它们是玩家侧宠物，敌人在右手边）。
+    /// 原版只有「主人 + 全部宠物一起翻」（`SurroundedPower.FaceDirection`）⇒ 当宠物在玩家侧时会被翻成朝左。
+    /// **只改双尾鼠**（`IsRat`），其它宠物（奥斯提 / 瓦皮 / 别的模组）一个都不碰。
+    /// </summary>
+    internal static void EnforceRatFacing(Creature? rat)
+    {
+        try
+        {
+            if (rat == null || !IsRat(rat)) return;
+            var room = MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance;
+            if (room == null) return;
+            var node = room.GetCreatureNode(rat) as MegaCrit.Sts2.Core.Nodes.Combat.NCreature;
+            if (node == null || !GodotObject.IsInstanceValid(node)) return;
+            var body = node.Body;
+            if (body == null || !GodotObject.IsInstanceValid(body)) return;
+            var s = body.Scale;
+            float want = Math.Abs(s.X);
+            if (Mathf.Abs(s.X) > 0.0001f && Mathf.Abs(s.X - want) <= 0.0001f) return;
+            body.Scale = new Vector2(want, s.Y);
+            if (_facingLogs++ < 12)
+                Log($"双尾鼠朝向钉成朝右: {rat.Name} Scale.X {s.X:0.000} → {want:0.000}");
+        }
+        catch (Exception e) { Log("朝向修正失败: " + e.Message); }
+    }
+
+    private static int _facingLogs;
+
+    /// <summary>
+    /// **双尾鼠死了就把尸体收掉**（用户 2026-12-21：「老鼠死后的尸体怎么不消失，是因为它现在被视为宠物吗？
+    /// （只改老鼠别改其它宠物）」）。
+    /// 根因：它们身上有「为你而死」（`DieForYouPower`），而那颗 power 的
+    /// `ShouldCreatureBeRemovedFromCombatAfterDeath` 对**它的主人**返回 **false**
+    /// （原版是留给奥斯提「死了还能复活」）⇒ 尸体留在场上。
+    /// 这里只对双尾鼠：一死就 `RemoveCreature` + 从主人的 `_pets` 里摘掉。
+    /// </summary>
+    internal static void HookRatDeath(Creature rat)
+    {
+        try
+        {
+            if (rat == null || !IsRat(rat)) return;
+            if (!_deathHooked.Add(rat)) return;
+            rat.Died += dead =>
+            {
+                try
+                {
+                    var combat = rat.CombatState;
+                    try { RemoveFromOwnerPets(rat); } catch { /* 忽略 */ }
+                    if (combat is CombatState cs)
+                    {
+                        try { cs.RemoveCreature(rat, false); } catch (Exception e) { Log("收尸失败: " + e.Message); }
+                    }
+                    if (_deathLogs++ < 12) Log($"双尾鼠死亡 ⇒ 尸体已收掉（{rat.Name}）");
+                }
+                catch (Exception e) { Log("死亡收尸异常: " + e.Message); }
+            };
+        }
+        catch { /* 忽略 */ }
+    }
+
+    private static readonly HashSet<Creature> _deathHooked = new();
+    private static int _deathLogs;
     // ═══════════════════════════════════════════════════════════════════
     // ② 行动时机：所有玩家回合结束后、所有敌方回合开始前
     // ═══════════════════════════════════════════════════════════════════
@@ -232,7 +340,7 @@ internal static class BossRats
                     try { move = rat.Monster.NextMove?.Id ?? "?"; } catch { /* 忽略 */ }
                     if (_driveLogs++ < 40)
                         Log($"行动：双尾鼠（{(rat.PetOwner != null ? "玩家侧宠物" : "敌方")}）出手 {move}");
-                    await rat.TakeTurn();
+                    await PerformRatMoveAsync(rat, combat);
                 }
                 catch (Exception e) { Log("单只双尾鼠行动失败: " + e.Message); }
             }

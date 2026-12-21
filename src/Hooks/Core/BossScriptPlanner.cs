@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -961,6 +961,34 @@ public static class BossScriptPlanner
             catch { /* 判断不了就不记 */ }
 
             energy -= cost;
+            // ★★ v0.2.1533（用户 2026-12-21，重做黑球机）—— 剧本里的三笔**牌面加费**，
+            //   规划期必须记账，否则后面那些「有费就出」的牌会被误判成"费不够"而不打：
+            //   · 超临界态 `Supercritical`（0 费）：`PlayerCmd.GainEnergy(4)` ⇒ **+4**；
+            //   · 双倍能量 `DoubleEnergy`：`GainEnergy(pcs.Energy)` ⇒ **把当时能量翻倍**（升级后 0 费）；
+            //   · 分离 `Sunder`（3 费）：**击杀敌人 +3 能量** —— 用户口径「故障机器人的分离击杀宠物也会
+            //     为其增加费用，这个费用增加导致的意图变化要被伤害预览正确显示」⇒ 场上有活着的双尾鼠宠物
+            //     就按「这一下打死了它」算 +3（26 伤 vs 双尾鼠 17~22 血，确实必杀）。
+            try
+            {
+                string cardEntry = SafeEntry(card) ?? string.Empty;
+                if (cardEntry == "SUPERCRITICAL")
+                {
+                    int gain = Math.Max(0, (int)Math.Round(ReadVar(card, "Energy")));
+                    if (gain > 0) { energy += gain; Logger.Log("[CharBoss] 黑球机：" + $"超临界态：+{gain} 能量 ⇒ 预算 {energy}"); }
+                }
+                else if (cardEntry == "DOUBLE_ENERGY")
+                {
+                    int before = energy;
+                    energy = Math.Max(0, energy) * 2;
+                    Logger.Log("[CharBoss] 黑球机：" + $"双倍能量：{before} → {energy} 能量");
+                }
+                else if (cardEntry == "SUNDER" && BossRats.AnyAlliedRat(boss?.Creature?.CombatState))
+                {
+                    energy += 3;
+                    Logger.Log("[CharBoss] 黑球机：" + $"分离击杀双尾鼠宠物：+3 能量 ⇒ 预算 {energy}");
+                }
+            }
+            catch { /* 记账失败不影响出牌 */ }
             // 「附魔播种」的牌打出时 +1 费 —— 规划阶段必须先把这 1 点算进来，
             // 否则后面那张牌（根除骨的「根除」）会被误判成"费不够"而不打（用户实测）。
             if (entry.EnchantSown) energy += 1;

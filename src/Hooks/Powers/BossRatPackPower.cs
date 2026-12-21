@@ -62,7 +62,9 @@ public sealed class BossRatPackPower : PowerModel
             if (Armed.Contains(owner)) return;
             Armed.Add(owner);
 
-            await BossRats.SpawnAsync(owner.Monster as Monsters.CharBossMonster, new ThrowingPlayerChoiceContext());
+            // ⚠ v0.2.1533 实测：`AfterApplied` 这一刻战斗还没「进行中」⇒ `PlayerCmd.AddPet` 抛
+            //   `Attempted to add a creature outside of combat.` ⇒ 真正的召唤挪到**玩家第一回合开始**
+            //   （见下面的 `BeforeSideTurnStart`；那时战斗肯定在跑）。
 
             try
             {
@@ -79,6 +81,31 @@ public sealed class BossRatPackPower : PowerModel
             catch (Exception e) { Log("挂死亡事件失败: " + e.Message); }
         }
         catch (Exception e) { Log("AfterApplied 失败: " + e.Message); }
+    }
+
+    /// <summary>派过双尾鼠的战斗（幂等，一次就够）。</summary>
+    private static readonly HashSet<Creature> Spawned = new();
+
+    /// <summary>
+    /// **玩家第一个回合开始**时召唤 3 只双尾鼠宠物。
+    /// 为什么不在 `AfterApplied`：那一刻 `CombatManager.IsInProgress` 还是 false ⇒
+    /// `PlayerCmd.AddPet` 会抛 `Attempted to add a creature outside of combat.`（v0.2.1532 实测）。
+    /// </summary>
+    public override async Task BeforeSideTurnStart(
+        MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext choiceContext,
+        MegaCrit.Sts2.Core.Combat.CombatSide side,
+        IReadOnlyList<Creature> participants,
+        MegaCrit.Sts2.Core.Combat.ICombatState combatState)
+    {
+        try
+        {
+            if (side != MegaCrit.Sts2.Core.Combat.CombatSide.Player) return;
+            var owner = Owner;
+            if (owner == null) return;
+            if (!Spawned.Add(owner)) return;
+            await BossRats.SpawnAsync(owner.Monster as Monsters.CharBossMonster, choiceContext);
+        }
+        catch (Exception e) { Log("召唤双尾鼠失败: " + e.Message); }
     }
 
     private static int _logs;
