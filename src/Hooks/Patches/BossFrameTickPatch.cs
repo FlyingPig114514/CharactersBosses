@@ -1151,6 +1151,10 @@ public static class BossFrameTick
             // ★ v0.2.1370（用户 2026-12-17）：Boss 侧的「瓦皮」补全（60 血 / 爪牙 / 无瑕 / 站位）。
             //   不带「瓦皮」遗物的 Boss 第一行就返回。
             try { foreach (var wb in everyBoss) CharacterBosses.Core.BossWuppy.Tick(wb); } catch { /* 忽略 */ }
+            // ★ v0.2.1533（黑球机·群起攻之）：双尾鼠的**站位与朝向**每帧钉一次 ——
+            //   原版给「本地玩家的宠物」每帧都会算一次相对位置（`GetOstyOffsetFromPlayer` 只算一只），
+            //   我们写一次马上会被它盖回去（用户实测：三只叠在一起、还朝左）⇒ 这里每帧纠偏。
+            try { CharacterBosses.Core.BossRats.TickLayout(); } catch { /* 忽略 */ }
 
             // ★ v0.2.1378（用户 2026-12-17：「手忍恐惧模式加的金刚杵和意外光滑的石头没有给他力量和敏捷」）：
             //   这两件遗物在恐惧模式里是**后加**到遗物栏的（战斗开始那一刻还没有）⇒ 战斗开始那轮补触发落空。

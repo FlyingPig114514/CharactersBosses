@@ -272,6 +272,21 @@ internal static class BossRats
     }
 
     /// <summary>
+    /// 每帧调用（`BossFrameTick`）：给所有真人的双尾鼠宠物纠偏站位 + 朝向。
+    /// 原版对「本地玩家的宠物」每帧都会重算位置（只按一只宠物算）⇒ 我们写一次立刻被盖掉。
+    /// </summary>
+    internal static void TickLayout()
+    {
+        try
+        {
+            var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (combat == null) return;
+            if (AllRats(combat).Count == 0) return;
+            foreach (var pl in RealPlayers(combat)) LayoutAlliedRats(pl);
+        }
+        catch { /* 纯显示 */ }
+    }
+    /// <summary>
     /// 双尾鼠的**站位与朝向**（用户 2026-12-21：「老鼠都叠在一起了，并且朝左。让它们分开站，不重叠，并且朝右」）。
     /// 原版只给「主人 + 一只宠物」算过相对位置 ⇒ 3 只宠物会叠在同一点。
     /// 这里按序号把它们在**主人右侧**依次排开（间隔 72px），并把立绘翻成朝右；只碰 `IsRat`。
