@@ -376,7 +376,11 @@ internal static class BossRats
             {
                 try
                 {
+                    // ⚠ 用户 2026-12-21：「这老鼠怎么死了还行动」⇒ 血量已经 ≤ 0 的（死亡动画/收尸还没走完）一律不再出手
                     if (rat == null || !rat.IsAlive) continue;
+                    int hpNow = 0;
+                    try { hpNow = rat.CurrentHp; } catch { hpNow = 1; }
+                    if (hpNow <= 0) continue;
                     if (rat.Monster == null) continue;
                     var move = "?";
                     try { move = rat.Monster.NextMove?.Id ?? "?"; } catch { /* 忽略 */ }
