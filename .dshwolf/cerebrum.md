@@ -61,6 +61,7 @@ Learned preferences, project conventions, and corrections.
 - 本 mod 里 Boss 的影子 Player 也满足 Creature.IsPlayer（Creature.Player != null）⇒ 会出现在 CombatState.Players 里；凡「玩家」判定必须用 BossLockOn.RealPlayers（Creature.Monster == null 过滤），判断是否多人要用 MultiBossPlan.WantsSecondBoss（读 RunState.Players）。
 ## Do-Not-Repeat
 
+- 重跑 wiki 时 `tools\wiki-dump` 的 `--probe-ninja <目录>` **只是诊断模式**：打印完探针就 `return 0`，**不会写 data.json**（2026-12-22 因此白跑了好几轮，表里黑球机还是旧数据）。正确用法是把蕾忍工坊目录当作**第 5 个普通参数**传进去：`wiki-dump <impl.dll> <gameDir> <out.json> <root> <蕾忍mod目录>`（脚本按 `Directory.Exists(args[i])` 收进 preloadDirs），结束时才会打 `OK: N 个角色定义 -> …`。
 - Harmony 前缀 return false 拦 **async 方法**（如 `Creature.TakeTurn()`）时必须自己写 `__result = Task.CompletedTask`（`ref Task __result`）：不给的话返回值是 null ⇒ 调用方 `await` 抛 NRE ⇒ 实测 `godot.log` 写「Combat #N turn loop died while its combat is in progress; the combat is stuck until the room is restarted」、敌方回合整条挂掉、战斗卡死（2026-12-21 双尾鼠「意图执行 2 次」的修法第一版就踩了）。
 - 改版本号（BuildInfo.cs 的 Tag / CharacterBosses.json 的 version）**只用 edit/write 文件工具**：2026-12-19 我用 `(Get-Content x -Raw) -replace ... | Set-Content x -Encoding UTF8` 把 `src\CharacterBosses.json`（含中文 name/author/description）整个写成乱码并一路提交（v0.2.1418~1421，游戏里模组名变成「鐜╁瑙掕壊Boss」），`BuildInfo.cs` 也被写坏过一次（乱码+掉行）。恢复办法：`git show 72506e0:src/CharacterBosses.json` 取回原文再 write。
 - 观者模组「光辉」的伤害 = `DynamicVars.Damage.BaseValue + WatcherStatePower.TotalMantraGainedThisCombat`，这个计数器**只增不减**（唯一写入点 `WatcherCombatHelper.GainMantra` 的 `+= amount`）⇒ 「她回合开始扣真言 / 满 10 层消耗」都**不会**让光辉变小。任何「按真言净变化给光辉补 delta」的写法都是错的（v0.2.1221→v0.2.1304 已订正，只补会新获得的层数）。

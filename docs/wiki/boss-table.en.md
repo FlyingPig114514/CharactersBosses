@@ -189,7 +189,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | AoE burst turns | None |
 | Special effect type | Single-target |
 
-- **Deck** (20 cards): Zap ×2, Defend ×3, Guilty, Sweeping Beam, Charge Battery, Focused Strike, Greed, Tempest, Strike ×2, Capacitor ×2, Hotfix+, Hologram, Double Energy+, Signal Boost, Buffer
+- **Deck** (19 cards): Defend ×3, Guilty, Sweeping Beam, Charge Battery, Focused Strike, Greed, Tempest, Strike ×2, Capacitor ×2, Hotfix+, Hologram, Zap, Double Energy+, Signal Boost, Buffer
 - **Deck note**: counted over the turns before the first shuffle (the script marks no shuffles; estimated from deck size ÷ cards drawn per turn: first shuffle on turn 7)
 - **Relics**: Cracked Core, Neow's Blessing, Permafrost, Horn Cleat
 - **Ascension / Dread changes**: Ascension 8: Buffer; Ascension 8: Charge Battery; Ascension 9: Sweeping Beam; Ascension 9: Focused Strike; Dread upgrade Tempest
@@ -286,7 +286,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | AoE burst turns | None |
 | Special effect type | Single-target |
 
-- **Deck** (15 cards): Strike ×4, Perfected Strike (Royally Approved) ×3, Stone Armor, Defend ×3, Bash, Setup Strike, Ashen Strike, Hellraiser
+- **Deck** (13 cards): Strike ×4, Stone Armor, Defend ×3, Bash, Perfected Strike (Royally Approved), Setup Strike, Ashen Strike, Hellraiser
 - **Deck note**: counted over the turns before the first shuffle (the script notes: first shuffle on turn 6)
 - **Relics**: Burning Blood, Neow's Blessing, Royal Stamp, Shuriken
 - **Ascension / Dread changes**: Ascension 8: Stone Armor; Ascension 9: Perfected Strike; Ascension 9: Setup Strike; Ascension 8: Gorget
@@ -347,7 +347,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 
 > 时候未到
 > 每当你的格挡将要因回合开始而消失时，它们将抵消等量灾厄。
-> 恐惧模式：**上面这一条照旧**，但「回合结束时用格挡和宠物紧急抵消灾厄」的保护**不再存在**。
+> 恐惧模式：上面这一条照旧，但「回合结束时用格挡和宠物紧急抵消灾厄」的保护不再存在。
 
 | Turn | Plays | Not played | Note |
 |:---:|---|---|---|
@@ -565,7 +565,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | AoE burst turns | None |
 | Special effect type | Single-target |
 
-- **Deck** (27 cards): Speedster+, Strike ×5, Defend ×6, Prepared+ ×2, Flick-Flack, Afterimage, Acrobatics, Ricochet, Survivor, Untouchable, Clumsy, Master Planner+, Piercing Wail, Guilty, Backflip, Neutralize, Hidden Daggers
+- **Deck** (26 cards): Speedster+, Strike ×5, Defend ×5, Prepared+ ×2, Flick-Flack, Afterimage, Acrobatics, Ricochet, Survivor, Untouchable, Clumsy, Master Planner+, Piercing Wail, Guilty, Backflip, Neutralize, Hidden Daggers
 - **Deck note**: counted over the turns before the first shuffle (the script notes: first shuffle on turn 6)
 - **Relics**: Ring of the Snake, Neow's Blessing, Shuriken, War Paint
 - **Ascension / Dread changes**: Ascension 8: Neutralize; Ascension 9: Flick-Flack; Ascension 9: Ricochet
@@ -584,7 +584,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | Turn | Plays | Not played | Note |
 |:---:|---|---|---|
 | 1 | Speedster+ | Strike (no energy), Strike (no energy), Defend (no energy), Defend (no energy) | Speedster + (2 energy); Strike ×2, Defend ×2 no energy |
-| 2 | Prepared+, Strike, Defend | Flick-Flack (0 energy)upgrades from A9 (discarded), Afterimage (discarded), Defend (discarded) | Multiplayer: Prepared+ (discards Sneaky+ and Flick-Flack), Sneaky+ (Sly), Flick-Flack, Strike, Defend |
+| 2 | Prepared+, Flick-Flack, Strike, Defend | Afterimage (no energy), Defend (discarded) | multiplayer: Prepared+ discards "Sneaky+" and "Flick-Flack" instead; Sneaky+ (Sly) is then played, everything else as in single player |
 | 3 | Acrobatics, Survivor | Ricochet (0 energy)upgrades from A9 (discarded), Untouchable (0 energy) (discarded), Strike (no energy), Clumsy (unplayable (curse / status)) | — |
 | 4 | Master Planner+, Piercing Wail | Guilty (unplayable (curse / status)) | — |
 | 5 | Backflip, Prepared+, Defend, Neutralize, Hidden Daggers | Strike (discarded), Defend (discarded) | — |
@@ -803,7 +803,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | AoE burst turns | 6, 9, 10 |
 | Special effect type | Self |
 
-- **Deck** (38 cards): Boot Sequence, Defragment, Rainbow+ ×2, Capacitor, Hailstorm, Thunder, Fusion+ ×2, Glasswork ×2, Defend ×7, Coolant, Greed, Hotfix+ ×4, Hologram+ ×2, Doubt ×2, Synchronize ×2, Barrage, Compile Driver, Bloodletting, Blur, Summon Forth, Defy, Tesla Coil, Sovereign Blade
+- **Deck** (37 cards): Boot Sequence, Defragment, Rainbow+ ×2, Capacitor, Hailstorm, Thunder, Fusion+ ×2, Glasswork ×2, Defend ×7, Coolant, Greed, Hotfix+ ×4, Hologram+ ×2, Doubt ×2, Synchronize ×2, Barrage, Compile Driver, Bloodletting, Blur, Summon Forth, Defy, Tesla Coil
 - **Deck note**: counted over the turns before the first shuffle (the script marks no shuffles; estimated from deck size ÷ cards drawn per turn: first shuffle on turn 11)
 - **Relics**: Cracked Core, Neow's Blessing, Oddly Smooth Stone, Prismatic Gem, War Paint
 - **Ascension / Dread changes**: Ascension 8: Boot Sequence; Ascension 8: Coolant; Ascension 9: Hailstorm; Ascension 9: Thunder
@@ -875,7 +875,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | Turn | Plays | Not played | Note |
 |:---:|---|---|---|
 | 1 | Rupture, Blood Wall, Body Slam+ | — | — |
-| 2 | Not Yet, Brand | Strike (burned) | Not Yet (multiplayer: swapped for Tank), Brand; Strike is Exhausted by Brand (not played) |
+| 2 | Not Yet, Brand | Strike (burned) | multiplayer: "Not Yet" is replaced with "Tank" |
 | 3 | Strike, Strike, Defend | — | — |
 | 4 | Iron Wave, Breakthrough, Defend | — | — |
 | x | Strike, Strike, Defend | — | — |
@@ -946,7 +946,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | AoE burst turns | None |
 | Special effect type | Single-target |
 
-- **Deck** (26 cards): Delay+, Automation+, Dirge, Severance ×2, Defend ×3, Grave Warden+, Reanimate, Death March, The Scythe, Defy, Shame, Soul ×4, Wisp, Graveblast+, Soul Storm, Melancholy, Devour Life+, Spur, Danse Macabre, Unleash
+- **Deck** (21 cards): Delay+, Automation+, Dirge, Severance ×2, Defend ×3, Grave Warden+, Reanimate, Death March, The Scythe, Defy, Shame, Wisp, Graveblast+, Melancholy, Devour Life+, Spur, Danse Macabre, Unleash
 - **Deck note**: counted over the turns before the first shuffle (the script notes: first shuffle on turn 6)
 - **Relics**: Bound Phylactery, Neow's Blessing, War Paint, Ectoplasm, Bag of Preparation, Belt Buckle
 - **Ascension / Dread changes**: Ascension 8: Danse Macabre; Ascension 8: Defy; Ascension 9: Severance; Ascension 9: Soul Storm
@@ -1012,7 +1012,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | 1 | Strike, Fear | Demesne (no energy) | Strike, Fear; Demesne (no energy) |
 | 2 | Defy, Defend | Defend (no energy) | — |
 | 3 | Defile, Friendship | Parse (no energy) | — |
-| 4 | Banshee's Cry (3 energy), Wisp | Strike (no energy) | — |
+| 4 | Wisp, Banshee's Cry (3 energy) | Strike (no energy) | — |
 | 5 | Lethality, Pull from Below, Defend | — | — |
 | 6 | Spirit of Ash, Enfeebling Touch, Defend | — | — |
 | x | Banshee's Cry (0 energy), Defy, Defend | — | — |
@@ -1065,7 +1065,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 
 **Special effect**
 
-> 蕾忍的**蕾克拉**和**辉星**锁定为**999**。每当他受到**攻击牌**的伤害时，他随机丢弃**1**张手牌并抽**1**张牌。「哈姆杀所有」对蕾忍自己无效。
+> 蕾忍的蕾克拉和辉星锁定为999。每当他受到攻击牌的伤害时，他随机丢弃1张手牌并抽1张牌。「哈姆杀所有」对蕾忍自己无效。
 
 > **No fixed script**: this boss plays from a **real deck** (her own draw pile / hand / discard pile,
 > which you can click open). Every turn she really draws, discards and plays, and what she plays is decided
@@ -1091,7 +1091,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | Special effect type | Global |
 | Ramp-up | Slow |
 
-- **Deck** (16 cards): Sovereign Blade, Cloak of Stars, Defend ×3, Furnace, Venerate, Know Thy Place, Crush Under, Parry, Falling Star, Seeking Edge, Convergence, Sword Sage+, Strike, Beat into Shape
+- **Deck** (15 cards): Cloak of Stars, Defend ×3, Furnace, Venerate, Know Thy Place, Crush Under, Parry, Falling Star, Seeking Edge, Convergence, Sword Sage+, Strike, Beat into Shape
 - **Deck note**: counted over the turns before the first shuffle (the script notes: first shuffle on turn 6)
 - **Relics**: Divine Right, Neow's Blessing, Fencing Manual, Pael's Legion, Mini Regent
 - **Ascension / Dread changes**: Ascension 8: I Am Invincible; Ascension 8: Parry; Ascension 9: Furnace
@@ -1113,11 +1113,11 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | 2 | Furnace, Venerate, Know Thy Place | — | — |
 | 3 | Crush Under, Parry, Falling Star | — | — |
 | 4 | Seeking Edge, Convergence | Sword Sage+ (intent only) | — |
-| 5 | Sword Sage+, Strike, Beat into Shape | Defend (no energy), I Am Invincibleauto (intent only) | Invincible sits exactly on top of the draw pile when his turn ends, so it is played for free. |
+| 5 | Sword Sage+, Strike, Beat into Shape, I Am Invincibleauto | Defend (no energy) | Invincible sits exactly on top of the draw pile when his turn ends, so it is played for free. |
 | x | Crush Under, Defend | Defend (no energy) | Shuffle. |
 | x+1 | Sovereign Blade, Cloak of Stars | Defend (no energy) | Sovereign Blade (Forge already stacked high), Cloak of Stars (+1 Strength); Defend has no energy |
 | x+2 | Venerate, Convergence, Falling Star | — | — |
-| x+3 | Strike, Strike, Beat into Shape | I Am Invincibleauto (intent only) | Strike, Strike, Forged Form. Invincible lands on top of the draw pile right at the end of his turn ⇒ free-played |
+| x+3 | Strike, Strike, Beat into Shape, I Am Invincibleauto | — | Strike, Strike, Forged Form. Invincible lands on top of the draw pile right at the end of his turn ⇒ free-played |
 
 <a id="REGENT_KING"></a>
 
@@ -1139,7 +1139,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | Special effect type | Global |
 | Team debuff power | Strong |
 
-- **Deck** (22 cards): The Sealed Throne+, Monarch's Gaze, Clumsy ×2, Photon Cut+, Kingly Punch ×2, Kingly Kick ×3, Defend ×2, Strike ×3, Cloak of Stars, Royalties, Royal Gamble, Decisions, Decisions, Summon Forth, Alignment, Sovereign Blade
+- **Deck** (18 cards): The Sealed Throne+, Monarch's Gaze, Clumsy ×2, Photon Cut+, Defend ×2, Strike ×3, Cloak of Stars, Royalties, Royal Gamble, Decisions, Decisions, Summon Forth, Alignment, Kingly Punch, Kingly Kick
 - **Deck note**: counted over the turns before the first shuffle (the script notes: first shuffle on turn 7)
 - **Relics**: Divine Right, Neow's Blessing, Gorget, Dusty Tome, Red Mask
 - **Ascension / Dread changes**: Ascension 8: Cosmic Indifference; Ascension 9: Summon Forth; Ascension 8: Orichalcum; Ascension 9: Mr. Struggles; Dread upgrade Monarch's Gaze
@@ -1161,14 +1161,14 @@ a swap only matches "act + boss + original card", so only designs whose script r
 |:---:|---|---|---|
 | 1 | The Sealed Throne+, Monarch's Gaze | Clumsy (unplayable (curse / status)) | — |
 | 2 | Photon Cut+, Kingly Punch | Kingly Kick (3 energy) (kept in hand), Defend (no energy), Strike (no energy) | — |
-| 3 | Kingly Kick (2 energy), Cloak of Stars | Strike (no energy), I Am Invincibleauto (intent only) | Invincible sits exactly on top of the draw pile when his turn ends, so it is played for free. |
+| 3 | Kingly Kick (2 energy), Cloak of Stars, I Am Invincibleauto | Strike (no energy) | Invincible sits exactly on top of the draw pile when his turn ends, so it is played for free. |
 | 4 | Royalties, Defend, Royal Gamble | — | — |
-| 5 | Decisions, Decisions, Summon Forth, Alignment, Sovereign Blade | Cosmic Indifferenceauto (intent only), Clumsy (unplayable (curse / status)), I Am Invincibleauto (intent only) | Decisions, Decisions (plays Cosmic Indifference 3 times: put back on top Kingly Kick/ Kingly Punch/ I Am Invincible), Summon Forth, Alignment, Sovereign Blade, Clumsy (Curse, unplayable); I Am Invincible free-played at end of turn |
+| 5 | Cosmic Indifference, Glow, Gather Light, Refine Blade | — | Cosmic Indifference is replayed by "Decisions, Decisions" and therefore counts as played |
 | 6 | Kingly Punch, Kingly Kick (1 energy) | Strike (no energy) | — |
 | x | Summon Forth, Alignment, Sovereign Blade | — | Shuffle. |
 | x+1 | Defend, Defend | Strike (no energy) | — |
 | x+2 | Kingly Punch, Cloak of Stars, Kingly Kick (0 energy) | — | — |
-| x+3 | Cosmic Indifference, Photon Cut+, Kingly Kick (0 energy) | I Am Invincibleauto (intent only), Strike (no energy), Strike (no energy) | Invincible sits exactly on top of the draw pile when his turn ends, so it is played for free. |
+| x+3 | Cosmic Indifference, Photon Cut+, Kingly Kick (0 energy), I Am Invincibleauto | Strike (no energy), Strike (no energy) | Invincible sits exactly on top of the draw pile when his turn ends, so it is played for free. |
 
 <a id="REGENT_MINION"></a>
 
@@ -1296,7 +1296,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | AoE burst turns | None |
 | Special effect type | Self |
 
-- **Deck** (28 cards): Backstab, Piercing Wail ×2, Bullet Time ×4, Leading Strike, Strike, Defend, Dagger Spray, Dash, Blade Dance, Slice, Sucker Punch, Tracking ×3, Anticipate, Dodge and Roll, Cloak and Dagger, Clumsy ×2, Injury, Distraction, Untouchable, Ultimate Defend, Murder
+- **Deck** (23 cards): Backstab, Piercing Wail ×2, Leading Strike, Strike, Defend, Dagger Spray, Dash, Blade Dance, Slice, Sucker Punch, Anticipate, Dodge and Roll, Cloak and Dagger, Clumsy ×2, Injury, Distraction, Untouchable, Ultimate Defend, Murder, Tracking, Bullet Time
 - **Deck note**: counted over the turns before the first shuffle (the script marks no shuffles; estimated from deck size ÷ cards drawn per turn: first shuffle on turn 5)
 - **Relics**: Ring of the Snake, Neow's Blessing, Bread, Anchor, Snecko Eye, Mr. Struggles, Cloak Clasp
 - **Ascension / Dread changes**: Ascension 8: Ultimate Defend; Ascension 8: Dodge and Roll; Ascension 9: Dagger Spray; Ascension 9: Dash
@@ -1497,7 +1497,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | Special effect type | Self |
 | Team buff power | Strong |
 
-- **Deck** (5 cards): Metamorphosis, Distraction, Dualcast, Mad Science, Doubt
+- **Deck** (9 cards): Metamorphosis, Distraction, Dualcast, Mad Science, Doubt, Feeding Frenzy, Hotfix, Defend (Spiral), Strike
 - **Deck note**: counted over the turns before the first shuffle (the script marks no shuffles; estimated from deck size ÷ cards drawn per turn: first shuffle on turn 4)
 - **Relics**: Oddly Smooth Stone, Neow's Blessing, Tea of Discourtesy, Pumpkin Candle, Gold-Plated Cables, Anchor, Wongo Customer Appreciation Badge, Choices Paradox, Big Mushroom, Royal Poison, Emotion Chip
 - **Ascension / Dread changes**: Ascension 8: Defend; Ascension 9: Feeding Frenzy
@@ -1705,8 +1705,8 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | AoE burst turns | 8 |
 | Special effect type | Single-target |
 
-- **Deck** (20 cards): Enthralled, Offering+, Corruption+, Armaments+, Primal Force+, Giant Rock+ ×4, Headbutt, Feel No Pain, Flame Barrier, Defend ×4, True Grit+, Howl from Beyond, Iron Wave, Strike
-- **Deck note**: counted over the turns before the first shuffle (the script notes: first shuffle on turn 6)
+- **Deck** (4 cards): Strike, Strike (被Shifting为Giant Rock) ×2, Bash (被Shifting为Giant Rock)
+- **Deck note**: the 1st Strike is not turned into a boulder; it appears on turns 5 and 8
 - **Relics**: Burning Blood, Neow's Blessing, Gorget, Dusty Tome, Anchor, Blood-Soaked Rose, Permafrost, Royal Stamp
 - **Ascension / Dread changes**: Ascension 8: Feel No Pain; Ascension 9: Howl from Beyond; Ascension 8: Orichalcum; Ascension 9: Vajra
 
@@ -1846,7 +1846,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | Special effect type | Self |
 | Team debuff power | Strong |
 
-- **Deck** (18 cards): Snap, Bodyguard, Pull Aggro ×3, Sic 'Em, Flatten, Rattle, Friendship, Unleash, Spur ×2, Lethality, High Five, Clumsy, Afterlife ×2, Danse Macabre
+- **Deck** (15 cards): Snap, Bodyguard, Sic 'Em, Flatten, Rattle, Pull Aggro, Friendship, Unleash, Lethality, High Five, Spur, Clumsy, Afterlife ×2, Danse Macabre
 - **Deck note**: counted over the turns before the first shuffle (the script notes: first shuffle on turn 6)
 - **Relics**: Phylactery Unbound, Neow's Blessing, Bone Flute, Touch of Orobas, Razor Tooth, Sai, Bookmark
 - **Ascension / Dread changes**: Ascension 8: Danse Macabre; Ascension 8: Afterlife; Ascension 9: Lethality; Ascension 8: Intimidating Helmet; Dread upgrade Calcify
@@ -2020,7 +2020,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 - **Character / Act**: Regent · Act 3
 - **Console**: `fight REGENT_STAR_BOSS_ENCOUNTER`
 - **Death message**: {character} was ground into dust by the **Regent**'s glittering stars.
-- **HP**: **555** ｜ **Energy**: 3 ｜ **Hand**: 6 ｜ **Loop**: turns 4–7 loop
+- **HP**: **555** ｜ **Energy**: 3 ｜ **Hand**: 6 ｜ **Loop**: turns 5–8 loop
 **Ability panel**
 
 | Item | Value |
@@ -2054,11 +2054,11 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | 1 | Black Hole+, Glow+, Convergence+, Astral Pulse | — | — |
 | 2 | Solar Strike+, Defend, Jack of All Trades+, Omnislice, Kingly Punch | Ultimate Defend (no energy) | — |
 | 3 | Cloak of Stars, Salvo, Defend | — | In Dread mode this Defend and next turn's Hidden Cache+ swap places |
-| x | Hidden Cache+ | Normality (unplayable (curse / status)), Seven Stars (not enough Stars) | In Dread mode, because Hidden Cache+ was played last turn, Seven Stars has enough Stars to be played this turn |
-| x+1 | Glow+, Convergence+, Ultimate Defend, Astral Pulse | — | — |
-| x+2 | Omnislice, Kingly Punch, Cloak of Stars, Defend | — | — |
-| x+3 | Salvo, Hidden Cache+, Solar Strike+ | — | Sword Rain, Hidden Cache +, Solar Strike + |
-| x+4 | Seven Stars, Defend | Normality (unplayable (curse / status)) | — |
+| 4 | Hidden Cache+ | Normality (unplayable (curse / status)), Seven Stars (not enough Stars) | In Dread mode, because Hidden Cache+ was played last turn, Seven Stars has enough Stars to be played this turn |
+| x | Glow+, Convergence+, Ultimate Defend, Astral Pulse | — | — |
+| x+1 | Omnislice, Kingly Punch, Cloak of Stars, Defend | — | — |
+| x+2 | Salvo, Hidden Cache+, Solar Strike+ | — | Sword Rain, Hidden Cache +, Solar Strike + |
+| x+3 | Seven Stars, Defend | Normality (unplayable (curse / status)) | — |
 
 <a id="REGENT_CHOICE"></a>
 
@@ -2079,7 +2079,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | AoE burst turns | 2, 6, 10, 12 |
 | Special effect type | Single-target |
 
-- **Deck** (21 cards): Child of the Stars, Venerate+, Royalties, Decisions, Decisions+ (Royally Approved) ×4, Heavenly Drill, Sovereign Blade ×2, Big Bang, Glow, Gather Light, Radiate, Refine Blade, Parry, Stardust, Convergence+, Defend, Hidden Cache, Strike
+- **Deck** (16 cards): Child of the Stars, Venerate+, Royalties, Heavenly Drill, Big Bang, Glow, Gather Light, Radiate, Refine Blade, Parry, Stardust, Convergence+, Defend, Hidden Cache, Strike, Decisions, Decisions+ (Royally Approved)
 - **Deck note**: counted over the turns before the first shuffle (the script notes: first shuffle on turn 5)
 - **Relics**: Divine Right, Neow's Blessing, Bag of Preparation, Burning Sticks, Glass Eye, Fencing Manual, Royal Stamp, Sai, Lantern
 - **Ascension / Dread changes**: Ascension 8: Child of the Stars; Ascension 8: Gather Light; Ascension 9: Refine Blade; Ascension 9: Shockwave
@@ -2185,7 +2185,7 @@ a swap only matches "act + boss + original card", so only designs whose script r
 | Team debuff power | Average |
 | Durability | Very high |
 
-- **Deck** (21 cards): Leg Sweep, Survivor, Decay, Piercing Wail, Precise Cut, Defend ×2, Nightmare+, Alchemize+ (Soul) ×4, Neutralize, Serpent Form, Footwork, Burst, Blur, Anticipate, Toric Toughness, Fisticuffs, Deflect
+- **Deck** (18 cards): Leg Sweep, Survivor, Decay, Piercing Wail, Precise Cut, Defend ×2, Nightmare+, Neutralize, Serpent Form, Alchemize+ (Soul), Footwork, Burst, Blur, Anticipate, Toric Toughness, Fisticuffs, Deflect
 - **Deck note**: counted over the turns before the first shuffle (the script notes: first shuffle on turn 5)
 - **Relics**: Ring of the Snake, Neow's Blessing, Reptile Trinket, Alchemical Coffer, Potion Belt, White Beast Statue, Delicate Frond, Paper Krane, Lantern, Chandelier
 - **Ascension / Dread changes**: Ascension 8: Neutralize; Ascension 9: Precise Cut; Ascension 9: Fisticuffs; Dread upgrade Serpent Form
