@@ -1,4 +1,4 @@
-﻿{
+{
     "BOSS_SYNC_POWER.title":  "Synchronize",
     "BOSS_SYNC_POWER.description":  "Whenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nThe first time you draw a Status card each turn, Exhaust it, draw 1 card and gain 1 Energy.\nWARNING: Smokestack and Letter Opener deal sourceless damage - a pet with \"Die for You or Vapi Loyalty\" will not absorb it for you.",
     "DEVIATION_POWER.title":  "Biased Cognition",
@@ -100,6 +100,8 @@
     "BOSS_WELL_LAID_PLANS_POWER.description_dread":  "The Silent retains the first card costing 3 Energy she draws each turn.\nHer [gold]Murder[/gold] now grows in damage with every card she draws, without needing to be retained in hand.\nWarning: Mr. Snuggles deals unblockable, sourceless damage; pets with Die For You do not absorb it.  Pets with Vapi Loyalty will not take it for you either.",
     "BREW_MOD_POWER.description_dread":  "The Silent keeps her starting potion slots and uses potions in combat.\nWhenever she would lose HP while she has Block, Block equal to that amount is consumed instead.\nTriggering Fairy in a Bottle removes all her debuffs.\nHer [gold]Serpent Form[/gold] is upgraded (it deals more damage per trigger).\nWarning: Explosive Potion and Serpent Form deal sourceless damage; pets with Die For You do not absorb it.  Pets with Vapi Loyalty will not take it for you either.",
     "BOSS_COOLANT_POWER.description_dread":  "At the start of combat, add 1 Luminesce to your hand.\nAt the end of your turn, if a Luminesce is still in your hand, no Dark orb of the Defect triggers its passive this turn.",
+    "BOSS_RAT_PACK_POWER.title":  "Rat Pack",
+    "BOSS_RAT_PACK_POWER.description":  "At the start of combat, 3 Two-Tailed Rats fight on your side for a chance at the Defect's Chosen Cheese: they take unblocked damage in your place (priority: Wuppy > Rats > Osty), and the Defect's Dark orbs target them first.\nThey count as your pets and have Die for You, Flawless and Guarded; area-of-effect cards do not hit them an extra time.\nTheir HP and intents match the vanilla Two-Tailed Rat (they scale with Ascension) and they call for backup - the new rats join you as pets as well.\nThey act after all players' turns end and before the enemies' turns start.\nWhen the Defect's Sunder kills a pet, it still grants her energy.\nIf any player also has Chosen Cheese, they turn on them once the Defect is defeated; otherwise they vanish when she is defeated.",
     "SYNTHESIS_POWER.description_dread":  "The Defect gains 5 Artifact at the start of combat.",
     "SYNTHESIS_DREAD_POWER.description_dread":  "The Defect gains 5 Artifact at the start of combat.",
     "DEVIATION_POWER.description_dread":  "Whenever you play a non-Derived Power card, the Defect gains 1 Focus; its Strength and Focus are always equal.\nWARNING: Hailstorm deals sourceless damage - a pet with \"Die for You or Vapi Loyalty\" will not absorb it for you.",

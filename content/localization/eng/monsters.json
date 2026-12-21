@@ -1,4 +1,4 @@
-﻿{
+{
     "DEFECT_BOSS.status":  "State Machine\nWhenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nThe first time you draw a Status card each turn, Exhaust it, draw 1 card and gain 1 Energy.\nWARNING: Smokestack and Letter Opener deal sourceless damage - a pet with \"Die for You or Vapi Loyalty\" will not absorb it for you.",
     "DEFECT_BOSS.status_dread":  "State Machine\nWhenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nWARNING: Smokestack and Letter Opener deal sourceless damage - a pet with \"Die for You or Vapi Loyalty\" will not absorb it for you.",
     "IRONCLAD_BOSS.name":  "The Ironclad",
@@ -33,6 +33,7 @@
     "DEFECT_BOSS.special_dread":  "Biased Cognition\nWhenever you play a Power card other than Ceremony or Burning Study, the Defect gains 1 Focus, and its Strength and Focus are always equal (a change in one applies to the other).\nWARNING: Hailstorm deals sourceless damage - a pet with \"Die for You or Vapi Loyalty\" will not absorb it for you.",
     "DEFECT_BOSS.dark":  "Coolant\nAt the start of combat, add 2 Luminesce to your draw pile and hand.\nAt the end of your turn, if a Luminesce is still in your hand, none of the Defect\u0027s Dark orbs trigger their passive this turn.",
     "DEFECT_BOSS.dark_dread":  "Coola\nAt the start of combat, add 1 Luminesce to your hand.\nAt the end of your turn, if a Luminesce is still in your hand, no Dark orb of the Defect triggers its passive this turn.",
+    "DEFECT_BOSS.rats":  "Rat Pack\nAt the start of combat, 3 Two-Tailed Rats fight on your side for a chance at the Defect's Chosen Cheese: they take unblocked damage in your place (priority: Wuppy > Rats > Osty), and the Defect's Dark orbs target them first.\nThey count as your pets and have Die for You, Flawless and Guarded; area-of-effect cards do not hit them an extra time.\nTheir HP and intents match the vanilla Two-Tailed Rat (they scale with Ascension) and they call for backup - the new rats join you as pets as well.\nThey act after all players' turns end and before the enemies' turns start.\nWhen the Defect's Sunder kills a pet, it still grants her energy.\nIf any player also has Chosen Cheese, they turn on them once the Defect is defeated; otherwise they vanish when she is defeated.",
     "DEFECT_BOSS.synthesis":  "Synthesis\nThe Defect gains 3 Artifact at the start of combat.",
     "DEFECT_BOSS.synthesis_dread":  "Synthesis\nThe Defect gains 5 Artifact at the start of combat.",
     "IRONCLAD_BOSS.anger":  "Inflamed Crowd (Global)\nWhenever the Ironclad plays Anger, a copy of Anger is also added to every player\u0027s discard pile.\nWhenever a player plays Anger, the Ironclad loses {Loss} Strength this turn.",

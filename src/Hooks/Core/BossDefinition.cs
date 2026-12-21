@@ -338,6 +338,17 @@ public sealed class BossDefinition
     ///   现在改成「起始血量 + (Hp[幕] − Hp[0])」⇒ 第三幕 = 66 + 31 = 97 ⇒ 97 + 480 = **577**（涅奥 120/180 之后）。
     ///   其它 Boss 的数组各幕都等于基础血量 ⇒ 加成 0，行为完全不变。
     /// </summary>
+    /// <summary>
+    /// **遗物给的额外最大生命值**（按幕，0 起；变体接管这一幕时不算 —— 和上面那段「逐幕加成」同一个闸门）。
+    ///
+    /// ★ v0.2.1531（用户 2026-12-21，重做黑球机）：「**天选芝士**是局外成长遗物，你把故障机器人的
+    ///   血上限 +7 就可以。你再给它加个**梨**，血上限再额外 +10」——
+    ///   这两件在原版都是「拾起时 +最大生命值」的局外遗物（`AfterObtained`），影子玩家收不到那个钩子 ⇒
+    ///   照「布质果实」的先例直接算进血量。但 `Hp[]` 数组只能表达「相对第 1 幕的**增量**」
+    ///   （第 1 幕永远取角色基础值），所以新增这一列。
+    /// </summary>
+    public int[] RelicHpByAct = new int[4];
+
     public int HpForAct(int act)
     {
         int idx = Clamp(act, Hp.Length);
@@ -357,6 +368,14 @@ public sealed class BossDefinition
         int extra = (!variantTakesOver && perAct > 0 && baseRow > 0 && perAct > baseRow)
             ? perAct - baseRow
             : 0;
+
+        // ★ v0.2.1531：遗物给的额外最大生命值（天选芝士 +7 / 梨 +10 …）。变体接管这一幕时不算。
+        try
+        {
+            if (!variantTakesOver && RelicHpByAct != null && idx < RelicHpByAct.Length)
+                extra += Math.Max(0, RelicHpByAct[idx]);
+        }
+        catch { /* 忽略：不影响原有血量 */ }
 
         try
         {

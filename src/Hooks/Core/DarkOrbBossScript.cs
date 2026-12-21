@@ -8,19 +8,23 @@ using CharacterBosses.Relics;
 namespace CharacterBosses.Core;
 
 /// <summary>
-/// 第一幕「**黑球机**」（故障机器人 · 暗黑充能球轴）—— 用户 2026-10-26 的设计稿。
+/// 第一幕「**黑球机**」（故障机器人 · 暗黑充能球轴）—— **v0.2.1531 全面重做**（用户 2026-12-21 口述，
+/// 逐字原话见 `docs/plans/boss-defect-blackorb-redo.md` §1）。
 ///
-/// 特殊效果「**冷却剂**」：战斗开始时给**被她锁定的那位玩家** **1 张「冷光」**（只进手牌，
-/// 用户 2026-10-31「增强黑球机」把原来的 2 张/手牌+抽牌堆削成 1 张/手牌）；
-/// 玩家回合结束时手里还留着冷光，故障机器人的**所有暗黑充能球本回合不使用被动**（见 <c>Powers/BossCoolantPower</c>）。
-/// 冷光是 0 费 Token 技能「获得能量」⇒ 打掉它就能白拿能量，代价是她这回合的黑球不打人。
+/// 旧的「冷却剂」特殊效果整条删掉，换成「**群起攻之**」（`Powers/BossRatPackPower.cs`）：
+/// 战斗开始时 3 只双尾鼠为了她那块「天选芝士」来**帮玩家**（= 玩家的宠物）；
+/// 玩家身上也有天选芝士的话，她倒下后它们就转过来打玩家。
 ///
-/// 每回合能量（用户稿里的「没费」都按这套账对得上）：
-///   角色基础 3 − 涅奥的祝福 1 − **面包**（第 1 回合 -2、其余回合 +1）
-///   ⇒ 第 1 回合 = **0**（2026-10-27 削弱：**去掉灯笼**，所以没有那 +1），第 2 回合起 = **3**。
-/// 直接写进剧本（和其它 Boss 一样），免得被遗物钩子的实现细节影响意图。
+/// 能量账（每回合基础 = 定义 3 − 涅奥的祝福 1 = **2**；新遗物表里已经没有低语耳环了）：
+///   · **充电**（`ChargeBattery`）下回合 +1 能量 ⇒ 第 2 / 7 / 9 回合的起始能量是 **3**；
+///   · **超临界态**（`Supercritical`，0 费）+4 能量 ⇒ 第 3 回合 2+4=6；
+///   · **双倍能量+**（`DoubleEnergy` 升级后 **0 费**）把当时能量翻倍 ⇒ 第 5 回合 2→4；
+///   · **分离**（`Sunder`，3 费）**击杀宠物 → +3 能量**（原版 Fatal 效果）⇒
+///     第 2 / 7 / 9 回合里它打死一只双尾鼠之后，后面那些「有费就出」的牌（双持 1、缓冲+ 2、打击 1）才付得起。
+///     ⚠ 「击杀宠物也算击杀」这条：`BossRatPackPower`（双尾鼠是我们的**玩家宠物**）在规划期由
+///     `BossScriptPlanner` 认「场上有双尾鼠 ⇒ 分离 +3 能量」，意图与伤害预览跟着一起变（用户要求）。
 ///
-/// 循环：第 **5～7** 回合。
+/// 循环：**7～10** 回合。
 /// </summary>
 public static class DarkOrbBossScript
 {
@@ -28,92 +32,116 @@ public static class DarkOrbBossScript
     {
         var turns = new List<BossTurn>
         {
-            // 1：能量 **0**（3 −1 涅奥 −2 面包；用户 2026-10-27 去掉灯笼之后就没有 +1 了）
-            //    ⇒ 只有 0 费的「启动流程」打得出去，冰川(2)、打击(1) 都打不出
-            // ⚠ 必须用 `ForceZeroEnergy` 而不是 `Energy = 0`（后者等于「不覆盖」，见 BossTurn.Energy 注释）：
-            //   否则规划期按 2 费算，会把 2 费的「冰川/休眠」预告成会打出（用户 2026-10-29 实测）。
-            new BossTurn
-            {
-                Note = "启动流程（0 费，10 格挡）；冰川、打击都没费",
-                Energy = 0,
-                ForceZeroEnergy = true,
-                Cards = new List<ScriptCard> { C<BootSequence>(), C<Glacier>(), C<StrikeDefect>() },
-            },
+            // 1：启动流程(0) + 漆黑(1) + 充电(1) = 2
+            Turn("启动流程、漆黑（生成黑暗球）、充电（下回合 +1 能量）", 1,
+                C<BootSequence>(), C<Darkness>(), C<ChargeBattery>()),
 
-            // 2：防御(1) + 眼部攻击(0) + 热修复(0)。眼部攻击打出前她会先拿到「眼部攻击」buff
-            // ★ v0.2.1395（用户 2026-12-18：「削弱黑球机，移除其数据磁盘，飞跃换成防御。进阶 8 仅获得不安油灯」）：
-            //   飞跃 → 防御（原版 Defect 基础防御 DefendDefect，1 费 5 格挡）
-            Turn("防御、眼部攻击（打出前她会获得「眼部攻击」buff）、热修复（本回合 +2 集中）", 2, 3,
-                C<DefendDefect>(), C<GoForTheEyes>(), C<Hotfix>()),
+            // 2：起始 3 能量（上回合充电 +1）
+            //    分离(3) → 击杀一只双尾鼠 +3 → 双持(1) → 缓冲+(2) → 第二张缓冲+ 没费不出
+            Turn("分离（击杀双尾鼠 +3 能量）、双持（复制缓冲+，有费就出）、缓冲+（有费就出）；第二张缓冲+不出", 2,
+                C<Sunder>(), C<DualWield>(wouldPlayIfEnergy: true), C<MegaCrit.Sts2.Core.Models.Cards.Buffer>(true, wouldPlayIfEnergy: true),
+                C<MegaCrit.Sts2.Core.Models.Cards.Buffer>(true, holdInstead: true)),
 
-            // 3：空值(2) + 笨拙（诅咒，打不出）+ 防御(1)
-            Turn("空值（10 伤 + 虚弱 + 生 1 个黑球）、笨拙（诅咒，打不出）、防御", 3, 3,
-                C<Null>(), C<Clumsy>(), C<DefendDefect>()),
+            // 3：超临界态(0，+4) → 漆黑(1) → 分离(3)
+            Turn("超临界态（+4 能量）、漆黑、分离", 3,
+                C<Supercritical>(), C<Darkness>(), C<Sunder>()),
 
-            // 4：遗传算法（16 点格挡，剧本写死）+ 弹回(1) + 趁势打击(1)
-            Turn("遗传算法（16 点格挡）、弹回、趁势打击（打出后这张牌降为 0 费）", 4, 3,
-                C<GeneticAlgorithm>(blockOverride: 16), C<Rebound>(), C<MomentumStrike>()),
+            // 4：热修复(0，本回合 +2 集中) + 打击(1) + 光束射线(0)
+            Turn("热修复（本回合 +2 集中）、打击、光束射线", 4,
+                C<Hotfix>(), C<StrikeDefect>(), C<BeamCell>()),
 
-            // 5：趁势打击 + 双重释放 + 眼部攻击（同样先拿 buff）
-            Turn("趁势打击、冰川（2 费，6 格挡 + 2 个冰霜球）、眼部攻击（打出前获得「眼部攻击」buff）", 5, 3,
-                new() { Card = typeof(MomentumStrike), From = "deck", CostThisTurn = 0 }, C<Glacier>(), C<GoForTheEyes>()),
+            // 5：双倍能量+(0，能量翻倍 2→4) → 全息影像(1) → 分离(3)；笨拙是诅咒打不出
+            Turn("双倍能量+（能量翻倍）、全息影像、分离、笨拙（诅咒，打不出）", 5,
+                C<DoubleEnergy>(true), C<Hologram>(), C<Sunder>(), C<Clumsy>()),
 
-            // 6：空值(2) + 防御(1) ⇒ 打击没费（v0.2.1395：飞跃 → 防御）
-            Turn("空值、防御；打击没费", 6, 3,
-                C<Null>(), C<DefendDefect>(), C<StrikeDefect>()),
+            // 6：遗传算法(1，剧本写死 15 格挡) + 高速脱离(0) + 充电(1)
+            Turn("遗传算法（15 点格挡）、高速脱离（塞晕眩）、充电", 6,
+                C<GeneticAlgorithm>(blockOverride: 15), C<BoostAway>(), C<ChargeBattery>()),
 
-            // 7：弹回 + 趁势打击 + 防御
-            Turn("弹回、趁势打击、防御", 7, 3,
-                C<Rebound>(), new() { Card = typeof(MomentumStrike), From = "deck", CostThisTurn = 0 }, C<DefendDefect>()),
+            // 7：与第 2 回合同（起始 3 能量，来自第 6 回合的充电）
+            Turn("分离（击杀双尾鼠 +3 能量）、双持（复制缓冲+，有费就出）、缓冲+（有费就出）；第二张缓冲+不出", 7,
+                C<Sunder>(), C<DualWield>(wouldPlayIfEnergy: true), C<MegaCrit.Sts2.Core.Models.Cards.Buffer>(true, wouldPlayIfEnergy: true),
+                C<MegaCrit.Sts2.Core.Models.Cards.Buffer>(true, holdInstead: true)),
+
+            // 8：漆黑(1) + 充电(1) + 光束射线(0)
+            Turn("漆黑、充电、光束射线", 8,
+                C<Darkness>(), C<ChargeBattery>(), C<BeamCell>()),
+
+            // 9：高速脱离(0) → 分离(3，击杀 +3) → 打击(1)（起始 3 能量，来自第 8 回合的充电）
+            Turn("高速脱离、分离（击杀双尾鼠 +3 能量）、打击", 9,
+                C<BoostAway>(), C<Sunder>(), C<StrikeDefect>()),
+
+            // 10：漆黑(1) + 充电(1) + 晕眩（上回合高速脱离塞的状态牌，打不出）
+            Turn("漆黑、充电、晕眩（状态牌，打不出）", 10,
+                C<Darkness>(), C<ChargeBattery>(), C<Dazed>(false, "status")),
         };
 
         return new BossScript
         {
             Turns = turns,
-            LoopFrom = 5,     // 用户：「之后 5～7 循环」
-            LoopLength = 3,
+            LoopFrom = 7,     // 用户：「之后 7～10 循环」
+            LoopLength = 4,
         };
     }
 
-    /// <summary>卡组（把剧本里出现过的牌按张数收集起来，共 21 张）。</summary>
+    /// <summary>卡组（把剧本里出现过的牌按需要的张数收集起来，共 16 张）。</summary>
     public static List<Type> Deck() => new()
     {
-        typeof(BootSequence), typeof(Glacier), typeof(Glacier),
-        typeof(StrikeDefect), typeof(StrikeDefect),
-        // ★ v0.2.1395（用户 2026-12-18「削弱黑球机：飞跃换成防御」）：2 张「飞跃」→ 2 张「防御」
-        typeof(DefendDefect), typeof(DefendDefect),
-        typeof(GoForTheEyes), typeof(GoForTheEyes),
-        typeof(Hotfix),
-        typeof(Null), typeof(Null),
-        typeof(Clumsy),
-        typeof(DefendDefect), typeof(DefendDefect),
-        typeof(GeneticAlgorithm),
-        typeof(Rebound), typeof(Rebound),
-        typeof(MomentumStrike), typeof(MomentumStrike), typeof(MomentumStrike),
+        typeof(BootSequence),                 // 启动流程
+        typeof(Darkness),                     // 漆黑
+        typeof(ChargeBattery),                // 充电
+        typeof(Sunder),                       // 分离
+        typeof(DualWield),                    // 双持
+        typeof(MegaCrit.Sts2.Core.Models.Cards.Buffer), typeof(MegaCrit.Sts2.Core.Models.Cards.Buffer),       // 缓冲+ ×2（剧本里两张都是升级版）
+        typeof(Supercritical),                // 超临界态
+        typeof(Hotfix),                       // 热修复
+        typeof(StrikeDefect),                 // 打击
+        typeof(BeamCell),                     // 光束射线
+        typeof(DoubleEnergy),                 // 双倍能量+（剧本里是升级版：0 费）
+        typeof(Hologram),                     // 全息影像
+        typeof(Clumsy),                       // 笨拙（诅咒）
+        typeof(GeneticAlgorithm),             // 遗传算法
+        typeof(BoostAway),                    // 高速脱离
     };
 
     /// <summary>
-    /// 遗物（用户清单 5 件 → 2026-10-27 削弱去掉灯笼 → 2026-12-18 削弱再去掉数据磁盘，现 4 件）。
-    /// 涅奥的祝福本来就会自动带，写出来是为了状态栏顺序。
-    /// 破损核心给 1 个闪电球、共生病毒给 1 个黑暗球 —— 两者都由
-    /// <c>BossHookBridge</c> 在战斗开始时替影子玩家手动引导（原版遗物钩子到不了影子玩家）。
+    /// 遗物（用户 2026-12-21 新清单）：破损核心、涅奥的祝福、**天选芝士**、**船舵**（梨）。
+    ///   · 破损核心 `CrackedCore`：战斗开始 1 个闪电球（`BossHookBridge` 已实现）；
+    ///   · 涅奥的祝福：所有 Boss 的第 2 件（已实现，−1 能量 + 血量加成）；
+    ///   · **天选芝士 `ChosenCheese` + 梨 `Pear`**：都是「拾起时 +最大生命值」的局外遗物
+    ///     （芝士 +7 / 梨 +10，用户口径「你把故障机器人的血上限 +7…再加个梨，血上限再额外 +10」）
+    ///     ⇒ 影子玩家收不到拾起钩子，这两笔**直接算进 `BossDefs.Defect.Hp`**（第 1 幕 75 + 17 = 92），
+    ///     这里保留遗物本体只为状态栏显示；
+    ///   · **船舵 `CaptainsWheel`**：第 3 回合开始时（格挡被清掉那一刻）获得 18 点格挡 ——
+    ///     原版钩子对影子玩家不生效 ⇒ 见 `BossHookBridge.CaptainsWheelBlockAtTurnStart`。
+    ///   ★ 用户明确「**移除战纹涂料**」；旧的「面包 / 共生病毒」也随重做一起去掉。
     /// </summary>
     public static List<Type> Relics() => new()
     {
         typeof(CrackedCore),      // 破损核心：战斗开始 1 个闪电球
         typeof(NeowBlessing),     // 涅奥的祝福（已在身上时跳过）
-        typeof(Bread),            // 面包：第 1 回合 −2 能量，其余回合 +1 能量
-        typeof(SymbioticVirus),   // 共生病毒：战斗开始 1 个黑暗球
-        // ★ v0.2.1395（用户 2026-12-18「削弱黑球机，移除其数据磁盘」）：
-        //   数据磁盘（战斗开始 +1 集中，用户 2026-10-31「增强黑球机」时加的）**去掉了** ⇒ 黑球机不再有集中。
-        //   灯笼已按用户 2026-10-27「太超模，削弱」去掉（第 1 回合不再 +1 能量）
+        typeof(ChosenCheese),     // 天选芝士：血上限 +7（算在 Hp 里）
+        typeof(Pear),             // 梨：血上限 +10（算在 Hp 里）
+        typeof(CaptainsWheel),    // 船舵：第 3 回合开始获得 18 点格挡
     };
 
-    private static BossTurn Turn(string note, int turnIndex, int energy, params ScriptCard[] cards)
-        => new() { Note = string.IsNullOrWhiteSpace(note) ? string.Empty : $"{turnIndex}. {note}", Cards = new List<ScriptCard>(cards), Energy = energy };
+    private static BossTurn Turn(string note, int turnIndex, params ScriptCard[] cards)
+        => new()
+        {
+            Note = string.IsNullOrWhiteSpace(note) ? string.Empty : $"{turnIndex}. {note}",
+            Cards = new List<ScriptCard>(cards),
+            // ★ v0.2.1531：**不再写死逐回合能量** —— 新剧本的能量全部来自
+            //   充电（下回合 +1）/ 超临界态（+4）/ 双倍能量+（翻倍）/ 分离（击杀 +3）
+            //   ⇒ 交回给「本回合真实能量」（`BossScriptPlanner` 会按 pcs.Energy 起算）。
+        };
 
-    /// <summary>剧本里的一张牌。<paramref name="blockOverride"/> = 写死格挡（遗传算法要 16）。</summary>
-    private static ScriptCard C<T>(bool upgraded = false, int blockOverride = 0)
+    /// <summary>剧本里的一张牌。</summary>
+    private static ScriptCard C<T>(bool upgraded = false, string from = "deck", int blockOverride = 0,
+                                   bool wouldPlayIfEnergy = false, bool holdInstead = false)
         where T : CardModel
-        => new() { Card = typeof(T), Upgraded = upgraded, From = "deck", BlockOverride = blockOverride };
+        => new()
+        {
+            Card = typeof(T), Upgraded = upgraded, From = from, BlockOverride = blockOverride,
+            WouldPlayIfEnergy = wouldPlayIfEnergy, HoldInstead = holdInstead,
+        };
 }

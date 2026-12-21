@@ -598,6 +598,11 @@ public static class BossDefs
         // 基础血量 = 角色起始血量 75（不按幕递增）；三层 = 75 + 120 + 180 + 180 = 555
         // 能量 3 = 定义 3 + 遗物(祝福-1、低语耳环+1)
         Hp = new[] { 75, 75, 75, 75 },
+        // ★★ v0.2.1531（用户 2026-12-21，重做黑球机）：「天选芝士…你把故障机器人的血上限 +7…再加个梨，
+        //   血上限再额外 +10」⇒ 第 1 幕（黑球机）额外 **+17** 最大生命值：
+        //   75 + 17（芝士 7 + 梨 10）+ 涅奥的祝福 120 = **212**。
+        //   `Hp[]` 数组只能表达「相对第 1 幕的增量」，所以走新加的 `RelicHpByAct`（变体接管时不算 ⇒ 电球机不吃）。
+        RelicHpByAct = new[] { 17, 0, 0, 0 },
         Energy = new[] { 3, 4, 3, 5 },
         HandSize = new[] { 5, 5, 6, 6 },
         // 物理机第 4/8 回合的「超越光速」会抽 1 张牌，而剧本已经把「抽上来的那张」写好了
@@ -619,50 +624,46 @@ public static class BossDefs
             DarkOrbBossScript.Build(), ClawDefectScript.Build(), DefectScript.Build(), null,
         },
         // 特殊效果按幕区分：
-        //   · 第一幕「黑球机」= **冷却剂**（战斗开始给玩家 3 张冷光+；打出冷光 ⇒ 她的黑球这回合不打被动）
+        //   · 第一幕「黑球机」= ★★ v0.2.1531 **重做**：旧的「冷却剂」整条删掉，换成「**群起攻之**」
+        //     （3 只双尾鼠为了她那块天选芝士来帮玩家；玩家身上也有天选芝士 ⇒ 她倒下后它们转过来打玩家）。
+        //     实现见 `Powers/BossRatPackPower.cs`，文案键 `DEFECT_BOSS.rats`。
         //   · 第二幕「物理机」= 人工合成（战斗开始时获得 3 层人工制品）
         //   · 第三幕「能力机」= 偏差认知
         SpecialLocByAct = new string?[]
         {
-            "DEFECT_BOSS.dark", "DEFECT_BOSS.synthesis", "DEFECT_BOSS.special", null,
+            "DEFECT_BOSS.rats", "DEFECT_BOSS.synthesis", "DEFECT_BOSS.special", null,
         },
         SpecialPowerByAct = new Type?[]
         {
-            typeof(Powers.BossCoolantPower), typeof(Powers.SynthesisPower), typeof(Powers.DeviationPower), null,
+            typeof(Powers.BossRatPackPower), typeof(Powers.SynthesisPower), typeof(Powers.DeviationPower), null,
         },
     // ★ 2026-11-13（用户「恐惧模式的提升」）：恐惧版特殊效果（**名字与正常模式相同**、效果更强）。
     //   已做：第二幕 物理机「人工合成」= 人工制品 3 → **5** 层；未填的槽位自动退回正常模式那一份
     //   （见 BossDefinition.SpecialLocForAct / SpecialPowerForAct 里的 DreadMode.IsActive 分支）。
+    // ★★ v0.2.1531（用户 2026-12-21）：「**进阶和恐惧提升暂时不做**，我先看看强度」⇒
+    //   第一幕黑球机的恐惧槽位清空（回落到普通那份文案 / 那颗 power），恐惧升级表也照旧是空的。
     SpecialLocDreadByAct = new string?[]
     {
-        "DEFECT_BOSS.dark_dread", "DEFECT_BOSS.synthesis_dread", "DEFECT_BOSS.special_dread", null,
+        null, "DEFECT_BOSS.synthesis_dread", "DEFECT_BOSS.special_dread", null,
     },
     SpecialPowerDreadByAct = new Type?[]
     {
         null, typeof(Powers.SynthesisDreadPower), null, null,
     },
-    // ★★ v0.2.814（用户 2026-11-19：**削弱** —— 「恐惧模式下不再升级黑球机的眼部攻击。
-    //   把特殊效果的相关描述『它的眼部攻击已经升级』删除」）
-    //   ⇒ 第一幕「黑球机」的恐惧版不再把「眼部攻击」升级（`DreadUpgradesByAct[0]` 置空）。
-    //   第二幕「能力机」的恐惧版特殊效果（人工合成 3→5）不受影响。
     DreadUpgradesByAct = new List<Type>?[]
     {
         null, null, null, null,
     },
         // 进阶加成（用户设计）：
-        //   · 第一幕（黑球机，用户 2026-10-26）：进阶 8 升级「飞跃」+ 获得遗物「不安油灯」；
-        //     ★ v0.2.1395（用户 2026-12-18：「削弱黑球机，移除其数据磁盘，飞跃换成防御。进阶 8 **仅获得不安油灯**」）：
-        //       ⇒ 进阶 8 那条「飞跃+」**删掉**（飞跃这张牌已经从她身上换成防御了），
-        //       现在进阶 8 = 只获得遗物「不安油灯」（见 `AscensionRelicsByAct` 那一行）。
-        //     进阶 9 升级「趁势打击」（弹回已按用户 2026-10-27 取消）。
+        //   · 第一幕（黑球机）：★★ v0.2.1531 重做后**暂时没有任何进阶提升**（用户「进阶和恐惧提升暂时不做」）
+        //     ⇒ 旧的两条（进阶 8 遗物「不安油灯」、进阶 9 升级「趁势打击」）已删除；
+        //     「趁势打击」这张牌本身也已不在新卡组里（见 Core/DarkOrbBossScript.cs）。
         //   · 第二幕（物理机）：进阶 8 升级「启动流程」「充电」；进阶 9 升级「冷却剂」「一心化万」「超能光束」
         //     （数据磁盘已改成常备遗物，不再是进阶奖励；爪击也不再在进阶 9 升级）；
         //   · 第三幕（能力机）：进阶 8 充电、究极防御、高速脱离升级；进阶 9 多一件「数据磁盘」。
         AscensionUpgradesByAct = new List<(int, int, Type)>
         {
-            // ⚠ 黑球机（第一幕）进阶 8 **没有**升级了 —— v0.2.1395 起只有遗物「不安油灯」
-            // 黑球机进阶 9：**只有**「趁势打击」升级（用户 2026-10-27：弹回不再升级）
-            (9, 1, typeof(MomentumStrike)),                                  // 黑球机：进阶 9 趁势打击+
+            // ⚠ 黑球机（第一幕）：v0.2.1531 重做后**这一格是空的**（进阶 8/9 都不再有提升）
             (8, 2, typeof(BootSequence)),
             (8, 2, typeof(ChargeBattery)),
             (9, 2, typeof(Coolant)),
@@ -676,8 +677,8 @@ public static class BossDefs
         },
         AscensionRelicsByAct = new List<(int, int, Type, Type?)>
         {
-            // 黑球机（一层）：进阶 8 获得「不安油灯」= 每场战斗第一次给敌人上负面时，效果翻倍
-            (8, 1, typeof(MegaCrit.Sts2.Core.Models.Relics.UnsettlingLamp), null),
+            // ★★ v0.2.1531（用户 2026-12-21）：「黑球机重做…进阶和恐惧提升暂时不做」⇒
+            //   原来那条 `(8, 1, UnsettlingLamp)`（进阶 8 获得「不安油灯」）**已删除**。
             (9, 3, typeof(DataDisk), null),   // 能力机（三层）：进阶 9
         },
         // 第一回合出完牌后说一句低语耳环的「这样才对」（红字 + 抖动，气泡紫色）
