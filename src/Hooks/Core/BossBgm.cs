@@ -84,8 +84,16 @@ public static class BossBgm
         //       `event:/music/act1_b_boss_lagavulin_matriarch` 同时存在于 **`act1_b1.bank` 与 `act1_b2.bank`**；
         //       抽取产物里也有它的三个 cue：`STS2_Underdocks_LagavulinMatriarch_Main_v1`（196.61 s）/
         //       `_Sleeping_v1`（65.54 s）/ `_Transit_v1`（`D:\AI\acestep\vanilla\wav\manifest.tsv`）。
-        //     · 原版 `LagavulinMatriarchBoss` 确实**没写** `CustomBgm`（原版进 Boss 房放的是本幕地图曲），
-        //       但那只是「原版自己没用它」，**不等于**「事件不存在 / 放不出声」。
+        //     · ⚠ 更正（v0.2.1575 复核，用户 2026-12-23 问「原版每个 Boss 都有独属于自己的胜利音乐吗」时
+        //       顺手把 12 个原版 Boss 遭遇全反编译了一遍）：`LagavulinMatriarchBoss` **是**写了 `CustomBgm`
+        //       的 —— `public override string CustomBgm => "event:/music/act1_b_boss_lagavulin_matriarch";`
+        //       （和其余 11 个原版 Boss 遭遇一样）。这里以前写的「没写 CustomBgm」是**错的**。
+        //       原版 12 个 Boss 遭遇**每一个**都 override 了 `CustomBgm`，各自一支曲 + 各自一个
+        //       `*_progress` 参数（`lagavulin_progress` / `the_kin_progress` / `vantom_progress` /
+        //       `ceremonial_beast_progress` / `waterfall_giant_progress` / `soulfysh_progress` /
+        //       `kaiser_crab_progress` / `insatiable_progress` / `knowledge_demon_progress` /
+        //       `queen_progress` / `test_subject_progress` / `aeonglass_progress`），
+        //       死亡时把**自己的**那一个写成 5 = 属于它自己的胜利/死亡段。
         //   ⇒ bank 侧的处理见 <see cref="EventBanks"/> / <see cref="EventAvailable"/>：按静态表定位 bank，
         //     **本幕已载的 bank 里就有的事件一律不再调 `load_act_bank`**（那次「探测」就是事故根因）。
         ["NECROBINDER_DOOM_BOSS_ENCOUNTER"]   = new("event:/music/act1_b_boss_lagavulin_matriarch", 0, "乐加维林族母"),
@@ -176,9 +184,10 @@ public static class BossBgm
     //       Main/Sleeping/Transit、Glory_AeonGlass_v1_Loop/v3_Intro）；
     //     · 真正的故障是**我们自己的 bank 探测**：`load_act_bank` 会把本幕已载的 bank 再载一次 ⇒
     //       `music bank failed to load: .../act1_a1.bank` + 本幕 bank 被换掉 ⇒ 战后地图没音乐。
-    //   （「原版 `LagavulinMatriarchBoss` 没有 `CustomBgm`」「原版 `AeonglassBoss.CustomBgm` 是
-    //     `act3_boss_queen`」这两条反编译事实**没错**，但它们只能说明「原版自己没选这两首」，
-    //     推不出「事件不存在」。）
+    //   （「原版 `LagavulinMatriarchBoss` 没有 `CustomBgm`」这条**是错的** —— v0.2.1575 复核：
+    //     它 `public override string CustomBgm => "event:/music/act1_b_boss_lagavulin_matriarch";`
+    //     「原版 `AeonglassBoss.CustomBgm`」是 `"event:/music/act3_boss_aeonglass"`，也不是女王那首。
+    //     12 个原版 Boss 遭遇全都 override 了 `CustomBgm`。）
     //
     // ⇒ 白名单的用途不变：**只允许填下面这几首「确认存在于某个 bank 且能放出声」的事件**。
     //   底表见 <see cref="EventBanks"/>（事件 → 所在 bank，来自上面那次枚举）。

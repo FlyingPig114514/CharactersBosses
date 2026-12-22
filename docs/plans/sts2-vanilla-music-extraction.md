@@ -188,13 +188,38 @@ bank；本幕那一份已经载着 ⇒ FMOD 拒收 ⇒ `music bank failed to loa
 | A1 | `act1_boss_ceremonial_beast` | `act1_a1.bank` + `act1_a2.bank` | `CeremonialBeastBoss` | `CustomBgm` |
 | A1b | `act1_b_boss_waterfall_giant` | `act1_b1.bank` + `act1_b2.bank` | `WaterfallGiantBoss` | `CustomBgm` |
 | A1b | `act1_b_boss_soul_fysh` | `act1_b1.bank` + `act1_b2.bank` | `SoulFyshBoss` | `CustomBgm` |
-| A1b | **`act1_b_boss_lagavulin_matriarch`** | **`act1_b1.bank` + `act1_b2.bank`** | `LagavulinMatriarchBoss`（**没写 `CustomBgm`**） | bank 枚举 |
+| A1b | **`act1_b_boss_lagavulin_matriarch`** | **`act1_b1.bank` + `act1_b2.bank`** | `LagavulinMatriarchBoss`（`CustomBgm` 就是它，v0.2.1575 复核） | `CustomBgm` |
 | A2 | `act2_boss_kaiser_crab` | `act2_a1.bank` + `act2_a2.bank` | `KaiserCrabBoss` | `CustomBgm` |
 | A2 | `act2_boss_the_insatiable` | `act2_a1.bank` + `act2_a2.bank` | `TheInsatiableBoss` | `CustomBgm` |
 | A2 | `act2_boss_knowledge_demon` | `act2_a1.bank` + `act2_a2.bank` | `KnowledgeDemonBoss` | `CustomBgm` |
-| A3 | `act3_boss_queen` | `act3_a1.bank` + `act3_a2.bank` | `QueenBoss`（`AeonglassBoss` 也指它） | `CustomBgm` |
+| A3 | `act3_boss_queen` | `act3_a1.bank` + `act3_a2.bank` | `QueenBoss` | `CustomBgm` |
 | A3 | `act3_boss_test_subject` | `act3_a1.bank` + `act3_a2.bank` | `TestSubjectBoss` | `CustomBgm` |
-| A3 | **`act3_boss_aeonglass`** | **`act3_a1.bank` + `act3_a2.bank`** | `AeonglassBoss`（**`CustomBgm` 写的是 queen**） | bank 枚举 |
+| A3 | **`act3_boss_aeonglass`** | **`act3_a1.bank` + `act3_a2.bank`** | `AeonglassBoss`（`CustomBgm` 就是它，v0.2.1575 复核） | `CustomBgm` |
+
+> **★ v0.2.1575 复核（用户 2026-12-23：「原版每个 boss 都有独属于自己的胜利音乐吗？」）**：
+> **12 个原版 Boss 遭遇全都 override 了 `EncounterModel.CustomBgm`**（上面那张表里
+> 「没写 `CustomBgm`」「`CustomBgm` 写的是 queen」两条**是错的**，已改）。
+> 而且**每个 Boss 都有一个只属于自己的 `*_progress` 参数**，死亡时把自己那个写成 **5** = 它自己的
+> 胜利/死亡段（反编译出处）：
+>
+> | Boss | 进度参数 | 写 5 的位置 |
+> |---|---|---|
+> | 同族小队 `TheKin` | `the_kin_progress` | 不在 Monster 类（`TheKin` 里没有）⇒ 特效/脚本侧 |
+> | 墨影幻灵 `Vantom` | `vantom_progress` | `Vantom`（1 / 2 / 3 / **5**） |
+> | 仪式兽 `CeremonialBeast` | `ceremonial_beast_progress` | 不在 Monster 类 ⇒ 特效侧 |
+> | 瀑布巨兽 `WaterfallGiant` | `waterfall_giant_progress` | `WaterfallGiant`（1 / 2 / **5**） |
+> | 灵魂异鱼 `SoulFysh` | `soulfysh_progress` | `SoulFysh`（1 / 2 / **5**；**没有下划线**） |
+> | 乐加维林族母 `LagavulinMatriarch` | `lagavulin_progress` | `LagavulinMatriarch`（只写 **5**） |
+> | 帝皇蟹 `KaiserCrab` | `kaiser_crab_progress` | 不在 Monster 类 ⇒ 特效侧 |
+> | 无厌沙虫 `TheInsatiable` | `insatiable_progress` | `TheInsatiable.TheInsatiableTrackName`（外部写） |
+> | 知识恶魔 `KnowledgeDemon` | `knowledge_demon_progress` | `KnowledgeDemon`（1 / 2 / **5**） |
+> | 女王 `Queen` | `queen_progress` | `Queen`（1 / 2 / **5**） |
+> | 实验体 `TestSubject` | `test_subject_progress` | `TestSubject`（1 / 2 / **5**） |
+> | 永世沙漏 `Aeonglass` | `aeonglass_progress` | `Aeonglass`（1 / **5**） |
+>
+> ⇒ **「胜利音乐」= Boss 自己那首曲子的 `*_progress = 5` 段**，没有一支共用的胜利曲。
+> 自制曲那三位放的是我们自己渲染的 PCM（没有参数可切）⇒ 只能借一段：
+> v0.2.1575 借的是嘉豪忍那场的墨影幻灵（`act1_boss_vantom` + `vantom_progress = 5`）。
 
 地图曲（不是 Boss 曲，但同一个 bank 家族，`ActModel.BgMusicOptions` / `MusicBankPaths`）：
 
@@ -208,11 +233,13 @@ bank；本幕那一份已经载着 ⇒ FMOD 拒收 ⇒ `music bank failed to loa
 
 ### 两条要记住的结论（v0.2.1259 就是在这两点上翻车的）
 
-1. **「原版没写 `CustomBgm`」≠「事件不存在」**。`LagavulinMatriarchBoss` 没写 `CustomBgm`（原版进它的
-   Boss 房放的是本幕地图曲），`AeonglassBoss.CustomBgm` 写的是 `act3_boss_queen` —— 但
-   `act1_b_boss_lagavulin_matriarch` / `act3_boss_aeonglass` 这两个事件**都在 bank 里**，
-   抽取产物里也有它们的 cue（`manifest.tsv`：LagavulinMatriarch `Main_v1` 196.61 s / `Sleeping_v1` 65.54 s /
-   `Transit_v1` 8.19 s；Glory `AeonGlass_v1_Loop` 196.61 s / `v3_Intro` 8.19 s）。
+1. ~~「原版没写 `CustomBgm`」≠「事件不存在」~~ —— **这条的举例是错的（v0.2.1575 复核）**：
+   `LagavulinMatriarchBoss` **写了** `CustomBgm => "event:/music/act1_b_boss_lagavulin_matriarch"`，
+   `AeonglassBoss` 写的是 `"event:/music/act3_boss_aeonglass"`（**不是** queen 那首）。
+   12 个原版 Boss 遭遇全都 override 了 `CustomBgm`。结论仍然成立的部分是：
+   「某个事件有没有被原版用过」和「它在不在 bank 里」是两件事，查 bank 要按静态表 + `.tmp/acestep-bank-events.py`。
+   抽取产物里的 cue：`manifest.tsv`：LagavulinMatriarch `Main_v1` 196.61 s / `Sleeping_v1` 65.54 s /
+   `Transit_v1` 8.19 s；Glory `AeonGlass_v1_Loop` 196.61 s / `v3_Intro` 8.19 s。
 2. **同一幕的两份 bank（a1/a2、b1/b2）含同样的 Boss 事件**，所以「事件落在本幕 `MusicBankPaths` 那一套里」
    ⇒ 直接可用、**一个 `load_act_bank` 调用都不用发**（第二幕、第三幕、第一幕 a 套、Underdocks 的 b 套全属此类）。
    唯一的例外是「**Overgrowth 地图（a 套）+ 第一幕 b 套事件**」：`act1_b_boss_waterfall_giant` /
