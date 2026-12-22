@@ -1131,17 +1131,24 @@ internal static class BossRats
             if (cheesePlayers.Count == 0)
             {
                 // 没人有天选芝士 ⇒ 直接消失
+                // ★★★ v0.2.1561（玩家 2026-12-22 联机不同步，godot.log 的 STATE DUMP 实证）：
+                //   **这一支必须全程同步、一个 await 都不许有**。
+                //   以前这里 `await RemoveRatAsync(...)`，而它第一句就是 `await PowerCmd.Remove(p)` ——
+                //   反编译 `PowerCmd.Remove` = `power.RemoveInternal(); await Cmd.CustomScaledWait(0.2f, 0.4f); await power.AfterRemoved(...)`
+                //   ⇒ **真有 0.2~0.4 秒的等待** ⇒ 房主和客人醒来的时刻不同，而游戏的校验和是「这个动作执行完」就取的
+                //   ⇒ 实机两边状态：房主 = 少了 1 只鼠（另 1 只已摘 DieForYou/PetDebuffImmunity），
+                //     客人 = 还是 2 只鼠（1 只摘了 power、1 只原封不动）⇒ `Checksum ID 53 doesn't match`。
                 int gone = 0;
                 foreach (var rat in rats)
                 {
                     try
                     {
-                        await RemoveRatAsync(combat, rat);
+                        RemoveRatSync(combat, rat);
                         gone++;
                     }
                     catch (Exception e) { Log("移除双尾鼠失败: " + e.Message); }
                 }
-                Log($"她倒下了、没有玩家带天选芝士 ⇒ {gone} 只双尾鼠直接消失");
+                Log($"她倒下了、没有玩家带天选芝士 ⇒ {gone} 只双尾鼠直接消失（同步完成）");
                 return;
             }
 
@@ -1175,10 +1182,13 @@ internal static class BossRats
         catch (Exception e) { Log("死亡结算失败: " + e.Message); }
     }
 
-    /// <summary>把一只双尾鼠宠物彻底摘出战斗（没人带天选芝士时用）。</summary>
-    private static async Task RemoveRatAsync(ICombatState combat, Creature rat)
+    /// <summary>
+    /// 把一只双尾鼠宠物彻底摘出战斗（没人带天选芝士时用）。
+    /// ★ v0.2.1561：**全同步**（联机不同步的修法）—— 见 <see cref="OnBossDiedAsync"/> 里的说明。
+    /// </summary>
+    private static void RemoveRatSync(ICombatState combat, Creature rat)
     {
-        try { await StripPetPowersAsync(rat); } catch { /* 忽略 */ }
+        try { StripPetPowersSync(rat); } catch { /* 忽略 */ }
         try { RemoveFromOwnerPets(rat); } catch { /* 忽略 */ }   // ⚠ 必须在 PetOwner 置空**之前**读它
         try { rat.PetOwner = null; } catch { /* 忽略 */ }
         try
@@ -1186,7 +1196,6 @@ internal static class BossRats
             if (combat is CombatState cs) cs.RemoveCreature(rat, false);
         }
         catch (Exception e) { Log("RemoveCreature 失败: " + e.Message); }
-        
     }
 
     /// <summary>
@@ -1232,14 +1241,15 @@ internal static class BossRats
     }
 
     /// <summary>
-    /// 转阵营的**异步收尾**：清三颗宠物 power + 把立绘节点挪进敌方容器。
+    /// 转阵营的**收尾**：清三颗宠物 power（★ v0.2.1561 改成**同步**）+ 把立绘节点挪进敌方容器（纯视觉）。
     /// 放在同步翻名册之后跑（那时候「战斗还会继续」已经是既定事实了）。
     /// </summary>
-    private static async Task FinishFlipAsync(ICombatState combat, Creature rat, PlayerChoiceContext? ctx, int index)
+    private static Task FinishFlipAsync(ICombatState combat, Creature rat, PlayerChoiceContext? ctx, int index)
     {
-        try { await StripPetPowersAsync(rat); } catch { /* 忽略 */ }
+        try { StripPetPowersSync(rat); } catch { /* 忽略 */ }
         MoveNodeToEnemySide(rat, index);
         EnforceRatFacing(rat);      // 敌方侧 = 朝左（原版怪物画法）
+        return Task.CompletedTask;
     }
 
     private static string SafeNextMove(Creature rat)
@@ -1300,8 +1310,20 @@ internal static class BossRats
         catch (Exception e) { Log("挪位失败: " + e.Message); }
     }
 
-    /// <summary>清掉三颗宠物 power：为你而死 / 无瑕 / 护卫。</summary>
-    private static async Task StripPetPowersAsync(Creature rat)
+    /// <summary>
+    /// 清掉三颗宠物 power：为你而死 / 无瑕 / 护卫。★ v0.2.1561：**同步版**（联机不同步的修法）。
+    ///
+    /// 为什么不用 `await PowerCmd.Remove(p)`：反编译它 =
+    /// <code>
+    /// power.RemoveInternal();                       // ← 只有这一句是真的改状态
+    /// await Cmd.CustomScaledWait(0.2f, 0.4f);      // ← 纯表演，但有 0.2~0.4 秒真实等待
+    /// await power.AfterRemoved(power.Owner);
+    /// </code>
+    /// 我们以前是 fire-and-forget（`Died` 事件回调里 `_ = OnBossDiedAsync(...)`）⇒ 房主和客人清 power
+    /// 的时刻不一样，而游戏在「这个动作执行完」就取校验和 ⇒ 实机 `Checksum ID 53 doesn't match`
+    /// （STATE DUMP：房主 1 只鼠、客人 2 只鼠）。现在只调同步的 `RemoveInternal()`。
+    /// </summary>
+    private static void StripPetPowersSync(Creature rat)
     {
         try
         {
@@ -1317,8 +1339,8 @@ internal static class BossRats
                     && n != "GuardedPower" && n != "PetOrbGuardPower") continue;
                 try
                 {
-                    await PowerCmd.Remove(p);
-                    Log($"移除 {rat.Name} 身上的 {n}");
+                    p.RemoveInternal();
+                    Log($"移除 {rat.Name} 身上的 {n}（同步）");
                 }
                 catch (Exception e) { Log($"移除 {n} 失败: {e.Message}"); }
             }

@@ -13068,3 +13068,8 @@ Chronological action log.
 | 2026-12-22 15:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaDominions.cs` | ok | 0 |
 | 2026-12-22 15:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
 | 2026-12-22 15:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
+| 2026-12-22 15:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-22 15:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-22 15:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-22 15:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-22 15:48 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossRatPackPatches.cs` | ok | 0 |

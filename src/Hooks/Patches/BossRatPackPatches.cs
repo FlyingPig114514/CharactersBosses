@@ -28,8 +28,20 @@ public static class BossRatPackTurnPatch
 {
     private static int _logs;
 
+    /// <summary>
+    /// ★★★ v0.2.1561（玩家 2026-12-22 联机不同步）：**把驱动接进游戏自己的 await 链**，
+    /// 不再 fire-and-forget。
+    ///
+    /// 以前 `_ = BossRats.DriveAsync(state)` —— 我们启动一个「谁也不 await」的任务，让它在
+    /// 「玩家结束回合之后」**和原版敌方回合赛跑**。单机无所谓，联机里两边跑完的时刻不一样，
+    /// 而游戏在固定节点取校验和 ⇒ 状态对不上（`Checksum ID 53 doesn't match`，STATE DUMP 里
+    /// 房主 1 只双尾鼠、客人 2 只）。现在改成 `__result = ChainAsync(__result, state)`
+    /// —— 原版 `EndPlayerTurnPhaseOneInternal` 会 `await AfterAllPlayersReadyToEndTurn(...)`
+    /// ⇒ 我们的鼠**一定**在原版敌方回合开始之前、两端同一位置跑完。
+    /// （同一个套路：`BossRatSummonPatch` 也是 `__result = WrapAsync(...)`。）
+    /// </summary>
     [HarmonyPostfix]
-    public static void Postfix(CombatManager __instance)
+    public static void Postfix(CombatManager __instance, ref Task __result)
     {
         try
         {
@@ -46,9 +58,15 @@ public static class BossRatPackTurnPatch
                     Logger.Log($"[CharBoss] 群起攻之：这一场有 {rats} 只原版双尾鼠，但都不是我们接管的 ⇒ 不驱动（交给原版，避免每回合出手两次）");
                 return;
             }
-            // 异步驱动，异常只写日志（绝不打断回合流程）
-            _ = BossRats.DriveAsync(state);
+            __result = ChainAsync(__result, state);
         }
+        catch (Exception e) { Logger.Log("[CharBoss] 群起攻之：驱动双尾鼠异常（忽略）: " + e.Message); }
+    }
+
+    private static async Task ChainAsync(Task? inner, ICombatState? state)
+    {
+        try { if (inner != null) await inner; } catch { /* 原版自己报 */ }
+        try { await BossRats.DriveAsync(state); }
         catch (Exception e) { Logger.Log("[CharBoss] 群起攻之：驱动双尾鼠异常（忽略）: " + e.Message); }
     }
 }
