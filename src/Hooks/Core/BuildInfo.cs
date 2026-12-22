@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1574 / 2026-12-23（用户 2026-12-23：「自制音乐的 boss 战斗结束时还是没有正常放胜利音乐（我刚刚试了根除骨就是这样）」）：v0.2.1570 那条只做到「同步把 StopCustomMusic/UpdateTrack 调一遍」，而自制曲那几位接管时调过 `StopMusic()`（`_currentTrack` 清空 + 卸载本幕 bank）⇒ `UpdateMusic()` 是「刚载完 bank、刚起播」，`Progress=7`（胜利段）同一帧紧跟写入会被 FMOD 吞掉（普通 Boss 不会：bank 一直载着、音乐一直在响）。现在 `GiveVictoryMusicBack` 之后延迟 0.35s / 0.95s 再各写一次**全局** `Progress=7`（反射调私有 `UpdateTrack(string,float)`，不走公开 `UpdateTrack()` —— 它按房间类型推算，此刻可能算出 Elite(6)/Init(0) 反而盖掉 7）；`_currentTrack` 为空时先补一次 `UpdateMusic`；日志带 `_currentTrack` / 战斗中 / 房间类型 / 游戏自己调 UpdateTrack 的次数（`MusicTrace.UpdateTrackCalls`），纯音频不碰战斗状态）";
+    public const string Tag = "v0.2.1575 / 2026-12-23（用户 2026-12-23：「是他们的胜利音乐也需要自制吗？」+「用嘉豪忍的胜利音乐就行（你看看是哪个原版音乐）」）：查清嘉豪那场的胜利音乐 = **墨影幻灵** `event:/music/act1_boss_vantom` 的死亡段（`vantom_progress = 5`，反编译 `Vantom.AfterDeath` 写的就是 5），而自制曲那三位（神格观《登神》/ 华丽猎《谢幕》/ 根除骨《肃清》）放的是我们自己渲染的 PCM、没有 `*_progress` 可切 ⇒ 以前只能立刻还原（听感=打完小怪的淡出，用户原话）。新增 `BossBgm.TryPlayVantomVictorySting`：在 `PlayDeathSectionThenRestore` 里对 `_customLayerFight` 那场先 `StopCustomLayers` 停自制播放器 → `EventAvailable(act1_boss_vantom)`（第三幕 ⇒ 走额外载 act1_a1.bank，战后 `Restore` 载回本幕 bank）→ `PlayCustomMusic` + `vantom_progress=5` → 记 `_playing` 为它、清 `_customLayerFight`（`GiveVictoryMusicBack` 不再插手，否则会掐掉死亡段）→ 照原样等玩家离开战斗房再还原。v0.2.1574 那两次延迟补写 `Progress=7` 保留（那是给本幕地图音乐的，用不上时无害））";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

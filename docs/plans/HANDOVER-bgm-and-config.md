@@ -546,3 +546,27 @@ LayerIndexOf(countdown, threshold, triggered)
   `BGM：自制曲那一场结束（…）⇒ 已补胜利音乐…｜此刻 _currentTrack=… 战斗中=… 房间=…`、
   `BGM：胜利段落补写第 1/2 次 … Progress=7 已写…`。若两条都在还没声，下一步查
   `update_music` 起播本身（`godot.log` 里 `music bank failed to load` / `cannot find music path`）。
+
+### 10.5 v0.2.1574 实测结果 + v0.2.1575 最终做法（用户 2026-12-23）
+
+* 实机（22:49:44 / 22:49:45，根除骨）日志：
+  `自制曲那一场结束…｜此刻 _currentTrack=event:/music/act3_a1_v1 战斗中=True 房间=Boss`、
+  两次 `胜利段落补写 ⇒ Progress=7 已写`（`战斗中=False`）—— 参数**都写进去了**，用户仍然说
+  「还是听不到胜利音乐」，并且描述**听到的是**「类似击败小怪背景音乐淡出的音乐」。
+  ⇒ 本幕地图曲确实回来了、也确实切了 `CombatEnd(7)`，但那不是玩家心目中的「Boss 胜利音乐」。
+* **真正的「胜利音乐」是 Boss 那首曲子的死亡段**：反编译原版 `Vantom.AfterDeath` 等写
+  `<boss>_progress = 5`（本文件 §7 记的那一套）。我们自己的 FMOD 曲 Boss 早在 v0.2.209/1302 就这么做了
+  （`PlayDeathSectionThenRestore`）；玩家在姆忍 / 嘉豪那场听到的「胜利音乐」就是那一声。
+* 自制曲那三位放的是我们自己渲染的 PCM（`res://CharacterBosses/audio/custom/...`）——
+  **没有 `*_progress` 参数可切** ⇒ `DeathParamOf(_playing)` 返回 null ⇒ 立刻还原 ⇒ 只剩「小怪淡出」。
+* 用户拍板：「用嘉豪忍的胜利音乐就行（你看看是哪个原版音乐）」—— 查清是
+  **墨影幻灵 `event:/music/act1_boss_vantom` 的死亡段（`vantom_progress = 5`）**
+  （嘉豪那场放的就是这首最轻的一段，倒下时通用链路写 5）。
+* v0.2.1575 实现：`BossBgm.TryPlayVantomVictorySting`（在 `PlayDeathSectionThenRestore` 里、
+  「没有死亡段参数」那条之前）：`_customLayerFight` 为真时 → `StopCustomLayers` 停自制播放器 →
+  `EventAvailable(act1_boss_vantom)`（三位都在第三幕 ⇒ 走「额外载 `act1_a1.bank`」，
+  战后 `Restore` 把本幕 bank 载回来）→ `PlayCustomMusic(evt)` + `SetParam("vantom_progress", 5)` →
+  `_playing = evt`、`_customLayerFight = false`（`GiveVictoryMusicBack` 不再插手，否则 `StopCustomMusic`
+  会把刚起的死亡段掐掉）→ `ScheduleRestore(20s)` + `_deathPendingRestore`（玩家离开战斗房即还原）。
+  `_playingEncounter` 不动 ⇒ `IsVantomTrack()` 仍为 false（碎屑储那套按回合切段不会跑到这一场）。
+  v0.2.1574 的两次延迟 `Progress=7` 补写保留（写本幕地图音乐的 CombatEnd，用不上时无害）。

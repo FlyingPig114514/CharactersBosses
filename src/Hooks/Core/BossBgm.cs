@@ -954,6 +954,20 @@ public static class BossBgm
                 ScheduleRestore(DeathPlaybackSeconds);
                 return;
             }
+            // ★★ v0.2.1575（用户 2026-12-23：「是他们的胜利音乐也需要自制吗？」→ 选：
+            //   「用嘉豪忍的胜利音乐就行（你看看是哪个原版音乐）」）：
+            //
+            //   **自制曲那三位（神格观《登神》/ 华丽猎《谢幕》/ 根除骨《肃清》）没有死亡段可切** ——
+            //   他们放的是我们自己渲染的 PCM，没有 `*_progress` 参数 ⇒ 走到下面那条
+            //   「立刻还原原版音乐」⇒ 玩家听到的就是「类似击败小怪背景音乐淡出」那段（用户原话）。
+            //
+            //   嘉豪忍那场的「胜利音乐」是**墨影幻灵那首的死亡段**：`event:/music/act1_boss_vantom`
+            //   ＋ `vantom_progress = 5`（嘉豪那场放的就是这首最轻的一段，倒下时走通用的
+            //   `DeathParamOf` → 5；用户认可这段，要求自制曲那三位照它来）。
+            //   ⇒ 这里就借它：先停掉自制曲的播放器，再把墨影幻灵起播并写 `vantom_progress = 5`，
+            //     然后照原样「等玩家离开战斗房再还原」（`Restore` 会把本幕 bank 载回来 +
+            //     `StopCustomMusic` + `Progress=7`，和嘉豪那场 22:47:25 那条已验证的路一模一样）。
+            if (_customLayerFight && TryPlayVantomVictorySting(reason)) return;
             Logger.Log($"[CharBoss] BGM：{reason} ⇒ 这首曲目没有已知的死亡段落参数 ⇒ 立刻还原原版音乐" +
                        $"（{DescribeState()}）");
             Restore(reason);
@@ -962,6 +976,75 @@ public static class BossBgm
         {
             Logger.Log("[CharBoss] BGM 死亡段落失败（改为立刻还原）: " + e.Message);
             Restore(reason);
+        }
+    }
+
+    /// <summary>
+    /// ★★ v0.2.1575：**自制曲那三位（神格观《登神》/ 华丽猎《谢幕》/ 根除骨《肃清》）的胜利音乐
+    /// = 借嘉豪忍那一段**（用户 2026-12-23 选：「用嘉豪忍的胜利音乐就行（你看看是哪个原版音乐）」）。
+    ///
+    /// 查清楚了：嘉豪那场放的是 `event:/music/act1_boss_vantom`（墨影幻灵）最轻的一段
+    /// （v0.2.1572，`vantom_progress` 固定 0），他倒下时通用链路
+    /// `OnLastBossDied → DeathParamOf("…act1_boss_vantom") → vantom_progress = 5`
+    /// —— **那一声就是「胜利音乐」**（反编译原版 `Vantom.AfterDeath` 写的就是 5）。
+    /// 自制曲那三位放的是我们自己渲染的 PCM（`res://CharacterBosses/audio/custom/...`），
+    /// 没有 `*_progress` 参数可切 ⇒ 以前只能「立刻还原原版音乐」，听感就是「打完小怪的淡出」。
+    ///
+    /// 做法（照嘉豪那条已验证的路）：
+    ///   ① `StopCustomLayers`（停《登神》/《谢幕》/《肃清》的自建播放器，幂等）；
+    ///   ② `EventAvailable(act1_boss_vantom)` —— 这三位都在第三幕，而这首曲子的 bank 是
+    ///      `act1_a1/a2.bank` ⇒ 走「额外载一份 bank」（`_foreignBankLoaded = true`，
+    ///      之后 `Restore` 会把本幕 bank 整个载回来）；
+    ///   ③ `PlayCustomMusic(evt)` + `vantom_progress = 5` → 死亡段（胜利音乐）；
+    ///   ④ 把 `_playing` 记成这首（`Restore` 才会照嘉豪那条路还原），
+    ///      `_customLayerFight` 清零 ⇒ `GiveVictoryMusicBack` 不再插手（否则它的
+    ///      `StopCustomMusic` 会把刚起的死亡段掐掉）；
+    ///   ⑤ 照原样挂「等玩家离开战斗房再还原」（20 秒兜底）。
+    ///
+    /// ⚠ `_playingEncounter` **不动**（还是那三位各自的遭遇）⇒ `IsVantomTrack()` 仍为 false
+    ///   （碎屑储那套「按回合切 1/2/3」的写点不会跑到这一场来）。
+    /// 返回 false = 没接管成功，调用方照旧走「立刻还原」。
+    /// </summary>
+    private static bool TryPlayVantomVictorySting(string reason)
+    {
+        const string evt = "event:/music/act1_boss_vantom";
+        try
+        {
+            var controller = FindController();
+            if (controller == null)
+            {
+                Logger.Log("[CharBoss] BGM：自制曲那一场想借墨影幻灵的胜利段，但找不到 NRunMusicController ⇒ 立刻还原");
+                return false;
+            }
+            if (!EventAvailable(controller, evt, out string how))
+            {
+                Logger.Log($"[CharBoss] BGM：自制曲那一场想借墨影幻灵的胜利段，可这一幕拿不到 {evt}（{how}）⇒ 立刻还原");
+                return false;
+            }
+
+            try { StopCustomLayers(reason + "（转胜利音乐）"); } catch { /* 忽略 */ }
+            try { controller.PlayCustomMusic(evt); }
+            catch (Exception e)
+            {
+                Logger.Log("[CharBoss] BGM：自制曲那一场 PlayCustomMusic(墨影幻灵) 失败 ⇒ 立刻还原: " + e.Message);
+                return false;
+            }
+
+            _playing = evt;
+            _customLayerFight = false;      // `GiveVictoryMusicBack` 不再插手（避免掐掉刚起的死亡段）
+            _deathPlaybackScheduled = true;
+            _deathPendingRestore = true;
+            bool wrote = SetParam(VantomParam, DeathProgress);
+            ScheduleRestore(DeathPlaybackSeconds);
+            Logger.Log($"[CharBoss] BGM：{reason} ⇒ 自制曲那一场没有死亡段 ⇒ **借嘉豪忍的胜利音乐**：" +
+                       $"{evt} ＋ {VantomParam}={DeathProgress:0.#} {(wrote ? "已写" : "⚠ 没写出去")}" +
+                       $"（bank：{how}；等玩家离开战斗房再还原原版音乐，{DeathPlaybackSeconds:0.#} 秒兜底）");
+            return true;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM：借墨影幻灵胜利段失败（改为立刻还原）: " + e.Message);
+            return false;
         }
     }
 

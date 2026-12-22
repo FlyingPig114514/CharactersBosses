@@ -13133,3 +13133,8 @@ Chronological action log.
 | 2026-12-22 20:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/MusicTracePatch.cs` | ok | 0 |
 | 2026-12-22 20:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/MusicTracePatch.cs` | ok | 0 |
 | 2026-12-22 20:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-22 22:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-22 22:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-22 22:53 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-22 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-22 22:54 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
