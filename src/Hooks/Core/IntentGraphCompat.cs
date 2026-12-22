@@ -3781,6 +3781,17 @@ internal static partial class IntentGraphCompat
             }
             catch { /* 忽略 */ }
             try { if (sc.Upgraded && !probe.IsUpgraded) probe.UpgradeInternal(); } catch { /* 忽略 */ }
+            // ★★ v0.2.1552（用户 2026-12-22：「仆从储…**其意图状态机中仆从俯冲的伤害没有因为特殊效果变为 16**」）：
+            //   恐惧版「征召上前」会把「仆从俯冲」的伤害还原成 16 —— 那一步只做在**真手牌**那张实例上
+            //   （见 `BossScript` 里的 `MINION_DIVE_BOMB`），图里这份 `ToMutable()` 副本没有 ⇒ 图上还是 11/13。
+            //   这里照同一口径给副本也写上 16（升级版同样 16）。⚠ 必须放在 `UpgradeInternal` **之后**。
+            try
+            {
+                if (Core.DreadMode.IsActive
+                    && string.Equals(probe.Id?.Entry, "MINION_DIVE_BOMB", StringComparison.Ordinal))
+                    probe.DynamicVars.Damage.BaseValue = 16m;
+            }
+            catch { /* 忽略 */ }
             try { if (sc.DamageOverride > 0) probe.DynamicVars.Damage.BaseValue = sc.DamageOverride; } catch { /* 忽略 */ }
             try { if (sc.BlockOverride > 0) probe.DynamicVars["Block"].BaseValue = sc.BlockOverride; } catch { /* 忽略 */ }
             // ★★ v0.2.1440（用户 2026-12-19 第 12 条：「**完美打击**没算自己卡组里的打击数」）：

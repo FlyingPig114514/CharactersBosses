@@ -71,7 +71,10 @@ public sealed class BossLightningRodPower : PowerModel
     /// </summary>
     private int _playedThisTurn;
 
-    /// <summary>2026-11-13 (dread): 每回合只让引雷针触发 1 次。</summary>
+    /// <summary>
+    /// ⚠ 2026-11-13 曾用它在恐惧模式限制「每回合只触发 1 次」；
+    /// ★★ v0.2.1552（用户 2026-12-22：「恐惧模式引雷针的效果也改，**移除每回合最多一次的限制**」）⇒ 已不再使用。
+    /// </summary>
     private bool _dreadFired;
 
     /// <summary>日志限流用。</summary>
@@ -117,12 +120,8 @@ public sealed class BossLightningRodPower : PowerModel
 
             if (count % CardsPerFocus != 0) return;
 
-            // 2026-11-13 (dread): 每回合最多触发 1 次
-            if (Core.DreadMode.IsActive)
-            {
-                if (_dreadFired) return;
-                _dreadFired = true;
-            }
+            // ★★ v0.2.1552（用户 2026-12-22）：「**恐惧模式引雷针的效果也改，移除每回合最多一次的限制**」
+            //   ⇒ 恐惧版（每 5 张扣 1 点）现在和普通版一样**单回合没有上限**，打满 5、10、15… 各扣 1 点。
 
             // ★ 2026-11-10（用户：「让『引雷针』的减集中并返还通过超能光束 buff 和减集中实现」）：
             //   不再自己 `FocusPower -= 1` / 回合结束再 `+= 1`，而是给她 **1 层「超能光束」那层降集中**：

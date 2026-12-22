@@ -368,7 +368,13 @@ public static class BossDefs
         //   （`Core/SilentPoisonScript` 的 `Resolve`），不再是「中毒结算两次」。
         //   ★★ v0.2.1529（用户 2026-12-21）：恐惧版强化改成「**升级毒雾** + **第 7 回合的蜃景 → 触媒+**」
         //   （不再动第 6 回合的狩猎）⇒ 见 `DreadUpgradesByAct` 与 `SilentPoisonScript.Resolve`。
-        SpecialLocDreadByAct = new string?[] { "SILENT_BOSS.sly_dread", null, "SILENT_BOSS.special_dread", null },
+        // ★★ v0.2.1552（用户 2026-12-22）：「涂毒猎特殊效果在恐惧模式下的描述**增加 1 条**
+        //   『她的毒雾已升级，并且蜃景被替换成了触媒+。』」⇒ 第二幕那一格不再是 null，
+        //   指向新键 `SILENT_BOSS.special_act2_dread`（普通版三条 + 那一条）。
+        SpecialLocDreadByAct = new string?[]
+        {
+            "SILENT_BOSS.sly_dread", "SILENT_BOSS.special_act2_dread", "SILENT_BOSS.special_dread", null,
+        },
         SpecialPowerByAct = new Type?[]
         {
             typeof(Powers.SharedFatePower), typeof(Powers.PoisonStrikePower), typeof(Powers.SleeveTrickPower), null,

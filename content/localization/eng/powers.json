@@ -1,4 +1,4 @@
-﻿{
+{
     "BOSS_SYNC_POWER.title":  "Synchronize",
     "BOSS_SYNC_POWER.description":  "Whenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nThe first time you draw a Status card each turn, Exhaust it, draw 1 card and gain 1 Energy.\nWARNING: Smokestack and Letter Opener deal sourceless damage - a pet with \"Die for You or Vapi Loyalty\" will not absorb it for you.",
     "DEVIATION_POWER.title":  "Biased Cognition",
@@ -8,7 +8,7 @@
     "SLEEVE_TRICK_POWER.description":  "Each turn, the first time you play a card costing 2 or more, add 3 Shivs to the Silent\u0027s hand.",
     "POISON_STRIKE_POWER.title":  "Poisoned Strike",
     "POISON_STRIKE_POWER.description":  "Poison now resolves at the end of your turn, and its damage can be blocked.\nWhenever unblocked damage is dealt to an opponent, move 1 Poison from the damage dealer to the target.\nWARNING: Poison is damage over time - a pet with \"Die for You or Vapi Loyalty\" will not absorb it for you.",
-    "NOT_YET_POWER.deucrietion":  "Whenever your Block would be lout at the utart of your turn, it inutead offuetu an equal amount of Doom.\nWhen your turn iu about to end, if Doom would kill you, your Block and your uummonu\u0027 HP immediately offuet Doom until it would no longer kill you.",
+    "NOT_YET_POWER.description":  "Whenever your Block would be lost at the start of your turn, it instead offsets an equal amount of Doom.\nWhen your turn is about to end, if Doom would kill you, your Block and your summons\u0027 HP immediately offset Doom until it would no longer kill you.",
     "KNOW_THY_PLACE_POWER.description":  "Whenever the Regent loses 25 HP in a single turn, he loses 5 Forge, then all players lose 1 Strength for this turn. Up to 3 times per turn.",
     "KNOW_THY_PLACE_POWER.title":  "Know Thy Place",
     "RESONANCE_POWER.title":  "Resonance",
@@ -109,7 +109,7 @@
     "BOSS_RAINBOW_POWER.description_dread":  "Every 5 orbs the Defect generates, it gains 2 Focus. Its Dark orbs do not trigger their passive.\nWarning: Glass orbs deal damage from no source; pets with [gold]Die for You or Vapi Loyalty[/gold] will not take it for you.",
     "BOSS_ALL_FOR_ONE_POWER.description_dread":  "The Defect [gold]All for One[/gold] only puts 0-cost [gold]Attacks[/gold] from its [gold]Discard Pile[/gold] into its [gold]Hand[/gold], instead of every 0-cost card.\nWhenever one of its cards returns from its Discard Pile to its Hand, ALL units gain 1 [gold]Strength[/gold].\nOn turns 4 and 9 it also plays an upgraded [gold]Feeding Frenzy[/gold] right after [gold]All for One[/gold].",
     "BOSS_SYNC_POWER.description_dread":  "Whenever the Defect generates a Status card, a copy of it is also added to your discard pile.\nWARNING: Smokestack and Letter Opener deal sourceless damage - a pet with \"Die for You or Vapi Loyalty\" will not absorb it for you.",
-    "NOT_YET_POWER.deucrietion_dread":  "Whenever your Block would be lout at the utart of your turn, it inutead offuetu an equal amount of Doom.\nOn Dread the rule above utill aeelieu, but the uafety net that ueent Block and uummonu to cancel Doom at the end of your turn no longer exiutu.",
+    "NOT_YET_POWER.description_dread":  "Whenever your Block would be lost at the start of your turn, it instead offsets an equal amount of Doom.\nOn Dread the rule above still applies, but the safety net that spends Block and summons to cancel Doom at the end of your turn no longer exists.",
     "BOSS_SOUL_BOUND_POWER.description_dread":  "Cards you draw during a turn also count as cards drawn by the Necrobinder (increasing Automation\u0027s counter and Death March\u0027s damage).\nOn Dread the cards you draw at the start of every turn count too (they also raise the Automation counter and Death March damage).",
     "BORROWED_TIME_BOSS_POWER.description_dread":  "Whenever you spend 6 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img], your cards cost 1 more [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img] this turn, and the Necrobinder gains 1 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img].",
     "BOSS_DEVOUR_LIFE_POWER.description_dread":  "Whenever the Necrobinder applies a debuff, she gains [gold]6[/gold] Block.\nHer [gold]Sleight of Flesh[/gold] is upgraded: each stack deals [gold]13[/gold] instead of [gold]9[/gold].\nHer [gold]Parrying Shield[/gold] now resolves at the start of her turn, using the Block she has at that moment.\nWarning: \"Sleight of Flesh\" and \"Parrying Shield\" deal unpowered damage from no source: pets with \"Die for You or Vapi Loyalty\" will not absorb it for you.",
