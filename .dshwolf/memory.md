@@ -13037,3 +13037,9 @@ Chronological action log.
 | 2026-12-22 13:20 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/JugglingCopies.cs` | ok | 0 |
 | 2026-12-22 13:21 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/play_all.ps1` | ok | 0 |
 | 2026-12-22 13:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/boss-hover-preview.md` | ok | 0 |
+| 2026-12-22 14:21 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-22 14:21 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-22 14:21 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-22 14:21 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-22 14:21 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-22 14:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossRatPackPatches.cs` | ok | 0 |

@@ -473,7 +473,11 @@ internal static class BossRats
         return list;
     }
 
-    /// <summary>场上所有还活着的双尾鼠（宠物侧 + 已转阵营的都算）。</summary>
+    /// <summary>
+    /// 场上所有还活着的双尾鼠（宠物侧 + 已转阵营的都算）。
+    /// ⚠ **这只是一份「类型名册」**：原版自己的战斗（`TWO_TAILED_RATS_NORMAL` 那种三只双尾鼠的普通遭遇）
+    ///   里也有 `TwoTailedRat`。**要动手做事一律用 <see cref="ManagedRats"/>**（只认我们召出来的）。
+    /// </summary>
     internal static List<Creature> AllRats(ICombatState? combat)
     {
         var list = new List<Creature>();
@@ -491,6 +495,49 @@ internal static class BossRats
     }
 
     /// <summary>
+    /// ★★★ v0.2.1554（玩家 2026-12-22 反馈：「**双尾鼠对我打出了双倍的伤害**」）：
+    /// **只认我们自己接管的那几只**（`_managedRats`，见 <see cref="HookRatDeath"/>）。
+    ///
+    /// 踩过的坑：`DriveAsync`（`CombatManager.AfterAllPlayersReadyToEndTurn` 的后缀驱动）以前用的是
+    /// <see cref="AllRats"/>（只看类型名），而它的注释里写着「只在本模组 CharBossMonster 的战斗里动手」——
+    /// **代码里没有这道闸**。于是玩家在原版**普通**遭遇 `TWO_TAILED_RATS_NORMAL`（一层三只双尾鼠）里：
+    ///   · 我们这边先把三只鼠各驱动一次（`MoveState.PerformMove`，原版**不会**打
+    ///     `Monster X performing move Y` 那行日志 ⇒ godot.log 里看不见）；
+    ///   · 紧接着原版敌方回合又各跑一次（`BossRatNoVanillaTurnPatch` 只拦 `IsManagedRat` 的鼠）。
+    ///   ⇒ 每只鼠每回合出手**两次**，玩家实测就是「一下攻击掉两次血 / 双倍伤害」。
+    /// 现在：驱动、朝向、意图刷新一律只碰我们自己的鼠；原版战斗里的双尾鼠一个字都不动。
+    /// </summary>
+    internal static List<Creature> ManagedRats(ICombatState? combat)
+    {
+        var list = new List<Creature>();
+        try
+        {
+            if (combat == null) return list;
+            foreach (var c in AllRats(combat))
+            {
+                if (IsManagedRat(c)) list.Add(c);
+            }
+        }
+        catch { /* 忽略 */ }
+        return list;
+    }
+
+    /// <summary>这一场里有没有「我们自己接管」的双尾鼠（给各个补丁当闸门用）。</summary>
+    internal static bool AnyManagedRat(ICombatState? combat)
+    {
+        try
+        {
+            if (combat == null) return false;
+            foreach (var c in AllRats(combat))
+            {
+                if (IsManagedRat(c)) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    /// <summary>
     /// ★ v0.2.1540（用户 2026-12-22：「**我方老鼠不显示意图（我希望他们显示）**」）：
     /// 原版只在**玩家回合开始**给 `Enemies` 逐只调 `Creature.PrepareForNextTurn(PlayerCreatures)`
     /// （反编译 `CombatManager` 里那一段 `foreach (Creature enemy in turnState.State.Enemies)`），
@@ -504,7 +551,7 @@ internal static class BossRats
         try
         {
             if (combat == null) return;
-            foreach (var rat in AllRats(combat))
+            foreach (var rat in ManagedRats(combat))
             {
                 if (rat == null || !rat.IsAlive || rat.Monster == null) continue;
                 if (rat.Side == CombatSide.Enemy) continue;          // 敌方侧由原版自己刷
@@ -661,7 +708,8 @@ internal static class BossRats
         {
             var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
             if (combat == null) return;
-            var all = AllRats(combat);
+            // ★ v0.2.1554：只摆弄我们自己的鼠（原版遭遇里的双尾鼠立绘/朝向一个字都不许动）。
+            var all = ManagedRats(combat);
             if (all.Count == 0) return;
             if (_tickLogs++ < 3) Diag($"TickLayout 真的在跑（第 {_tickLogs} 次）场上双尾鼠 {all.Count} 只");
             bool anyHostile = false;
@@ -991,16 +1039,18 @@ internal static class BossRats
     {
         try
         {
-            var rats = AllRats(combat);
+            // ★★★ v0.2.1554：**只驱动我们自己接管的那几只**（原版普通遭遇 `TWO_TAILED_RATS_NORMAL`
+            //   里的三只双尾鼠必须原封不动走原版，否则它们每回合会出手两次 = 玩家看到的「双倍伤害」）。
+            var rats = ManagedRats(combat);
             if (rats.Count == 0) return;
             // ★ v0.2.1533（用户：「老鼠死后的尸体怎么不消失…只改老鼠别改其它宠物」）：
             //   除了死亡事件，这里再兜一道地扫：**每回合都把死了的双尾鼠收掉**
-            //   （`Died` 万一不触发 / 宠物被别的路径杀死时也保证不留尸体；只碰 `IsRat`）。
+            //   （`Died` 万一不触发 / 宠物被别的路径杀死时也保证不留尸体；只碰我们自己的鼠）。
             try
             {
                 foreach (var r in new List<Creature>(combat.Creatures))
                 {
-                    if (r == null || r.IsAlive || !IsRat(r)) continue;
+                    if (r == null || r.IsAlive || !IsManagedRat(r)) continue;
                     try { RemoveFromOwnerPets(r); } catch { /* 忽略 */ }
                     try { if (combat is CombatState cs0) cs0.RemoveCreature(r, false); } catch { /* 忽略 */ }
                     // ★ v0.2.1543：立绘节点 + 意图图标也要一起收（同 DelayedCorpseCleanupAsync）
@@ -1054,7 +1104,8 @@ internal static class BossRats
         {
             var combat = boss?.Creature?.CombatState;
             if (combat == null) return;
-            var rats = AllRats(combat);
+            // ★ v0.2.1554：只收我们自己的鼠（别把原版遭遇里的双尾鼠拿来转阵营/消失）。
+            var rats = ManagedRats(combat);
             if (rats.Count == 0) { Log("她倒下了，但场上没有双尾鼠"); return; }
 
             var reals = RealPlayers(combat).ToList();

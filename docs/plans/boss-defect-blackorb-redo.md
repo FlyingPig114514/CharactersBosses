@@ -132,3 +132,44 @@
 | 5 | 「**恐惧模式老鼠变为 2 只**」 | `BossRats.DreadCount = 2`，`SpawnAsync` 里 `DreadMode.IsActive ? 2 : 3` |
 
 ⚠ 注意 #4 与 #1 的关系：3、9 回合的分离**所有难度**都是升级版；2、7 回合的分离**只有进阶 ≥ 9** 才升级。
+## §8 v0.2.1554（2026-12-22）玩家反馈「**双尾鼠对我打出了双倍的伤害**」
+
+**证据（玩家发来的 `godot.log`，游戏 0.115.0 / 本模组 0.2.1544）**：
+
+```
+[INFO] Creating NCombatRoom with mode=ActiveCombat encounter=TWO_TAILED_RATS_NORMAL.
+...
+[INFO] Monster TWO_TAILED_RAT performing move SCRATCH_MOVE
+[INFO] Monster TWO_TAILED_RAT performing move DISEASE_BITE_MOVE
+[INFO] Monster TWO_TAILED_RAT performing move SCREECH_MOVE
+[INFO] CHARACTER.REGENT has lost to encounter ENCOUNTER.TWO_TAILED_RATS_NORMAL.
+```
+
+那一场是**原版普通遭遇**（一层三只双尾鼠），不是黑球机 Boss 战 ⇒ 「群起攻之」整个系统根本没进场。
+但我们的代码里有一道**漏掉的闸**：
+
+| 位置 | 以前 | 现在 |
+|---|---|---|
+| `Patches/BossRatPackPatches.cs` 的 `BossRatPackTurnPatch`（`CombatManager.AfterAllPlayersReadyToEndTurn` 后缀） | **无条件** `DriveAsync()` | `if (!BossRats.AnyManagedRat(state)) return;`（并记一行日志） |
+| `Core/BossRats.cs` 的 `DriveAsync` | `AllRats(combat)`（**只看类型名 `TwoTailedRat`**） | `ManagedRats(combat)`（只认 `_managedRats`，即 `HookRatDeath` 里我们自己登记的那几只） |
+| `DriveAsync` 的「兜底收尸」、`TickLayout`（每帧朝向/站位）、`PrepareAlliedIntents`、`OnBossDiedAsync` | 同上（`IsRat` / `AllRats`） | 全部改 `ManagedRats` / `IsManagedRat` |
+
+**为什么这会让每只鼠每回合出手两次**：
+1. `AfterAllPlayersReadyToEndTurn` 一到，我们先对场上**所有** `TwoTailedRat` 各跑一次
+   `move.PerformMove(TargetsFor(rat))`（玩家的回合刚结束、原版敌方回合还没开始）；
+   这条路**不会**打原版那行 `Monster X performing move Y`（那行只在 `MonsterModel.PerformMove()` 里），
+   所以玩家日志里根本看不见我们那一次；
+2. 紧接着原版敌方回合照常 `enemy.TakeTurn()` —— 而 `BossRatNoVanillaTurnPatch` 只拦
+   `IsManagedRat` 的鼠，原版遭遇里的鼠照跑 ⇒ **第二次**。
+⇒ 每只鼠每回合打两遍，玩家看到的就是「一下攻击掉两次血 / 双倍伤害」（`8+6` 变成 `16+12`）。
+
+**实机验证（v0.2.1554，本机 0.115.0）**：
+
+* 原版遭遇 `fight TWO_TAILED_RATS_NORMAL`（铁甲战士 80/80）：
+  - 新日志：`群起攻之：这一场有 3 只原版双尾鼠，但都不是我们接管的 ⇒ 不驱动（交给原版，避免每回合出手两次）`
+  - 结束回合后 `hp 80 → 66`、再一回合 `66 → 52` —— 每回合**正好 14**（抓 8 + 咬 6，第三只尖啸 debuff），原版数值
+* 黑球机 `fight DEFECT_DARK_BOSS_ENCOUNTER`：3 只双尾鼠（21/21）照旧每只**一次**
+  （`行动：双尾鼠（玩家侧宠物）出手 SCREECH_MOVE / SCRATCH_MOVE / DISEASE_BITE_MOVE`），
+  对 Boss 造成 `212 → 198`，转阵营那条路（有玩家带天选芝士时）的驱动逻辑没有改动。
+
+⚠ 玩家用的是**创意工坊 0.2.1544**，这一版还没上传（本地最新 0.2.1554）。

@@ -26,14 +26,28 @@ namespace CharacterBosses.Patches;
 [HarmonyPatch(typeof(CombatManager), "AfterAllPlayersReadyToEndTurn")]
 public static class BossRatPackTurnPatch
 {
+    private static int _logs;
+
     [HarmonyPostfix]
     public static void Postfix(CombatManager __instance)
     {
         try
         {
             if (__instance == null) return;
+            // ★★★ v0.2.1554：**这道闸以前漏了**。原版普通遭遇 `TWO_TAILED_RATS_NORMAL`（一层三只双尾鼠）
+            //   里也有 `TwoTailedRat`，于是我们在「玩家结束回合之后」先驱动一次、原版敌方回合又跑一次
+            //   ⇒ 每只鼠每回合出手两次 = 玩家反馈的「**双尾鼠对我打出了双倍的伤害**」。
+            //   现在：这一场里没有「我们自己接管」的双尾鼠 ⇒ 什么都不做（原样交给原版）。
+            var state = __instance.DebugOnlyGetState();
+            if (!BossRats.AnyManagedRat(state))
+            {
+                int rats = BossRats.AllRats(state).Count;
+                if (rats > 0 && _logs++ < 6)
+                    Logger.Log($"[CharBoss] 群起攻之：这一场有 {rats} 只原版双尾鼠，但都不是我们接管的 ⇒ 不驱动（交给原版，避免每回合出手两次）");
+                return;
+            }
             // 异步驱动，异常只写日志（绝不打断回合流程）
-            _ = BossRats.DriveAsync(__instance.DebugOnlyGetState());
+            _ = BossRats.DriveAsync(state);
         }
         catch (Exception e) { Logger.Log("[CharBoss] 群起攻之：驱动双尾鼠异常（忽略）: " + e.Message); }
     }
