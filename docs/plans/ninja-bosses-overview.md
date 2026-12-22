@@ -127,6 +127,14 @@ NinjaSandBossEncounter=LEX_NINJA_DOMINION
   T4 防卫+升龙+黑子大炮 → T5 黑暗紊乱升龙+龙火拳+佛和神呐 → T6 握握手+佛和神呐+攻防 → T7 佛和神呐+勒里酥+拿盐 →
   T8 导弹+离子手+握握手 → T9 防卫+升龙+攻防 → T10 紊乱升龙+龙火拳+佛和神呐 → T11 守+握握手 → 之后 7~11 循环。
   （T1/T3/T4 合计超 4 费，靠放血、大香蕉、科学忍具降费才打得全。）
+* **这一场的 BGM**：我们这边**本来就不接管**（`BossBgm.Begin` 里 `NINJA_JIAHAO ⇒ 不接管`，v0.2.1348）——
+  因为「艾伦·沃克」那张牌自己会放音乐（蕾忍 mod 的 `NinjaAudio.PlayLooped("res://LexNinja2/audio/Faded.mp3")`
+  + `Play("…/AlanWalker.mp3")`，**自建 `AudioStreamPlayer` 挂 `SceneTree.Root`、`Finished ⇒ Play()` 自循环**）。
+  ★ **v0.2.1570（用户 2026-12-23：「这个 bgm 即使退出战斗都不会停。让这个 bgm 在嘉豪忍死亡时停止并正常播放胜利 bgm」）**：
+  新增 `Core/NinjaJiahaoBgm.cs` —— 嘉豪倒下（以及战斗结束兜底）时反射调 `NinjaAudio.Stop(path, fade)`、
+  再清一遍它的私有静态表 `ActivePlayers`（把还在 `Playing` 的播放器 `stop` + `QueueFree`），
+  然后 `NRunMusicController.StopCustomMusic()`（= stop_music + update_music(`_currentTrack`) + `Progress=7`）
+  把**胜利音乐**要回来。
 
 ## 三、姆忍（2 层，作者后加的第 4 只 —— 玩法完全是另一套）
 
@@ -161,6 +169,10 @@ NinjaSandBossEncounter=LEX_NINJA_DOMINION
 * **她没有逐回合剧本**：牌库 + 优先级表 ⇒ 每回合从抽到的 5 张里按
   「0 蕾克拉 → 1 蕾克拉 → 2 蕾克拉 → 0 费原版牌 → 1 费原版牌 → 2 费原版牌」顺序贪心出到没能量为止
   （`BossPlanner` 的通用 AI）。**哈姆杀所有 ×5 张** 散在牌库中（诅咒，不在优先级表里 ⇒ 优先级最低、也打不出去）。
+* ★ **v0.2.1570（用户 2026-12-23：「给姆忍加上华丽猎同款下 2 张牌展示」）**：`UI/BossSlyPreview` 那条预览
+  扩到姆忍 —— 在手牌栏「能量栏正下方那一行」画出**她抽牌堆顶 2 张**（`DrawPile.Cards[0..1]`，`0` 就是下一张）
+  的原版小卡面（缩放 0.17）。华丽猎那条**红/金框**（本能反应会被丢的那张）是她的专属逻辑，姆忍不碰。
+  日志：`姆忍抽牌预览（华丽猎同款下 2 张） ⇒ …接下来会抽到=[…]`。
 * **牌库 = 63 张**（v0.2.1566，见下）：内容牌 55 张 + 基础牌「打击 ×4 / 防御 ×4」。
   组成（实机日志 `NINJA_MU act2 deck(63): …` 逐张核对）：
 

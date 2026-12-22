@@ -1024,6 +1024,9 @@ public static class BossFrameTick
                         {
                             CharacterBosses.Core.BossBgm.OnLastBossDied();
                         }
+                        // ★ v0.2.1570（用户 2026-12-23）：「嘉豪忍」那一场 —— 他倒下时就把
+                        //   「艾伦·沃克」那张牌自己放的音乐停掉，并把胜利音乐要回来（`NinjaJiahaoBgm`）。
+                        try { CharacterBosses.Core.NinjaJiahaoBgm.OnBossDied(each); } catch { /* 纯音频 */ }
                     }
                 }
                 catch { /* 单只失败不影响其它 */ }

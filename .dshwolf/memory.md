@@ -13093,3 +13093,17 @@ Chronological action log.
 | 2026-12-22 18:19 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/LexMuNinjaMechanics.cs` | ok | 0 |
 | 2026-12-22 18:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
 | 2026-12-22 18:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/LexMuNinjaMechanics.cs` | ok | 0 |
+| 2026-12-22 18:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-22 18:31 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-22 19:27 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaJiahaoBgm.cs` | ok | 0 |
+| 2026-12-22 19:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-22 19:27 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-22 19:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-22 19:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossBgm.cs` | ok | 0 |
+| 2026-12-22 19:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandUi.cs` | ok | 0 |
+| 2026-12-22 19:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-22 19:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-22 19:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-22 19:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
+| 2026-12-22 19:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
+| 2026-12-22 19:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |

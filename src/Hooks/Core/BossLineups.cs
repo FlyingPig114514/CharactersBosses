@@ -79,6 +79,27 @@ internal static class BossLineups
     /// <summary>前两幕只允许这四个角色：战 0 / 机 2 / 骨 3 / 储 4（没有静默猎手 1、没有观者 6）。</summary>
     private static readonly int[] VideoPromoEarlyChars = { Ironclad, Defect, Necrobinder, Regent };
 
+    // ═══════════════════════════════════════════════════════════════════════
+    // ★★★ 临时（用户 2026-12-23：「我要测试一下 boss。暂时做如下更改：一层正常随机，
+    //     2 层固定为姆忍，3 层固定为嘉豪忍和根除骨（进阶 10）。随时做好撤销准备」）
+    //
+    //   下标 = [幕(0 起), 场(0 起)]，`null` = 不钉、照常随机。
+    //   · 第 1 层：`null`      ⇒ 什么都不改，照常随机
+    //   · 第 2 层：`NINJA_MU`  ⇒ 姆忍
+    //   · 第 3 层：`NINJA_JIAHAO` + `NECROBINDER_ERADICATE`（第 2 只只在进阶 10 才有）
+    //
+    //   ⚠ **撤销就一行**：把下面这一行改成 `private static readonly string?[,]? TempPinnedMain = null;`
+    //     （其余代码自动走原来的随机逻辑，`TempPinnedMain != null` 那一支整体不会被走到）。
+    //   ⚠ 钉住的主 Boss **绕过「本幕勾选」和「角色整局不重复」**（用户要它一定出现；
+    //     这里姆忍和嘉豪都是蕾忍同一个角色号 7，不绕过的话第 3 层会被规则顶掉）。
+    // ═══════════════════════════════════════════════════════════════════════
+    private static readonly string?[,]? TempPinnedMain =
+    {
+        { null, null },                                // 第 1 层：照常随机
+        { "NINJA_MU", null },                          // 第 2 层：姆忍
+        { "NINJA_JIAHAO", "NECROBINDER_ERADICATE" },   // 第 3 层：嘉豪忍 / 根除骨（进阶 10 第二场）
+    };
+
     /// <summary>
     /// 本局种子。**必须两端一致**，否则同一场战斗在两边是不同的 Boss
     /// （用户 2026-10-24 联机日志 `mod_log (3).txt`：`阵容随机种子 = 1874266711334065713（来源：本地随机）`
@@ -660,6 +681,28 @@ internal static class BossLineups
             {
                 pinnedMain = want;
                 pinnedWhy = "录宣传视频：3 层第 " + (fight <= 0 ? "1" : "2") + " 场";
+            }
+        }
+        else if (TempPinnedMain != null)
+        {
+            // ★★★ 临时（用户 2026-12-23：「我要测试一下 boss。暂时做如下更改：一层正常随机，
+            //   2 层固定为姆忍，3 层固定为嘉豪忍和根除骨（进阶 10）。随时做好撤销准备」）：
+            //   **撤销 = 把 `TempPinnedMain` 那一行改成 `null`（或整个表清空）**，其它什么都不用动。
+            int ta = Math.Max(0, Math.Min(act, TempPinnedMain.GetLength(0) - 1));
+            int tf = Math.Max(0, Math.Min(fight, TempPinnedMain.GetLength(1) - 1));
+            string? want = TempPinnedMain[ta, tf];
+            if (!string.IsNullOrEmpty(want))
+            {
+                bool available = true;
+                if (want!.StartsWith("WATCHER_", StringComparison.Ordinal))
+                {
+                    available = Array.IndexOf(BossKeys.RosterFor(act), want) >= 0;
+                }
+                if (available)
+                {
+                    pinnedMain = want;
+                    pinnedWhy = $"临时测试固定（第 {act + 1} 层第 {fight + 1} 场，撤销：BossLineups.TempPinnedMain = null）";
+                }
             }
         }
         else if (act == 1 && fight == 0 && ForcedMainBossAct2 != null)

@@ -188,7 +188,12 @@ internal static class BossSlyPreview
         for (int i = 0; i < PreviewCount && i < pileN; i++) h = h * 31 + EntryHash(pile[i]);
 
         h = h * 31 + boss.TurnNumber;
-        h = h * 31 + GrandFinaleSilentScript.FinalePiecesStamp(boss);
+        try
+        {
+            if (GrandFinaleSilentBrain.Matches(boss))
+                h = h * 31 + GrandFinaleSilentScript.FinalePiecesStamp(boss);
+        }
+        catch { /* 取不到就不进签名 */ }
         try { h = h * 31 + boss.Plan.Count; } catch { /* 取不到就不进签名 */ }
         h = h * 31 + panel.CellSignature();
         return h;
@@ -210,7 +215,12 @@ internal static class BossSlyPreview
         try
         {
             if (boss == null || panel == null) return;
-            if (!GrandFinaleSilentBrain.Matches(boss)) return;
+            // ★★ v0.2.1570（用户 2026-12-23：「**给姆忍加上华丽猎同款下 2 张牌展示**」）：
+            //   姆忍也走这一套，但**只要「接下来会抽到的牌」那条预览**（抽牌堆顶 2 张小卡面）；
+            //   红/金框那条是华丽猎「本能反应」专属的（要被丢的那张牌），姆忍没有那套丢弃逻辑 ⇒ 不碰框。
+            bool sly = GrandFinaleSilentBrain.Matches(boss);
+            bool mu = !sly && Core.LexMuNinjaMechanics.IsMu(boss);
+            if (!sly && !mu) return;
 
             var pcs = boss.Shadow?.PlayerCombatState;
             if (pcs == null || boss.Creature == null || !boss.Creature.IsAlive) { ClearFor(boss); return; }
@@ -227,7 +237,7 @@ internal static class BossSlyPreview
             }
             if (changed) StateSignatures[boss] = sig;
 
-            // ① 接下来会被「本能反应」丢掉的那一张（只读，完全复用权威逻辑）
+            // ① 接下来会被「本能反应」丢掉的那一张（只读，完全复用权威逻辑）—— 只有华丽猎有这一套
             //
             // ★★★ v0.2.1256（用户澄清）：**照常标框** —— v0.2.1255 那个「她这一手自己会弃 1 张
             //     ⇒ 整手不标框」的保守闸门已删除（用户：「图 3 的框标的没有问题，只是偏折本来
@@ -235,33 +245,39 @@ internal static class BossSlyPreview
             //     「它本回合不会出」由**压暗**表示（`GrandFinaleSilentBrain.PruneSelfDiscarded`
             //     把会被她自己弃掉的牌从 `Plan` 里摘掉 ⇒ 手牌栏按「不在 Plan ⇒ 压暗」画暗）。
             CardModel? discard = null;
-            try { discard = BossPiles.WorstOf(pcs, GrandFinaleSilentScript.PriorityFuncFor(boss)); }
-            catch (Exception e) { Log($"[CharBoss] 本能反应预告：算不出「会被丢的牌」（{e.Message}）"); }
+            if (sly)
+            {
+                try { discard = BossPiles.WorstOf(pcs, GrandFinaleSilentScript.PriorityFuncFor(boss)); }
+                catch (Exception e) { Log($"[CharBoss] 本能反应预告：算不出「会被丢的牌」（{e.Message}）"); }
+            }
 
             // ② 手牌上标框（红 / 金）+ 复核「真的画出来了」（v0.2.1257 的 shader width 自愈，现在只在完整流程里做）
             int cells = 0, wantFrames = 0, drawnFrames = 0;
             string missed = "-";
-            foreach (var (node, card) in panel.CellCards())
+            if (sly)
             {
-                cells++;
-                int kind = FrameKindOf(card, discard);
-                bool on = BossHandCard.SetCardFrame(node, kind);
-                if (kind == FrameNone) continue;
-                wantFrames++;
-                if (on) drawnFrames++;
-                else if (missed == "-") missed = Entry(card);
-            }
-            // ★ v0.2.1258：**日志限流** —— 不再是「每帧核对、每帧可能打一行」。
-            //   现在只有「从正常翻成漏标」（边沿）或「漏标累计每 100 次」才写一行，
-            //   并带上累计计数（用户要的「状态变化时打一次 + 计数」）。
-            if (drawnFrames < wantFrames)
-            {
-                _missTotal++;
-                if (_missLogs++ < 20 || (_missTotal % 100) == 0)
+                foreach (var (node, card) in panel.CellCards())
                 {
-                    Log($"[CharBoss] 本能反应预告校验：应有 {wantFrames} 张亮框，本帧实际画出 {drawnFrames} 张" +
-                        $"（手牌 {cells} 张，漏标=[{missed}]；漏标累计第 {_missTotal} 次，日志最多 20 行）" +
-                        "⇒ 下一拍完整复核会重放 AnimShow 自愈（每 30 帧核对一次 shader width）");
+                    cells++;
+                    int kind = FrameKindOf(card, discard);
+                    bool on = BossHandCard.SetCardFrame(node, kind);
+                    if (kind == FrameNone) continue;
+                    wantFrames++;
+                    if (on) drawnFrames++;
+                    else if (missed == "-") missed = Entry(card);
+                }
+                // ★ v0.2.1258：**日志限流** —— 不再是「每帧核对、每帧可能打一行」。
+                //   现在只有「从正常翻成漏标」（边沿）或「漏标累计每 100 次」才写一行，
+                //   并带上累计计数（用户要的「状态变化时打一次 + 计数」）。
+                if (drawnFrames < wantFrames)
+                {
+                    _missTotal++;
+                    if (_missLogs++ < 20 || (_missTotal % 100) == 0)
+                    {
+                        Log($"[CharBoss] 本能反应预告校验：应有 {wantFrames} 张亮框，本帧实际画出 {drawnFrames} 张" +
+                            $"（手牌 {cells} 张，漏标=[{missed}]；漏标累计第 {_missTotal} 次，日志最多 20 行）" +
+                            "⇒ 下一拍完整复核会重放 AnimShow 自愈（每 30 帧核对一次 shader width）");
+                    }
                 }
             }
 
@@ -278,7 +294,8 @@ internal static class BossSlyPreview
                 StateChangeCounts[boss] = n;
                 if (_logs++ < 40)
                 {
-                    Log($"[CharBoss] 本能反应预告 ⇒ 会被丢的牌={(discard == null ? "（没有可丢的）" : Entry(discard) + "（" + (IsSly(discard) ? "奇巧→金框" : "红框") + "）")}" +
+                    string who = sly ? "本能反应预告" : "姆忍抽牌预览（华丽猎同款下 2 张）";
+                    Log($"[CharBoss] {who} ⇒ 会被丢的牌={(discard == null ? "（没有可丢的）" : Entry(discard) + "（" + (IsSly(discard) ? "奇巧→金框" : "红框") + "）")}" +
                         $"；本次实际画框的节点数={drawnFrames}（手牌 {cells} 张，应有 {wantFrames} 张）" +
                         $"；接下来会抽到=[{string.Join(",", top.ConvertAll(Entry))}]（抽牌堆 {pcs.DrawPile.Cards.Count} 张）" +
                         $"（第 {n} 次状态变化；★ v0.2.1258：签名不变就整段跳过，日志只在变化时打）");

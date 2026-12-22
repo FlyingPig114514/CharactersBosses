@@ -345,6 +345,9 @@ public static class BossBgm
             _deathPendingRestore = false;
             _deathPlaybackScheduled = false;
             _restoreGen++;
+            // ★ v0.2.1570：新的一场 ⇒ 清掉上一场「自制曲要补胜利音乐」的记账，嘉豪那场的音乐记账也归零。
+            _customLayerFight = false;
+            try { Core.NinjaJiahaoBgm.Disarm(); } catch { /* 忽略 */ }
             if (string.IsNullOrEmpty(encounterEntry)) { _playingEncounter = encounterEntry; _queenPhase2 = false; _ceremonialPhase2 = false; return; }
 
             // ★ 神格观：自制四段分层音乐（2026-12-12）。必须放在下面那道
@@ -358,6 +361,10 @@ public static class BossBgm
             if (string.Equals(encounterEntry, NinjaJiahaoBossEncounter, StringComparison.Ordinal))
             {
                 Logger.Log("[CharBoss] BGM：嘉豪（NINJA_JIAHAO）本场**不接管** —— 交给「艾伦·沃克」自己那张牌的音乐");
+                // ★★ v0.2.1570（用户 2026-12-23：「这个 bgm 即使退出战斗都不会停。让这个 bgm 在嘉豪忍
+                //   死亡时停止并正常播放胜利 bgm」）：上膛 —— 他倒下 / 战斗结束时我们把
+                //   `NinjaAudio` 那两首自建播放器停掉，再把胜利音乐要回来（见 `NinjaJiahaoBgm`）。
+                try { Core.NinjaJiahaoBgm.Arm(); } catch { /* 纯音频 */ }
                 return;
             }
 
@@ -1653,6 +1660,71 @@ public static class BossBgm
         _claimed = true;
         _claimedCombat = CurrentCombatState();
         _playing = playingRes;
+        // ★ v0.2.1570：记下「这一场是自制曲接管的」⇒ 战斗真正结束时补一次胜利音乐
+        //   （见 GiveVictoryMusicBack 的说明）。
+        _customLayerFight = true;
+    }
+
+    /// <summary>
+    /// 本场是不是「自制曲」（《登神》/《谢幕》/《肃清》）接管的 —— 战斗结束时靠它决定要不要补胜利音乐。
+    /// </summary>
+    private static bool _customLayerFight;
+
+    /// <summary>`NRunMusicController._currentTrack` 的对外只读入口（给 `NinjaJiahaoBgm` 用）。</summary>
+    internal static string? CurrentTrackOfPublic(NRunMusicController controller) => CurrentTrackOf(controller);
+
+    /// <summary>
+    /// ★★★ v0.2.1570（用户 2026-12-23：「**有自制 bgm 的 boss 死亡后好像不会正常播放胜利 bgm，
+    /// 只是他们自己的 bgm 结束。修一下**」）：**战斗真正结束后**，把自制曲那几位的胜利音乐补回来。
+    ///
+    /// 根因链（反编译实证）：
+    ///   · 三位自制曲 Boss（神格观《登神》/ 华丽猎《谢幕》/ 根除骨《肃清》）接管时都调过
+    ///     `NRunMusicController.StopMusic()` ⇒ 它里面有 `_currentTrack = null` + `UnloadActBanks()`；
+    ///   · 胜利音乐的唯一来源是 `StopCustomMusic()`：`stop_music` + **`if (_currentTrack != null)`**
+    ///     `update_music(_currentTrack)` + `Progress = 7`（CombatEnd）。`_currentTrack` 是 null ⇒
+    ///     **只发了 stop_music，胜利段一声不响**（这就是「他们自己的 bgm 一结束就没了」）。
+    ///   · `Restore()` 虽然会补一次 `UpdateMusic()`，但那是在**她倒下那一帧**（`IsInProgress` 还是 true）
+    ///     ⇒ `UpdateTrack()` 算出来是 Enemy/Elite 段，不是胜利段（CombatEnd 只在
+    ///     `GetTrack` 的 `roomType.IsCombatRoom() && !CombatManager.IsInProgress` 分支里）。
+    ///
+    /// 现在：`Hook.AfterCombatEnd` / `AfterCombatVictory`（`EndCombatInternal` 里 `IsInProgress = false`
+    /// 之后、游戏自己那句 `UpdateTrack()` 之前）→ `BossHandUi.EndFight` → 调这里：
+    ///   ① `_currentTrack == null` ⇒ `UpdateMusic()`（重新载 bank + 拿回本幕曲子）
+    ///   ② `StopCustomMusic()` = stop_music + update_music(_currentTrack) + **Progress = 7（胜利段）**
+    ///   ③ `UpdateTrack()`（此刻 `GetTrack` 会算成 CombatEnd）
+    /// 只对「本场自制曲接管过」生效，普通 Boss 一个字节都不碰；幂等（`_customLayerFight` 用后清零）。
+    /// </summary>
+    internal static void GiveVictoryMusicBack(string reason)
+    {
+        try
+        {
+            if (!_customLayerFight) return;
+            _customLayerFight = false;
+            var controller = FindController();
+            if (controller == null)
+            {
+                Logger.Log("[CharBoss] BGM：自制曲那一场结束，但找不到 NRunMusicController ⇒ 补不了胜利音乐");
+                return;
+            }
+            bool hadTrack;
+            try { hadTrack = CurrentTrackOf(controller) != null; } catch { hadTrack = true; }
+            if (!hadTrack)
+            {
+                try { controller.UpdateMusic(); } catch (Exception e) { Logger.Log("[CharBoss] BGM：UpdateMusic 失败: " + e.Message); }
+                Logger.Log("[CharBoss] BGM：自制曲那一场结束 ⇒ _currentTrack 为空（StopMusic 清过）" +
+                           "⇒ 先 UpdateMusic() 把本幕音乐载回来");
+            }
+            try { controller.StopCustomMusic(); } catch (Exception e) { Logger.Log("[CharBoss] BGM：StopCustomMusic 失败: " + e.Message); }
+            try { controller.UpdateTrack(); } catch { /* 忽略 */ }
+            Logger.Log($"[CharBoss] BGM：自制曲那一场结束（{reason}）⇒ 已补胜利音乐" +
+                       $"（{(_currentTrackNull(controller) ? "UpdateMusic+StopCustomMusic+UpdateTrack" : "StopCustomMusic+UpdateTrack")}）");
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] BGM：补胜利音乐失败: " + e.Message); }
+    }
+
+    private static bool _currentTrackNull(NRunMusicController controller)
+    {
+        try { return CurrentTrackOf(controller) == null; } catch { return false; }
     }
 
     /// <summary>本场遭遇是不是自带专属曲目（`EncounterModel.HasBgm`；原版/别的模组的 Boss 会有）。</summary>
@@ -1955,6 +2027,9 @@ public static class BossBgm
             // 不能留空：留空会让旧的「曲目分段」逻辑每回合喊一次「没接管音乐⇒不推进分段」，
             // 那段逻辑用 _playing 非空来判「这一场我们占着音乐」。
             _playing = WatcherSegRes[0];
+            // ★ v0.2.1570：神格观这条不走 `PublishCustomClaim` ⇒ 这里也要记「本场是自制曲接管的」
+            //   （战斗结束时靠它补胜利音乐，见 `GiveVictoryMusicBack`）。
+            _customLayerFight = true;
 
             _wDiagLeft = 3;
             PlayWatcherSegment(0, 0.0);

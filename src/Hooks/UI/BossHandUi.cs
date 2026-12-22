@@ -409,6 +409,14 @@ public static class BossHandUi
         //   ⇒ 这里把 `CurrentBoss` 置空之后那两条 tick 就再也不跑了 ⇒ 曲子会一直循环。
         //   `BossBgm.Restore()` 里已经有一处（还原原版音乐时停），这里是**兜底**（幂等）。
         try { Core.BossBgm.StopCustomLayers("战斗结束"); } catch { /* 纯音频 */ }
+        // ★★★ v0.2.1570（用户 2026-12-23）：
+        //   ①「有自制 bgm 的 boss 死亡后好像不会正常播放胜利 bgm，只是他们自己的 bgm 结束」⇒
+        //     自制曲那几位（神格观 / 华丽猎 / 根除骨）在这里把**胜利音乐**补回来
+        //     （`EndFight` 挂在 `Hook.AfterCombatEnd` / `AfterCombatVictory` 上 —— 那时
+        //      `EndCombatInternal` 已经把 `IsInProgress` 置 false，`GetTrack` 才会算成 CombatEnd）。
+        //   ②「嘉豪忍」那一场：把他牌里「艾伦·沃克」自建的播放器停掉 + 补胜利音乐（幂等）。
+        try { Core.BossBgm.GiveVictoryMusicBack("战斗结束"); } catch { /* 纯音频 */ }
+        try { Core.NinjaJiahaoBgm.OnFightEnded("战斗结束"); } catch { /* 纯音频 */ }
         BossSovereignBlade.ResetDiagnostics();
         Core.BossShadowPets.ResetDiagnostics();
         Core.BossOsty.ResetForNewFight();
