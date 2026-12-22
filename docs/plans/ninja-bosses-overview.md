@@ -58,9 +58,16 @@
 | 2 层 | **战斗开始时**（`BeforeSideTurnStart`，**起手抽牌之前**，和原版愚者的支配一致），把 1 张「蚊子手」和 1 张「哈姆杀所有」加入你的**抽牌堆** | `NinjaDreadLayers.BeforeSideTurnStartAsync` |
 | 3 层 | 你的**回合结束时**获得 **1 层脆弱**；**照原版诅咒「羞耻」（`Shame.OnTurnEndInHand`）的做法**：本来身上没有脆弱时置 `SkipNextDurationTick = true`，跳过这一次衰减 ⇒ **下回合开始时还在** | `NinjaDreadLayers.PlayerTurnEndAsync`（挂 `side == Player` 那侧回合结束；旧版挂在敌方侧、脆弱其实是上给敌人的） |
 
-* 四只蕾忍（刀忍 / 手忍 / 姆忍 / 嘉豪）的遭遇**都返回同一个模型** `DOMINION.LEX_NINJA`；
-  另外三个旧模型（`HAND_NINJA` / `MU_NINJA` / `JIAHAO_NINJA`）类名与 id 一个没动、行为全部转调 `NinjaDreadLayers`
-  ⇒ 老存档还能解析。**砂忍**（沙壁，`SAN_NINJA`）没动。
+* **六只蕾忍**（刀忍 / 手忍 / 姆忍 / 嘉豪 / 厨忍 / 砂忍）的遭遇**都返回同一个模型** `DOMINION.LEX_NINJA`；
+  旧模型（`HAND_NINJA` / `MU_NINJA` / `JIAHAO_NINJA`）类名与 id 一个没动、行为全部转调 `NinjaDreadLayers`
+  ⇒ 老存档还能解析。
+  - ★ v0.2.1560（用户 2026-12-23：「让砂忍和厨忍也用 3 层的恐惧支配（即回合结束时 1 脆弱那个）」）：
+    **砂忍**的遭遇不再返回它自己那条 `SAND_NINJA_DOMINION`（沙壁：每打出 1 张牌 ⇒ 所有敌人 +1 沙壁）——
+    那条模型 id 还留着，只是没人返回了；**砂忍自己的牌 / 能力给的沙壁一个字没动**
+    （`SandNinjaPowers` / `SandNinjaMechanics`）。砂忍是第三幕 ⇒ 它当支配 Boss 时是**第 3 层 = 1 层脆弱**。
+  - **厨忍**在 1560 之前**根本没覆写 `GetDominion()`** ⇒ 走基类 `CharBossEncounterBase.GetDominion()`，
+    而基类按「角色号 → 角色支配」查表，蕾忍的角色号是 7、表里没有 ⇒ 返回 **null**
+    ⇒ 这一幕**完全没有支配**（游戏会打 `… which doesn't have any dominion set!`）。现在也挂到分层那条。
 * 描述**只显示当层那一句**：四个模型的 `Description` 都改成 `NinjaDreadLayers.LayerDescription`，
   按幕取 `DREAD.NINJA_DOMINION.description_L1 / _L2 / _L3`（`NinjaFamilyLoc` 注入 ascension 表）。
 * 调试开关：DLL 同目录放 `charbosses_ninja_layer.txt`（内容 1/2/3）⇒ 强制用那一层（只为实机验证，不放就走正常按幕分档）。
@@ -81,6 +88,11 @@
 [14:59:44] 支配描述（第 3 层）= [支配：在你的回合结束时，获得 1 层脆弱。]
 [14:56:13] …的支配（3 层）：玩家回合结束 ⇒ 1 人各获得 1 层脆弱（跳过本次衰减，下回合开始时仍在）
 → 下一回合开始时 MCP 状态：status = 太痛苦了×1(Buff), 脆弱×1(Debuff)（再下一回合仍是脆弱×1，不叠加）
+
+（v0.2.1560）6 只蕾忍的支配挂载核对：NinjaBladeBossEncounter=LEX_NINJA_DOMINION，
+NinjaHandBossEncounter=LEX_NINJA_DOMINION，NinjaMuBossEncounter=LEX_NINJA_DOMINION，
+NinjaJiahaoBossEncounter=LEX_NINJA_DOMINION，NinjaChefBossEncounter=LEX_NINJA_DOMINION，
+NinjaSandBossEncounter=LEX_NINJA_DOMINION
 ```
 
 ⚠ 日志里 `蕾忍` 变成 `P#xxxxxx` 是 `Core/Redact.cs` 的**玩家名匿名化**（这一局玩家角色正好叫「蕾忍」），不是 bug。

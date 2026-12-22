@@ -148,6 +148,7 @@ internal static class NinjaDreadLayers
         Reset();
         try
         {
+            ProbeEncountersOnce();
             if (!NinjaDominionUtil.ArmedFor(room, who)) return Task.CompletedTask;
             _armed = true;
             NinjaDominionUtil.Note($"{who}：本房已上膛（第 {Layer} 层" +
@@ -155,6 +156,44 @@ internal static class NinjaDreadLayers
         }
         catch (Exception e) { NinjaDominionUtil.Note($"{who}：进房处理失败 {e.Message}"); }
         return Task.CompletedTask;
+    }
+
+    private static bool _probed;
+
+    /// <summary>
+    /// 一次性诊断（v0.2.1560）：把六只蕾忍的遭遇 `GetDominion()` 各自返回什么打出来 ——
+    /// 用户 2026-12-23「让砂忍和厨忍也用 3 层的恐惧支配」之后，六只都应当是 `LEX_NINJA_DOMINION`
+    /// （厨忍在 1560 之前是 `null`，砂忍在 1560 之前是 `SAND_NINJA_DOMINION`）。
+    /// </summary>
+    private static void ProbeEncountersOnce()
+    {
+        if (_probed) return;
+        _probed = true;
+        try
+        {
+            var parts = new List<string>();
+            foreach (var t in new[]
+                     {
+                         typeof(CharacterBosses.Encounters.NinjaBladeBossEncounter),
+                         typeof(CharacterBosses.Encounters.NinjaHandBossEncounter),
+                         typeof(CharacterBosses.Encounters.NinjaMuBossEncounter),
+                         typeof(CharacterBosses.Encounters.NinjaJiahaoBossEncounter),
+                         typeof(CharacterBosses.Encounters.NinjaChefBossEncounter),
+                         typeof(CharacterBosses.Encounters.NinjaSandBossEncounter),
+                     })
+            {
+                string got;
+                try
+                {
+                    var enc = ModelDb.GetById<EncounterModel>(ModelDb.GetId(t));
+                    got = enc?.GetDominion()?.Id?.Entry ?? "null";
+                }
+                catch (Exception e) { got = "err:" + e.Message; }
+                parts.Add($"{t.Name}={got}");
+            }
+            NinjaDominionUtil.Note("6 只蕾忍的支配挂载核对：" + string.Join("，", parts));
+        }
+        catch { /* 纯诊断 */ }
     }
 
     internal static string LayerName(int layer) => layer switch

@@ -13062,3 +13062,9 @@ Chronological action log.
 | 2026-12-22 15:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | error | 0 |
 | 2026-12-22 15:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
 | 2026-12-22 15:02 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
+| 2026-12-22 15:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-22 15:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Encounters/CharBossEncounters.cs` | ok | 0 |
+| 2026-12-22 15:06 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaDominions.cs` | error | 0 |
+| 2026-12-22 15:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/NinjaDominions.cs` | ok | 0 |
+| 2026-12-22 15:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
+| 2026-12-22 15:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |

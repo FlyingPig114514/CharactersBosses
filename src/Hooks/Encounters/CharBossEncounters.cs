@@ -280,6 +280,30 @@ public class NinjaChefBossEncounter : CharBossEncounterBase<NinjaChefBoss>
 
     // 地图徽章：6 只蕾忍暂时共用**她头像的剪影**（用户 2026-12-20：「让地图图标先用他头像的剪影」）
     public override string BossNodePath => Core.NinjaArt.MapIconSilhouette;
+
+#if STS2_113
+    /// <summary>
+    /// 恐惧模式的支配：★ v0.2.1560（用户 2026-12-23：「让砂忍和厨忍也用 3 层的恐惧支配」）
+    /// 统一返回**按幕分层**的「蕾忍的支配」(`LexNinjaDominion`)。
+    /// ⚠ 以前这里**没覆写** ⇒ 走基类 `CharBossEncounterBase.GetDominion()`，而基类是按
+    ///   「角色号 → 角色支配」查表，蕾忍的角色号是 7、表里没有 ⇒ 返回 **null** ⇒ 这一幕
+    ///   **完全没有支配**（游戏会打 `… which doesn't have any dominion set!`）。
+    /// </summary>
+    public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
+    {
+        try
+        {
+            var id = ModelDb.GetId(typeof(LexNinjaDominion));
+            if (id != null)
+            {
+                var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);
+                if (dom != null) return dom;
+            }
+        }
+        catch { /* 忽略，回落基类 */ }
+        return base.GetDominion();
+    }
+#endif
 }
 
 /// <summary>
@@ -299,16 +323,20 @@ public class NinjaSandBossEncounter : CharBossEncounterBase<NinjaSandBoss>
 
 #if STS2_113
     /// <summary>
-    /// 恐惧模式的**支配**：**砂忍自己的那条**（★ v0.2.1407，照作者 v0.1.16 的 `SandDominion`）——
-    /// 玩家每打出 1 张牌 ⇒ 所有敌人各 +1 层沙壁。
-    /// （v0.2.1406 刚并进来时先借用刀忍那条「一回合 3 张攻击牌 ⇒ 全体 +1 力量」，
-    ///   作者 12-18 给了砂忍专属支配 ⇒ 换成自己的。）
+    /// 恐惧模式的支配：★ v0.2.1560（用户 2026-12-23：「让砂忍和厨忍也用 3 层的恐惧支配」）
+    /// 改成和刀忍 / 手忍 / 姆忍 / 嘉豪一样的**按幕分层**那条（`LexNinjaDominion`）。
+    ///
+    /// 历史：v0.2.1407 起这里返回的是砂忍**自己的** `SandNinjaDominion`
+    /// （照作者 v0.1.16 的 `SandDominion`：玩家每打出 1 张牌 ⇒ 所有敌人各 +1 层沙壁）。
+    /// 那条支配模型**类名与 id 都保留**（`DOMINION.SAND_NINJA_DOMINION`），只是遭遇不再返回它
+    /// ⇒ 沙壁的「每打 1 张牌堆 1 层」不再由支配给；
+    /// **砂忍自己的牌 / 能力给的沙壁照旧**（`SandNinjaPowers` / `SandNinjaMechanics` 一个字没动）。
     /// </summary>
     public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
     {
         try
         {
-            var id = ModelDb.GetId(typeof(SandNinjaDominion));
+            var id = ModelDb.GetId(typeof(LexNinjaDominion));
             if (id != null)
             {
                 var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);
