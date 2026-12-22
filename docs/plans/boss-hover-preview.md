@@ -101,6 +101,44 @@
 而 `PreviewOverride` 原来只在**建图**那一下设/复位 ⇒ 读文案时已经复位 ⇒ 勾了恐惧、图变了、文案没变。
 现在 `SpecialText` 也套一次覆盖窗口（没有 `_dread` 文案的 Boss 由 `SpecialLocForAct` 自动回落普通版）。
 
+## §3.6 v0.2.1552 / 1553（文案集体修订 + 杂耍战「燃烧契约」把复制品真发出去）
+
+**文案（v0.2.1552）**：用户 2026-12-22 逐条给的新口径，落点：
+
+- `content\localization\{deu,eng,esp,fra,ind,ita,jpn,kor,pol,ptb,rus,spa,tha,tur,zht,zhs}\monsters.json`
+  19 条特殊效果键 +**新增** `SILENT_BOSS.special_act2_dread`（涂毒猎恐惧版：毒雾已升级、蜃景换成触媒+），16 语言全改
+  （英文另外修掉 `s→u` 写坏的旧键 `NECROBINDER_BOSS.ueecial*` / `NOT_YET_POWER.deucrietion*`）。
+- 改法：`tools\gen-configloc.ps1` 只生成配置界面文案；特殊效果文案例行进 `.tmp\loc-patch-final.ps1`
+  （里面有 `Esc()`，否则 `"` 会把 JSON 写坏 —— 上一轮 13 个语言文件就是这么坏掉的，`git checkout` 后重来）。
+- 按用户要求「适当增加引号和使用黄色字体」：数值/关键词套 `[gold]…[/gold]`，不再加解释性长句。
+- 另一条：恐惧版「引雷针」**移除每回合最多一次**的限制（`BossLightningRodPower` 的 `_dreadFired` 计数停用）；
+  意图图里「仆从俯冲」在恐惧下按 16 算（`ResolveCard` 在 `UpgradeInternal` 之后覆盖 `Damage`）。
+
+**杂耍战（v0.2.1553）**：用户 2026-12-22「看着没成功让他获得复制品」。四段链路，前三段之前就通，卡在 ④：
+
+| 段 | 实现 | 实测日志 |
+|---|---|---|
+| ① 战斗开始给被锁定玩家 `JugglingPower`（1 层 / 恐惧 2 层） | `JugglingCopies.GiveJugglingAsync` ← `BossBurningPactPower.AfterApplied` | `战斗开始：给被锁定的玩家 铁甲战士 挂上 1 层「杂耍」（恐惧=False）` |
+| ② 玩家那边**真复制**的那一刻 | **原版 `JugglingPower.AfterCardPlayed` 的 `[HarmonyPrefix]`**（`JugglingCopyOwnerPatch`） | `原版杂耍 AfterCardPlayed 前缀：卡=THUNDERCLAP 会复制=True 层数=1 是玩家=True` |
+| ③ 给她 1 张一模一样、虚无+消耗、本回合免费 | `source.CreateCloneForPlayer(boss.Shadow)` | `玩家杂耍复制了 THUNDERCLAP ⇒ 也给铁甲战士 1 张…` / `她手牌现在 4 张 = [JUGGLING,FEEL_NO_PAIN,STAMPEDE,THUNDERCLAP]` |
+| ④ 立刻进她本回合的 `Plan`（排在剧本牌之后、惊逃之前） | `AppendToPlanNow` | `已把 THUNDERCLAP 追加进本回合计划（当前计划 4 张）` → 她回合里 `PLAY THUNDERCLAP (cost 0)`，随后 `惊逃：手里没有可打出的攻击牌 ⇒ 本回合无事发生` |
+
+踩过的两个坑（别再走一遍）：
+
+1. **`Hook.AfterCardPlayed` 挂不响**：`[HarmonyPatch(typeof(Hook), "AfterCardPlayed")]` 的后置补丁在
+   115 上**一次都没被调用**（打 3 张攻击牌，日志里一行 `Hook.AfterCardPlayed 触发` 都没有 —— 现在这条只留作探针）。
+   改成打**原版 `JugglingPower.AfterCardPlayed(PlayerChoiceContext, CardPlay)` 的前缀**：
+   前缀里它内部数据 `Data.cardToClone` 还没被清空，反射读 `_internalData.cardToClone` == `cardPlay.Card`
+   就能**精确**判定「这一次它真的要复制」，不用自己数「本回合第 3 张攻击牌」。
+2. **`AddGeneratedCardToCombat` 看的是 `card.Owner`，不是第二个参数**：
+   反编译 `AddGeneratedCardsToCombat` = `await Add(card, newPileType.GetPile(card.Owner), position)`。
+   而 `source.CreateClone()` **沿用原主人（真人玩家）** ⇒ 复制品跑进**玩家的手牌**，
+   日志里一直停在 `追加计划：这张克隆**不在她手牌里**（手牌 N 张）⇒ 没加`。
+   用 `CreateCloneForPlayer(shadow)`（反编译 = `CreateClone()` + `_owner = player`）才对。
+
+调试这些时有个**假线索**别被绕进去：日志里的 `P#6a21c2` 不是「另一只生物」，
+而是 `Core.Redact.cs` 把玩家名字**匿名化**成 `P#<3 字节哈希>` 了（所以 `也给铁甲战士 1 张` 在日志里长这样）。
+
 ## §4 待办 / 已知取舍
 
 

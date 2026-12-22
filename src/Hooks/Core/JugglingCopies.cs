@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -112,45 +113,97 @@ internal static class JugglingCopies
 
     // ── ② 玩家那边的杂耍复制了牌 ⇒ 也给铁甲战士一张 ────────────────────────
 
-    /// <summary>`Hook.AfterCardPlayed` 里调（同步入口，克隆与入牌堆走 fire-and-forget）。</summary>
+    /// <summary>
+    /// ★ v0.2.1553：**这条路只是探针**（只记日志、不复制）。
+    /// 用户 2026-12-22 实测打出 3 张攻击牌后，`Hook.AfterCardPlayed` 这条后置钩子**一行日志都没出** ⇒
+    /// 改走「原版 `JugglingPower.AfterCardPlayed` 的**前缀**」（<see cref="OnVanillaJugglingAboutToCopy"/>），
+    /// 那里能精确读到它内部数据里的 `cardToClone`，不需要自己数「本回合第几张攻击牌」。
+    /// 这里保留日志，只为下次能一眼看出「Hook 到底有没有被调」。
+    /// </summary>
     internal static void NotePlayerCardPlayed(CardPlay? cardPlay)
     {
         try
         {
             var card = cardPlay?.Card;
-            var player = cardPlay?.Player;
-            if (card == null || player?.Creature == null) return;
-            if (card.Type != CardType.Attack) return;
-            if (player.Creature.Monster != null) return;         // 她 / 随从打的牌不算
-
-            var jp = player.Creature.GetPower<JugglingPower>();
-            if (jp == null) return;                              // 这位玩家身上没有杂耍
-
-            var combat = player.Creature.CombatState;
-            var boss = FindJuggler(combat);
-            if (boss == null) return;
-
-            // 原版 `JugglingPower` 只在「每回合第 3 张攻击牌」那一刻复制（BeforeCardPlayed 里的计数）
-            int attacks;
-            try
+            if (card == null) return;
+            var creature = cardPlay?.Player?.Creature;
+            var combat = creature?.CombatState;
+            var jp = creature?.GetPower<JugglingPower>();
+            int attacks = -1;
+            if (jp != null && combat != null)
             {
-                attacks = CombatManager.Instance.History.CardPlaysStarted.Count(
-                    e => e.CardPlay != null
-                         && e.CardPlay.Card != null
-                         && e.CardPlay.Card.Type == CardType.Attack
-                         && e.CardPlay.Player == player
-                         && e.HappenedThisTurn(combat!));
+                try
+                {
+                    var pl = cardPlay!.Player;
+                    attacks = CombatManager.Instance.History.CardPlaysStarted.Count(
+                        e => e.CardPlay != null
+                             && e.CardPlay.Card != null
+                             && e.CardPlay.Card.Type == CardType.Attack
+                             && e.CardPlay.Player == pl
+                             && e.HappenedThisTurn(combat!));
+                }
+                catch (Exception e) { Log("[v2] 读历史失败: " + e.Message); }
             }
-            catch { attacks = 3; }                               // 读不到历史就按「正好是第 3 张」处理
-            if (attacks != 3) return;
+            var boss = FindJuggler(combat);
+            Log($"[v2] Hook.AfterCardPlayed 触发：卡={card.Id?.Entry} 类型={card.Type} " +
+                $"生物={creature?.Name ?? "?"} 杂耍={jp?.Amount.ToString() ?? "无"} 本回合攻击数={attacks} " +
+                $"找到杂耍战={boss != null}");
+        }
+        catch (Exception e) { Log("[v2] Hook 探针失败: " + e.Message); }
+    }
 
+    /// <summary>
+    /// 原版 <c>JugglingPower.AfterCardPlayed</c> 的**前缀**里调（此刻它内部数据的 `cardToClone`
+    /// 还没被清空 ⇒ 能精确知道「这一次它真的要复制 3 张里的第 3 张」）。
+    /// </summary>
+    internal static void OnVanillaJugglingAboutToCopy(JugglingPower? power, CardPlay? cardPlay)
+    {
+        try
+        {
+            var card = cardPlay?.Card;
+            var owner = power?.Owner;
+            if (power == null || card == null || owner == null) return;
+
+            bool willCopy = VanillaWillClone(power, card);
+            var player = owner.Player;
+            Log($"[v2] 原版杂耍 AfterCardPlayed 前缀：卡={card.Id?.Entry} 会复制={willCopy} " +
+                $"拥有者={owner.Name} 层数={power.Amount} 是玩家={owner.Monster == null}");
+            if (!willCopy) return;
+            if (owner.Monster != null) return;                   // 她 / 随从自己的杂耍由 JugglingNoClonePatch 拦掉
+
+            var boss = FindJuggler(owner.CombatState);
+            if (boss == null) { Log("[v2] 场上没有杂耍战 ⇒ 不发复制品"); return; }
             // 「战士也只会获得被锁定玩家的杂耍的牌」
-            if (BossLockOn.TargetFor(boss) != player) return;
-
-            int count = Math.Max(1, (int)jp.Amount);
+            if (player == null || BossLockOn.TargetFor(boss) != player)
+            {
+                Log("[v2] 杂耍的拥有者不是被锁定玩家 ⇒ 不发复制品");
+                return;
+            }
+            int count = Math.Max(1, (int)power.Amount);
             Fire(CloneForBossAsync(boss, card, count));
         }
-        catch (Exception e) { Log("判定失败: " + e.Message); }
+        catch (Exception e) { Log("[v2] 原版杂耍前缀判定失败: " + e.Message); }
+    }
+
+    private static readonly FieldInfo? InternalDataField =
+        typeof(PowerModel).GetField("_internalData", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    /// <summary>
+    /// 读原版 `JugglingPower` 内部数据里的 `cardToClone`（反编译：`Data.cardToClone`）。
+    /// 只有它 == 刚打出的这张牌时，原版才会在 `AfterCardPlayed` 里复制 `Amount` 张。
+    /// </summary>
+    internal static bool VanillaWillClone(JugglingPower? power, CardModel? card)
+    {
+        try
+        {
+            if (power == null || card == null) return false;
+            var data = InternalDataField?.GetValue(power);
+            if (data == null) return false;
+            var f = data.GetType().GetField("cardToClone",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            return f?.GetValue(data) is CardModel pending && ReferenceEquals(pending, card);
+        }
+        catch { return false; }
     }
 
     private static async Task CloneForBossAsync(CharBossMonster boss, CardModel source, int count)
@@ -162,7 +215,15 @@ internal static class JugglingCopies
             int made = 0;
             for (int i = 0; i < count; i++)
             {
-                var clone = source.CreateClone();
+                // ★★★ v0.2.1553（2026-12-22 实测踩到的坑，别再走一遍）：
+                //   反编译 `CardPileCmd.AddGeneratedCardsToCombat` 里是
+                //   `await Add(card, newPileType.GetPile(card.Owner), position)` —— 落哪个牌堆看的是
+                //   **`card.Owner`**，第二个参数 `creator` 只管历史记录！
+                //   而 `source.CreateClone()` 会**沿用原主人**（真人玩家）⇒ 复制品跑进了**玩家的手牌**
+                //   （日志里 `追加计划：这张克隆**不在她手牌里**` 就是这个）。
+                //   `CreateCloneForPlayer(shadow)` = `CreateClone()` + `_owner = shadow`（反编译确认），
+                //   卡面/升级/附魔一模一样，只是主人换成她的影子玩家 ⇒ 才会落进**她的手牌**。
+                var clone = source.CreateCloneForPlayer(shadow);
                 if (clone == null) continue;
                 // 「这些牌也是杂耍生成的，所以也具有虚无和消耗」
                 try { CardCmd.ApplyKeyword(clone, CardKeyword.Ethereal); } catch { /* 忽略 */ }
@@ -177,8 +238,21 @@ internal static class JugglingCopies
                 made++;
             }
             if (made > 0)
+            {
                 Log($"[v2] 玩家杂耍复制了 {source.Id?.Entry} ⇒ 也给铁甲战士 {made} 张" +
                     $"（完全一致 + 虚无 + 消耗 + 本回合免费）");
+                try
+                {
+                    var cards = boss.Shadow?.PlayerCombatState?.Hand?.Cards;
+                    if (cards != null)
+                    {
+                        var names = new List<string>();
+                        foreach (var c in cards) names.Add(c?.Id?.Entry ?? "?");
+                        Log($"[v2] 她手牌现在 {names.Count} 张 = [{string.Join(",", names)}]");
+                    }
+                }
+                catch { /* 纯诊断 */ }
+            }
         }
         catch (Exception e) { Log("发复制品失败: " + e.Message); }
     }
@@ -301,7 +375,43 @@ internal static class JugglingCopies
     }
 }
 
-/// <summary>玩家打出牌之后 → 走 <see cref="JugglingCopies.NotePlayerCardPlayed"/>。</summary>
+/// <summary>
+/// ★ v0.2.1553 主路径：**原版 `JugglingPower.AfterCardPlayed` 的前缀** ——
+/// 它每次「真要复制」的那一刻触发（内部 `cardToClone` 还没被清），我们就在同一时刻给铁甲战士发同样数量的复制品。
+/// 比原来挂在 `Hook.AfterCardPlayed` 上自己数「本回合第 3 张攻击牌」可靠得多：实测那条钩子一次都没响。
+/// </summary>
+[HarmonyPatch]
+public static class JugglingCopyOwnerPatch
+{
+    private static MethodBase? TargetMethod()
+        => AccessTools.Method(typeof(JugglingPower), "AfterCardPlayed",
+                              new[]
+                              {
+                                  typeof(MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext),
+                                  typeof(CardPlay),
+                              });
+
+    [HarmonyPrepare]
+    public static bool Prepare()
+    {
+        var target = TargetMethod();
+        if (target == null)
+            Logger.Log("[CharBoss] 杂耍复制（给铁甲战士）：本版本 JugglingPower 没有 AfterCardPlayed ⇒ 跳过这个补丁");
+        return target != null;
+    }
+
+    [HarmonyTargetMethod]
+    public static MethodBase? Resolve() => TargetMethod();
+
+    [HarmonyPrefix]
+    public static void Prefix(JugglingPower __instance, CardPlay cardPlay)
+    {
+        try { JugglingCopies.OnVanillaJugglingAboutToCopy(__instance, cardPlay); }
+        catch { /* 绝不影响出牌流程 */ }
+    }
+}
+
+/// <summary>诊断探针：`Hook.AfterCardPlayed` 里调（只记日志，不复制）。</summary>
 [HarmonyPatch(typeof(Hook), "AfterCardPlayed")]
 public static class JugglingCopyFollowPatch
 {
