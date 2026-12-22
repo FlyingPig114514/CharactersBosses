@@ -496,3 +496,53 @@ LayerIndexOf(countdown, threshold, triggered)
 3. 要换旋律只改 `.tmp/acestep-ebone-score.py` 再跑三连脚本；要改**段长**得同时改
    `EradicateBgm.TurnLoopFrames` / `LayerLoopFrames` 与 `BEATS_BY`（保持 2:1 与同一 BPM）；
    **改和声骨架要五段一起改**（`_FRAME` 一处），否则 G2 不成立。
+
+---
+
+## 十、自制曲那三位（神格观《登神》/ 华丽猎《谢幕》/ 根除骨《肃清》）的**胜利音乐** —— v0.2.1570 → v0.2.1574
+
+用户 2026-12-23：「有自制 bgm 的 boss 死亡后好像不会正常播放胜利 bgm，只是他们自己的 bgm 结束。修一下」
+→ 试完根除骨又说：「自制音乐的 boss 战斗结束时还是没有正常放胜利音乐（我刚刚试了根除骨就是这样）」。
+
+### 10.1 胜利音乐到底是什么（反编译）
+
+* 没有单独的「胜利音乐」资源：它就是**本幕地图曲**在 `Progress = 7`（`MusicProgressTrack.CombatEnd`）那一段。
+* `CombatManager.EndCombatInternal` 里：`turnState.IsInProgress = false` 在最前面，
+  函数**最后一句**是 `NRunMusicController.Instance?.UpdateTrack();` → `GetTrack(CurrentRoom.RoomType)`：
+  `if (roomType.IsCombatRoom() && !CombatManager.Instance.IsInProgress) return CombatEnd(7);`
+  ⇒ 原版自己会在战斗结束时把 `Progress` 写成 7。
+* `NRunMusicController.StopCustomMusic()` = `stop_music` + **`if (_currentTrack != null)`** `update_music(_currentTrack)` + `Progress = 7`。
+
+### 10.2 为什么这三位没有
+
+* 他们接管自制曲时调过 `NRunMusicController.StopMusic()` —— 它会把 `_currentTrack = null`
+  并 **`UnloadActBanks()`（卸掉本幕音乐库）**。
+* 于是战斗结束那一刻：`_currentTrack` 为空 ⇒ 原版那句 `UpdateTrack()` 只写了一个全局 `Progress=7`，
+  **没有任何事件在响**（`stop_music` 之后就没起过），听感 = 他们自己的曲子一停就没了。
+* v0.2.1570 补的那一串（`GiveVictoryMusicBack`，从 `BossHandUi.EndFight` 调）：
+  `_currentTrack == null ⇒ UpdateMusic()`（重新载 bank + `update_music` + `Progress=0`）→
+  `StopCustomMusic()`（`stop_music` + `update_music(_currentTrack)` + `Progress=7`）→ `UpdateTrack()`。
+  **不够** —— 这一串全在**同一帧**里做完，等于「刚把银行载回来、刚起播，就写参数」，
+  FMOD 会把这一帧写的参数吞掉（本文件 §9 / `Restore` 那段注释早就记过同一个坑）。
+  普通 Boss 没这毛病：他们的 bank 一直载着、音乐一直在响，写 7 立刻生效。
+
+### 10.3 v0.2.1574 的做法（`BossBgm.GiveVictoryMusicBack` + `VictoryCueReassertAsync`）
+
+1. 同步那串照旧（`UpdateMusic` / `StopCustomMusic` / `UpdateTrack`）；
+2. 之后**延迟 0.35 s、再 0.6 s** 各补写一次**全局** `Progress = 7`：
+   `SetGlobalProgress` 反射调**私有** `NRunMusicController.UpdateTrack(string label, float trackIndex)`
+   （= `_proxy.Call(update_global_parameter, "Progress", 7)`，就是原版 `UpdateTrack()` 内部那一步）；
+   ⚠ **不能**调公开的 `UpdateTrack()` —— 它要按 `CurrentRoom.RoomType` + `IsInProgress` 推算，
+   此刻（`BeforeRemovedFromRoom` 里）算出来可能是 `Elite/Boss(6)` 或 `Init(0)`，反而把 7 盖掉。
+3. 延迟那次如果发现 `_currentTrack` 还是空，先补一次 `UpdateMusic()`；
+4. 日志带诊断：`_currentTrack` / `战斗中=` / `房间=` / `游戏自己调 UpdateTrack 的次数`
+   （`Patches.MusicTrace.UpdateTrackCalls`，在 `UpdateTrack` 前缀里、**频率限制之前**累加）。
+5. 纯音频、`Task.Delay` 不带 `ConfigureAwait(false)`（续体回主线程，Godot 节点调用才合法）；
+   只对 `_customLayerFight`（本场自制曲接管过）生效，别的 Boss 一个字节都不碰。
+
+### 10.4 还没有的
+
+* **没实机验证**（用户自己测）。实机认这几行：
+  `BGM：自制曲那一场结束（…）⇒ 已补胜利音乐…｜此刻 _currentTrack=… 战斗中=… 房间=…`、
+  `BGM：胜利段落补写第 1/2 次 … Progress=7 已写…`。若两条都在还没声，下一步查
+  `update_music` 起播本身（`godot.log` 里 `music bank failed to load` / `cannot find music path`）。

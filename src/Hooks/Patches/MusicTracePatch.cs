@@ -56,6 +56,10 @@ internal static class MusicTrace
         return true;
     }
 
+    /// <summary>游戏自己（或我们）调 `UpdateTrack()` 的**累计次数**（诊断：胜利段落补写时用它确认
+    /// 原版那一次 CombatEnd 有没有发生过）。见 `BossBgm.VictoryCueReassertAsync` 的日志。</summary>
+    internal static int UpdateTrackCalls;
+
     internal static void Log(string call, NRunMusicController? controller, string detail)
     {
         try
@@ -159,7 +163,11 @@ internal static class MusicTrace
     {
         [HarmonyPrefix]
         public static void Prefix(NRunMusicController __instance)
-            => Log("UpdateTrack", __instance, "（update_global_parameter Progress：战斗开始时=Elite/Boss、结束时=CombatEnd 7）");
+        {
+            // ⚠ 计数要在频率限制（`Due`）**之前**累加 —— 1.5 秒内可能有好几次，日志只留一行，但次数要准。
+            try { UpdateTrackCalls++; } catch { /* 忽略 */ }
+            Log("UpdateTrack", __instance, "（update_global_parameter Progress：战斗开始时=Elite/Boss、结束时=CombatEnd 7）");
+        }
 
         /// <summary>战斗结束那一次 `UpdateTrack` 正是胜利段落的起点 —— 顺手推一下延迟还原的时钟。</summary>
         [HarmonyPostfix]

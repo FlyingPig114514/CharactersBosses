@@ -1789,9 +1789,96 @@ public static class BossBgm
             try { controller.StopCustomMusic(); } catch (Exception e) { Logger.Log("[CharBoss] BGM：StopCustomMusic 失败: " + e.Message); }
             try { controller.UpdateTrack(); } catch { /* 忽略 */ }
             Logger.Log($"[CharBoss] BGM：自制曲那一场结束（{reason}）⇒ 已补胜利音乐" +
-                       $"（{(_currentTrackNull(controller) ? "UpdateMusic+StopCustomMusic+UpdateTrack" : "StopCustomMusic+UpdateTrack")}）");
+                       $"（{(_currentTrackNull(controller) ? "UpdateMusic+StopCustomMusic+UpdateTrack" : "StopCustomMusic+UpdateTrack")}）" +
+                       $"｜此刻 _currentTrack={CurrentTrackOf(controller) ?? "<空>"} 战斗中={CombatInProgress()} 房间={RoomTypeName()}");
+
+            // ★★ v0.2.1574（用户 2026-12-23：「自制音乐的 boss 战斗结束时还是没有正常放胜利音乐
+            //   （我刚刚试了根除骨就是这样）」）：同步那一串**不够** —— 再延迟补写两次。
+            //   为什么：自制曲那几位接管时调过 `StopMusic()`，它把 `_currentTrack` 清空 + **卸载了本幕 bank**，
+            //   所以上面那次 `UpdateMusic()` 是「刚把 bank 载回来 + 刚 update_music 起播」，
+            //   而 `Progress=7`（胜利段）是在**同一帧**紧跟着写的 —— 反编译 `UpdateMusic` 里那句
+            //   `_proxy.Call(update_global_parameter, "Progress", 0)` 也是同一形态 ⇒ 这种
+            //   「刚起播就写参数」会被 FMOD 吞掉（本文件 `Restore` 那段注释早就记过同一个坑）。
+            //   普通 Boss 没这个毛病：他们的 bank 一直是载着的、音乐一直在响，写 7 就生效。
+            //   ⇒ 等 0.35s / 0.95s，等这一首真的在响之后再各写一次全局 `Progress=7`
+            //     （直接写全局参数，不走 `UpdateTrack()` —— 它要按房间类型推算，此刻算出来可能是
+            //       Elite/Boss(6) 或 Init(0)，反而把 7 盖掉）。
+            //   纯音频、不碰任何战斗状态；只对「本场自制曲接管过」生效（`_customLayerFight` 已清零 ⇒ 只排一次）。
+            _ = VictoryCueReassertAsync(controller, reason);
         }
         catch (Exception e) { Logger.Log("[CharBoss] BGM：补胜利音乐失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// 延迟补写胜利段落（`Progress=7`）两次（0.35s / 0.95s）。纯音频，绝不打断游戏。
+    /// 详见 <see cref="GiveVictoryMusicBack"/> 里 v0.2.1574 那段说明。
+    /// </summary>
+    private static async System.Threading.Tasks.Task VictoryCueReassertAsync(NRunMusicController? controller, string reason)
+    {
+        try
+        {
+            await System.Threading.Tasks.Task.Delay(350);
+            for (int i = 0; i < 2; i++)
+            {
+                if (i > 0) await System.Threading.Tasks.Task.Delay(600);
+                try
+                {
+                    var c = NRunMusicController.Instance ?? controller;
+                    if (c == null) return;
+                    bool reloaded = false;
+                    if (CurrentTrackOf(c) == null)
+                    {
+                        try { c.UpdateMusic(); } catch { /* 忽略 */ }
+                        reloaded = true;
+                    }
+                    bool wrote = SetGlobalProgress(c, (float)MusicProgressCombatEnd);
+                    Logger.Log($"[CharBoss] BGM：胜利段落补写第 {i + 1} 次（{reason}）⇒ Progress={MusicProgressCombatEnd} " +
+                               $"{(wrote ? "已写" : "⚠ 没写出去")}{(reloaded ? "（先补了一次 UpdateMusic）" : string.Empty)}" +
+                               $"｜_currentTrack={CurrentTrackOf(c) ?? "<空>"} 战斗中={CombatInProgress()} 房间={RoomTypeName()}" +
+                               $" 游戏自己调 UpdateTrack 的次数={Patches.MusicTrace.UpdateTrackCalls}");
+                }
+                catch { /* 纯音频 */ }
+            }
+        }
+        catch { /* 纯音频 */ }
+    }
+
+    /// <summary>原版 `MusicProgressTrack.CombatEnd` = <c>7</c>（反编译 `NRunMusicController.MusicProgressTrack`）。</summary>
+    private const int MusicProgressCombatEnd = 7;
+
+    /// <summary>
+    /// 直接写 FMOD 全局参数 `Progress`（= 原版 `NRunMusicController.UpdateTrack()` 内部那一步，
+    /// 私有重载 `UpdateTrack(string label, float trackIndex)` → `update_global_parameter(label, value)`）。
+    /// 与公开的 `UpdateTrack()` 不同：**不按房间类型推算**，所以不会被「此刻的战斗/房间状态」改成别的段。
+    /// </summary>
+    private static bool SetGlobalProgress(NRunMusicController controller, float value)
+    {
+        try
+        {
+            _updateTrackPrivate ??= HarmonyLib.AccessTools.Method(typeof(NRunMusicController), "UpdateTrack",
+                new[] { typeof(string), typeof(float) });
+            if (_updateTrackPrivate == null)
+            {
+                Logger.Log("[CharBoss] BGM：找不到私有 UpdateTrack(string, float) ⇒ 写不了全局 Progress");
+                return false;
+            }
+            _updateTrackPrivate.Invoke(controller, new object[] { "Progress", value });
+            return true;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM：写全局 Progress 失败: " + e.Message);
+            return false;
+        }
+    }
+
+    private static System.Reflection.MethodInfo? _updateTrackPrivate;
+
+    /// <summary>此刻 `_runState.CurrentRoom.RoomType` 的名字（诊断用，拿不到返回 `?`）。</summary>
+    private static string RoomTypeName()
+    {
+        try { return MultiBossPlan.RunStateOrNull()?.CurrentRoom?.RoomType.ToString() ?? "<空>"; }
+        catch { return "?"; }
     }
 
     private static bool _currentTrackNull(NRunMusicController controller)

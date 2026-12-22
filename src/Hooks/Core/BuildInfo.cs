@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1573 / 2026-12-23（用户 2026-12-23：「你这玉之剑怎么不给蕾忍力量」）：`BossHookBridge.FireCombatStart` 里把 `GrantSwordOfJadeStrengthAtCombatStart` 接回来（v0.2.357 因为玉之剑从事件机遗物表删掉而注释掉了，v0.2.1501 嘉豪进阶 9 又把它加回来）。根因：反编译 `SwordOfJade.AfterRoomEntered` 是房间级钩子，`Hook.AfterRoomEntered` = `runState.IterateHookListeners(null)` 只遍历 **`RunState.Players`**（影子 Player 不在里面），且发生在建影子 Player 之前 ⇒ 对 Boss 一次都不生效（日志实证：遗物清单有 SWORD_OF_JADE，整份 mod_log 一行「玉之剑：战斗开始 +N 力量」都没有）。数值照 `GrantDataDiskFocusAtCombatStart` 的读法取遗物自己的 `DynamicVars[StrengthPower]`（= 3，不是 1），并打出「现在 N」的核对日志）";
+    public const string Tag = "v0.2.1574 / 2026-12-23（用户 2026-12-23：「自制音乐的 boss 战斗结束时还是没有正常放胜利音乐（我刚刚试了根除骨就是这样）」）：v0.2.1570 那条只做到「同步把 StopCustomMusic/UpdateTrack 调一遍」，而自制曲那几位接管时调过 `StopMusic()`（`_currentTrack` 清空 + 卸载本幕 bank）⇒ `UpdateMusic()` 是「刚载完 bank、刚起播」，`Progress=7`（胜利段）同一帧紧跟写入会被 FMOD 吞掉（普通 Boss 不会：bank 一直载着、音乐一直在响）。现在 `GiveVictoryMusicBack` 之后延迟 0.35s / 0.95s 再各写一次**全局** `Progress=7`（反射调私有 `UpdateTrack(string,float)`，不走公开 `UpdateTrack()` —— 它按房间类型推算，此刻可能算出 Elite(6)/Init(0) 反而盖掉 7）；`_currentTrack` 为空时先补一次 `UpdateMusic`；日志带 `_currentTrack` / 战斗中 / 房间类型 / 游戏自己调 UpdateTrack 的次数（`MusicTrace.UpdateTrackCalls`），纯音频不碰战斗状态）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
