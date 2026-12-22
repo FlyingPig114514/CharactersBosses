@@ -508,6 +508,56 @@ internal static class BossLineups
         catch { return roster; }
     }
 
+    /// <summary>「塔罗愚」的 Key（愚者只有这一只 Boss，第三幕 1 号）。</summary>
+    private const string FoolKey = "FOOL_TAROT";
+
+    /// <summary>
+    /// **「塔罗愚」的频率闸**（用户 2026-12-23：「减少塔罗愚的出现频率，减少到现在的三分之一左右」）。
+    ///
+    /// 原来的频率 = 「它在候补里、并且按种子排到本场第一个」的概率（约 1/角色数）。
+    /// 现在多抽一次签：`RankOf(种子, 幕, 场, "#fool_frequency_roll") % 3 == 0` 才让它留在候补里
+    /// ⇒ 出现概率正好是原来的 **1/3 左右**（3 局里约 1 局）。
+    /// 抽签完全由 `RankOf`（本局种子派生）决定 ⇒ **联机两端同一结果**，不影响确定性。
+    /// ⚠ 主 Boss 表和搭子表都滤（当搭子同样算「出现」）。
+    /// ⚠ 滤掉之后剩下的**角色数**若不够凑齐本场 Boss 数（`need`），就**不滤**——
+    ///   宁可让塔罗愚出现，也不能少一只 Boss（那是更严重的 bug）。
+    /// </summary>
+    private static string[] ApplyFoolFrequency(string[] roster, int act, int fight, int need)
+    {
+        try
+        {
+            if (roster == null || roster.Length == 0) return roster ?? Array.Empty<string>();
+            bool hasFool = false;
+            for (int i = 0; i < roster.Length; i++)
+            {
+                if (roster[i] == FoolKey) { hasFool = true; break; }
+            }
+            if (!hasFool) return roster;
+            if (FoolFrequencyRoll(act, fight)) return roster;      // 抽中（约 1/3）⇒ 照常出现
+
+            var kept = new List<string>(roster.Length);
+            foreach (var key in roster)
+            {
+                if (key != FoolKey) kept.Add(key);
+            }
+            var chars = new HashSet<int>();
+            foreach (var key in kept)
+            {
+                int ch = BossKeys.CharacterOf(key);
+                if (ch >= 0) chars.Add(ch);
+            }
+            if (chars.Count < need) return roster;                 // 剔了不够凑 ⇒ 保留
+            Logger.Log($"[CharBoss] 塔罗愚频率闸：第 {act + 1} 层第 {fight + 1} 场这次没抽中（1/3 才出现）" +
+                       $"⇒ 本轮候补里去掉 {FoolKey}（剩 {kept.Count} 条 / {chars.Count} 个角色）");
+            return kept.ToArray();
+        }
+        catch { return roster; }
+    }
+
+    /// <summary>这一次（本局种子, 幕, 场）塔罗愚抽中了吗 —— 约 1/3（`% 3 == 0`）。</summary>
+    private static bool FoolFrequencyRoll(int act, int fight)
+        => RankOf(act, fight, "#fool_frequency_roll") % 3UL == 0UL;
+
     private static string[] Build(int act, int fight)
     {
         int need = PlayersPerFight();
@@ -548,6 +598,14 @@ internal static class BossLineups
             mainRoster = filtered;
             partnerRoster = filtered;
         }
+
+        // ★★ v0.2.1562（用户 2026-12-23：「减少塔罗愚的出现频率，减少到现在的三分之一左右」）：
+        //   塔罗愚（`FOOL_TAROT` —— 愚者只有这一只 Boss、只在第三幕）用**确定性抽签**过滤：
+        //   每 (种子, 幕, 场) 抽一次（`RankOf` 派生 ⇒ 两端抽到同一个结果，联机确定性不受影响），
+        //   **只有 1/3 抽中才让它进候补** ⇒ 出现频率降到原来的约 1/3。
+        //   ⚠ 主 Boss 与搭子两张表都滤（当搭子也算「出现」）；滤完若剩下的角色数不够凑齐本场 Boss 数就不滤。
+        mainRoster = ApplyFoolFrequency(mainRoster, act, fight, need);
+        partnerRoster = ApplyFoolFrequency(partnerRoster, act, fight, need);
 
         // ② 本幕前面那几场已经上过的 Key 全部排除（进阶 10 的两场：任何 Boss 都不重复）
         var usedInThisAct = new HashSet<string>(StringComparer.Ordinal);
