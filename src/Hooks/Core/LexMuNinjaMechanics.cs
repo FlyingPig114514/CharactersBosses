@@ -81,9 +81,12 @@ internal static class LexMuNinjaMechanics
         {
             state.SpecialPowerApplied = true;
             NinjaShared.ApplyPower(typeof(Powers.HamoodBellyPower), self, 1m);
-            // ★★ v0.2.1567（用户 2026-12-23：「只保留哈姆的哈贝贝」）：
-            //   以前这里还挂一颗 `KelaPower`（蕾克拉徽章）⇒ 她身上会多出一个「类似特殊效果」的条目。
-            //   现在**只留「哈姆的哈贝贝」**这一颗（蕾克拉 / 辉星的真实值照旧锁 999，见 LockResources）。
+            // ★★ v0.2.1568（用户 2026-12-23：「**蕾克拉不要去掉，去掉了他就没蕾克拉用了**」）：
+            //   `KelaPower` 这颗**必须留着** —— 她（以及所有蕾忍）能花蕾克拉、能被 `NinjaKela.Mirror`
+            //   对齐数字，都靠它；v0.2.1567 把它一起撤掉之后她就没法用蕾克拉了。
+            //   （撤掉的只该是另外两颗纯展示徽章：`HamoodStarsPower` 辉星 / `HamoodCursePower` 哈姆杀所有 ——
+            //     见 `LockResources`。）
+            NinjaShared.ApplyPower(typeof(Powers.KelaPower), self, 1m);
         }
         if (!state.PainApplied)
         {

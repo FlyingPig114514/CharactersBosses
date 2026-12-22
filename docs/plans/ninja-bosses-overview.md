@@ -137,7 +137,7 @@ NinjaSandBossEncounter=LEX_NINJA_DOMINION
 * **遗物**：**玻璃眼珠 `GlassEye` × 9 + 涅奥的祝福**（`MuNinjaRelicPatch` 把 Def 里其它遗物**全摘掉**，只留这两样，
   并把涅奥的祝福排到第一格）。
 * **副资源锁死**：**蕾克拉 = 999、辉星 = 999**（`MuNinjaWatch` 每回合 `PrepareTurn` 之后强制写回，连读的 getter 也拦）。
-  ★ **v0.2.1567（用户 2026-12-23：「只保留哈姆的哈贝贝」）**：她身上**只挂 `HamoodBellyPower` 一颗**
+  ★ **v0.2.1567→1568（用户 2026-12-23：「只保留哈姆的哈贝贝」→「**蕾克拉不要去掉，去掉了他就没蕾克拉用了**」）**：`KelaPower` **必须留着**（能花蕾克拉 / `NinjaKela.Mirror` 对齐都靠它），撤掉的只是**两颗纯展示徽章**（`HamoodStarsPower` 辉星 / `HamoodCursePower` 哈姆杀所有）。实机 MCP `status`：`哈姆的哈贝贝×1(Buff), 蕾克拉×999(Buff), 太痛苦了×1(Buff)`
   —— 以前还挂三颗纯展示徽章（`KelaPower` 蕾克拉 / `HamoodStarsPower` 辉星 999 / `HamoodCursePower`
   哈姆杀所有 999），玩家悬停时看着像「3 个特殊效果」。现在**都不挂了**（数值照旧锁死，
   那两条信息写进「哈姆的哈贝贝」的描述里）。实机 MCP `status`：`哈姆的哈贝贝×1(Buff), 太痛苦了×1(Buff)`。
