@@ -93,12 +93,10 @@ internal static class BossLineups
     //   ⚠ 钉住的主 Boss **绕过「本幕勾选」和「角色整局不重复」**（用户要它一定出现；
     //     这里姆忍和嘉豪都是蕾忍同一个角色号 7，不绕过的话第 3 层会被规则顶掉）。
     // ═══════════════════════════════════════════════════════════════════════
-    private static readonly string?[,]? TempPinnedMain =
-    {
-        { null, null },                                // 第 1 层：照常随机
-        { "NINJA_MU", null },                          // 第 2 层：姆忍
-        { "NINJA_JIAHAO", "NECROBINDER_ERADICATE" },   // 第 3 层：嘉豪忍 / 根除骨（进阶 10 第二场）
-    };
+    // ★★ v0.2.1576（用户 2026-12-23：「把临时测试关了再传」）：**已撤销** —— 改回 `null`，
+    //    阵容恢复「按幕随机 / 按勾选 / 角色整局不重复」的正式逻辑（`TempPinnedMain != null` 那一支走不到了）。
+    //    要再钉死时把下面那张表填回去即可（下标 [幕, 场]，写法见上面那段注释）。
+    private static readonly string?[,]? TempPinnedMain = null;
 
     /// <summary>
     /// 本局种子。**必须两端一致**，否则同一场战斗在两边是不同的 Boss
