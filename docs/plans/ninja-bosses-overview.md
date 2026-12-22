@@ -137,6 +137,14 @@ NinjaSandBossEncounter=LEX_NINJA_DOMINION
 * **遗物**：**玻璃眼珠 `GlassEye` × 9 + 涅奥的祝福**（`MuNinjaRelicPatch` 把 Def 里其它遗物**全摘掉**，只留这两样，
   并把涅奥的祝福排到第一格）。
 * **副资源锁死**：**蕾克拉 = 999、辉星 = 999**（`MuNinjaWatch` 每回合 `PrepareTurn` 之后强制写回，连读的 getter 也拦）。
+  ★ **v0.2.1567（用户 2026-12-23：「只保留哈姆的哈贝贝」）**：她身上**只挂 `HamoodBellyPower` 一颗**
+  —— 以前还挂三颗纯展示徽章（`KelaPower` 蕾克拉 / `HamoodStarsPower` 辉星 999 / `HamoodCursePower`
+  哈姆杀所有 999），玩家悬停时看着像「3 个特殊效果」。现在**都不挂了**（数值照旧锁死，
+  那两条信息写进「哈姆的哈贝贝」的描述里）。实机 MCP `status`：`哈姆的哈贝贝×1(Buff), 太痛苦了×1(Buff)`。
+  「哈姆的哈贝贝」的描述（用户逐字，v0.2.1567）：
+  > 蕾忍的蕾克拉与辉星锁定为 999。每当蕾忍受到攻击伤害时，他抽一张牌并丢弃一张牌。「哈姆杀所有」对蕾忍无效。
+  > 哈姆杀所有：在你的回合结束时，如果这张牌在你的手牌中，所有玩家和敌人受到999点伤害。每有一个玩家，伤害数字多一个9。
+  （`NINJA_MU_BOSS.special` 与 `HAMOOD_BELLY_POWER.description` 用同一段。）
 * **专属能力「哈姆的哈贝贝」`HamoodBellyPower`**：
   * 蕾克拉与辉星锁定 999；
   * **她受到攻击牌伤害时：随机丢 1 张手牌 + 抽 1 张**（`MuNinjaWheel.OnHit`，用游戏的洗牌随机取一张，然后重算计划/意图）→ 这就是「**死亡轮盘**」；

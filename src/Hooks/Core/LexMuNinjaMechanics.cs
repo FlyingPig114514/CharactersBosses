@@ -81,7 +81,9 @@ internal static class LexMuNinjaMechanics
         {
             state.SpecialPowerApplied = true;
             NinjaShared.ApplyPower(typeof(Powers.HamoodBellyPower), self, 1m);
-            NinjaShared.ApplyPower(typeof(Powers.KelaPower), self, 1m);
+            // ★★ v0.2.1567（用户 2026-12-23：「只保留哈姆的哈贝贝」）：
+            //   以前这里还挂一颗 `KelaPower`（蕾克拉徽章）⇒ 她身上会多出一个「类似特殊效果」的条目。
+            //   现在**只留「哈姆的哈贝贝」**这一颗（蕾克拉 / 辉星的真实值照旧锁 999，见 LockResources）。
         }
         if (!state.PainApplied)
         {
@@ -127,9 +129,12 @@ internal static class LexMuNinjaMechanics
 
             var self = boss.Creature;
             if (self == null) return;
+            // ★★ v0.2.1567（用户 2026-12-23：「只保留哈姆的哈贝贝」）：
+            //   以前这里还挂两颗**纯展示徽章** —— `HamoodCursePower`（哈姆杀所有，显示 999 / 9999）与
+            //   `HamoodStarsPower`（辉星，显示 999）—— 它们没有任何结算逻辑，只是把数字画成 power 图标。
+            //   现在都不挂了：那两条信息写进「哈姆的哈贝贝」的描述里（见下面的 `HAMOOD_BELLY_POWER.description`）。
+            //   ⚠ 真实数值照旧锁死：辉星 `pcs.Stars = 999`（上面）、蕾克拉 `LexKela.Set(shadow, 999, null)`（上面）。
             SetBadge(self, typeof(Powers.HamoodBellyPower), 1m);
-            SetBadge(self, typeof(Powers.HamoodCursePower), KillAllDamage(boss));
-            SetBadge(self, typeof(Powers.HamoodStarsPower), 999m);
         }
         catch (Exception e) { Log("锁资源失败: " + e.Message); }
     }
@@ -446,18 +451,24 @@ internal static class LexMuLoc
     private static readonly Dictionary<string, string> MonsterEntries = new(StringComparer.Ordinal)
     {
         ["NINJA_MU_BOSS.name"] = "蕾忍",
-        // 用户 2026-12-17 定的新文案（和 `NinjaMuCompat` 给附属那只用的同一条）
+        // ★★ v0.2.1567（用户 2026-12-23）：用户改过的**新文案**（和 `HAMOOD_BELLY_POWER.description` 同一段）——
+        //   因为「哈姆杀所有」那颗徽章撤掉了，那 999 的规则要写进这段说明里。
         ["NINJA_MU_BOSS.special"] =
-            "蕾忍的[gold]蕾克拉[/gold]和[gold]辉星[/gold]锁定为[blue]999[/blue]。每当他受到[gold]攻击牌[/gold]的伤害时，" +
-            "他随机丢弃[blue]1[/blue]张手牌并抽[blue]1[/blue]张牌。「哈姆杀所有」对蕾忍自己无效。",
+            "蕾忍的蕾克拉与辉星锁定为 999。每当蕾忍受到攻击伤害时，他抽一张牌并丢弃一张牌。" +
+            "「哈姆杀所有」对蕾忍无效。哈姆杀所有：在你的回合结束时，如果这张牌在你的手牌中，" +
+            "所有玩家和敌人受到999点伤害。每有一个玩家，伤害数字多一个9。",
     };
 
     private static readonly Dictionary<string, string> PowerEntries = new(StringComparer.Ordinal)
     {
         ["HAMOOD_BELLY_POWER.title"] = "哈姆的哈贝贝",
         ["HAMOOD_BELLY_POWER.name"] = "哈姆的哈贝贝",
+        // ★★ v0.2.1567（用户 2026-12-23 逐字给的文案；同时撤掉了「蕾克拉 / 辉星 / 哈姆杀所有」三颗徽章 ⇒
+        //   「哈姆杀所有」那 999 的规则也并进这一段）
         ["HAMOOD_BELLY_POWER.description"] =
-            "蕾克拉与辉星锁定为 999。受到攻击牌伤害时丢1抽1（洗掉手里一张牌）。「哈姆杀所有」对蕾忍无效。",
+            "蕾忍的蕾克拉与辉星锁定为 999。每当蕾忍受到攻击伤害时，他抽一张牌并丢弃一张牌。" +
+            "「哈姆杀所有」对蕾忍无效。哈姆杀所有：在你的回合结束时，如果这张牌在你的手牌中，" +
+            "所有玩家和敌人受到999点伤害。每有一个玩家，伤害数字多一个9。",
         ["HAMOOD_CURSE_POWER.title"] = "哈姆杀所有",
         ["HAMOOD_CURSE_POWER.name"] = "哈姆杀所有",
         ["HAMOOD_CURSE_POWER.description"] =
