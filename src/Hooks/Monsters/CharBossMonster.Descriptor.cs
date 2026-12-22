@@ -1,4 +1,4 @@
-﻿using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using CharacterBosses.Core;
@@ -80,6 +80,10 @@ public abstract partial class CharBossMonster
     {
         get
         {
+            // ★ v0.2.1547：设置界面的**悬停预览**（不在战斗里的 Boss）自己钉幕数。
+            // 预览用的是 `GetUninitializedObject` 造的空壳（字段全是默认值 ⇒ `_tierPin` 会读成 0），
+            // 所以必须在这条链的**最前面**挡一下，否则二 / 三幕的 Boss 会拿第一幕的剧本去画图。
+            if (PreviewActOverride >= 0) return Math.Clamp(PreviewActOverride, 0, 2);
             if (DebugMode.ForcedActIndex >= 0) return DebugMode.ForcedActIndex;
             // 外部暴露的档位类自带幕数（斗蛐蛐里问不到遭遇，只能靠这个）。
             if (TierAct is int ownTier) return Math.Clamp(ownTier, 0, 2);
@@ -88,6 +92,12 @@ public abstract partial class CharBossMonster
             return BossActIndex.Resolve(() => CombatState);
         }
     }
+
+    /// <summary>
+    /// ★ v0.2.1547：**设置界面悬停预览用的幕数覆盖**（-1 = 不覆盖）。与
+    /// <see cref="PreviewAscensionOverride"/> 同一个套路，只在建图那一下同步设/复位。
+    /// </summary>
+    internal static int PreviewActOverride = -1;
 
     /// <summary>遭遇钉死的档位缓存（-2 = 还没问到）。</summary>
     private int _tierPin = UnresolvedPin;

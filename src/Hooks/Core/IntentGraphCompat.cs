@@ -35,7 +35,7 @@ namespace CharacterBosses.Core;
 ///   <item><b>R11</b> 华丽猎（`SILENT_GRAND_FINALE`）与姆忍（`NINJA_MU`）**不接管**。</item>
 /// </list>
 /// </summary>
-internal static class IntentGraphCompat
+internal static partial class IntentGraphCompat
 {
     private const string GeneratorTypeName = "IntentGraph2.Utils.GraphGenerator.IntentGraphGenerator";
 
@@ -48,6 +48,50 @@ internal static class IntentGraphCompat
 
     private static bool _installed;
     private static bool _loggedNoMod;
+
+    /// <summary>
+    /// ★ v0.2.1547：**「意图状态机」模组（`intentgraph2`）在不在**。
+    /// 设置界面的悬停预览（<see cref="CharacterBosses.Config.BossHoverPreview"/>）靠它决定要不要建图。
+    /// </summary>
+    /// <summary>
+    /// ★ v0.2.1547：**「意图状态机」模组（`intentgraph2`）在不在**。
+    /// 设置界面的悬停预览**不依赖**它（自己画），但日志里用来区分问题出在哪一边。
+    /// </summary>
+    internal static bool ModAvailable { get; private set; }
+
+    /// <summary>
+    /// ★ v0.2.1547：**建图时没有战斗生物也照算**（设置界面的悬停预览：用户 2026-12-22
+    /// 「你不能搞成和游戏内看到的那个是一样的吗（当然要保证不装意图状态机也能正常显示）」）。
+    ///
+    /// 预览用的是一只「不在战斗里的 Boss」⇒ `boss.Creature` / 玩家生物都取不到。
+    /// `SafeIntents` 原来在 `target == null || owner == null` 时直接返回空表（战斗里确实取不到就是没意图），
+    /// 那条闸门会把预览变成**一张一个图标都没有的空图**（v0.2.1547 第一版实测：`T1=[] T2=[] …`、`图标=0`）。
+    /// 打开这个开关后：照旧调 `BossIntentBuilder.IntentsFor(card, null, …)`，
+    /// 数值走「卡面兜底」（`Aggregate` 里 `dmg <= 0 → ReadVar(card,"Damage")` 那一条本来就在）。
+    /// ⚠ 只在预览建图的那一下同步置位、`finally` 复位。
+    /// </summary>
+    internal static bool PreviewNoCreature;
+
+    /// <summary>★ v0.2.1547：预览里「这一回合**之前**她已经打完了几张牌**。</summary>
+    internal static int PreviewPlaysBeforeTurn;
+
+    /// <summary>
+    /// ★ v0.2.1547：**设置界面悬停预览建图**（用户 2026-12-22：「改成这个 boss 的意图状态机 + 特殊效果描述」）。
+    ///
+    /// 直接复用战斗里那条建图口径（<see cref="BuildGraph"/>）⇒ 图标、数字、箭头、回合标签、循环折回
+    /// 与战斗里看到的那一份**完全一致**。传进来的是一只用 `GetUninitializedObject` 造的
+    /// 「不在战斗里的 Boss」（`Creature` / `Shadow` 都没有）。
+    /// ⚠ 这条要**装了意图状态机模组**才有模型类型；没装走 <see cref="BuildPreviewGraphData"/>。
+    /// </summary>
+    internal static object? BuildPreviewGraph(CharBossMonster boss)
+    {
+        try { return BuildGraph(boss); }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 预览建图失败: " + e.GetType().Name + ": " + e.Message);
+            return null;
+        }
+    }
 
     // ── 反射缓存（Intent Graph 的模型）──────────────────────────────────────
     private static Type? _tGraph, _tMove, _tIcon, _tArrow, _tLabel;
@@ -79,6 +123,7 @@ internal static class IntentGraphCompat
         try
         {
             if (!ResolveModels(gen.Assembly)) return;
+            ModAvailable = true;        // ★ v0.2.1547：设置界面的悬停预览要用它决定建不建图
             var harmony = new Harmony(ModEntry.ModId);
             int patched = 0;
 
@@ -1952,6 +1997,16 @@ internal static class IntentGraphCompat
                 //   ⇒ 当前回合那份 plan 的艾伦·沃克 6 点被图**删没了** ⇒ 手牌栏里第 1 回合（只有当前回合走 exact）
                 //   就再也看不到 6，其它回合是图自己新造的列表所以照常显示。
                 //   ⇒ 这里**先拷一份**再交给图用，图怎么摘都不影响规划器 / 手牌栏那份。
+                // ★★ v0.2.1547：预览建图（没有战斗历史）时，把「到这张牌为止她打完了多少张牌」喂给
+                //   `CountOurBossPlays`（金斧这类 `CalculatedDamageVar` 的伤害倍率）。
+                try
+                {
+                    // ⚠ `sim.Played`（本回合已经打出去的那几张）由 `GoldAxeDamage` 的 `pendingPlays`
+                    //   再加一遍 ⇒ 这里只给「**以前的回合**打完的牌数」，不然本回合的会被算两遍。
+                    BossDamagePredictor.PreviewBossPlaysOverride = PreviewNoCreature
+                        ? Math.Max(0, PreviewPlaysBeforeTurn) : -1;
+                }
+                catch { /* 纯显示 */ }
                 var intents = !playedHere
                     ? new List<AbstractIntent>()
                     : usedExact
@@ -2075,6 +2130,41 @@ internal static class IntentGraphCompat
                             }
                         }
                         catch { dmg = 0; }
+                        // ★★ v0.2.1547：预览里没有 `owner`（她的生物）⇒ `GetSingleDamage` 那条路一律 0，
+                        //   而「金斧」这种**活算意图**（`LiveDelegateSingleAttackIntent`：每帧调委托现算）
+                        //   的数字只在委托里 ⇒ 图上只剩一把没数字的红剑（用户 2026-12-22：「金斧没修好」）。
+                        //   这里在预览模式下直接拿空目标 / 空 owner 去问一次（委托内部自己兜底）。
+                        if (dmg <= 0 && PreviewNoCreature)
+                        {
+                            try
+                            {
+                                if (it is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent aiP)
+                                {
+                                    var none = Array.Empty<Creature>();
+                                    dmg = aiP.GetSingleDamage(none, null!);
+                                    if (dmg <= 0 && hits > 0)
+                                    {
+                                        int totalP = aiP.GetTotalDamage(none, null!);
+                                        if (totalP > 0) dmg = Math.Max(1, totalP / hits);
+                                    }
+                                }
+                            }
+                            catch { /* 预览：真算不出来就不显示数字 */ }
+                        }
+                        // ★★ v0.2.1547：「金斧」在预览里连活算委托那条路也走不通（`ViewDamage` 要目标，
+                        //   预览没有目标 ⇒ 仍然 0）。这里直接按我们自己那条公式算：
+                        //   （Base+Extra）×（**她打完的牌数**）—— 历史数由 `PreviewBossPlaysOverride` 按剧本推。
+                        if (dmg <= 0 && PreviewNoCreature
+                            && string.Equals(SafeEntryOf(card), "GOLD_AXE", StringComparison.Ordinal))
+                        {
+                            try
+                            {
+                                int goldPlays = Math.Max(0, sim.Played);
+                                int gold = BossDamagePredictor.GoldAxeDamage(card, goldPlays);
+                                if (gold > 0) dmg = gold;
+                            }
+                            catch { /* 忽略 */ }
+                        }
                         if (dmg <= 0) dmg = (int)Math.Round(ReadVar(card, "Damage"));
                         // ★ v0.2.1438 诊断：**多段但每段 ≤ 1 点** ⇒ 一定是我们取数取错了
                         //   （用户第 8 条：「月亮那个 1×10 是错的（小刀伤害 4、升级 6）」）。
@@ -3636,6 +3726,17 @@ internal static class IntentGraphCompat
             //   + 本回合已生成的张数。副本 `ToMutable()` 出来**没有 Owner** ⇒ 那一项恒为 0 ⇒ 少算她牌堆里
             //   本来就在的状态牌（疑虑 / 之前的煤灰…）。这里把影子玩家挂上去，两条路走同一份数据。
             try { if (boss?.Shadow != null) probe.Owner = boss.Shadow; } catch { /* 忽略 */ }
+            // ★★ v0.2.1547（用户 2026-12-22 截图：「**金斧没修好**」—— 图上只有一把没数字的红剑）：
+            //   金斧的伤害是 `CalculatedDamageVar(倍率 = 本场她打完的牌数)`，而这张 `ToMutable()` 副本
+            //   用的是**原版倍率**（读 `CombatManager.History`）⇒ 设置界面的预览里没有战斗 ⇒ 恒为 0。
+            //   把它换成我们那条「只数她自己打的牌」的倍率（战斗里 `PrepareTurn` 对真实手牌做的同一件事），
+            //   预览再把「按剧本推的已出牌数」喂进去（见 `PreviewBossPlaysOverride`）。
+            try
+            {
+                if (string.Equals(probe.Id?.Entry, "GOLD_AXE", StringComparison.Ordinal))
+                    BossDamagePredictor.MakeGoldAxeCountOwnerOnly(probe);
+            }
+            catch { /* 忽略 */ }
             try { if (sc.Upgraded && !probe.IsUpgraded) probe.UpgradeInternal(); } catch { /* 忽略 */ }
             try { if (sc.DamageOverride > 0) probe.DynamicVars.Damage.BaseValue = sc.DamageOverride; } catch { /* 忽略 */ }
             try { if (sc.BlockOverride > 0) probe.DynamicVars["Block"].BaseValue = sc.BlockOverride; } catch { /* 忽略 */ }
@@ -3723,7 +3824,8 @@ internal static class IntentGraphCompat
     {
         try
         {
-            if (target == null || owner == null) return new List<AbstractIntent>();
+            // ★ v0.2.1547：预览建图（`PreviewNoCreature`）没有战斗生物也照算，否则整张图一个图标都没有。
+            if (!PreviewNoCreature && (target == null || owner == null)) return new List<AbstractIntent>();
             var list = BossIntentBuilder.IntentsFor(card, target, pendingDrop, pendingRise,
                 extraDamage: extraDamage,
                 smokePerHit: smokePerHit, smokeHits: smokeHits,

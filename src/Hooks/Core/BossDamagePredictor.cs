@@ -1942,8 +1942,17 @@ public static class BossDamagePredictor
     ///   所以判据是 `Actor.Monster is CharBossMonster`（她的、联机时伙伴 Boss 的都算；
     ///   真人玩家、仆从/宠物都不算）。原版是 `CardPlaysFinished.Count()`（全场都算）。
     /// </summary>
+    /// <summary>★ v0.2.1547：预览用覆盖（-1 = 不覆盖，照旧数战斗历史）。见 <see cref="CountOurBossPlays"/>。</summary>
+    internal static int PreviewBossPlaysOverride = -1;
+
     internal static int CountOurBossPlays()
     {
+        // ★★ v0.2.1547（用户 2026-12-22 截图：「**轰击储金斧伤害不显示**」）：
+        //   设置界面的悬停预览没有战斗历史（`CardPlaysFinished` 是空的）⇒ 金斧这种
+        //   `CalculatedDamageVar(倍率 = 已打完的牌数)` 的伤害恒为 0 ⇒ 图上只有一个光秃秃的红剑。
+        //   预览那条路会按剧本把「到这张牌为止她打完了多少张牌」推出来塞进这里。
+        //   战斗里一律是 -1（照旧数真实历史）。
+        if (PreviewBossPlaysOverride >= 0) return PreviewBossPlaysOverride;
         int n = 0;
         try
         {
@@ -1963,6 +1972,7 @@ public static class BossDamagePredictor
 
     private static System.Reflection.FieldInfo? _multiplierField;
     private static bool _multiplierSearched;
+    private static bool _goldAxeLogged;
 
     /// <summary>
     /// 把这一张「金斧」的**倍率函数**换成「只数我们一方（她自己 + 联机时的伙伴 Boss）打完的牌」。
@@ -1990,7 +2000,11 @@ public static class BossDamagePredictor
             if (_multiplierField == null) return;
             if (!card.DynamicVars.TryGetValue("CalculatedDamage", out var dmg) || dmg == null) return;
             _multiplierField.SetValue(dmg, OurBossPlaysOnlyMultiplier);
-            Logger.Log("[CharBoss] 金斧：倍率改成「只数我们一方（她和联机伙伴）打完的牌」");
+            if (!_goldAxeLogged)
+            {
+                _goldAxeLogged = true;
+                Logger.Log("[CharBoss] 金斧：倍率改成「只数我们一方（她和联机伙伴）打完的牌」");
+            }
         }
         catch (Exception e)
         {

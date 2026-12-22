@@ -946,7 +946,7 @@ internal sealed class BossConfigPanel
         var label = RowLabel(BossKeys.DesignNameOf(key));
         label.CustomMinimumSize = new Vector2(PickNameWidth, PickBoxSize);
         label.HorizontalAlignment = HorizontalAlignment.Right;
-        AttachBossInfoTip(label, capturedKeyForTip);
+        AttachBossTip(label, capturedKeyForTip, act);
         // ★ 2026-11-06 实测：默认会自动换行 ⇒ 「奇巧/猎」被折成两行。这里**关掉自动换行**，
         //   再配合下面加宽的名字列，三个字一定在同一行。
         try { label.AutowrapMode = TextServer.AutowrapMode.Off; } catch { /* 老版本没有这个属性也无所谓 */ }
@@ -975,15 +975,64 @@ internal sealed class BossConfigPanel
         string state = map.Enabled ? ConfigLoc.T("CFG_STATE_BOSS_REPLACED") : ConfigLoc.T("CFG_STATE_BOSS_KEEP_VANILLA");
         return ConfigLoc.T("CFG_MAP_ROW").Replace("{map.DisplayName}", map.DisplayName).Replace("{entry}", entry).Replace("{picked}", picked.ToString()).Replace("{total}", total.ToString()).Replace("{state}", state);
     }
-    // ── Boss 信息框（用户 2026-11-07：鼠标停在名字上，用原版说明框显示）──────
+    // ── 悬停预览（★ v0.2.1547：意图状态机 + 特殊效果描述）────────────────────
 
-    /// <summary>鼠标停在名字上 → 用**原版说明框**（`NHoverTipSet`）显示这个 Boss 的信息。</summary>
-    private static void AttachBossInfoTip(Control anchor, string key)
+    /// <summary>
+    /// 鼠标停在名字上 → 显示这只 Boss 的**意图状态机 + 特殊效果描述**
+    /// （用户 2026-12-22：「改成这个 boss 的意图状态机 + 特殊效果描述（保证这两个不会重叠），
+    /// 而不再是能力面板」）。实现见 <see cref="BossHoverPreview"/>。
+    ///
+    /// 只有在**显示不出来**时才退回旧的原版说明框（`BossInfoTable` 那张字段表）——
+    /// 那种情况只会出现在「没装意图状态机模组、而且这只 Boss 又没有特殊效果文案」时。
+    /// </summary>
+    private static void AttachBossTip(Control anchor, string key, int act)
+    {
+        try
+        {
+            bool previewOn = false;
+            bool tipOn = false;
+
+            void Show()
+            {
+                try
+                {
+                    if (previewOn || tipOn) return;
+                    if (BossHoverPreview.Show(anchor, key, act))
+                    {
+                        previewOn = true;
+                        return;
+                    }
+                    tipOn = ShowInfoTip(anchor, key);
+                }
+                catch (Exception e) { Logger.Log("[CharBoss] 配置界面：Boss 悬停显示失败: " + e.Message); }
+            }
+            void Hide()
+            {
+                try
+                {
+                    if (previewOn) { BossHoverPreview.Hide(); previewOn = false; }
+                    if (tipOn) { MegaCrit.Sts2.Core.Nodes.HoverTips.NHoverTipSet.Remove(anchor); tipOn = false; }
+                }
+                catch { /* 忽略 */ }
+            }
+
+            anchor.MouseEntered += Show;
+            anchor.MouseExited += Hide;
+            // 键盘/手柄也行：拿焦点就显示
+            anchor.FocusEntered += Show;
+            anchor.FocusExited += Hide;
+            anchor.MouseFilter = Control.MouseFilterEnum.Pass;
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 配置界面：Boss 悬停预览挂载失败: " + e.Message); }
+    }
+
+    /// <summary>兜底：**原版说明框**（`NHoverTipSet`）显示 `BossInfoTable` 那张能力面板字段表。</summary>
+    private static bool ShowInfoTip(Control anchor, string key)
     {
         try
         {
             string? body = BossInfoTable.TextOf(key);
-            if (string.IsNullOrEmpty(body)) return;
+            if (string.IsNullOrEmpty(body)) return false;
 
             // 标题用她那只怪物的名字（原版框需要一个 LocString）；正文是用户给的字段表。
             //
@@ -1004,43 +1053,21 @@ internal sealed class BossConfigPanel
             };
             bool watcherFamily = key.StartsWith("WATCHER_", StringComparison.Ordinal);
 
-            bool shown = false;
-            void Show()
-            {
-                try
-                {
-                    if (shown) return;
-                    var title = watcherFamily
-                        ? new MegaCrit.Sts2.Core.Localization.LocString("encounters", "WATCHER_DIVINITY_BOSS_ENCOUNTER.title")
-                        : new MegaCrit.Sts2.Core.Localization.LocString("monsters", monsterKey + ".name");
-                    var tip = new MegaCrit.Sts2.Core.HoverTips.HoverTip(
-                        title, BossKeys.DesignNameOf(key) + "\n" + body, null);
-                    MegaCrit.Sts2.Core.Nodes.HoverTips.NHoverTipSet.CreateAndShow(
-                        anchor, new MegaCrit.Sts2.Core.HoverTips.IHoverTip[] { tip },
-                        MegaCrit.Sts2.Core.HoverTips.HoverTipAlignment.Right);
-                    shown = true;
-                }
-                catch (Exception e) { Logger.Log("[CharBoss] 配置界面：Boss 信息框显示失败: " + e.Message); }
-            }
-            void Hide()
-            {
-                try
-                {
-                    if (!shown) return;
-                    MegaCrit.Sts2.Core.Nodes.HoverTips.NHoverTipSet.Remove(anchor);
-                    shown = false;
-                }
-                catch { /* 忽略 */ }
-            }
-
-            anchor.MouseEntered += Show;
-            anchor.MouseExited += Hide;
-            // 键盘/手柄也行：拿焦点就显示
-            anchor.FocusEntered += Show;
-            anchor.FocusExited += Hide;
-            anchor.MouseFilter = Control.MouseFilterEnum.Pass;
+            var title = watcherFamily
+                ? new MegaCrit.Sts2.Core.Localization.LocString("encounters", "WATCHER_DIVINITY_BOSS_ENCOUNTER.title")
+                : new MegaCrit.Sts2.Core.Localization.LocString("monsters", monsterKey + ".name");
+            var tip = new MegaCrit.Sts2.Core.HoverTips.HoverTip(
+                title, BossKeys.DesignNameOf(key) + "\n" + body, null);
+            MegaCrit.Sts2.Core.Nodes.HoverTips.NHoverTipSet.CreateAndShow(
+                anchor, new MegaCrit.Sts2.Core.HoverTips.IHoverTip[] { tip },
+                MegaCrit.Sts2.Core.HoverTips.HoverTipAlignment.Right);
+            return true;
         }
-        catch (Exception e) { Logger.Log("[CharBoss] 配置界面：Boss 信息框挂载失败: " + e.Message); }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 配置界面：Boss 信息框显示失败: " + e.Message);
+            return false;
+        }
     }
     // ── A3：Boss 战 BGM 来源 ──────────────────────────────
 

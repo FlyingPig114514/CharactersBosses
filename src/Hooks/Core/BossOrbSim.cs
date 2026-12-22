@@ -137,6 +137,17 @@ internal sealed class BossOrbSim
         }
     }
 
+    /// <summary>
+    /// ★ v0.2.1547：**设置界面悬停预览用** —— 那里没有 `OrbQueue`（没有玩家 / 战斗），
+    /// 直接按角色的基础球位数（`CharacterModel.BaseOrbSlotCount`）给容量，
+    /// 这样球系 Boss（黑球机 / 物理机 / 能力机…）的**激发 / 回合结束球被动**图标也能画出来。
+    /// </summary>
+    internal void SetPreviewCapacity(int capacity)
+    {
+        try { _capacity = Math.Max(0, capacity); }
+        catch { /* 忽略 */ }
+    }
+
     /// <summary>按这张牌推进队列，返回它会激发出什么。</summary>
     public Result Predict(CardModel card, int xEnergy = 0)
     {

@@ -51,6 +51,22 @@ internal static class BossConfigUi
     private static bool _autoOpenArmed;
 
     /// <summary>
+    /// ★ v0.2.1547：面板的**根节点**（全屏 `Control`）。设置界面里「鼠标停在 Boss 名字上」的
+    /// 悬停预览（<see cref="BossHoverPreview"/>）要挂在它下面，才盖得住设置内容。
+    /// 面板没开着（或者那个节点已经被释放）⇒ null。
+    /// </summary>
+    internal static Control? OverlayNode
+    {
+        get
+        {
+            var o = _overlay;
+            if (o == null || !GodotObject.IsInstanceValid(o)) return null;
+            try { return o.IsInsideTree() ? o : null; }
+            catch { return null; }
+        }
+    }
+
+    /// <summary>
     /// **原版主菜单按钮的离线副本**，当作模板用（★ v0.2.1200）。
     ///
     /// 为什么非要复制原版节点（用户 2026-12-11：「你这怎么格格不入的」）：

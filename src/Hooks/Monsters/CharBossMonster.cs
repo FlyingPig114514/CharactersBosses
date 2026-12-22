@@ -4276,11 +4276,20 @@ public abstract partial class CharBossMonster : MonsterModel
     }
 
 
+    /// <summary>
+    /// ★ v0.2.1547：**设置界面悬停预览用的进阶覆盖**（-1 = 不覆盖）。
+    /// 预览用的是一只「不在战斗里的 Boss」（没有 `Shadow` / `CombatState`）⇒ 不覆盖的话
+    /// 意图状态机永远按进阶 0 画，而玩家本局可能是进阶 10（用户口径：图里的数字要和战斗里对得上）。
+    /// 只在 `BossHoverPreview` 建图的那一下同步设/复位，别处一律是 -1。
+    /// </summary>
+    internal static int PreviewAscensionOverride = -1;
+
     /// <summary>本局的进阶等级（拿不到按 0 算）。</summary>
     internal int AscensionLevel
     {
         get
         {
+            if (PreviewAscensionOverride >= 0) return PreviewAscensionOverride;
             try
             {
                 var run = Shadow?.RunState ?? CombatState?.RunState;

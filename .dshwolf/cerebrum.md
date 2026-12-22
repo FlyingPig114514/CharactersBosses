@@ -61,6 +61,9 @@ Learned preferences, project conventions, and corrections.
 - 本 mod 里 Boss 的影子 Player 也满足 Creature.IsPlayer（Creature.Player != null）⇒ 会出现在 CombatState.Players 里；凡「玩家」判定必须用 BossLockOn.RealPlayers（Creature.Monster == null 过滤），判断是否多人要用 MultiBossPlan.WantsSecondBoss（读 RunState.Players）。
 ## Do-Not-Repeat
 
+- 想在战斗外造一只 `MonsterModel`：`Activator.CreateInstance` 必炸——`AbstractModel` 的构造函数会往 `ModelDb` 登记自己的 Id，已注册的 Id 直接抛 `DuplicateModelException`。要用 `RuntimeHelpers.GetUninitializedObject(type)`（不跑构造函数的空壳），再自己补需要的字段/静态覆盖。
+- Godot `Control.set_size()` 只会把 Size 顶到最小尺寸、**不会自动缩回来**；而 `RichTextLabel(FitContent)` 在宽度还是 0 时报的最小高度是「一个字一行」（3600+）。所以自绘面板必须：构造时只给 CustomMinimumSize，进树排过版之后再拿 `GetCombinedMinimumSize()`（带合理性检查）把 Size **改回去**。
+- 本模组自己的 Godot 节点类拿不到虚函数派发：`_Process` 和 `_Draw` 都不会被调（实测：子节点都画出来了、`_Draw` 里画的图标/箭头一个没有）。要画东西就用引擎原生节点（Line2D / Polygon2D / TextureRect / MegaRichTextLabel）。
 - 重跑 wiki 时 `tools\wiki-dump` 的 `--probe-ninja <目录>` **只是诊断模式**：打印完探针就 `return 0`，**不会写 data.json**（2026-12-22 因此白跑了好几轮，表里黑球机还是旧数据）。正确用法是把蕾忍工坊目录当作**第 5 个普通参数**传进去：`wiki-dump <impl.dll> <gameDir> <out.json> <root> <蕾忍mod目录>`（脚本按 `Directory.Exists(args[i])` 收进 preloadDirs），结束时才会打 `OK: N 个角色定义 -> …`。
 - Harmony 前缀 return false 拦 **async 方法**（如 `Creature.TakeTurn()`）时必须自己写 `__result = Task.CompletedTask`（`ref Task __result`）：不给的话返回值是 null ⇒ 调用方 `await` 抛 NRE ⇒ 实测 `godot.log` 写「Combat #N turn loop died while its combat is in progress; the combat is stuck until the room is restarted」、敌方回合整条挂掉、战斗卡死（2026-12-21 双尾鼠「意图执行 2 次」的修法第一版就踩了）。
 - 改版本号（BuildInfo.cs 的 Tag / CharacterBosses.json 的 version）**只用 edit/write 文件工具**：2026-12-19 我用 `(Get-Content x -Raw) -replace ... | Set-Content x -Encoding UTF8` 把 `src\CharacterBosses.json`（含中文 name/author/description）整个写成乱码并一路提交（v0.2.1418~1421，游戏里模组名变成「鐜╁瑙掕壊Boss」），`BuildInfo.cs` 也被写坏过一次（乱码+掉行）。恢复办法：`git show 72506e0:src/CharacterBosses.json` 取回原文再 write。
