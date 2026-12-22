@@ -13076,3 +13076,10 @@ Chronological action log.
 | 2026-12-22 17:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
 | 2026-12-22 17:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
 | 2026-12-22 17:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-22 17:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossPileButtons.cs` | ok | 0 |
+| 2026-12-22 17:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossPileButtons.cs` | ok | 0 |
+| 2026-12-22 17:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/LexMuNinjaMechanics.cs` | ok | 0 |
+| 2026-12-22 17:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/LexMuNinjaMechanics.cs` | ok | 0 |
+| 2026-12-22 17:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossSourcelessDamage.cs` | ok | 0 |
+| 2026-12-22 17:47 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossHandPanel.Extra.cs` | ok | 0 |
+| 2026-12-22 17:50 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |

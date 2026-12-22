@@ -237,6 +237,17 @@ public partial class BossHandPanel
             int omega = OmegaRowDamage(boss);
             if (omega > 0) damages.Add((omega, "欧米伽（回合结束，全体）"));
 
+            // ★★ v0.2.1565（用户 2026-12-23：「姆忍『哈姆杀所有』没有意图 / 致死意图只有一个小镰刀没数字，
+            //   改成本模组的无来源伤害意图」）：那张诅咒还在她手上 ⇒ 她**回合结束**对全场 999（多人 9999），
+            //   和冰雹风暴 / 炸弹 / 欧米伽同一类（不在任何一张牌上）⇒ 画在「独立意图」这一排，
+            //   图标 = 无来源攻势意图（带数字 999 / 9999，全体）。
+            try
+            {
+                int killAll = Core.LexMuNinjaMechanics.KillAllIntentDamage(boss);
+                if (killAll > 0) damages.Add((killAll, "哈姆杀所有（回合结束，全体）"));
+            }
+            catch (Exception e) { Logger.Log("[CharBoss] 哈姆杀所有意图绘制失败: " + e.Message); }
+
             int orbs = OrbPassiveDamage(boss, quiet: false, out int orbsAoe);
             // ⚠ 球被动是**单体随机**伤害（用户 2026-10-29）：
             //   闪电/玻璃球的被动每次只打 `HittableEnemies` 里随机一个，而她在出手时那份列表被收窄成

@@ -169,6 +169,29 @@ internal static class LexMuNinjaMechanics
         return 999m;
     }
 
+    /// <summary>
+    /// ★★ v0.2.1565（用户 2026-12-23：「目前这个致死意图不太对（只有一个小镰刀，没数字），
+    /// 你把它改成本模组的无来源伤害意图」+ 追加「没有意图」）：
+    /// **她手上还有「哈姆杀所有」时，这一回合要挨的那一发 999（多人 9999）** —— 给
+    /// 「独立意图」行用（`BossHandPanel.Extra` 的 `damages`）和「发布原版意图」的合计
+    /// （`BossSourcelessDamage.Total`）用；没有那张牌就返回 0。
+    ///
+    /// 以前（v0.2.1564 之前）这里是把一条原版 `DeathBlowIntent` 塞进 `MoveState.Intents`：
+    /// 那玩意儿只画一个镰刀、**不显示数字**，而且我们的手牌栏意图行根本**不读** `MoveState.Intents`
+    /// （它自己按 `Plan` + 独立意图那几列画）⇒ 玩家**一个图标都看不到**（用户原话「没有意图」）。
+    /// 现在和冰雹风暴 / 炸弹 / 欧米伽 / 水银沙漏放在同一条**无来源攻势意图**管道里。
+    /// </summary>
+    internal static int KillAllIntentDamage(CharBossMonster? boss)
+    {
+        try
+        {
+            if (boss == null || !IsMu(boss)) return 0;
+            if (!HandHasKillAll(boss)) return 0;
+            return (int)KillAllDamage(boss);
+        }
+        catch { return 0; }
+    }
+
     /// <summary>多人连带：每有一名**蕾忍**队友倒下 ⇒ +5 力量 / +5 敏捷（作者 `MuNinjaWatch.TeammateRage`）。</summary>
     private static void TeammateRage(CharBossMonster boss)
     {
@@ -295,47 +318,17 @@ internal static class LexMuNinjaMechanics
         catch { return string.Empty; }
     }
 
-    // ── ④ 意图：手上还有「哈姆杀所有」⇒ 补一条 999 致死意图（作者 MuNinjaCurseIntentPatch）──
-    [HarmonyPatch(typeof(CharBossMonster), "PublishVanillaIntents")]
-    internal static class LexMuCurseIntentPatch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(CharBossMonster __instance)
-        {
-            try
-            {
-                if (__instance is not NinjaMuBoss mu) return;
-                if (!HandHasKillAll(mu)) return;
-                decimal dmg = KillAllDamage(mu);
-
-                var machine = (mu as MonsterModel)?.MoveStateMachine;
-                var log = machine?.StateLog;
-                if (log == null) return;
-                MoveState? move = null;
-                for (int i = log.Count - 1; i >= 0 && i >= log.Count - 4; i--)
-                {
-                    if (log[i] is MoveState ms) { move = ms; break; }
-                }
-                if (move == null) return;
-
-                var field = typeof(MoveState).GetField("<Intents>k__BackingField", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                            ?? typeof(MoveState).GetField("_intents", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                if (field == null) return;
-                var intents = field.GetValue(move) as List<AbstractIntent>;
-                if (intents == null)
-                {
-                    if (field.GetValue(move) is IEnumerable<AbstractIntent> seq)
-                    {
-                        intents = new List<AbstractIntent>(seq);
-                        field.SetValue(move, intents);
-                    }
-                }
-                if (intents == null) return;
-                intents.Add(new DeathBlowIntent(() => dmg));
-            }
-            catch (Exception e) { Log("补致死意图失败: " + e.Message); }
-        }
-    }
+    // ── ④ 意图：手上还有「哈姆杀所有」⇒ 一条**无来源攻势** 999/9999（v0.2.1565 改为独立意图）──
+    // ★★ v0.2.1565（用户 2026-12-23：「没有意图」+ 更早：「目前这个致死意图不太对（只有一个小镰刀，没数字）：
+    //   你把它改成本模组的无来源伤害意图」）：
+    //   这里**不再往 `MoveState.Intents` 里塞东西** —— 我们的手牌栏意图行根本不读它
+    //   （它按 `Plan` 的各张牌意图 + 「独立意图」那两列自己画），玩家一个图标都看不到。
+    //   现在那一发 999 走到「独立意图」管道里：
+    //     · 显示 ⇒ `UI/BossHandPanel.Extra`（`damages.Add((999, "哈姆杀所有（回合结束，全体）"))`，
+    //       画成**无来源攻势意图**，带数字）；
+    //     · 发布给第三方（AI 顾问 / 薄荷尖塔 / 随机数预测）⇒ 并入 `Core/BossSourcelessDamage.Total`
+    //       的合计里（`PublishVanillaIntents` 会把整组无来源伤害发成一条原版攻击意图）。
+    //   取值口径 = `KillAllIntentDamage(boss)`：只有「她是姆忍 且 哈姆杀所有还在她手上」时才非 0。
 
     private static bool HandHasKillAll(CharBossMonster boss)
     {

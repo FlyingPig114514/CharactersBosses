@@ -83,6 +83,9 @@ internal static class BossSourcelessDamage
         // 欧米伽（Ω观）：她回合结束打全场（斋戒让它隔一回合结算）
         try { Add("欧米伽", BossHandPanel.OmegaRowDamage(boss)); } catch { /* 忽略 */ }
 
+        // ★ v0.2.1565：姆忍「哈姆杀所有」——那张诅咒还在她手上 ⇒ 她回合结束对全场 999（多人 9999）
+        try { Add("哈姆杀所有", LexMuNinjaMechanics.KillAllIntentDamage(boss)); } catch { /* 忽略 */ }
+
         breakdown = sb.ToString();
         return total;
     }

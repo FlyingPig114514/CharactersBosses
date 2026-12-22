@@ -34,13 +34,37 @@ internal static class BossPileButtons
 
     private static readonly Dictionary<CharBossMonster, PileWidget> Widgets = new();
 
+    /// <summary>
+    /// 这一只是不是「**真牌堆 Boss**」——有**真的抽牌堆 / 弃牌堆**、能让玩家点开看。
+    ///
+    /// 现在两位：
+    ///   · **华丽猎**（`SILENT_GRAND_FINALE`，v0.2.1087 重做成真牌堆 Boss）；
+    ///   · **姆忍**（`NINJA_MU`）—— ★ v0.2.1563（用户 2026-12-23 截图：「姆忍的抽牌堆和弃牌堆怎么不见了？」）：
+    ///     她本来就有真牌堆（42 张牌库、每回合从真抽牌堆抽 5 张、按优先级贪心出牌；
+    ///     「挨打丢 1 抽 1」也是 `BossPiles.DrawWithHooks` + 真手牌），
+    ///     只是这两个按钮以前**只给华丽猎接了** ⇒ 她那一场从来不显示。
+    ///
+    /// 剧本型 Boss（刀忍 / 手忍 / 嘉豪 等）的手牌是剧本 `BuildHand` 摆好的 ⇒ 没有真牌堆可点，不建这两个按钮。
+    /// </summary>
+    private static bool IsRealPileBoss(CharBossMonster? boss)
+    {
+        try
+        {
+            if (boss == null) return false;
+            if (Core.GrandFinaleSilentBrain.Matches(boss)) return true;
+            try { if (Core.LexMuNinjaMechanics.IsMu(boss)) return true; } catch { /* 忽略 */ }
+            return false;
+        }
+        catch { return false; }
+    }
+
     /// <summary>让她这一场的两个牌堆按钮跟着刷新（不存在就创建）。</summary>
     public static void Refresh(CharBossMonster? boss)
     {
         try
         {
             if (boss == null) return;
-            if (!Core.GrandFinaleSilentBrain.Matches(boss)) return;
+            if (!IsRealPileBoss(boss)) return;
             if (boss.Shadow?.PlayerCombatState == null) return;
             if (boss.Creature == null || !boss.Creature.IsAlive) { Release(boss); return; }
 
@@ -82,7 +106,7 @@ internal static class BossPileButtons
         try
         {
             if (boss == null) return;
-            if (!Core.GrandFinaleSilentBrain.Matches(boss)) return;   // 只有真牌堆 Boss 才需要
+            if (!IsRealPileBoss(boss)) return;                       // 只有真牌堆 Boss 才需要（华丽猎 / 姆忍）
             // 已经建好 ⇒ 只刷数字/位置；没建（面板比 PrepareTurn 晚就绪）⇒ 顺手补建（内部幂等）
             Refresh(boss);
         }
