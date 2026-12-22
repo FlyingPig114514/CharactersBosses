@@ -13022,3 +13022,8 @@ Chronological action log.
 | 2026-12-22 12:43 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
 | 2026-12-22 12:43 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
 | 2026-12-22 12:44 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-22 12:46 | write | `.tmp/loc-patch-all-langs.ps1` | ok | 0 |
+| 2026-12-22 12:47 | write | `.tmp/loc-overrides-round2.json` | ok | 0 |
+| 2026-12-22 12:47 | write | `.tmp/loc-patch-round2.ps1` | ok | 0 |
+| 2026-12-22 12:47 | write | `.tmp/loc-patch-final.ps1` | ok | 0 |
+| 2026-12-22 12:47 | edit | `content/localization/eng/monsters.json` | ok | 0 |

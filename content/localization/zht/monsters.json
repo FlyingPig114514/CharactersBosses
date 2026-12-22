@@ -1,4 +1,4 @@
-﻿{
+{
     "DEFECT_BOSS.status":  "狀態機\n每當故障機器人生成狀態牌時，也會將其複製品加入你的棄牌堆。\n每回合你首次抽到狀態牌時，將其消耗、抽 1 張牌並獲得 1 能量。\n警告：「煙囪」和「開信刀」屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "DEFECT_BOSS.status_dread":  "狀態機\n每當故障機器人生成狀態牌時，也會將其複製品加入你的棄牌堆。\n警告：「煙囪」和「開信刀」屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "IRONCLAD_BOSS.name":  "鐵甲戰士",
@@ -30,21 +30,33 @@
     "NECROBINDER_BOSS.moves.CHARBOSS_PLAY.title":  "出牌",
     "REGENT_BOSS.moves.CHARBOSS_PLAY.title":  "出牌",
     "DEFECT_BOSS.special":  "偏差認知\n如果你在一回合打出一張能力牌，故障機器人當回合的偏差認知不會生效。\n它的力量與集中數值始終相等（一邊變化，另一邊同步變化）。\n警告：冰雹風暴屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
-    "DEFECT_BOSS.special_dread":  "偏差認知\n你每打出 1 張非「祭儀」或「火熱研究」的能力牌，故障機器人就獲得 1 點集中；它的力量與集中數值始終相等（一邊變化，另一邊同步變化）。\n警告：冰雹風暴屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
+    "DEFECT_BOSS.special_dread":  "偏差認知
+你每打出[gold]1[/gold]張非衍生的能力牌，故障機器人就獲得[gold]1[/gold]點集中；它的力量與集中數值始終相等（一邊變化，另一邊同步變化）。
+警告：冰雹風暴屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "DEFECT_BOSS.dark":  "冷卻劑\n戰斗開始時，將 2 張「冷光」分別加入你的抽牌堆和手牌。\n在你的回合結束時，若你手牌中保留著「冷光」，本回合故障機器人的所有暗黑充能球不觸發被動效果。",
     "DEFECT_BOSS.dark_dread":  "冷卻劑\n战斗开始时，将 1 张「冷光」加入你的手牌。\n在你的回合结束时，若你手牌中保留着「冷光」，本回合故障机器人的所有暗黑充能球不触发被动效果。",
     "DEFECT_BOSS.synthesis":  "人工合成\n故障機器人在戰斗開始時獲得 3 層人工制品。",
     "DEFECT_BOSS.synthesis_dread":  "人工合成\n戰鬥開始時，故障機器人獲得 5 層人工製品。",
     "IRONCLAD_BOSS.anger":  "群情激奮（全局）\n每當鐵甲戰士打出「憤怒」時，也向所有玩家的棄牌堆加入1張憤怒的復制品。\n每當有玩家打出「憤怒」時，鐵甲戰士本回合失去 {Loss} 點力量。",
-    "IRONCLAD_BOSS.anger_dread":  "群情激奋（全局）\n每当铁甲战士打出「愤怒」时，也向所有玩家的弃牌堆加入1张愤怒的复制品。\n他现在装备了遗物「奥利哈钢」。",
+    "IRONCLAD_BOSS.anger_dread":  "群情激奮（全局）
+每當鐵甲戰士打出「憤怒」時，也向所有玩家的棄牌堆加入1張「憤怒」的複製品。
+他獲得了「奧利哈鋼」。",
     "IRONCLAD_BOSS.dominate":  "主宰\n每當鐵甲戰士給予易傷時，同樣給予 1 層虛弱。",
     "IRONCLAD_BOSS.dominate_dread":  "主宰\n每当铁甲战士给予易伤时，同样给予 2 层虚弱和 2 层脆弱。",
     "SILENT_BOSS.special":  "袖里乾坤\n每回合你首次打出耗能不低於 2 的卡牌時，將 3 張小刀加入靜默獵手的手牌。",
     "SILENT_BOSS.brewer":  "調制\n靜默獵手的初始藥水欄位沒有被移除，并且會在戰斗中使用藥水。\n每當她在擁有格擋時將要失去生命，改為使用等量格擋抵消傷害。\n觸發瓶中精靈時，移除她的所有負面效果。\n警告：爆炸藥水和群蛇形態屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
-    "SILENT_BOSS.brewer_dread":  "調制\n静默猎手的初始药水栏位没有被移除，并且会在战斗中使用药水。\n每当她在拥有格挡时将要失去生命，改为使用等量格挡抵消伤害。\n触发瓶中精灵时，移除她的所有负面效果。\n她的[gold]群蛇形态[/gold]是升级版（每次触发造成的伤害更高）。\n警告：爆炸药水和群蛇形态属于无来源伤害，带有「为你而死」的寵物不会替你承受该伤害。 「瓦皮的忠誠」的寵物同樣不會替你承受該傷害。",
-    "SILENT_BOSS.sly":  "命運同擔\n靜默獵手每回合第1次丟棄卡牌時，你獲得1層「命運同擔」：下回合開始時按層數丟棄同樣張數的手牌。",
-    "SILENT_BOSS.sly_dread":  "命運同擔\n靜默獵手每回合第1次丟棄卡牌時，你獲得2層「命運同擔」：下回合開始時按層數丟棄同樣張數的手牌。",
+    "SILENT_BOSS.brewer_dread":  "調製
+靜默獵手的初始藥水欄位沒有被移除，並且會在戰鬥中使用藥水。
+每當她在擁有格擋時將要失去生命，改為使用等量格擋抵消傷害。
+觸發瓶中精靈時，移除她的所有負面效果。
+她的[gold]群蛇形態[/gold]是升級版。
+警告：爆炸藥水和群蛇形態屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
+    "SILENT_BOSS.sly":  "命運同擔
+靜默獵手每回合第1次丟棄卡牌時，你在下回合開始時丟棄[gold]1[/gold]張牌。",
+    "SILENT_BOSS.sly_dread":  "命運同擔
+靜默獵手每回合第1次丟棄卡牌時，你在下回合開始時丟棄[gold]2[/gold]張牌。",
     "SILENT_BOSS.special_act2":  "帶毒刺擊\n中毒改為在你的回合結束時結算，且傷害可以被格擋抵消。\n每當對敵方造成未被格擋的傷害時，就將自身的一點中毒轉移給目標。",
+    "SILENT_BOSS.special_act2_dread":  "Poisoned Strike\nPoison now resolves at the end of your turn, and its damage can be blocked.\nWhenever unblocked damage is dealt to an opponent, move 1 Poison from the damage dealer to the target.\nHer [gold]Noxious Fumes[/gold] is upgraded, and [gold]Mirage[/gold] is replaced by [gold]Accelerant+[/gold].",
     "NECROBINDER_BOSS.special":  "時候未到\n每當你的格擋將要因回合開始而消失時，它們將抵消等量災厄。\n當你的回合將要結束時，若你將要因災厄死亡，立刻用格擋和寵物血量抵消災厄，直到災厄不再會使你死亡。",
     "NECROBINDER_BOSS.soul_bound":  "靈魂綁定\n你在回合內抽牌時，也視為亡靈契約師抽牌（會增加「自動化」的計數與「死亡行軍」的傷害）。",
     "REGENT_BOSS.special":  "何人僭越\n每當儲君在一回合內失去 25 點生命，他就失去 5 點鑄造，然后所有玩家本回合失去 1 點力量。每回合至多觸發 3 次。",
@@ -52,22 +64,30 @@
     "REGENT_BOSS.resonance":  "共鳴\n每當玩家在戰斗內生成卡牌時，也會觸發儲君的「創世之柱」。\n警告：炸彈屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "REGENT_BOSS.comet":  "彗星\n每當儲君生成碎屑時，反而將其加入你的棄牌堆。\n每當你打出碎屑時，你獲得 10 點格擋，清除所有玩家的所有虛弱和易傷，并使所有敵方各失去 10 點生命。",
     "NECROBINDER_BOSS.borrowed_time":  "預借時間\n你每花費 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]10，你本回合所有牌的耗能就增加 1[img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]，并使亡靈契約師獲得 1[img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]。",
-    "IRONCLAD_BOSS.pact":  "燃燒契約\n鐵甲戰士通過雜耍生成的牌帶有「虛無」和「消耗」。",
-    "IRONCLAD_BOSS.pact_dread":  "燃燒契約\n铁甲战士通过杂耍生成的牌带有「虚无」和「消耗」。\n此外，你名字中包含「打击」的牌也会增加他的完美打击的伤害（按你当前所有牌堆实时统计，且不会因为你打出打击牌而下降）。",
+    "IRONCLAD_BOSS.pact":  "燃燒契約
+戰鬥開始時，你獲得[gold]1[/gold]層[gold]雜耍[/gold]。鐵甲戰士通過[gold]雜耍[/gold]生成的牌帶有「虛無」和「消耗」。每當你通過[gold]雜耍[/gold]複製攻擊牌時，也將其的[gold]1[/gold]張複製品加入鐵甲戰士的手牌，且其本回合免費。",
+    "IRONCLAD_BOSS.pact_dread":  "燃燒契約
+戰鬥開始時，你獲得[gold]2[/gold]層[gold]雜耍[/gold]。鐵甲戰士通過[gold]雜耍[/gold]生成的牌帶有「虛無」和「消耗」。每當你通過[gold]雜耍[/gold]複製攻擊牌時，也將其的[gold]1[/gold]張複製品加入鐵甲戰士的手牌，且其本回合免費。",
     "IRONCLAD_BOSS.boulder":  "原始力量\n鐵甲戰士使用「巨石」時，會獲得 1 點力量和 3 點覆甲。\n若「巨石」對你造成了未被格擋的傷害，你獲得 1 層虛弱。",
     "IRONCLAD_BOSS.boulder_dread":  "原始力量\n鐵甲戰士使用「巨石」時，會獲得[gold]1[/gold]點力量和[gold]3[/gold]點覆甲。\n若「巨石」對你造成了未被格擋的傷害，你獲得[gold]1[/gold]層虛弱。\n他的「執迷」少[gold]1[/gold]費，因此在第1、7回合會多打出[gold]1[/gold]張「巨石+」。",
     "IRONCLAD_BOSS.rending":  "死亡收割\n每當鐵甲戰士造成未被格擋的傷害時，他恢復等同於該傷害量的生命值。",
-    "IRONCLAD_BOSS.rending_dread":  "死亡收割\n每当铁甲战士造成伤害时，他恢复等同于[gold]伤害总量[/gold]的生命值——被格挡掉的部分也算。",
+    "IRONCLAD_BOSS.rending_dread":  "死亡收割
+每當鐵甲戰士造成傷害時，他恢復等同於[gold]傷害總量[/gold]的生命值。",
     "REGENT_BOSS.conqueror":  "征服者\n每當儲君將1張牌放回抽牌堆頂部時，所有玩家下1張攻擊牌的傷害就減少 50%。\n警告：抱抱先生屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "NECROBINDER_BOSS.undying":  "不死\n奧斯提不會死亡。它仍會替亡靈契約師承擔未被格擋的攻擊傷害，直到奧斯提只剩 1 點生命值；此後亡靈契約師會替奧斯提承擔它受到的傷害。",
     "SILENT_BOSS.well_laid":  "Well-Laid Plans\nThe first time the Silent draws a card costing 3 each turn, she retains it.\n她的[gold]謀殺[/gold]只會在保留在手牌中時才會因抽牌增加傷害。\n警告：抱抱先生屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
-    "SILENT_BOSS.well_laid_dread":  "Well-Laid Pla\n静默猎手每回合第1次抽到耗能为 3 的卡牌时，将其保留。\n她的[gold]谋杀[/gold]的伤害会随着她每抽1张牌而增加，不再需要把它保留在手牌里才生效。\n警告：抱抱先生属于无来源伤害，带有「为你而死」的寵物不会替你承受该伤害。 「瓦皮的忠誠」的寵物同樣不會替你承受該傷害。",
+    "SILENT_BOSS.well_laid_dread":  "計畫妥當
+靜默獵手每回合第1次抽到耗能為[gold]3[/gold]的卡牌時，將其保留。
+警告：抱抱先生屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "DEFECT_BOSS.one_for_all":  "一為全\n故障機器人的[gold]全為一[/gold]只會把[gold]棄牌堆[/gold]中耗能為 0 的[gold]攻擊[/gold]牌放回它的[gold]手牌[/gold]，而不是所有耗能為 0 的牌。\n每當它有1張牌從[gold]棄牌堆[/gold]回到[gold]手牌[/gold]，所有單位都獲得 1 點[gold]力量[/gold]。",
     "DEFECT_BOSS.one_for_all_dread":  "一為全\n故障机器人的[gold]万物一心[/gold]只会把[gold]弃牌堆[/gold]中耗能为 0 的[gold]攻击[/gold]牌放回它的[gold]手牌[/gold]，而不是所有耗能为 0 的牌。\n每当它有1张牌从[gold]弃牌堆[/gold]回到[gold]手牌[/gold]，所有单位都获得 1 点[gold]力量[/gold]。\n它第 4、9 回合的[gold]万物一心[/gold]之后还会再补打1张[gold]疯狂进食[/gold]+。",
     "REGENT_BOSS.orbital":  "環繞軌道\n戰鬥開始時，你獲得 1 層[gold]光譜偏移[/gold]。\n儲君第 1 回合被擊暈，第 2 回合喝下 2 瓶[gold]馬薩雷斯的贈禮[/gold]並打出 1 張[gold]轟擊[/gold]，之後被擊暈。\n在經過 5 個你打出過無色牌的回合後，儲君醒來，並且[gold]轟擊[/gold]轉而開始打儲君自己。",
     "REGENT_BOSS.minion":  "征召上前\n每當儲君打出僕從牌时，若其僕從数不足 2，改为召喚对应種類的僕從。\n每當儲君用卡牌獲得力量时，他的其它友方也獲得等量力量。",
-    "DEFECT_BOSS.thunder":  "引雷針\n你每在一回合内打出 3 張牌，故障機器人本回合失去 1 點集中（每滿 3 张扣 1 点，回合結束時返還）。",
-    "DEFECT_BOSS.thunder_dread":  "引雷針\n你一回合内打出 5 张牌，故障机器人本回合失去 1 点集中（每回合最多触发 1 次，回合结束时返还）。\n它的「暴风雨」已升级（多生成 1 个闪电充能球）。",
+    "DEFECT_BOSS.thunder":  "引雷針
+你每在一回合內打出[gold]3[/gold]張牌，故障機器人本回合就失去[gold]1[/gold]點集中。",
+    "DEFECT_BOSS.thunder_dread":  "引雷針
+你每在一回合內打出[gold]5[/gold]張牌，故障機器人本回合就失去[gold]1[/gold]點集中。
+它的[gold]暴風雨[/gold]已升級。",
     "DEFECT_BOSS.rainbow":  "彩虹\n故障機器人每生成 5 個充能球，就獲得 1 點集中。它的黑暗充能球不會觸發被動效果。\n警告：玻璃充能球屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "DEFECT_BOSS.rainbow_dread":  "彩虹\n故障機器人每生成 5 個充能球，就獲得 2 點集中。它的黑暗充能球不會觸發被動效果。\n警告：玻璃充能球屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "MINION_STRIKE_MONSTER.title":  "打擊僕從",
@@ -185,22 +205,36 @@
     "REGENT_CHOICE_BOSS.title":  "抉擇儲",
     "REGENT_CHOICE_BOSS.moves.CHARBOSS_PLAY.title":  "出牌",
     "SILENT_BOSS.snake_form":  "群蛇形態\n靜默獵手的手牌數沒有上限。\n每當你或靜默獵手洗牌時，將1張[gold]蛇咬[/gold]洗入自己的抽牌堆。",
-    "SILENT_BOSS.snake_form_dread":  "群蛇形態\n静默猎手的手牌数没有上限。\n每当静默猎手洗牌时，将1张蛇咬洗入她自己的抽牌堆。\n每当你洗牌时，将三张蛇咬洗入你自己的抽牌堆。",
+    "SILENT_BOSS.snake_form_dread":  "群蛇形態
+靜默獵手的手牌數沒有上限。
+每當靜默獵手洗牌時，將[gold]1[/gold]張[gold]蛇咬[/gold]洗入她自己的抽牌堆。
+每當你洗牌時，將[gold]3[/gold]張[gold]蛇咬[/gold]洗入你自己的抽牌堆。",
     "SILENT_BOSS.suppression_dread":  "壓制\n靜默獵手將在第9回合首次打出[gold]華麗收場[/gold]。\n每當靜默獵手打出[gold]華麗收場[/gold]時，將1張[gold]虛空[/gold]放入所有玩家的抽牌堆頂部。\n每當靜默獵手打出[gold]華麗收場[/gold]時，給予所有玩家[gold]1[/gold]層[gold]昏鳴[/gold]：下回合只能打出1張牌。\n恐懼模式：她第6回合的[gold]尖嘯[/gold]已換成[gold]精準[/gold]+。",
     "REGENT_BOSS.guide_dread":  "指導\n每當儲君打出[gold]抉擇，抉擇[/gold]時，由你替他選擇要被重複打出的牌。\n你選完第1張後他會再打一次[gold]抉擇，抉擇[/gold]（不再抽牌），讓你從剩下的技能牌裡再挑1張，同樣被重複打出。\n多人時由被他鎖定的那位玩家選擇，選完之後他才會繼續打出後面的牌。",
     "SILENT_BOSS.special_dread":  "袖里乾坤\n每回合你首次打出耗能不低於[gold]2[/gold]的卡牌時，將[gold]4[/gold]張小刀加入靜默獵手的手牌。",
-    "NECROBINDER_BOSS.devour_life_dread":  "吞噬生命\n每當亡靈契約師給予負面效果時，她獲得[gold]6[/gold]點格擋。\n她的[gold]血肉戲法[/gold]已升級：每層傷害由[gold]9[/gold]提高到[gold]13[/gold]。\n她的[gold]招架盾[/gold]改為在她回合開始時按她當下的格擋結算。\n警告：「血肉戲法」與「招架盾」屬於無來源傷害，帶有「為你而死」的寵物不會替你承受該傷害。 「瓦皮的忠誠」的寵物同樣不會替你承受該傷害。",
+    "NECROBINDER_BOSS.devour_life_dread":  "吞噬生命
+每當亡靈契約師給予負面效果時，她獲得[gold]6[/gold]點格擋。
+她的[gold]招架盾[/gold]改為在她回合開始時按她當時的格擋結算。
+警告：「血肉戲法」與「招架盾」屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "NECROBINDER_BOSS.void_call_dread":  "虛空之喚\n戰鬥開始時，所有玩家的所有卡牌就獲得[gold]虛無[/gold]，直到亡靈契約師死亡（不必等她先打出[gold]女妖之嚎[/gold]）。",
     "REGENT_BOSS.conqueror_dread":  "征服者\n每當儲君將1張牌放回抽牌堆頂部時，所有玩家下1張攻擊牌的傷害就減少 50%，並且本回合失去[gold]1[/gold]點力量。\n警告：抱抱先生屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。\n他的[gold]王者之拳[/gold]已升級。",
     "NECROBINDER_BOSS.borrowed_time_dread":  "預借時間\n你每花費 [img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]6，你本回合所有牌的耗能就增加 1[img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]，并使亡靈契約師獲得 1[img]res://images/packed/sprite_fonts/necrobinder_energy_icon.png[/img]。",
     "REGENT_BOSS.comet_dread":  "彗星\n每當儲君生成碎屑時，反而將其加入你的棄牌堆。\n每當你打出碎屑時，清除所有玩家的所有虛弱和易傷。",
-    "REGENT_BOSS.special_dread":  "何人僭越\n每當儲君在一回合內失去[gold]25[/gold]點生命，所有玩家本回合失去[gold]1[/gold]點力量。\n恐懼模式：他不再因此失去鑄造，而且每回合沒有觸發次數上限。",
-    "NECROBINDER_BOSS.special_dread":  "時候未到\n每當你的格擋將要因回合開始而消失時，它們將抵消等量災厄。\n恐懼模式：[gold]上面這一條照舊[/gold]，但「回合結束時用格擋和寵物緊急抵消災厄」的保護[gold]不再存在[/gold]。",
+    "REGENT_BOSS.special_dread":  "何人僭越
+每當儲君在一回合內失去[gold]25[/gold]點生命，所有玩家本回合失去[gold]1[/gold]點力量。",
+    "NECROBINDER_BOSS.special_dread":  "時候未到
+每當你的格擋將要因回合開始而消失時，它們將抵消等量災厄。",
     "REGENT_BOSS.stellar_dread":  "群星薈萃\n每當儲君獲得「保留手牌」時，你獲得「保留手牌」。\n警告：黑洞屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
     "REGENT_BOSS.orbital_dread":  "環繞軌道\n戰鬥開始時，你獲得[gold]1[/gold]層[gold]光譜偏移[/gold]。\n儲君[gold]第1回合[/gold]喝下 2 瓶[gold]馬薩雷斯的贈禮[/gold]並打出[gold]1[/gold]張[gold]轟擊[/gold]，之後被擊暈。\n在經過[gold]5[/gold]個你打出過無色牌的回合後，儲君醒來，並且[gold]轟擊[/gold]轉而開始打儲君自己。",
-    "REGENT_BOSS.minion_dread":  "征召上前\n[gold]俯衝僕從[/gold]的傷害仍保持在[gold]16[/gold]（升級版也是 16）。\n每當儲君打出僕從牌時，若其僕從數不足[gold]1[/gold]，改為召喚對應種類的僕從。\n每當儲君用卡牌獲得力量時，他的其它友方也獲得等量力量。\n因此有的回合儲君一定會打出1張[gold]僕從俯衝[/gold]，直接對你造成傷害。",
-    "REGENT_BOSS.resonance_dread":  "共鳴\n每當玩家在戰斗內生成卡牌時，也會觸發儲君的「創世之柱」。\n警告：炸彈屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。\n恐懼模式：玩家生成的牌也會增加他[gold]超質量體[/gold]的傷害。",
-    "NECROBINDER_BOSS.soul_bound_dread":  "靈魂綁定\n你在回合內抽牌時，也視為亡靈契約師抽牌（會增加「自動化」的計數與「死亡行軍」的傷害）。\n恐懼模式：你[gold]每回合開始時抽到的牌也算[/gold]（回合補牌同樣增加「自動化」計數與「死亡行軍」傷害）。",
+    "REGENT_BOSS.minion_dread":  "徵召上前
+[gold]僕從俯衝[/gold]的傷害仍保持在[gold]16[/gold]。
+每當儲君打出僕從牌時，若其僕從數不足[gold]1[/gold]，改為召喚對應種類的僕從。
+每當儲君用卡牌獲得力量時，他的其它友方也獲得等量力量。",
+    "REGENT_BOSS.resonance_dread":  "共鳴
+每當玩家在戰鬥中生成卡牌時，也會觸發儲君的「創世之柱」並增加其[gold]超質量體[/gold]的傷害。
+警告：炸彈屬於無來源傷害，帶有「為你而死」和「瓦皮的忠誠」的寵物不會替你承受該傷害。",
+    "NECROBINDER_BOSS.soul_bound_dread":  "靈魂綁定
+每當你抽牌時，也是為亡靈契約師抽牌（會增加[gold]自動化[/gold]的計數和[gold]死亡行軍[/gold]的傷害）。",
     "REGENT_BOSS.choice_prompt":  "選擇一張要被重複打出的牌",
     "FOOL_BOSS.name":  "愚者",
     "FOOL_BOSS.title":  "愚者",
