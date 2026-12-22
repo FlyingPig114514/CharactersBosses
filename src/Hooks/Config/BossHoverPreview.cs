@@ -697,6 +697,58 @@ internal static class BossHoverPreview
         return graph;
     }
 
+    /// <summary>
+    /// ★ v0.2.1552：把文案里那几个**占位符**填上 —— 目前只有愤怒战的 `{Loss}`
+    /// （`IroncladRagePower` 的描述用 `{Loss}` 而不是 `{Amount}`；1 人 3 / 2 人 2 / 3 人以上 1）。
+    /// 不填的话设置界面的预览里会直接印出 `{Loss}`（截图实证）。
+    /// </summary>
+    private static string FillPlaceholders(string text)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text;
+            int players = 1;
+            try
+            {
+                var run = MegaCrit.Sts2.Core.Runs.RunManager.Instance?.DebugOnlyGetState();
+                if (run != null) { int n = run.Players?.Count ?? 0; if (n > 0) players = n; }
+            }
+            catch { players = 1; }
+            int loss = players >= 3 ? 1 : players == 2 ? 2 : 3;
+            return text.Replace("{Loss}", loss.ToString());
+        }
+        catch { return text; }
+    }
+
+    /// <summary>
+    /// 调试自检（只在 `charbosses_open_config.txt` 存在时跑）：把几只**第三幕**的设计的预览图建出来并打日志，
+    /// 好让自动化在**不去滚列表**的情况下验证它们（用户 2026-12-22 报的
+    /// 塔罗愚 / 欧米伽观 / 砂忍 / 厨忍 那几条都在第三幕，而设置面板的列表滚不动）。
+    /// </summary>
+    internal static void DebugSelfTest()
+    {
+        try
+        {
+            var dir = System.IO.Path.GetDirectoryName(typeof(BossHoverPreview).Assembly.Location);
+            if (string.IsNullOrEmpty(dir)) return;
+            if (!System.IO.File.Exists(System.IO.Path.Combine(dir!, BossConfigUi.AutoOpenFlagFile))) return;
+            foreach (var (key, act) in new[]
+                     {
+                         ("FOOL_TAROT", 2), ("WATCHER_OMEGA", 2), ("NINJA_SAND", 2),
+                         ("NINJA_CHEF", 2), ("IRONCLAD_JUGGLER", 1),
+                     })
+            {
+                try
+                {
+                    var g = PreviewGraph(key, act);
+                    Logger.Log($"[CharBoss] 悬停预览自检 {key}@{act}：{(g == null ? "没有图" : $"{g.Turns} 回合 / {g.Icons.Count} 图标")}");
+                }
+                catch (Exception e) { Logger.Log($"[CharBoss] 悬停预览自检 {key}@{act} 失败: {e.Message}"); }
+            }
+        }
+        catch { /* 自检失败不影响游戏 */ }
+    }
+
     /// <summary>本局当前进阶（没有进行中的局 ⇒ 0）。</summary>
     private static int CurrentAscension()
     {
@@ -725,6 +777,7 @@ internal static class BossHoverPreview
             var locKey = boss?.Def?.SpecialLocForAct(act);
             if (string.IsNullOrWhiteSpace(locKey)) return string.Empty;
             var text = new LocString("monsters", locKey!).GetFormattedText();
+            text = FillPlaceholders(text ?? string.Empty);
             if (_fitLogs++ < 40)
                 Logger.Log($"[CharBoss] 设置界面：特殊效果文案 {key}@{act} 恐惧={DisplayDread} ⇒ " +
                            $"{locKey}（{(text ?? string.Empty).Trim().Length} 字）");

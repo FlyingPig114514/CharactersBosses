@@ -13013,3 +13013,12 @@ Chronological action log.
 | 2026-12-22 12:36 | edit | `src/Hooks/Core/IntentGraphCompat.Preview.cs` | ok | 0 |
 | 2026-12-22 12:36 | edit | `src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
 | 2026-12-22 12:36 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-22 12:38 | write | `.tmp/keys_sts2.ps1` | ok | 0 |
+| 2026-12-22 12:40 | write | `.tmp/drag_scroll.ps1` | ok | 0 |
+| 2026-12-22 12:41 | edit | `src/Hooks/Config/BossHoverPreview.cs` | ok | 0 |
+| 2026-12-22 12:41 | edit | `src/Hooks/Config/BossHoverPreview.cs` | ok | 0 |
+| 2026-12-22 12:41 | edit | `src/Hooks/Config/BossConfigUi.cs` | ok | 0 |
+| 2026-12-22 12:43 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-22 12:43 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-22 12:43 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-22 12:44 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |

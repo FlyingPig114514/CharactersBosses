@@ -295,6 +295,8 @@ internal static class BossConfigUi
             GrabFirstFocusable(overlay);
 
             Logger.Log($"[CharBoss] 配置面板已打开（自绘，不依赖 BaseLib；挂载点 {host.Name}）");
+            // ★ v0.2.1552 调试自检：只有自动化用的 charbosses_open_config.txt 在时才跑（见 BossHoverPreview.DebugSelfTest）
+            try { BossHoverPreview.DebugSelfTest(); } catch { /* 忽略 */ }
         }
         catch (Exception e)
         {

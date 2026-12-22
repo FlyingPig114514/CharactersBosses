@@ -84,6 +84,7 @@ internal static partial class IntentGraphCompat
     internal static int PreviewPlaysBeforeTurn;
 
     private static int _previewNoDmgLogs;
+    private static int _sandWallLogs;
 
     /// <summary>
     /// ★ v0.2.1547：**设置界面悬停预览建图**（用户 2026-12-22：「改成这个 boss 的意图状态机 + 特殊效果描述」）。
@@ -3407,9 +3408,13 @@ internal static partial class IntentGraphCompat
             bool sandWallOnlyOne = false;
             try
             {
-                if (boss?.Creature != null)
+                // ⚠ `boss.Creature` 在预览里**会抛异常**（不是返回 null）⇒ 必须先挡一层 try，
+                //    不然整段掉进下面的 catch，`sandWall` 永远停在 -1、后面那条 else 分支一次都跑不到。
+                bool hasCreature = false;
+                try { hasCreature = boss?.Creature != null; } catch { hasCreature = false; }
+                if (hasCreature)
                 {
-                    sandWall = Math.Max(0, BossScriptPlanner.SandWallAtHerTurn(boss.Creature));
+                    sandWall = Math.Max(0, BossScriptPlanner.SandWallAtHerTurn(boss!.Creature));
                     foreach (var pw in boss.Creature.Powers)
                     {
                         if (pw == null) continue;
@@ -3417,7 +3422,8 @@ internal static partial class IntentGraphCompat
                     }
                 }
                 else if (boss?.Def != null
-                         && string.Equals(boss.Def.Key, "NINJA_SAND", StringComparison.Ordinal))
+                         && (SandNinjaDef.Key.Equals(boss.Def.Key, StringComparison.Ordinal)
+                             || string.Equals(boss.SpawnVariantKey, "NINJA_SAND", StringComparison.Ordinal)))
                 {
                     sandWall = 0;      // 预览：没有生物 ⇒ 从 0 起，由剧本里的忍术往上加
                 }
@@ -3513,6 +3519,8 @@ internal static partial class IntentGraphCompat
                     bool fires = omegaDread || !omegaFasting || ((i + 1) % 2 == 1);
                     if (fires) omegaThisTurn = omegaDmg;
                 }
+                if (sandWall >= 0 && _sandWallLogs++ < 60)
+                    Logger.Log($"[CharBoss] 砂忍沙壁账 T{i + 1}：{sandWall} 层（跨回合推演：衰减 + 本回合忍术）");
                 list.Add(new TurnBuffs
                 {
                     Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail,
