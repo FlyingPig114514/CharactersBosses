@@ -135,6 +135,22 @@ NinjaSandBossEncounter=LEX_NINJA_DOMINION
   再清一遍它的私有静态表 `ActivePlayers`（把还在 `Playing` 的播放器 `stop` + `QueueFree`），
   然后 `NRunMusicController.StopCustomMusic()`（= stop_music + update_music(`_currentTrack`) + `Progress=7`）
   把**胜利音乐**要回来。
+* **恐惧模式的额外遗物**：钨合金棍 `TungstenRod` + **忍机兵·烧油Machine** `MachineNinja`
+  （「回合开始时，你的下一张科学忍具牌会打出两次」，v0.2.1501 两件都给）。
+  ★ **v0.2.1571（用户 2026-12-23：「这玩意好像没有让蕾忍每回合的第一张科学忍具牌被打出 2 次」）**——
+  **根因不在遗物**：反编译 `MachineNinja.ModifyCardPlayCount` 是好的
+  （`card.Owner != Owner || WasUsedThisTurn || !card.Keywords.Contains(NinjaKeyword.Science) ⇒ 原样返回`，
+  否则 `WasUsedThisTurn = true; return playCount + 1`；`BeforeSideTurnStart` 每回合清回去），
+  规划期（`BossScriptPlanner` 的 `echoPlayCount` / `machineArmed`）也一直按「打 2 遍」算。
+  真凶是我们自己的 **`StrayBossCardQueuePatch` 1Hz 兜底**：`CardModel.OnPlayWrapper` 里
+  `for (int i = 0; i < playCount; i++)` 的第 1 遍刚收尾（`Hook.AfterCardPlayed` 19:33:00 到过），
+  就把那张卡面 `QueueFree` 了；第 2 遍先走 `NCard.AnimMultiCardPlay()`
+  → `Cmd.CustomScaledWait(0.4f, 0.5f, false, _cts.Token)`，而 `NCard._ExitTree()` 已经
+  `_cts.Cancel()` ⇒ 抛 `TaskCanceledException`（日志：`PLAY 结算自身抛异常（已吞掉，继续这一手）`）
+  ⇒ 第 2 遍整个丢掉（玩家格挡只掉 5×2，`MambaMissile` 正好 5 段）。
+  现在两道闸门：① `ClearOurCardsFromPlayContainer` 里**牌还在 `PileType.Play` 堆里就一律不收卡面**
+  （状态判据，双 Boss 交错也安全）；② `SweepPlayContainer` 在 `HoldReap` 期间停手。
+  ⇒ 回响形态 / 爆发 / 多人组队 / 复制药水这些「一张牌打多遍」的外壳也一起修好。
 
 ## 三、姆忍（2 层，作者后加的第 4 只 —— 玩法完全是另一套）
 

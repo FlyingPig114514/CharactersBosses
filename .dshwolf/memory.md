@@ -13107,3 +13107,8 @@ Chronological action log.
 | 2026-12-22 19:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossSlyPreview.cs` | ok | 0 |
 | 2026-12-22 19:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
 | 2026-12-22 19:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |
+| 2026-12-22 19:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/StrayBossCardQueuePatch.cs` | ok | 0 |
+| 2026-12-22 19:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/StrayBossCardQueuePatch.cs` | ok | 0 |
+| 2026-12-22 19:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | error | 0 |
+| 2026-12-22 19:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-22 19:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/ninja-bosses-overview.md` | ok | 0 |

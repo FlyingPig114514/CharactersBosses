@@ -549,6 +549,26 @@ internal static class StrayBossCardQueuePatch
                 }
                 KnownOurs.Add(card);
 
+                // ★★ v0.2.1571（用户 2026-12-22：「忍机兵·烧油Machine 好像没有让蕾忍**每回合的第一张
+                //   科学忍具牌被打出 2 次**」）：**正在结算中的卡面一个都不许收**。
+                //
+                //   实机取证（`mod_log.txt` 19:32:58 → 19:33:00，嘉豪忍第 4 回合打 `MAMBA_MISSILE`，
+                //   规划器已按遗物算成「打 2 遍」）：
+                //     …PLAY LEX_NINJA2_CARD_MAMBA_MISSILE (cost 0)…
+                //     杂耍复制：[v2] Hook.AfterCardPlayed 触发：卡=…MAMBA_MISSILE   ← 第 1 遍结束
+                //     出牌展示区：LEX_NINJA2_CARD_MAMBA_MISSILE 打出后没人从 PlayContainer 收走
+                //                 ⇒ 我们自己收掉（1Hz 兜底）                        ← ★ 就是我们干的
+                //     PLAY 结算自身抛异常（已吞掉，继续这一手）: TaskCanceledException ← 第 2 遍被掐断
+                //   反编译依据：`NCard._ExitTree()` → `_cts.Cancel()`；
+                //   而 `CardModel.OnPlayWrapper` 那个 `for (i < playCount)` 循环里，第 2 遍先走
+                //   `NCard.AnimMultiCardPlay()` → `Cmd.CustomScaledWait(0.4f, 0.5f, false, _cts.Token)`
+                //   ⇒ token 已取消 ⇒ 抛 `TaskCanceledException` ⇒ 整张牌的第 2 遍丢掉。
+                //   （玩家侧实测段数也对得上：MambaMissile 是 3 伤 ×5 段，日志里玩家格挡只掉了 5×2。）
+                //
+                //   判据用**游戏状态**而不是计时：牌还在 `PileType.Play` 堆里 = 这一手还没收尾
+                //   （`OnPlayWrapper` 收尾最后一步才把它移去结果堆；「打两遍」两遍之间它也留在 Play 堆）。
+                if (IsStillBeingPlayed(card)) continue;
+
                 if (!_pcSeen.TryGetValue(card, out long since)) { _pcSeen[card] = now; since = now; }
                 long age = now - since;
                 if (minAgeMs > 0 && age < minAgeMs) continue;
@@ -603,11 +623,36 @@ internal static class StrayBossCardQueuePatch
         }
     }
 
+    /// <summary>
+    /// 这张卡面背后的牌**是不是还在 `Play` 堆里**（= 这一手还没结算完）。
+    ///
+    /// ★ v0.2.1571：`CardModel.OnPlayWrapper` 开头就 `CardPileCmd.Add(this, PileType.Play, …)`，
+    /// 收尾最后一步才把它移去结果堆；而「一张牌打两遍」（回响形态 / 忍机兵·烧油Machine /
+    /// 多人组队 / 爆发 / 复制药水 …）就是它里面那个 `for (int i = 0; i < playCount; i++)`
+    /// ⇒ **两遍之间这张牌一直在 `Play` 堆里**。这时候把卡面 `QueueFree`
+    /// 会触发 `NCard._ExitTree()` 的 `_cts.Cancel()`，第 2 遍刚进 `AnimMultiCardPlay()`
+    /// 就抛 `TaskCanceledException` ⇒ 第 2 遍白丢（详见 <see cref="ClearOurCardsFromPlayContainer"/>）。
+    /// </summary>
+    private static bool IsStillBeingPlayed(NCard card)
+    {
+        try
+        {
+            var pile = card.Model?.Pile;
+            if (pile == null) return false;
+            return pile.Type == MegaCrit.Sts2.Core.Entities.Cards.PileType.Play;
+        }
+        catch { return false; }
+    }
+
     /// <summary>1Hz 兜底：展示区里我方卡面停留 ≥1.5s 就收掉（<paramref name="nowUsec"/> = `Time.GetTicksUsec()`）。</summary>
     internal static void SweepPlayContainer(long nowUsec)
     {
         if (nowUsec - _lastPcSweepMs < 1_000_000L) return;
         _lastPcSweepMs = nowUsec;
+        // ★★ v0.2.1571：`HoldReap`（= 我们的 Boss 正有一张牌在结算）期间这条兜底**也要停**。
+        //   以前只有 `Reap()` 那道闸门认 HoldReap，这条 1Hz 兜底一路照收 ⇒ 就是它把
+        //   「打两遍」的第 2 遍掐断的（见 ClearOurCardsFromPlayContainer 里的实机日志）。
+        if (HoldReap) return;
         ClearOurCardsFromPlayContainer("1Hz 兜底", 1_500L);
     }
 
