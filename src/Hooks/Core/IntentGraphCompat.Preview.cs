@@ -195,6 +195,8 @@ internal static partial class IntentGraphCompat
 
             bool oldNoCreature = PreviewNoCreature;
             PreviewNoCreature = true;      // ★ 没有生物也照算（否则一个图标都出不来）
+            var oldBossRef = PreviewBossRef;
+            PreviewBossRef = boss;         // ★ v0.2.1552：有些判定要看 Boss（例：欧米伽观的「斋戒」）
             int playsSoFar = 0;            // 到这一回合之前她已经打完了几张牌（金斧类「累计出牌」伤害要用）
             try
             {
@@ -216,6 +218,7 @@ internal static partial class IntentGraphCompat
             finally
             {
                 PreviewNoCreature = oldNoCreature;
+                PreviewBossRef = oldBossRef;
                 try { BossDamagePredictor.PreviewBossPlaysOverride = -1; } catch { /* 忽略 */ }
                 try { BossDamagePredictor.VirtualCalcifyBonus = 0; } catch { /* 忽略 */ }
             }

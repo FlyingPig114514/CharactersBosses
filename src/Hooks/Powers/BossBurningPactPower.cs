@@ -31,15 +31,22 @@ public sealed class BossBurningPactPower : PowerModel
 
     public override bool ShouldPlayVfx => false;
 
-    /// <summary>纯展示：不参与任何结算，也不改任何数值。</summary>
-    public override Task AfterApplied(MegaCrit.Sts2.Core.Entities.Creatures.Creature? applier,
-                                      MegaCrit.Sts2.Core.Models.CardModel? cardSource)
+    /// <summary>
+    /// 挂上这层 Power 的同一刻：**给被锁定的玩家挂「杂耍」**（1 层 / 恐惧 2 层）——
+    /// ★★ v0.2.1552（用户 2026-12-22 新文案：「战斗开始时，你获得 1 层杂耍」）。
+    /// </summary>
+    public override async Task AfterApplied(MegaCrit.Sts2.Core.Entities.Creatures.Creature? applier,
+                                            MegaCrit.Sts2.Core.Models.CardModel? cardSource)
     {
         try
         {
-            Logger.Log("[CharBoss] 特殊效果已就位：燃烧契约（杂耍生成的攻击牌带「虚无 + 消耗」）");
+            Logger.Log("[CharBoss] 特殊效果已就位：燃烧契约（玩家获得杂耍；复制攻击牌时也给铁甲战士 1 张虚无+消耗的复制品）");
+            if (Owner?.Monster is Monsters.CharBossMonster boss)
+                await Core.JugglingCopies.GiveJugglingAsync(boss);
         }
-        catch { /* 忽略 */ }
-        return Task.CompletedTask;
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 燃烧契约开局处理失败: " + e.Message);
+        }
     }
 }

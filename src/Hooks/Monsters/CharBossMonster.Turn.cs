@@ -666,6 +666,9 @@ public abstract partial class CharBossMonster
             if (scriptedTurn != null)
             {
                 Plan.AddRange(BossScriptPlanner.Plan(this, pcs, scriptedTurn, TurnNumber));
+                // ★★ v0.2.1552（杂耍战新机制）：玩家「杂耍」复制过来的攻击牌 —— 追加到计划**末尾**
+                //   （= 剧本那几张之后、惊逃之前打出；意图 / 手牌栏 / 伤害预览都读 Plan，所以自动正确）
+                try { Core.JugglingCopies.AppendPlannedPlays(this, pcs, Plan); } catch { /* 忽略 */ }
             }
             else if (GrandFinaleSilentBrain.Matches(this))
             {

@@ -72,6 +72,14 @@ internal static partial class IntentGraphCompat
     /// </summary>
     internal static bool PreviewNoCreature;
 
+    /// <summary>
+    /// ★★ v0.2.1552：**设置界面悬停预览时那只「不在战斗里的 Boss」**。
+    /// 有些意图的判定要看 Boss 身上有什么（例：欧米伽观的点穴 / 欧米伽都只在她有「斋戒」时才画，
+    /// 而 `IntentsForCore` 只能从 `card.Owner?.Creature?.Monster` 拿到 Boss —— 预览里这两样都没有）。
+    /// 预览建图期间把它挂上，`BossIntentBuilder` 那边就能照样判。
+    /// </summary>
+    internal static CharBossMonster? PreviewBossRef;
+
     /// <summary>★ v0.2.1547：预览里「这一回合**之前**她已经打完了几张牌**。</summary>
     internal static int PreviewPlaysBeforeTurn;
 
@@ -1787,6 +1795,8 @@ internal static partial class IntentGraphCompat
                 catch { /* 忽略 */ }
                 // ★ v0.2.1447：烟囱跨回合（前面某回合打出来的能力，后面每回合都挂这条伤害）
                 if (buffs.Smokestack > smStackThisTurn) smStackThisTurn = buffs.Smokestack;
+                // ★★ v0.2.1552：砂忍「水之砂暴」的伤害基数 —— 用跨回合推演的沙壁（没有生物时是 0 + 剧本推演）
+                try { if (buffs.SandWall >= 0) sim.SimSandWall = buffs.SandWall; } catch { /* 忽略 */ }
                 // ★ v0.2.1455：君王之剑的跨回合「铸造 / 剑圣」—— 剑圣打出后，后面每一回合的君王之剑多打 1 次
                 if (buffs.BladeDamage > sim.BladeDamage) sim.BladeDamage = buffs.BladeDamage;
                 if (buffs.BladeHits > sim.BladeHits) sim.BladeHits = buffs.BladeHits;
@@ -2354,6 +2364,21 @@ internal static partial class IntentGraphCompat
                 {
                     Type = IntentType.Attack, Value = extras, Times = 1,
                     Sourceless = true,     // ★ v0.2.1489：这些本来就是「无来源伤害」
+                });
+        }
+        catch { /* 纯显示 */ }
+        // ★★ v0.2.1552（用户 2026-12-22：「**欧米伽观意图状态机中没有显示欧米伽和点穴的伤害**」）：
+        //   欧米伽（`OmegaPower`）是她**回合结束**对所有敌人打的那一条（无来源伤害）——
+        //   以前图里一条都没有（那条意图的造法某次清理时丢了）。这里照「群蛇形态 / 艾伦·沃克」那套
+        //   在回合末尾单独补一个图标，数值来自 `TurnBuffs.OmegaDamage`（按剧本推）。
+        try
+        {
+            int omegaHere = buffs?.OmegaDamage ?? 0;
+            if (omegaHere > 0)
+                specs.Add(new IconSpec
+                {
+                    Type = IntentType.Attack, Value = omegaHere, Times = 1,
+                    Sourceless = true,     // 欧米伽是无来源伤害（特殊效果说明里就这么写）
                 });
         }
         catch { /* 纯显示 */ }
@@ -3171,6 +3196,21 @@ internal static partial class IntentGraphCompat
         internal int Stars;
 
         /// <summary>
+        /// ★★ v0.2.1552（用户 2026-12-22：「**砂忍的水之砂暴没显示伤害**」）：
+        /// **沙壁**（砂忍 `NINJA_SAND`）在她**这一回合出手时**该有多少层 ——
+        /// 「水之砂暴」的伤害就是这个数。跨回合账：她回合开始先按层数获得格挡再衰减
+        /// （有「寒砂碧泪凝」−1，否则减半），本回合的「沙防掩意手 / 水之砂暴」忍术再 +N。
+        /// </summary>
+        internal int SandWall;
+
+        /// <summary>
+        /// ★★ v0.2.1552（用户 2026-12-22：「**欧米伽观意图状态机中没有显示欧米伽和点穴的伤害**」）：
+        /// 欧米伽（`OmegaPower`）**她回合结束**对所有敌人打的那一条（= power 的 `Amount`）。
+        /// 0 = 这一回合不触发（还没打出欧米伽 / 斋戒隔一回合）。
+        /// </summary>
+        internal int OmegaDamage;
+
+        /// <summary>
         /// ★★ v0.2.1513（用户 2026-12-20：「这伤害不对吧，你考虑它**偏差认知减少的集中**吗？」）：
         /// 「偏差认知」（<c>BiasedCognitionPower</c>，反编译 `AfterSideTurnStart` →
         /// `PowerCmd.Apply&lt;FocusPower&gt;(-Amount)`）在**她每个回合开始**掉 N 点集中 ——
@@ -3352,6 +3392,48 @@ internal static partial class IntentGraphCompat
                 if (hpp != null) hail = Math.Max(0, (int)Math.Round((double)hpp.Amount));
             }
             catch { hail = 0; }
+            // ★★ v0.2.1552（砂忍「水之砂暴」的伤害 = 出手时的**沙壁层数**）：
+            //   以前这里只读「她此刻的沙壁」（`NewSim` → `SandWallAtHerTurn(creature)`）⇒
+            //   ① 设置界面的预览没有生物 ⇒ 恒 0 ⇒ 水之砂暴一个数字都没有；
+            //   ② 战斗里也只按「此刻」算，后面回合的沙壁增长/衰减一个都没算。
+            //   现在按剧本一路推：起算 = 她下回合开始时的沙壁（有「寒砂碧泪凝」−1，否则减半），
+            //   每回合加上「沙防掩意手 / 水之砂暴」的忍术（+6/+3，升级 9/4）。
+            int sandWall = -1;
+            bool sandWallOnlyOne = false;
+            try
+            {
+                if (boss?.Creature != null)
+                {
+                    sandWall = Math.Max(0, BossScriptPlanner.SandWallAtHerTurn(boss.Creature));
+                    foreach (var pw in boss.Creature.Powers)
+                    {
+                        if (pw == null) continue;
+                        if (pw.GetType().Name == "BuildSandWallPower") { sandWallOnlyOne = true; break; }
+                    }
+                }
+                else if (boss?.Def != null
+                         && string.Equals(boss.Def.Key, "NINJA_SAND", StringComparison.Ordinal))
+                {
+                    sandWall = 0;      // 预览：没有生物 ⇒ 从 0 起，由剧本里的忍术往上加
+                }
+            }
+            catch { sandWall = -1; }
+            // ★★ v0.2.1552（欧米伽观）：欧米伽那一条按剧本推 —— 她打出「欧米伽」的那一回合起，
+            //   每回合结束对所有敌人打 power 的 `Amount`（斋戒：隔一回合；恐惧：每回合都触发）。
+            int omegaDmg = 0;
+            bool isOmegaBoss = false;
+            bool omegaFasting = false;
+            try
+            {
+                isOmegaBoss = string.Equals(boss?.Def?.Key, "WATCHER_OMEGA", StringComparison.Ordinal)
+                              || string.Equals(boss?.SpawnVariantKey, "WATCHER_OMEGA", StringComparison.Ordinal);
+                omegaFasting = boss?.Def?.SpecialPowerForAct(boss.ActIndex)
+                               == typeof(Powers.WatcherFastingPower);
+                if (isOmegaBoss) omegaDmg = Math.Max(0, WatcherOmegaMechanics.OmegaDamage(boss));
+            }
+            catch { omegaDmg = 0; }
+            bool omegaDread = false;
+            try { omegaDread = DreadMode.IsActive; } catch { omegaDread = false; }
             var resolvedTurns = GraphTurns(script);     // ★ v0.2.1517：跟造手牌同一份（含 Resolve 改写）
             for (int i = 0; i < resolvedTurns.Count; i++)
             {
@@ -3379,13 +3461,60 @@ internal static partial class IntentGraphCompat
                     }
                     catch { /* 忽略 */ }
                 }
+                // ★★ v0.2.1552（砂忍「水之砂暴」）：她回合开始先衰减（有「寒砂碧泪凝」−1，否则减半），
+                //   然后本回合的「沙防掩意手 / 水之砂暴」忍术再 +N 层（和规划器同一口径）。
+                if (i > 0 && sandWall >= 0)
+                    sandWall = sandWallOnlyOne ? Math.Max(0, sandWall - 1) : Math.Max(0, sandWall - sandWall / 2);
+                if (sandWall >= 0)
+                {
+                    try
+                    {
+                        foreach (var scSw in resolvedTurns[i].Cards)
+                        {
+                            if (scSw == null) continue;
+                            string swE = EntryOfScriptType(scSw.Card);
+                            if (swE != "LEX_NINJA2_CARD_SAND_DEFEND_HAND"
+                                && swE != "LEX_NINJA2_CARD_WATER_SAND_STORM") continue;
+                            var cSw = ResolveCard(scSw, boss);
+                            if (cSw == null) continue;
+                            int gSw = (int)Math.Round(ReadVar(cSw, "SandWall"));
+                            if (gSw > 0) sandWall += gSw;
+                        }
+                    }
+                    catch { /* 纯推演 */ }
+                }
+                // ★ v0.2.1552 欧米伽：本回合她手里有没有那张「欧米伽」⇒ 记下它的伤害
+                if (isOmegaBoss)
+                {
+                    try
+                    {
+                        foreach (var scOm in resolvedTurns[i].Cards)
+                        {
+                            if (scOm == null) continue;
+                            if (!CharBossMonster.WatcherIdIs(EntryOfScriptType(scOm.Card), "OMEGA")) continue;
+                            var cOm = ResolveCard(scOm, boss);
+                            if (cOm == null) continue;
+                            int dOm = (int)Math.Round(ReadVar(cOm, "OmegaPower"));
+                            if (dOm <= 0) dOm = (int)Math.Round(ReadVar(cOm, "MagicNumber"));
+                            if (dOm > 0) omegaDmg = dOm;
+                        }
+                    }
+                    catch { /* 纯推演 */ }
+                }
+                int omegaThisTurn = 0;
+                if (isOmegaBoss && omegaDmg > 0)
+                {
+                    // 斋戒：只在她**奇数回合**结束结算；恐惧：每回合都算
+                    bool fires = omegaDread || !omegaFasting || ((i + 1) % 2 == 1);
+                    if (fires) omegaThisTurn = omegaDmg;
+                }
                 list.Add(new TurnBuffs
                 {
                     Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail,
                     Calcify = calcify, Accuracy = accuracy, Phantom = phantom, Thunder = thunder,
                     Smokestack = smoke, BladeDamage = bladeDamage, BladeHits = bladeHits,
                     Stars = starsRun, Strength = strengthDelta, FocusDecay = i > 0 ? focusDecay : 0,
-                    Lethality = lethalityPct,
+                    Lethality = lethalityPct, SandWall = sandWall, OmegaDamage = omegaThisTurn,
                 });
                 // ★ v0.2.1509：这一回合的难度升级（循环 + 进阶 + 恐惧）要作用到剧本牌副本上 ——
                 //   不然「钙化」在进阶 9~10 / 恐惧下也按基础值 +4 累，其实应该是 +6（钙化+）。

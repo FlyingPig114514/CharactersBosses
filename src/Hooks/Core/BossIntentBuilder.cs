@@ -544,6 +544,20 @@ public static class BossIntentBuilder
             bool fasting = false;
             try { fasting = card.Owner?.Creature?.GetPower<Powers.WatcherFastingPower>() != null; }
             catch { fasting = false; }
+            // ★★ v0.2.1552（用户 2026-12-22：「欧米伽观意图状态机中没有显示欧米伽和点穴的伤害」）：
+            //   这两条意图都只在「她身上有斋戒」时才画，而设置界面的预览里没有生物 / Owner
+            //   ⇒ `fasting` 恒 false ⇒ 点穴那条攻势整个消失。预览建图期间用「这只 Boss 这一档的
+            //   特殊效果是不是斋戒」顶替。
+            if (!fasting && Core.IntentGraphCompat.PreviewNoCreature)
+            {
+                try
+                {
+                    var pb = omegaBoss ?? Core.IntentGraphCompat.PreviewBossRef;
+                    if (pb != null)
+                        fasting = pb.Def?.SpecialPowerForAct(pb.ActIndex) == typeof(Powers.WatcherFastingPower);
+                }
+                catch { /* 判不出来就按 false */ }
+            }
 
             if (fasting && Monsters.CharBossMonster.WatcherIdIs(entry, "PRESSURE_POINTS"))
             {
