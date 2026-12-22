@@ -170,6 +170,10 @@ internal static class JugglingCopies
                 try { clone.SetToFreeThisTurn(); } catch { /* 忽略 */ }
                 await CardPileCmd.AddGeneratedCardToCombat(clone, PileType.Hand, shadow);
                 _copies.Add(clone);
+                // ★★ v0.2.1552：**当场**把它追加进她这一回合的计划（她的 `Plan` 在玩家回合开始时就排好了 ⇒
+                //   只在 `PrepareTurn` 里追加会来不及，用户 2026-12-22 实测：「看着没成功让他获得复制品」
+                //   —— 牌是进了她的手，但计划里没有 ⇒ 手牌栏不显示、也不会被打出）。
+                AppendToPlanNow(boss, clone);
                 made++;
             }
             if (made > 0)
@@ -177,6 +181,53 @@ internal static class JugglingCopies
                     $"（完全一致 + 虚无 + 消耗 + 本回合免费）");
         }
         catch (Exception e) { Log("发复制品失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// 复制品一到手就**立刻**进她这一回合的计划（+ 重排意图 + 刷新手牌栏）。
+    /// 她的 `Plan` 是在**玩家回合开始**时排好的，所以「只在 PrepareTurn 里追加」永远来不及。
+    /// </summary>
+    private static void AppendToPlanNow(CharBossMonster boss, CardModel clone)
+    {
+        try
+        {
+            var pcs = boss.Shadow?.PlayerCombatState;
+            var hand = pcs?.Hand?.Cards;
+            if (hand == null) return;
+            bool inHand = false;
+            foreach (var c in hand)
+            {
+                if (ReferenceEquals(c, clone)) { inHand = true; break; }
+            }
+            if (!inHand) return;
+
+            Creature? target = null;
+            try { target = BossLockOn.TargetFor(boss)?.Creature; } catch { target = null; }
+            if (target == null) { try { target = boss.Creature; } catch { target = null; } }
+            if (target == null) return;
+
+            List<AbstractIntent> intents = new();
+            try { intents = BossIntentBuilder.IntentsFor(clone, target); }
+            catch { /* 算不出意图也照样进计划 */ }
+
+            // 已经在计划里就别重复加
+            foreach (var p in boss.Plan)
+            {
+                if (p != null && ReferenceEquals(p.Card, clone)) return;
+            }
+            boss.Plan.Add(new PlannedPlay
+            {
+                Card = clone,
+                Target = target,
+                Cost = 0,
+                StarCost = 0,
+                Intents = intents ?? new List<AbstractIntent>(),
+            });
+            try { boss.RefreshPlannedIntents(); } catch { /* 下一帧兜底 */ }
+            try { CharacterBosses.UI.BossHandUi.RefreshForce(boss); } catch { /* 纯显示 */ }
+            Log($"已把 {clone.Id?.Entry} 追加进本回合计划（排在剧本牌之后、惊逃之前）");
+        }
+        catch (Exception e) { Log("立刻追加计划失败: " + e.Message); }
     }
 
     // ── ③ 她回合开始：把复制品追加进 Plan 末尾 ─────────────────────────────
