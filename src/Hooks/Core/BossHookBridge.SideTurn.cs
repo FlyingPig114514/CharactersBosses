@@ -404,9 +404,13 @@ public static partial class BossHookBridge
     }
 
     /// <summary>
-    /// 「玉之剑」（<c>SwordOfJade</c>）：卡面「每场战斗开始时获得 1 点力量」。
-    /// 原版挂在 `AfterRoomEntered`（建影子 Player 之前）⇒ 对她不生效，这里照卡面补。
-    /// 用户 2026-11-03 把它加进了三层「事件机」的遗物栏。
+    /// 「玉之剑」（<c>SwordOfJade</c>）：卡面「每场战斗开始时获得 3 点力量」。
+    /// 反编译（v0.2.1573 复核）：`AfterRoomEntered(room)` → `if (room is CombatRoom)` 就
+    /// `PowerCmd.Apply&lt;StrengthPower&gt;(…, Owner.Creature, DynamicVars.Strength.BaseValue = 3, …)`。
+    /// 而 `Hook.AfterRoomEntered(runState, room)` 是 `runState.IterateHookListeners(null)`
+    /// —— 只遍历 **`RunState.Players`**，影子 Player 不在里面；加上那一刻影子玩家还没建出来
+    /// ⇒ 这件遗物对 Boss **一次都不生效**（用户 2026-12-23：「你这玉之剑怎么不给蕾忍力量」）。
+    /// 这里照卡面在**战斗开始时**补（`数值` 直接读遗物自己的 `StrengthPower` 动态变量 = 3）。
     /// </summary>
     private static async Task GrantSwordOfJadeStrengthAtCombatStart(CharBossMonster boss, Player shadow,
                                                                    PlayerChoiceContext ctx)
@@ -423,20 +427,21 @@ public static partial class BossHookBridge
                 try { entry = relic.Id.Entry; } catch { continue; }
                 if (entry != "SWORD_OF_JADE") continue;
 
-                int amount = 1;
-                try
-                {
-                    if (relic.DynamicVars.TryGetValue("StrengthPower", out var v) && v != null)
-                        amount = Math.Max(0, (int)Math.Round((double)v.BaseValue));
-                }
-                catch { amount = 1; }
+                // ★ v0.2.1573：数值照 `GrantDataDiskFocusAtCombatStart` 那套读法（索引器 + 兜底），
+                //   实测卡面是 **3** 点力量（`PowerVar<StrengthPower>(3m)`），不是 1。
+                int amount;
+                try { amount = Math.Max(0, (int)Math.Round((double)relic.DynamicVars["StrengthPower"].BaseValue)); }
+                catch { amount = 3; }
                 if (amount <= 0) return;
 
                 var creature = boss.Creature;
                 if (creature == null) return;
                 await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(
                     ctx, creature, amount, creature, null);
-                Logger.Log($"[CharBoss] 玉之剑：战斗开始 +{amount} 力量（原版钩子对影子玩家不生效，这里补）");
+                int now = -1;
+                try { now = creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(); } catch { /* 忽略 */ }
+                Logger.Log($"[CharBoss] 玉之剑：战斗开始 +{amount} 力量（原版 `AfterRoomEntered` 只发给 " +
+                           $"`RunState.Players`、影子玩家收不到 ⇒ 这里照卡面补；现在 {now}）");
                 return;
             }
         }
@@ -1519,9 +1524,20 @@ public static partial class BossHookBridge
         catch (Exception e) { Logger.Log("[CharBoss] 数据磁盘补集中失败: " + e.Message); }
 
         // ★ v0.2.357（用户 2026-11-04：「削弱一下，移除它的遗物玉之剑」）：
-        //   「玉之剑」已经从 `EventMachineScript.Relics()` 里删掉了 ⇒ 这里那段「照卡面补 1 点力量」
-        //   也就不需要了（它本来就只在「她身上真有这件遗物」时才动手，删掉遗物即自动失效）。
-        //   函数本体还留着，因为别的 Boss 将来若要加它可以直接用。
+        //   「玉之剑」当时从 `EventMachineScript.Relics()` 里删掉了 ⇒ 这里那句补力量被注释掉
+        //   （函数本体留着，因为别的 Boss 将来若要加它可以直接用）。
+        // ★★ v0.2.1573（用户 2026-12-23：「你这玉之剑怎么不给蕾忍力量」）：v0.2.1501 把
+        //   「玉之剑」当成**嘉豪（蕾忍）进阶 9 的奖励遗物**加回来了（`LexJiahaoNinjaDef` 的
+        //   `AscensionRelicsByAct`）⇒ 这里必须把它接回去。
+        //   日志实证（19:49:18 那场嘉豪）：她的遗物清单里明明有 `SWORD_OF_JADE`，可整份
+        //   `mod_log.txt` 里**一行**「玉之剑：战斗开始 +N 力量」都没有 ⇒ 力量一次都没到账。
+        //   为什么原版钩子不管她：反编译 `Hook.AfterRoomEntered(runState, room)` 是
+        //   `runState.IterateHookListeners(null)`，而 `RunState.IterateHookListeners` 只遍历
+        //   **`RunState.Players`**（我们的 Boss 是影子 Player，不在那张表里），而且那件事发生在
+        //   **建影子 Player 之前**（进战斗房那一刻）⇒ 双重收不到。所以照卡面在战斗开始时补。
+        //   这个函数只在「这件遗物真的挂在她身上」时才动手 ⇒ 没带玉之剑的 Boss 行为不变。
+        try { await GrantSwordOfJadeStrengthAtCombatStart(boss, shadow, ctx); }
+        catch (Exception e) { Logger.Log("[CharBoss] 玉之剑补力量失败: " + e.Message); }
 
         // 「王室猛毒」（RoyalPoison）：原版是 `AfterPlayerTurnStart` 里
         // `if (Owner.PlayerCombatState.TurnNumber <= 1)` 就对自己造成 4 点「无格挡 + 无来源」伤害

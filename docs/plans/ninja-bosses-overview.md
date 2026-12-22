@@ -121,6 +121,15 @@ NinjaSandBossEncounter=LEX_NINJA_DOMINION
 
 ### 嘉豪（3 层）
 * **遗物**：藕盒 / 灯笼 `Lantern` / 准备背包 `BagOfPreparation` / 棱彩宝石 `PrismaticGem` / 骇人头盔 `IntimidatingHelmet` / 钗 `Sai`（+ 涅奥的祝福）
+  （v0.2.1501 起：进阶 8 额外腰带扣 `BeltBuckle` + 红面具 `RedMask`、进阶 9 额外**玉之剑** `SwordOfJade`）
+* **玉之剑**（v0.2.1501 加、**v0.2.1573 修好**）：卡面「每场战斗开始时获得 3 点力量」，
+  反编译是 `AfterRoomEntered(room)` → `if (room is CombatRoom)` 就 `PowerCmd.Apply<StrengthPower>(…, Owner.Creature, 3, …)`。
+  而 `Hook.AfterRoomEntered(runState, room)` = `runState.IterateHookListeners(null)`，只遍历
+  **`RunState.Players`**（影子 Player 不在里面），而且那件事发生在建影子 Player 之前 ⇒ 对 Boss 一次都不生效
+  （用户 2026-12-23：「你这玉之剑怎么不给蕾忍力量」；日志实证：遗物清单里有 `SWORD_OF_JADE`，
+  整份 `mod_log.txt` 却一行「玉之剑：战斗开始 +N 力量」都没有）。
+  修法：`BossHookBridge.FireCombatStart`（她第 1 回合）里接回 `GrantSwordOfJadeStrengthAtCombatStart`
+  —— 数值直接读遗物自己的 `DynamicVars["StrengthPower"]`（= **3**），只在身上真有这件遗物时才动手。
 * **「I SEE YOU」**：每当她**生成牌**（印牌/塞牌），把**同一张的复制品**塞到**所有玩家的抽牌堆顶**。
 * **恐惧支配**：玩家回合结束时获得 **2 层脆弱**。
 * **循环**：T1 双持+艾伦·沃克（把升级版艾伦·沃克印两张塞给你再烧掉）→ T2 佛和神呐+拿盐 → T3 导弹+炉石+佛和神呐 →
