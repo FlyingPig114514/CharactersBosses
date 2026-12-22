@@ -1458,14 +1458,56 @@ public static class BossScriptPlanner
         try
         {
             var relics = boss?.Shadow?.Relics;
-            if (relics == null) return null;
-            for (int i = 0; i < relics.Count; i++)
+            if (relics != null)
             {
-                var relic = relics[i];
-                if (relic == null) continue;
-                string e;
-                try { e = relic.Id.Entry; } catch { continue; }
-                if (string.Equals(e, entry, StringComparison.Ordinal)) return relic;
+                for (int i = 0; i < relics.Count; i++)
+                {
+                    var relic = relics[i];
+                    if (relic == null) continue;
+                    string e;
+                    try { e = relic.Id.Entry; } catch { continue; }
+                    if (string.Equals(e, entry, StringComparison.Ordinal)) return relic;
+                }
+                return null;
+            }
+            // ★★ v0.2.1548（用户 2026-12-22：「把这个和局内那个（意图状态机模组）**同步**，
+            //   保证这两个地方显示的东西是相同的」）：
+            //   设置界面的悬停预览**没有影子玩家**（`Shadow == null`）⇒ 原来这里一律 null ⇒
+            //   手里剑 / 烘焙手套 / 迷你储君 / 镀金缆线 / 烟囱 这些**靠遗物的跨回合加成**在预览里全丢了
+            //   （用户截图：根除骨的力量 / 手里剑没算进去）。
+            //   现在改成从「**这套设计这一档的遗物清单**」（`Def.RelicsForAct`）里按 entry 找，
+            //   和战斗里拿到的是同一件遗物（同一个 `DynamicVars`）。
+            if (Core.IntentGraphCompat.PreviewNoCreature) return PreviewRelic(boss, entry);
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
+
+    // ── 预览用的遗物实例（按类型缓存，免得每次建图都新建一遍）──────────────
+    private static readonly Dictionary<Type, MegaCrit.Sts2.Core.Models.RelicModel?> _previewRelics = new();
+
+    private static MegaCrit.Sts2.Core.Models.RelicModel? PreviewRelic(Monsters.CharBossMonster? boss, string entry)
+    {
+        try
+        {
+            var def = boss?.Def;
+            if (def == null) return null;
+            var list = def.RelicsForAct(boss!.ActIndex);
+            if (list == null) return null;
+            foreach (var t in list)
+            {
+                if (t == null) continue;
+                try
+                {
+                    var id = MegaCrit.Sts2.Core.Models.ModelDb.GetId(t);
+                    if (id == null || !string.Equals(id.Entry, entry, StringComparison.Ordinal)) continue;
+                    if (_previewRelics.TryGetValue(t, out var cached)) return cached;
+                    var canonical = MegaCrit.Sts2.Core.Models.ModelDb.GetById<MegaCrit.Sts2.Core.Models.RelicModel>(id);
+                    var inst = canonical?.ToMutable();
+                    _previewRelics[t] = inst;
+                    return inst;
+                }
+                catch { /* 单件认不出来就跳过 */ }
             }
         }
         catch { /* 忽略 */ }

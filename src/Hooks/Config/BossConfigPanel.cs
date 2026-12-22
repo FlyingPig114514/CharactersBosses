@@ -187,6 +187,10 @@ internal sealed class BossConfigPanel
         }
 
         string[] actTitles = { ConfigLoc.T("CFG_ACT_1"), ConfigLoc.T("CFG_ACT_2"), ConfigLoc.T("CFG_ACT_3") };
+        // ★★ v0.2.1548（用户 2026-12-22）：「在 A1 那一大堆 Boss 前面加一行框：**强韧敌人（进阶 8）/
+        //   致命敌人（进阶 9）/ 恐惧**，点右边的会自动勾选左边的（进阶 9 相当于包含进阶 8，恐惧把他们都包含），
+        //   格式类似 [☐ 文字 ☐ 文字]；**只影响下面那些 Boss 的意图状态机的显示**，不影响游戏和模组的实际设置。」
+        AddPreviewDifficultyRow(container);
         bool any = false;
         for (int act = 0; act < maps.Length; act++)
         {
@@ -196,6 +200,96 @@ internal sealed class BossConfigPanel
             foreach (var map in maps[act]) AddMapWithPicks(container, act, map);
         }
         if (!any) container.AddChild(InfoLabel(ConfigLoc.T("CFG_MAPLIST_EMPTY")));
+    }
+
+    /// <summary>
+    /// ★★ v0.2.1548：A1 最上面那一行「**预览难度**」框 —— 强韧敌人（进阶 8）/ 致命敌人（进阶 9）/ 恐惧。
+    ///
+    /// 用户 2026-12-22 口径：
+    ///   · 「在 A1 那一大堆 Boss 前面加一行框，格式类似 [☐ 文字 ☐ 文字]」；
+    ///   · 「**点右边的会自动勾选左边的**（因为进阶 9 相当于包含进阶 8 的内容，恐惧把他们都包含）」；
+    ///   · 「**只影响下面那些 Boss 的意图状态机的显示**，不影响你游戏和模组的实际设置」。
+    ///
+    /// ⇒ 这三个框**不写配置**（`BossConfig` 一个字都不碰），只改
+    ///   <see cref="BossHoverPreview.DisplayAscension"/> / <see cref="BossHoverPreview.DisplayDread"/>，
+    ///   悬停预览建图时用它们顶掉「本局进阶 / 本局是否恐惧」。
+    /// </summary>
+    private void AddPreviewDifficultyRow(Control container)
+    {
+        try
+        {
+            var row = new HBoxContainer { Name = "PreviewDifficultyRow" };
+            row.AddThemeConstantOverride("separation", 30);
+            row.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+
+            var boxTough = new CheckBoxButton();
+            var boxDeadly = new CheckBoxButton();
+            var boxDread = new CheckBoxButton();
+            const float boxSize = 44f;
+            boxTough.Setup(BossHoverPreview.DisplayAscension >= 8, boxSize);
+            boxDeadly.Setup(BossHoverPreview.DisplayAscension >= 9 && !BossHoverPreview.DisplayDread, boxSize);
+            boxDread.Setup(BossHoverPreview.DisplayDread, boxSize);
+
+            bool syncing = false;
+            void Apply()
+            {
+                bool dread = boxDread.ButtonPressed;
+                bool deadly = boxDeadly.ButtonPressed || dread;
+                bool tough = boxTough.ButtonPressed || deadly;
+                BossHoverPreview.DisplayDread = dread;
+                BossHoverPreview.DisplayAscension = dread ? 10 : deadly ? 9 : tough ? 8 : 0;
+            }
+            void Sync()
+            {
+                if (syncing) return;
+                syncing = true;
+                try
+                {
+                    // 右边勾上 ⇒ 左边全勾上；左边取消 ⇒ 右边全取消（右边包含左边）
+                    if (boxDread.ButtonPressed) { boxDeadly.SetSilently(true); boxTough.SetSilently(true); }
+                    else if (boxDeadly.ButtonPressed) { boxTough.SetSilently(true); }
+                    if (!boxTough.ButtonPressed)
+                    {
+                        if (boxDeadly.ButtonPressed) boxDeadly.SetSilently(false);
+                        if (boxDread.ButtonPressed) boxDread.SetSilently(false);
+                    }
+                    Apply();
+                }
+                finally { syncing = false; }
+            }
+
+            boxTough.OnChanged = _ => Sync();
+            boxDeadly.OnChanged = _ => Sync();
+            boxDread.OnChanged = _ => Sync();
+
+            row.AddChild(MakePreviewBox(boxTough, ConfigLoc.T("CFG_PREVIEW_TOUGH")));
+            row.AddChild(MakePreviewBox(boxDeadly, ConfigLoc.T("CFG_PREVIEW_DEADLY")));
+            row.AddChild(MakePreviewBox(boxDread, ConfigLoc.T("CFG_PREVIEW_DREAD")));
+            row.AddChild(InfoLabel(ConfigLoc.T("CFG_PREVIEW_HINT")));
+            container.AddChild(row);
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 配置界面：预览难度那一行挂载失败（忽略）: " + e.Message);
+        }
+    }
+
+    /// <summary>「☐ 文字」一对（图 2 那个格式）。</summary>
+    private static Control MakePreviewBox(CheckBoxButton box, string text)
+    {
+        var cell = new HBoxContainer { Name = "PreviewDifficultyCell" };
+        try { cell.AddThemeConstantOverride("separation", 8); } catch { /* 忽略 */ }
+        cell.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        cell.AddChild(box);
+
+        var label = ConfigWidgets.CreateRawLabelControl(text, 26);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        label.FitContent = true;
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.CustomMinimumSize = new Vector2(0f, 44f);
+        label.MouseFilter = Control.MouseFilterEnum.Ignore;
+        cell.AddChild(label);
+        return cell;
     }
 
     // ── A2：与原本 Boss 共用匹配池 / 一定不替换（用户 2026-10-29 / 2026-12-03） ────

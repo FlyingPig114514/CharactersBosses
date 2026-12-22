@@ -43,6 +43,14 @@ internal static class BossHoverPreview
     private static Control? _panel;
     private static string _shown = string.Empty;
 
+    /// <summary>
+    /// ★★ v0.2.1548：**预览难度**（A1 最上面那一行框控制的，只影响这里的建图，不写配置、不影响真实游戏）。
+    /// `DisplayAscension`：0 = 普通 / 8 = 强韧敌人 / 9 = 致命敌人 / 10 = 恐惧里的那一档；
+    /// `DisplayDread`：恐惧模式（恐惧把进阶 8 / 9 的内容都包含）。
+    /// </summary>
+    internal static int DisplayAscension;
+    internal static bool DisplayDread;
+
     // ── 缓存 ────────────────────────────────────────────────────────────────
     private static readonly Dictionary<string, CharBossMonster?> _bossCache = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, IntentGraphCompat.PvGraph?> _graphCache = new(StringComparer.Ordinal);
@@ -651,8 +659,11 @@ internal static class BossHoverPreview
     /// <summary>这只 Boss 的意图状态机（自己算，不依赖第三方模组）。算不出来 ⇒ null。</summary>
     private static IntentGraphCompat.PvGraph? PreviewGraph(string key, int act)
     {
-        int asc = CurrentAscension();
-        string tag = key + "@" + act + "@A" + asc;
+        // ★ v0.2.1548：难度用 A1 那一行框选的（普通 / 强韧敌人(8) / 致命敌人(9) / 恐惧），
+        //   ⚠ 不再用「本局进阶」—— 用户要的是「能随便切着看这份设计在各档下长什么样」。
+        int asc = Math.Max(0, DisplayAscension);
+        bool dread = DisplayDread;
+        string tag = key + "@" + act + "@A" + asc + (dread ? "@D" : string.Empty);
         if (_graphCache.TryGetValue(tag, out var hit)) return hit;
 
         IntentGraphCompat.PvGraph? graph = null;
@@ -663,13 +674,16 @@ internal static class BossHoverPreview
             {
                 int oldAsc = CharBossMonster.PreviewAscensionOverride;
                 int oldAct = CharBossMonster.PreviewActOverride;
+                int oldDread = DreadMode.PreviewOverride;
                 CharBossMonster.PreviewAscensionOverride = asc;
                 CharBossMonster.PreviewActOverride = act;
+                DreadMode.PreviewOverride = dread ? 1 : 0;
                 try { graph = IntentGraphCompat.BuildPreviewGraphData(boss); }
                 finally
                 {
                     CharBossMonster.PreviewAscensionOverride = oldAsc;
                     CharBossMonster.PreviewActOverride = oldAct;
+                    DreadMode.PreviewOverride = oldDread;
                 }
             }
         }

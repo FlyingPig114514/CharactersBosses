@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1547 / 2026-12-22（设置界面鼠标停在 Boss 名字上：**不再是能力面板**，改成**这只 Boss 的意图状态机 + 特殊效果描述**（两块是 VBox 兄弟节点 ⇒ 不可能重叠）；意图状态机**我们自己画**（不装「意图状态机」模组也照常显示，数据仍是战斗里同一个建图口径、按本局进阶），外框借原版 `hover_tip.tscn` 的样式并按内容自适应；顺带修了预览里**轰击储二阶段显示成击晕**、**金斧没伤害数字**、**说明文字显示不全 / 面板被压小**）";
+    public const string Tag = "v0.2.1549 / 2026-12-22（设置界面悬停预览的**数字**补全：预览没有生物 ⇒ 原版 `AttackIntent.GetSingleDamage` 会拿 null owner 去跑伤害管道直接抛异常，被同一个 try 吞掉后连 `GetTotalDamage` 都问不到 ⇒ **灾厄（13/21/10…）与奥斯提（戳击 6 / 出击 6…）的攻势只有红剑没数字**（用户 2026-12-22）。现在预览里**先问 `GetTotalDamage`**（它有现成的数），再退回 `GetSingleDamage`；顺带把 `ReadBaseDamage` 的预览值算不出来时退回各伤害变量的 `BaseValue`。实机：`T1=[Attack 6,Defend] T2=[Attack 13,…] T3=[Attack 21,…] T5=[Attack 10,…] T6=[Attack 6]`）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

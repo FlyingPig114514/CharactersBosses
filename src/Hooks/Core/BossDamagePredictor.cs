@@ -869,6 +869,18 @@ public static class BossDamagePredictor
                 if (!v.GetType().Name.Contains("Damage")) continue;
                 if (v.PreviewValue > best) best = v.PreviewValue;
             }
+            // ★★ v0.2.1549（用户 2026-12-22：「**灾厄和奥斯提的攻势怎么都没有数字？**」）：
+            //   奥斯提那几张（戳击 / 重压 …）的伤害在 `OstyDamage` 里，它的 `PreviewValue` 要靠
+            //   奥斯提这个生物才算得出来 —— 设置界面的悬停预览**没有生物** ⇒ 预览值恒 0 ⇒ 图上只有红剑没数字。
+            //   预览值一个都算不出来时，退回各伤害变量的 **BaseValue**（= 卡面印的那个数）。
+            if (best <= 0m)
+            {
+                foreach (var v in vars.Values)
+                {
+                    if (!v.GetType().Name.Contains("Damage")) continue;
+                    try { if (v.BaseValue > best) best = v.BaseValue; } catch { /* 忽略 */ }
+                }
+            }
 
             if (cacheKey.Length > 0)
             {

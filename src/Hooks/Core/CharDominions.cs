@@ -25,11 +25,19 @@ internal static class DreadMode
     /// <summary>「Boss 房跳过」的日志每个支配只打一行。</summary>
     private static readonly HashSet<string> _bossRoomLogged = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// ★ v0.2.1548：**设置界面悬停预览的「恐惧」开关**（-1 = 不覆盖，照旧看本局游戏模式）。
+    /// 用户 2026-12-22：「在 A1 那一大堆 Boss 前面加一行框：强韧敌人（进阶 8）/ 致命敌人（进阶 9）/ 恐惧，
+    /// 只影响下面那些 Boss 的意图状态机的显示，不影响你游戏和模组的实际设置」。
+    /// </summary>
+    internal static int PreviewOverride = -1;
+
     /// <summary>当前是否处于恐惧模式。</summary>
     public static bool IsActive
     {
         get
         {
+            if (PreviewOverride >= 0) return PreviewOverride != 0;
 #if STS2_113
             // ⚠ 107 的 `GameMode` 里根本没有 `Dread`（恐惧模式是 0.113.0 才有的）⇒ 只在 111 构建里判定。
             try

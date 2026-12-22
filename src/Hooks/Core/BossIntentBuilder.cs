@@ -3681,7 +3681,13 @@ public static class BossIntentBuilder
         try
         {
             var pcs = boss?.Shadow?.PlayerCombatState;
-            if (pcs == null) return 0;
+            // ★★ v0.2.1548：设置界面的悬停预览没有影子玩家（`pcs == null`）⇒ 按「这套设计这一档的卡组」
+            //   数状态牌（战斗开局时的口径），这样散射炮这类「按她牌堆里的状态牌数」的段数和战斗里一致。
+            if (pcs == null)
+            {
+                if (Core.IntentGraphCompat.PreviewNoCreature) return PreviewStatusCardsInDeck(boss);
+                return 0;
+            }
             int n = 0;
             foreach (var c in pcs.AllCards)
             {
@@ -3698,6 +3704,39 @@ public static class BossIntentBuilder
         }
         catch { return 0; }
     }
+    /// <summary>★ v0.2.1548：预览用 —— 这套设计这一档的卡组里有几张**状态牌**（按类型缓存）。</summary>
+    private static int PreviewStatusCardsInDeck(Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            var def = boss?.Def;
+            if (def == null) return 0;
+            var types = def.DeckForAct(boss!.ActIndex);
+            if (types == null) return 0;
+            string tag = (def.Key ?? "?") + "@" + boss.ActIndex;
+            if (_previewStatusCount.TryGetValue(tag, out int cached)) return cached;
+            int n = 0;
+            foreach (var t in types)
+            {
+                if (t == null) continue;
+                try
+                {
+                    var id = MegaCrit.Sts2.Core.Models.ModelDb.GetId(t);
+                    if (id == null) continue;
+                    var canonical = MegaCrit.Sts2.Core.Models.ModelDb.GetById<CardModel>(id);
+                    if (canonical == null) continue;
+                    if (canonical.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Status) n++;
+                }
+                catch { /* 单张认不出来就跳过 */ }
+            }
+            _previewStatusCount[tag] = n;
+            return n;
+        }
+        catch { return 0; }
+    }
+
+    private static readonly Dictionary<string, int> _previewStatusCount = new(StringComparer.Ordinal);
+
     private static string SafeEntry(CardModel card)
     {
         try { return card.Id.Entry; } catch { return string.Empty; }

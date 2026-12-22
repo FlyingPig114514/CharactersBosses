@@ -64,7 +64,31 @@
 - 鼠标：全链 `MouseFilter = Ignore` + 面板出现后把鼠标挪 1px 再挪回来（否则 Godot 只在鼠标移动时
   重算命中 ⇒ 原来的 hover 被吃掉、面板闪一下就没）。
 
+## §3.5 v0.2.1548 / 1549（和局内那张图「同步」+ 难度勾选栏）
+
+**同步**（用户 2026-12-22：「这个好像和局内的那个（意图状态机模组）不一样，那个做了适配，这个好多都没做…
+把这 2 者同步，保证这两个地方显示的东西是相同的」）。预览里**没有影子玩家/生物**，所以这些改成从**定义**里取：
+
+| 局内读的 | 预览里怎么补 |
+|---|---|
+| `Shadow.Relics`（手里剑 / 烘焙手套 / 迷你储君 / 镀金缆线 / 闪亮口红 / 烟囱） | `BossScriptPlanner.FindRelic` 在 `PreviewNoCreature` 时改从 `Def.RelicsForAct` 找（`ModelDb` 取 `ToMutable()` 实例，按类型缓存） |
+| `Shadow.PlayerCombatState.AllCards` 的状态牌数（散射炮这类） | `BossIntentBuilder.CountOwnStatusCards` 改从 `Def.DeckForAct` 数 |
+| 奥斯提 / 灾厄攻势的数字 | 见下（v0.2.1549） |
+
+**难度勾选栏**：A1 最上面一行 `☐ 强韧敌人（进阶 8） ☐ 致命敌人（进阶 9） ☐ 恐惧`。
+勾右边自动勾左边（9 含 8、恐惧全含），取消左边则右边一起取消；
+只改 `BossHoverPreview.DisplayAscension` / `DisplayDread`（建图时顶掉「本局进阶 / 本局是否恐惧」），
+**不写配置、不影响真实游戏**。文案键 `CFG_PREVIEW_TOUGH/DEADLY/DREAD/HINT`（16 语言表里只补了 zh / eng，
+其余回落英文）。
+
+**数字补全（v0.2.1549）**：`灾厄`（`SourcelessAttackIntent`）与 `奥斯提`（`RawAttackIntent`）的攻势在预览里没数字，
+根因是预览里 `owner == null` ⇒ 原版 `AttackIntent.GetSingleDamage` 跑 `Hook.ModifyDamage(... owner.CombatState ...)`
+**抛异常**，而两条取值写在同一个 try 里 ⇒ 后面的 `GetTotalDamage`（它有现成的数）永远轮不到。
+现在**先问 `GetTotalDamage`**、再退回 `GetSingleDamage`。实机日志：
+`T1=[Attack 6,Defend] T2=[Attack 13,…] T3=[Attack 21,…] T5=[Attack 10,…] T6=[Attack 6]`。
+
 ## §4 待办 / 已知取舍
+
 
 - 预览里**没有战斗状态**：她此刻的力量 / 集中 / 遗物临时加成都不算（数值 = 卡面 + 剧本推演）。
 - 「金斧」这类按**战斗历史**算的牌，预览按「剧本推的已出牌数」给（和真实战斗里同一回合的数应当一致）。

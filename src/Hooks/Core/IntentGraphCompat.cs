@@ -75,6 +75,8 @@ internal static partial class IntentGraphCompat
     /// <summary>★ v0.2.1547：预览里「这一回合**之前**她已经打完了几张牌**。</summary>
     internal static int PreviewPlaysBeforeTurn;
 
+    private static int _previewNoDmgLogs;
+
     /// <summary>
     /// ★ v0.2.1547：**设置界面悬停预览建图**（用户 2026-12-22：「改成这个 boss 的意图状态机 + 特殊效果描述」）。
     ///
@@ -2136,20 +2138,29 @@ internal static partial class IntentGraphCompat
                         //   这里在预览模式下直接拿空目标 / 空 owner 去问一次（委托内部自己兜底）。
                         if (dmg <= 0 && PreviewNoCreature)
                         {
+                            var none = Array.Empty<Creature>();
+                            // ⚠ 先问 `GetTotalDamage`：原版 `AttackIntent.GetSingleDamage` 会走
+                            //   `Hook.ModifyDamage(... owner.CombatState ...)`，owner 是 null 会**直接抛**，
+                            //   以前两条写在同一个 try 里 ⇒ 后面这条永远轮不到（用户 2026-12-22：
+                            //   「灾厄和奥斯提的攻势怎么都没有数字」——其实 intent 里数字是有的：6 / 13 / 21 / 10）。
                             try
                             {
-                                if (it is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent aiP)
+                                if (it is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent aiT && hits > 0)
                                 {
-                                    var none = Array.Empty<Creature>();
-                                    dmg = aiP.GetSingleDamage(none, null!);
-                                    if (dmg <= 0 && hits > 0)
-                                    {
-                                        int totalP = aiP.GetTotalDamage(none, null!);
-                                        if (totalP > 0) dmg = Math.Max(1, totalP / hits);
-                                    }
+                                    int tot = aiT.GetTotalDamage(none, null!);
+                                    if (tot > 0) dmg = Math.Max(1, tot / hits);
                                 }
                             }
-                            catch { /* 预览：真算不出来就不显示数字 */ }
+                            catch { /* 忽略 */ }
+                            if (dmg <= 0)
+                            {
+                                try
+                                {
+                                    if (it is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent aiP)
+                                        dmg = Math.Max(0, aiP.GetSingleDamage(none, null!));
+                                }
+                                catch { /* 预览：真算不出来就不显示数字 */ }
+                            }
                         }
                         // ★★ v0.2.1547：「金斧」在预览里连活算委托那条路也走不通（`ViewDamage` 要目标，
                         //   预览没有目标 ⇒ 仍然 0）。这里直接按我们自己那条公式算：
@@ -2234,6 +2245,29 @@ internal static partial class IntentGraphCompat
                         //   **替换不了** ⇒ 那一格变成「原版攻势短剑 + 我们的图（里面又是一把匕首+徽章）」=两把短剑。
                         //   所以图里**不再填 ImagePath**，回原版攻势图标（一格一个，干净）；
                         //   手牌栏那边仍然是「剑 + 为你而死徽章 + 红斜杠」那个图标（`GetAnimation`/`IntentAnimData`）。
+                        // ★ v0.2.1549 诊断：预览里还是量不出数字的攻势，把牌名 / 变量 / 各条取值打出来
+                        if (dmg <= 0 && PreviewNoCreature && _previewNoDmgLogs < 40)
+                        {
+                            _previewNoDmgLogs++;
+                            string varNames = "?";
+                            try
+                            {
+                                var keys = new List<string>();
+                                foreach (var kv in card.DynamicVars) keys.Add(kv.Key + "=" + kv.Value?.BaseValue);
+                                varNames = string.Join(",", keys);
+                            }
+                            catch { varNames = "?"; }
+                            int totalProbe = -1;
+                            try
+                            {
+                                if (it is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent aiD)
+                                    totalProbe = aiD.GetTotalDamage(Array.Empty<Creature>(), null!);
+                            }
+                            catch { totalProbe = -2; }
+                            Logger.Log($"[CharBoss] 悬停预览：{SafeEntryOf(card)}（T{turnIndex + 1}）的攻势量不出数字" +
+                                       $"（intent={it.GetType().Name} Repeats={hits} 牌面={ReadVar(card, "Damage")} " +
+                                       $"Hit={BossDamagePredictor.HitDamage(card, null)} intent总伤={totalProbe} 变量[{varNames}]）");
+                        }
                         string srcImg = null;
                         specs.Add(new IconSpec
                         {
