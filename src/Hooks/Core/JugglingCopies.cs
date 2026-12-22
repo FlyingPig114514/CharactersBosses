@@ -177,7 +177,7 @@ internal static class JugglingCopies
                 made++;
             }
             if (made > 0)
-                Log($"玩家杂耍复制了 {source.Id?.Entry} ⇒ 也给铁甲战士 {made} 张" +
+                Log($"[v2] 玩家杂耍复制了 {source.Id?.Entry} ⇒ 也给铁甲战士 {made} 张" +
                     $"（完全一致 + 虚无 + 消耗 + 本回合免费）");
         }
         catch (Exception e) { Log("发复制品失败: " + e.Message); }
@@ -193,18 +193,24 @@ internal static class JugglingCopies
         {
             var pcs = boss.Shadow?.PlayerCombatState;
             var hand = pcs?.Hand?.Cards;
-            if (hand == null) return;
+            if (hand == null) { Log("[v2] 追加计划：拿不到她的手牌（pcs/hand=null）⇒ 没加"); return; }
             bool inHand = false;
+            int handCount = 0;
             foreach (var c in hand)
             {
+                handCount++;
                 if (ReferenceEquals(c, clone)) { inHand = true; break; }
             }
-            if (!inHand) return;
+            if (!inHand)
+            {
+                Log($"[v2] 追加计划：这张克隆**不在她手牌里**（手牌 {handCount} 张）⇒ 没加");
+                return;
+            }
 
             Creature? target = null;
             try { target = BossLockOn.TargetFor(boss)?.Creature; } catch { target = null; }
             if (target == null) { try { target = boss.Creature; } catch { target = null; } }
-            if (target == null) return;
+            if (target == null) { Log("[v2] 追加计划：拿不到目标生物 ⇒ 没加"); return; }
 
             List<AbstractIntent> intents = new();
             try { intents = BossIntentBuilder.IntentsFor(clone, target); }
@@ -213,7 +219,11 @@ internal static class JugglingCopies
             // 已经在计划里就别重复加
             foreach (var p in boss.Plan)
             {
-                if (p != null && ReferenceEquals(p.Card, clone)) return;
+                if (p != null && ReferenceEquals(p.Card, clone))
+                {
+                    Log("[v2] 追加计划：这张克隆已经在计划里了 ⇒ 不重复加");
+                    return;
+                }
             }
             boss.Plan.Add(new PlannedPlay
             {
@@ -225,9 +235,9 @@ internal static class JugglingCopies
             });
             try { boss.RefreshPlannedIntents(); } catch { /* 下一帧兜底 */ }
             try { CharacterBosses.UI.BossHandUi.RefreshForce(boss); } catch { /* 纯显示 */ }
-            Log($"已把 {clone.Id?.Entry} 追加进本回合计划（排在剧本牌之后、惊逃之前）");
+            Log($"[v2] 已把 {clone.Id?.Entry} 追加进本回合计划（排在剧本牌之后、惊逃之前；当前计划 {boss.Plan.Count} 张）");
         }
-        catch (Exception e) { Log("立刻追加计划失败: " + e.Message); }
+        catch (Exception e) { Log("[v2] 立刻追加计划失败: " + e.Message); }
     }
 
     // ── ③ 她回合开始：把复制品追加进 Plan 末尾 ─────────────────────────────
