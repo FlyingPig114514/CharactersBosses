@@ -2442,7 +2442,9 @@ internal static partial class IntentGraphCompat
                 //   被动也算上了吗？」）：把「回合结束球被动」这一条单独打出来（还剩几颗 / 集中多少 / 结果）。
                 if (_orbLogs < 80)
                     Logger.Log($"[CharBoss] 图球被动 {boss.Def?.Key}#{boss.ActIndex}/T{turnIndex + 1}：" +
-                               $"剩 {orbSim.RemainingOrbs.Count} 颗 集中={orbSim.FocusNow} " +
+                               $"剩 {orbSim.RemainingOrbs.Count} 颗 " +
+                               $"集中={orbSim.FocusNow}（永久 {orbSim.FocusParts.Permanent} + " +
+                               $"本回合临时 {orbSim.FocusParts.Temporary}）" +
                                $"⇒ 单体 {passiveSingle} / 群攻 {passiveAoe}" +
                                $"（已激发的不算在内：激发时会从队列里移走）");
                 if (passiveAoe > 0)

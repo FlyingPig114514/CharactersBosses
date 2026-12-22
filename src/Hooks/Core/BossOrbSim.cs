@@ -75,8 +75,25 @@ internal sealed class BossOrbSim
     /// </summary>
     private int _turnStartFocus;
 
-    /// <summary>开始新一个回合的模拟（记下这一刻的集中）。</summary>
-    internal void BeginTurn() => _turnStartFocus = _focus;
+    /// <summary>
+    /// ★★ v0.2.1550（用户 2026-12-22：「你是不是把它的**热修复和集中打击给的临时集中算成永久集中**了？」）：
+    /// **本回合的临时集中**。`热修复`（`Hotfix`）与 `集中打击`（`FocusedStrike`）给的不是 `FocusPower`，
+    /// 而是 `TemporaryFocusPower` 的子类（反编译：`BeforeApplied` 加 `FocusPower`，
+    /// `AfterSideTurnEnd` 再把那 N 点**扣回去**）⇒ 只在**她自己这一个回合**里生效。
+    /// 以前一律 `_focus += …`（当永久的）⇒ 后面每个回合的球被动/激发都被多算了
+    /// （日志：集中 0→1→3→4→6，T10 的球被动涨到 63）。
+    /// </summary>
+    private int _tempFocus;
+
+    /// <summary>这一刻真正生效的集中（永久的 + 本回合临时的）。</summary>
+    private int FocusEff => _focus + _tempFocus;
+
+    /// <summary>开始新一个回合的模拟（记下这一刻的集中；**上回合的临时集中到此为止**）。</summary>
+    internal void BeginTurn()
+    {
+        _turnStartFocus = _focus;
+        _tempFocus = 0;
+    }
 
     /// <summary>
     /// ★★ v0.2.1513（用户 2026-12-20：「这伤害不对吧，你考虑它**偏差认知减少的集中**吗？」）：
@@ -149,7 +166,10 @@ internal sealed class BossOrbSim
     }
 
     /// <summary>模拟到此刻的**集中**（诊断用：图上那些「回合结束球被动」的数字就是靠它涨的）。</summary>
-    internal int FocusNow => _focus;
+    internal int FocusNow => FocusEff;
+
+    /// <summary>永久集中 / 本回合临时集中（诊断用）。</summary>
+    internal (int Permanent, int Temporary) FocusParts => (_focus, _tempFocus);
 
     /// <summary>按这张牌推进队列，返回它会激发出什么。</summary>
     public Result Predict(CardModel card, int xEnergy = 0)
@@ -201,7 +221,7 @@ internal sealed class BossOrbSim
                 foreach (var orb in _orbs) { if (orb is LightningOrb) lightning++; }
                 if (lightning > 0)
                 {
-                    int per = 3 + _focus;
+                    int per = 3 + FocusEff;
                     if (per > 0) result.AddDamage(per, lightning);
                 }
             }
@@ -233,7 +253,14 @@ internal sealed class BossOrbSim
 
             // ⑤ 这张牌给的集中要记进"投射集中"——它影响**后面**那几张牌激发的数值
             //   （用户实测：激发意图原来完全不含集中，也不含回合内新获得的集中）。
-            _focus += FocusGainOf(card);
+            //   ⚠ v0.2.1550：`热修复` / `集中打击` 给的是**临时集中**（`TemporaryFocusPower`，
+            //   她那回合结束时扣回去）⇒ 不能记成永久的（用户 2026-12-22 抓到的那条）。
+            int focusGain = FocusGainOf(card);
+            if (focusGain > 0)
+            {
+                if (CardGivesTemporaryFocus(card)) _tempFocus += focusGain;
+                else _focus += focusGain;
+            }
         }
         catch (Exception e)
         {
@@ -338,7 +365,7 @@ internal sealed class BossOrbSim
                 //   现在分两种算：
                 //     · 真实队列里的球（`PassiveVal` 已含 `_startFocus`）+（`_focus - _startFocus`）；
                 //     · 模拟新建的球 = 基础值 + `_focus`（**含** `_startFocus` 与剧本里新获得的）。
-                int focusExtra = baked ? (_focus - _startFocus) : _focus;
+                int focusExtra = baked ? (FocusEff - _startFocus) : FocusEff;
                 per = Math.Max(0, per + focusExtra + bonusFocus);
                 if (per <= 0) continue;
                 int triggers = 1 + ((cables && i == 0) ? 1 : 0);      // `Orbs[0]` = 最右侧那颗
@@ -433,14 +460,14 @@ internal sealed class BossOrbSim
         // ★ v0.2.1418 / 用户 2026-12-19 再确认：**玻璃球**（没有索敌）⇒ 「无来源攻势」新意图；
         //   **闪电球 / 暗黑球**保持普通 `RawAttackIntent`（它们已经改成先索敌奥斯提 / 瓦皮，
         //   能被随从承担 ⇒ 不挂「不能被随从承担」那个徽章）。
-        if (orb is GlassOrb) result.AddSourcelessDamage(baseDamage + _focus, times);
+        if (orb is GlassOrb) result.AddSourcelessDamage(baseDamage + FocusEff, times);
         // ★★ v0.2.1451（用户第 3 条：「黑球被激发的伤害没显示（**黑球激发伤害固定写 6**）」）：
         //   黑暗球的激发值是它自己的 `_evokeVal` 字段（`DarkOrb.EvokeVal => _evokeVal`，默认 6，
         //   每回合结束按被动往上叠），**不走 `ModifyOrbValue` ⇒ 根本不含集中**
         //   （`BossOrbMath.EvokeDamageOf` 里对它也是直接返回 `EvokeVal`、不减集中）。
         //   以前这里对**所有**球都 `+ _focus` ⇒ 黑球的激发被集中带着一起涨（6 变成 6+集中）。
         else if (orb is DarkOrb) result.AddDamage(baseDamage, times);
-        else result.AddDamage(baseDamage + _focus, times);
+        else result.AddDamage(baseDamage + FocusEff, times);
 
         // ★ v0.2.474（用户 2026-11-07：「激发电球似乎没有标注『雷霆』的伤害」）：
         //   「雷霆」(`Thunder`) 是一张能力牌，效果是「每当你**激发**闪电充能球时，
@@ -465,12 +492,60 @@ internal sealed class BossOrbSim
     /// 这张牌会给多少集中：<c>PowerVar&lt;FocusPower&gt;</c>（碎片整理 / 偏差认知 / 集中打击…）。
     /// 本 mod 的「偏差认知」让力量与集中恒等 ⇒ 获得力量（暴涨 +2）同样等于获得集中。
     /// </summary>
+    // ── ★★ v0.2.1550：这张牌给的是**临时集中**还是永久集中 ─────────────────────
+    //
+    // 「热修复」（`Hotfix`）与「集中打击」（`FocusedStrike`）打出的是
+    // `HotfixPower` / `FocusedStrikePower`，两者都继承 `TemporaryFocusPower`（反编译）：
+    //   · `BeforeApplied`：给 `FocusPower` +N；
+    //   · `AfterSideTurnEnd`：把自己移除，并把那 N 点 `FocusPower` **扣回去**
+    //   ⇒ 只在**她自己那一个回合**里生效（当回合的球被动/激发吃得到，之后就没有了）。
+    // 以前球模拟把它们当永久集中累加 ⇒ 后面每个回合的球被动越滚越大（用户 2026-12-22 抓到）。
+    // 判据：把 `TemporaryFocusPower` 的子类实例的 `OriginModel`（= 打出它的那张牌）收集起来。
+    private static HashSet<Type>? _tempFocusCards;
+
+    internal static bool CardGivesTemporaryFocus(CardModel? card)
+    {
+        try
+        {
+            if (card == null) return false;
+            if (_tempFocusCards == null)
+            {
+                var set = new HashSet<Type>();
+                foreach (var t in typeof(MegaCrit.Sts2.Core.Models.PowerModel).Assembly.GetTypes())
+                {
+                    try
+                    {
+                        if (t.IsAbstract) continue;
+                        if (!typeof(MegaCrit.Sts2.Core.Models.Powers.TemporaryFocusPower).IsAssignableFrom(t)) continue;
+                        var id = MegaCrit.Sts2.Core.Models.ModelDb.GetId(t);
+                        if (id == null) continue;
+                        var canonical = MegaCrit.Sts2.Core.Models.ModelDb.GetById<MegaCrit.Sts2.Core.Models.PowerModel>(id);
+                        if (canonical is not MegaCrit.Sts2.Core.Models.Powers.TemporaryFocusPower tfp) continue;
+                        if (tfp.OriginModel is CardModel origin) set.Add(origin.GetType());
+                    }
+                    catch { /* 单个能力认不出来就跳过 */ }
+                }
+                _tempFocusCards = set;
+                Logger.Log($"[CharBoss] 临时集中：登记了 {set.Count} 张「只在本回合给集中」的牌" +
+                           $"（{string.Join("/", DescribeTypes(set))}）");
+            }
+            return _tempFocusCards.Contains(card.GetType());
+        }
+        catch { return false; }
+    }
+
+    private static IEnumerable<string> DescribeTypes(HashSet<Type> set)
+    {
+        foreach (var t in set) yield return t.Name;
+    }
+
     private int FocusGainOf(CardModel card)
     {
         int gain = 0;
         try
         {
             if (card.DynamicVars.TryGetValue("Focus", out var focusVar) && focusVar != null)
+
                 gain += (int)Math.Round((double)focusVar.BaseValue);
             else
             {

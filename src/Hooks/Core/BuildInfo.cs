@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1549 / 2026-12-22（设置界面悬停预览的**数字**补全：预览没有生物 ⇒ 原版 `AttackIntent.GetSingleDamage` 会拿 null owner 去跑伤害管道直接抛异常，被同一个 try 吞掉后连 `GetTotalDamage` 都问不到 ⇒ **灾厄（13/21/10…）与奥斯提（戳击 6 / 出击 6…）的攻势只有红剑没数字**（用户 2026-12-22）。现在预览里**先问 `GetTotalDamage`**（它有现成的数），再退回 `GetSingleDamage`；顺带把 `ReadBaseDamage` 的预览值算不出来时退回各伤害变量的 `BaseValue`。实机：`T1=[Attack 6,Defend] T2=[Attack 13,…] T3=[Attack 21,…] T5=[Attack 10,…] T6=[Attack 6]`）";
+    public const string Tag = "v0.2.1550 / 2026-12-22（**临时集中**被当成永久集中（用户 2026-12-22：「你是不是把它的热修复和集中打击给的临时集中算成永久集中了？」）：`热修复/Hotfix`、`集中打击/FocusedStrike`（还有 `Hyperbeam`、`Synchronize`）打出的是 `TemporaryFocusPower` 子类 —— 给 `FocusPower` +N，**她自己那回合结束就扣回去**（反编译 `BeforeApplied` / `AfterSideTurnEnd`）。球模拟以前一律 `_focus += …` ⇒ 每回合的球被动/激发越滚越大（电球机 T3=12→**9**、T4 12→**9**、T5 24→**20**、T6 24→**12**、T7 35→**20**、T8 45→**25**、T9 45→**15**、T10 63→**21**）。现在拆成永久 `_focus` + 本回合 `_tempFocus`（`BeginTurn` 清零））";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

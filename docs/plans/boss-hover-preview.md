@@ -87,7 +87,18 @@
 现在**先问 `GetTotalDamage`**、再退回 `GetSingleDamage`。实机日志：
 `T1=[Attack 6,Defend] T2=[Attack 13,…] T3=[Attack 21,…] T5=[Attack 10,…] T6=[Attack 6]`。
 
+**临时集中（v0.2.1550）**：`热修复（Hotfix）` / `集中打击（FocusedStrike）`（还有 `Hyperbeam`、`Synchronize`）
+打出的是 `TemporaryFocusPower` 的子类 —— 反编译：`BeforeApplied` 给 `FocusPower` +N，
+`AfterSideTurnEnd` **把自己移除并把那 N 点集中扣回去** ⇒ 只在**她自己那一回合**生效。
+球模拟以前一律 `_focus += FocusGainOf(card)`（永久）⇒ 电球机的「回合结束球被动」越滚越大
+（用户 2026-12-22：「你是不是把它的热修复和集中打击给的临时集中算成永久集中了？」）。
+现在 `BossOrbSim` 拆成 `_focus`（永久）+ `_tempFocus`（本回合，`BeginTurn` 清零），
+所有取值走 `FocusEff = _focus + _tempFocus`；"哪些牌是临时的" 由
+`TemporaryFocusPower` 子类实例的 `OriginModel` 现算（日志：`临时集中：登记了 4 张 …`）。
+效果：电球机球被动 T3 12→9、T5 24→20、T6 24→12、T7 35→20、T8 45→25、T9 45→15、T10 63→21。
+
 ## §4 待办 / 已知取舍
+
 
 
 - 预览里**没有战斗状态**：她此刻的力量 / 集中 / 遗物临时加成都不算（数值 = 卡面 + 剧本推演）。

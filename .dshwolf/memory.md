@@ -12948,3 +12948,13 @@ Chronological action log.
 | 2026-12-22 11:16 | edit | `docs/plans/boss-hover-preview.md` | ok | 0 |
 | 2026-12-22 11:21 | edit | `src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
 | 2026-12-22 11:21 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-22 11:57 | edit | `src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-22 11:57 | edit | `src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-22 11:57 | edit | `src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-22 11:58 | edit | `src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-22 11:58 | edit | `src/Hooks/Core/BossOrbSim.cs` | ok | 0 |
+| 2026-12-22 11:58 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-22 12:00 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-22 12:00 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-22 12:00 | edit | `workshop/changenote.txt` | ok | 0 |
+| 2026-12-22 12:00 | edit | `docs/plans/boss-hover-preview.md` | ok | 0 |
