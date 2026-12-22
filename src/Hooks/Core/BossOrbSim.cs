@@ -148,6 +148,9 @@ internal sealed class BossOrbSim
         catch { /* 忽略 */ }
     }
 
+    /// <summary>模拟到此刻的**集中**（诊断用：图上那些「回合结束球被动」的数字就是靠它涨的）。</summary>
+    internal int FocusNow => _focus;
+
     /// <summary>按这张牌推进队列，返回它会激发出什么。</summary>
     public Result Predict(CardModel card, int xEnergy = 0)
     {

@@ -2438,6 +2438,13 @@ internal static partial class IntentGraphCompat
                                $" 本回合激发 {orbSim.Evoked.Count} 颗 缆线={cables} 集中补={bonusFocus}");
                 }
                 var (passiveSingle, passiveAoe) = orbSim.EndOfTurnPassive(cables, bonusFocus);
+                // ★ v0.2.1550 诊断（用户 2026-12-22：「电球机的伤害后面真有这么离谱吗？你是把已经激发的球的
+                //   被动也算上了吗？」）：把「回合结束球被动」这一条单独打出来（还剩几颗 / 集中多少 / 结果）。
+                if (_orbLogs < 80)
+                    Logger.Log($"[CharBoss] 图球被动 {boss.Def?.Key}#{boss.ActIndex}/T{turnIndex + 1}：" +
+                               $"剩 {orbSim.RemainingOrbs.Count} 颗 集中={orbSim.FocusNow} " +
+                               $"⇒ 单体 {passiveSingle} / 群攻 {passiveAoe}" +
+                               $"（已激发的不算在内：激发时会从队列里移走）");
                 if (passiveAoe > 0)
                     specs.Add(new IconSpec { Type = IntentType.Attack, Value = passiveAoe, Times = 1 });
                 if (passiveSingle > 0)
