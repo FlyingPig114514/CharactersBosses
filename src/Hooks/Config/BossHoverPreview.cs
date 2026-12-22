@@ -712,12 +712,22 @@ internal static class BossHoverPreview
     /// <summary>特殊效果描述（16 语言，随当前语言）。没有特殊效果 ⇒ 空串。</summary>
     private static string SpecialText(string key, int act)
     {
+        // ★★ v0.2.1551（用户 2026-12-22：「特殊效果没有随着我勾选恐惧而改变成恐惧模式的」）：
+        //   `SpecialLocForAct` 里 `DreadMode.IsActive` 决定拿不拿 `_dread` 那条文案 ——
+        //   而 `PreviewOverride` 之前在 `PreviewGraph` 里设/复位，**到读文案这一步已经复位了**
+        //   ⇒ 勾了恐惧，图是恐惧版、文案还是普通版。这里同样套一次覆盖窗口。
+        //   （没有 `_dread` 文案的 Boss 照旧回落到普通版，`SpecialLocForAct` 自己就是这么写的。）
+        int oldDread = DreadMode.PreviewOverride;
         try
         {
+            DreadMode.PreviewOverride = DisplayDread ? 1 : 0;
             var boss = PreviewBoss(key, act);
             var locKey = boss?.Def?.SpecialLocForAct(act);
             if (string.IsNullOrWhiteSpace(locKey)) return string.Empty;
             var text = new LocString("monsters", locKey!).GetFormattedText();
+            if (_fitLogs++ < 40)
+                Logger.Log($"[CharBoss] 设置界面：特殊效果文案 {key}@{act} 恐惧={DisplayDread} ⇒ " +
+                           $"{locKey}（{(text ?? string.Empty).Trim().Length} 字）");
             return (text ?? string.Empty).Trim();
         }
         catch (Exception e)
@@ -726,6 +736,7 @@ internal static class BossHoverPreview
                 Logger.Log("[CharBoss] 设置界面：特殊效果文案读取失败: " + e.Message);
             return string.Empty;
         }
+        finally { DreadMode.PreviewOverride = oldDread; }
     }
 
     /// <summary>说明文字要占多高（估算：半角字 = 0.5×字号，全角字 = 1.0×字号）。</summary>

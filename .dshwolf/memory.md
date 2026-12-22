@@ -12958,3 +12958,7 @@ Chronological action log.
 | 2026-12-22 12:00 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-22 12:00 | edit | `workshop/changenote.txt` | ok | 0 |
 | 2026-12-22 12:00 | edit | `docs/plans/boss-hover-preview.md` | ok | 0 |
+| 2026-12-22 12:01 | edit | `src/Hooks/Config/BossHoverPreview.cs` | ok | 0 |
+| 2026-12-22 12:03 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-22 12:03 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-22 12:03 | edit | `workshop/changenote.txt` | ok | 0 |

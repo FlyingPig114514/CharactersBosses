@@ -97,7 +97,12 @@
 `TemporaryFocusPower` 子类实例的 `OriginModel` 现算（日志：`临时集中：登记了 4 张 …`）。
 效果：电球机球被动 T3 12→9、T5 24→20、T6 24→12、T7 35→20、T8 45→25、T9 45→15、T10 63→21。
 
+**恐惧版文案（v0.2.1551）**：`SpecialLocForAct` 里靠 `DreadMode.IsActive` 决定拿不拿 `_dread` 那条，
+而 `PreviewOverride` 原来只在**建图**那一下设/复位 ⇒ 读文案时已经复位 ⇒ 勾了恐惧、图变了、文案没变。
+现在 `SpecialText` 也套一次覆盖窗口（没有 `_dread` 文案的 Boss 由 `SpecialLocForAct` 自动回落普通版）。
+
 ## §4 待办 / 已知取舍
+
 
 
 

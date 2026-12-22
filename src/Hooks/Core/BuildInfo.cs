@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1550 / 2026-12-22（**临时集中**被当成永久集中（用户 2026-12-22：「你是不是把它的热修复和集中打击给的临时集中算成永久集中了？」）：`热修复/Hotfix`、`集中打击/FocusedStrike`（还有 `Hyperbeam`、`Synchronize`）打出的是 `TemporaryFocusPower` 子类 —— 给 `FocusPower` +N，**她自己那回合结束就扣回去**（反编译 `BeforeApplied` / `AfterSideTurnEnd`）。球模拟以前一律 `_focus += …` ⇒ 每回合的球被动/激发越滚越大（电球机 T3=12→**9**、T4 12→**9**、T5 24→**20**、T6 24→**12**、T7 35→**20**、T8 45→**25**、T9 45→**15**、T10 63→**21**）。现在拆成永久 `_focus` + 本回合 `_tempFocus`（`BeginTurn` 清零））";
+    public const string Tag = "v0.2.1551 / 2026-12-22（勾「恐惧」时**特殊效果描述没跟着变**（用户 2026-12-22）：「`SpecialLocForAct` 里的 `DreadMode.IsActive` 决定拿不拿 `_dread` 那条文案，而预览的恐惧覆盖只在**建图**那一下设/复位 ⇒ 读文案时已经复位成 `false`」⇒ 图是恐惧版、文案还是普通版。现在读文案也套一次覆盖窗口（没有 `_dread` 文案的 Boss 照旧回落普通版）。实机：`NECROBINDER_DOOM@0 恐惧=True ⇒ NECROBINDER_BOSS.special_dread（101 字）` / `恐惧=False ⇒ …special（82 字）`）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
