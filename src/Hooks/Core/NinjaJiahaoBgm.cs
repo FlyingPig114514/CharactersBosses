@@ -46,6 +46,20 @@ internal static class NinjaJiahaoBgm
     /// <summary>本场已经收过尾了（死亡那一帧收一次，战斗结束再兜一次 —— 幂等）。</summary>
     private static bool _done;
 
+    /// <summary>
+    /// ★ v0.2.1572：这一场的 BGM **已经由 <c>BossBgm</c> 接管**（墨影幻灵那首最轻的一段）。
+    /// 有它 ⇒ 死亡段落 + 胜利段落走通用链路（`BossBgm.OnLastBossDied` → `vantom_progress = 5` →
+    /// `Restore`），我们**只负责**停掉「艾伦·沃克」那两首 —— 否则这里的 `StopCustomMusic()`
+    /// 会把刚发出去的死亡段落当场掐掉（它是 `stop_music` + `update_music(_currentTrack)`）。
+    /// </summary>
+    private static bool _bossBgmOwnsMusic;
+
+    /// <summary>由 `BossBgm` 在成功接管这一场的音乐之后调用。</summary>
+    internal static void NoteBossBgmClaimed()
+    {
+        _bossBgmOwnsMusic = true;
+    }
+
     private static int _logs;
 
     private static void Log(string message)
@@ -63,8 +77,11 @@ internal static class NinjaJiahaoBgm
     {
         _armed = true;
         _done = false;
+        _bossBgmOwnsMusic = false;
         _logs = 0;
-        Log("本场是嘉豪忍 ⇒ 上膛（我们不放 BGM；等「艾伦·沃克」的曲子在收尾时停掉 + 补胜利音乐）");
+        // ★ v0.2.1572：这一场**我们是有 BGM 的**（墨影幻灵那首最轻的一段，见
+        //   `BossBgm.JiahaoQuietVantomBegin`）；这里仍然负责「艾伦·沃克」那首的收尾 + 胜利音乐兜底。
+        Log("本场是嘉豪忍 ⇒ 上膛（我们放一首很轻的墨影幻灵打底；等「艾伦·沃克」的曲子在收尾时停掉 + 补胜利音乐）");
     }
 
     /// <summary>战斗开始（别的遭遇）⇒ 清状态。</summary>
@@ -72,6 +89,7 @@ internal static class NinjaJiahaoBgm
     {
         _armed = false;
         _done = false;
+        _bossBgmOwnsMusic = false;
     }
 
     /// <summary>嘉豪忍倒下那一刻（`BossFrameTickPatch` 里「最后一只 Boss 倒下」那一处调的）。</summary>
@@ -185,6 +203,15 @@ internal static class NinjaJiahaoBgm
     {
         try
         {
+            // ★ v0.2.1572：本场 BGM 已由 `BossBgm` 接管（墨影幻灵最轻那段）⇒ 死亡段落 + 胜利段落
+            //   由它那条通用链路负责（写 `vantom_progress=5` → `Restore` 还原本幕音乐 + Progress=7）。
+            //   这里再调一次 `StopCustomMusic()` 反而会把刚发的死亡段落掐掉。
+            if (_bossBgmOwnsMusic)
+            {
+                Log("本场 BGM 由 BossBgm 接管 ⇒ 死亡段落 / 胜利段落交给它（这里只停「艾伦·沃克」那两首）");
+                return true;
+            }
+
             var controller = NRunMusicController.Instance;
             if (controller == null) { Log("找不到 NRunMusicController ⇒ 放不了胜利音乐"); return false; }
 

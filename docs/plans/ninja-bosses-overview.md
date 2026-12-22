@@ -135,6 +135,22 @@ NinjaSandBossEncounter=LEX_NINJA_DOMINION
   再清一遍它的私有静态表 `ActivePlayers`（把还在 `Playing` 的播放器 `stop` + `QueueFree`），
   然后 `NRunMusicController.StopCustomMusic()`（= stop_music + update_music(`_currentTrack`) + `Progress=7`）
   把**胜利音乐**要回来。
+  ★★ **v0.2.1572（用户 2026-12-23：「嘉豪忍现在好像在用荣耀普通的音乐。要不给嘉豪忍加上音乐，
+  就一直用墨影幻灵最低的那一段，等艾伦沃克开始放音乐自然就被盖住了」）**：越过 v0.2.1348 那条
+  「不接管」—— 新增 `BossBgm.JiahaoQuietVantomBegin`：放墨影幻灵那首 `event:/music/act1_boss_vantom`，
+  并把分段参数 `vantom_progress` **固定停在 0**（原版墨影幻灵开场一个字节都不写、默认就是 0，
+  听感 = 最轻那一段；1 = 平静 / 2 = 蓄力 / 3 = 重音 / 5 = 死亡）。
+  · 这一场**没有任何按回合的切段**（那套写点只认碎屑储，判据 `BossBgm.IsVantomTrack()` =
+    `_playingEncounter` 含 `REGENT_DEBRIS`）；
+  · 他是**第三幕**、这支曲子只在 `act1_a1/a2.bank` 里 ⇒ 走 `EventAvailable` 的「额外载一份 bank」
+    （`_foreignBankLoaded`，战后 `Restore` 把本幕 bank 整个载回），**载不出来就不接管**、
+    不回退到本幕默认那首很响的女王；
+  · 死亡段落走通用链路：`OnLastBossDied` → `DeathParamOf` 认出 vantom ⇒ 写 `vantom_progress = 5`
+    → `Restore` 还原本幕音乐 + `Progress=7` 胜利段落；
+  · `NinjaJiahaoBgm` 新增 `_bossBgmOwnsMusic`：本场 BGM 被 `BossBgm` 接管时，它**只**停
+    「艾伦·沃克」那两首（`Faded.mp3` / `AlanWalker.mp3`），**不再**调 `StopCustomMusic()`
+    —— 那一调用会把刚发出去的死亡段落当场掐掉；
+  · 玩家把 BGM 源选成「一代 Boss 音乐」时仍走通用分支（按幕 = 三层 `STS_Boss3`）。
 * **恐惧模式的额外遗物**：钨合金棍 `TungstenRod` + **忍机兵·烧油Machine** `MachineNinja`
   （「回合开始时，你的下一张科学忍具牌会打出两次」，v0.2.1501 两件都给）。
   ★ **v0.2.1571（用户 2026-12-23：「这玩意好像没有让蕾忍每回合的第一张科学忍具牌被打出 2 次」）**——

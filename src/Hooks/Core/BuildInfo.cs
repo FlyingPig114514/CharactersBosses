@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1571 / 2026-12-23（用户 2026-12-23：「忍机兵·烧油Machine 好像没有让蕾忍每回合的第一张科学忍具牌被打出 2 次」——**根因不在遗物**：反编译 `MachineNinja.ModifyCardPlayCount` 是好的，规划期也早按「打 2 遍」算；真正掐断它的是 `StrayBossCardQueuePatch` 的 1Hz 兜底：`CardModel.OnPlayWrapper` 那个 `for (i < playCount)` 循环第 1 遍刚结束（`Hook.AfterCardPlayed`）就把卡面 `QueueFree` 了，`NCard._ExitTree()` → `_cts.Cancel()`，第 2 遍进 `AnimMultiCardPlay()` 的 `Cmd.CustomScaledWait(…, _cts.Token)` 抛 `TaskCanceledException`，被 `PlayOne` 吞成一行日志（实证 19:33:00 玩家格挡只掉 5×2，正好一遍）。现在两道闸门：① 牌还在 `PileType.Play` 堆里（= 这一手没结算完）一律不收卡面（状态判据，也护住双 Boss 交错）② `HoldReap` 期间这条 1Hz 兜底停手。回响形态/爆发/多人组队/复制药水这些「一张牌打两遍」的外壳一并修好）";
+    public const string Tag = "v0.2.1572 / 2026-12-23（用户 2026-12-23：「嘉豪忍现在好像在用荣耀普通的音乐。要不给嘉豪忍加上音乐，就一直用墨影幻灵最低的那一段，等艾伦沃克开始放音乐自然就被盖住了」）：越过 v0.2.1348 那条「NINJA_JIAHAO ⇒ 不接管」，新增 `BossBgm.JiahaoQuietVantomBegin` —— 放墨影幻灵那首 `event:/music/act1_boss_vantom` 并把 `vantom_progress` **固定停在 0**（原版墨影幻灵开场谁都没写 ⇒ 默认 0 = 最轻那一段），这一场没有任何按回合的切段（那些只认碎屑储 `IsVantomTrack`）；他是第三幕、曲子在 act1_a1/a2.bank ⇒ 走 `EventAvailable` 的「额外载一份 bank」，战后 `Restore` 把本幕 bank 载回来；载不出来则不接管、**不回退到本幕默认那首女王**；死亡段落走通用链路（`DeathParamOf` 认出 vantom ⇒ 写 5）；`NinjaJiahaoBgm` 新增 `_bossBgmOwnsMusic`：本场 BGM 被接管时它只停「艾伦·沃克」那两首，不再调 `StopCustomMusic()`（那会把刚发的死亡段落掐掉）；BGM 源选「一代 Boss 音乐」时仍走通用分支（三层 = STS_Boss3））";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

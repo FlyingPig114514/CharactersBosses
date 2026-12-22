@@ -357,15 +357,23 @@ public static class BossBgm
 
             // ★ v0.2.1348（用户 2026-12-17）：「嘉豪（三层蕾忍）这场战斗不播放 BGM」——
             //   他打出「艾伦·沃克」时那张牌自己会放音乐，我们再来一首就是二重奏 ⇒ 本场整段不接管。
-            //   必须放在最前面（下面全是「接管哪一首」的分支，进来就 return 才干净）。
+            //   ★★ v0.2.1572（用户 2026-12-23：「嘉豪忍现在好像在用荣耀普通的音乐。要不给嘉豪忍加上音乐，
+            //     **就一直用墨影幻灵最低的那一段**，等艾伦沃克开始放音乐自然就被盖住了」）：
+            //     改成给他一首**很轻的底噪式 BGM**（墨影幻灵那首 + 分段固定 0）—— 见
+            //     `JiahaoQuietVantomBegin`。他打「艾伦·沃克」时那首照旧自己响，两层叠着听，
+            //     他的自然压过这一层。
             if (string.Equals(encounterEntry, NinjaJiahaoBossEncounter, StringComparison.Ordinal))
             {
-                Logger.Log("[CharBoss] BGM：嘉豪（NINJA_JIAHAO）本场**不接管** —— 交给「艾伦·沃克」自己那张牌的音乐");
-                // ★★ v0.2.1570（用户 2026-12-23：「这个 bgm 即使退出战斗都不会停。让这个 bgm 在嘉豪忍
-                //   死亡时停止并正常播放胜利 bgm」）：上膛 —— 他倒下 / 战斗结束时我们把
-                //   `NinjaAudio` 那两首自建播放器停掉，再把胜利音乐要回来（见 `NinjaJiahaoBgm`）。
+                // ★★ v0.2.1570：上膛 —— 他倒下 / 战斗结束时把 `NinjaAudio` 那两首自建播放器停掉
+                //   （那是蕾忍 mod 自己的播放器、自循环，退战斗都不会停），见 `NinjaJiahaoBgm`。
                 try { Core.NinjaJiahaoBgm.Arm(); } catch { /* 纯音频 */ }
-                return;
+                if (BossConfig.BgmSource != BossConfig.BgmGen1Boss)
+                {
+                    JiahaoQuietVantomBegin(encounterEntry);
+                    return;
+                }
+                // 玩家把 BGM 源选成了「一代 Boss 音乐」⇒ 尊重配置，落到下面通用分支（按幕 = STS_Boss3）。
+                Logger.Log("[CharBoss] BGM：嘉豪（NINJA_JIAHAO）＋ BGM 源 = 一代 Boss 音乐 ⇒ 走通用分支");
             }
 
             // A6 的附加开关（用户 2026-12-13，默认开）：关掉就完全按 ①② 走 ——
@@ -1247,6 +1255,70 @@ public static class BossBgm
         _claimedCombat = CurrentCombatState();
         Logger.Log($"[CharBoss] BGM：{encounterEntry} → 播一代 {System.IO.Path.GetFileName(resPath)}（A3 = ②）");
         return true;
+    }
+
+    /// <summary>
+    /// **嘉豪忍（`NINJA_JIAHAO`）那一场：一首很轻的底噪式 BGM**
+    /// （★★ v0.2.1572，用户 2026-12-23：「嘉豪忍现在好像在用荣耀普通的音乐。要不给嘉豪忍加上音乐，
+    ///   **就一直用墨影幻灵最低的那一段**，等艾伦沃克开始放音乐自然就被盖住了」）。
+    ///
+    /// 做法：放墨影幻灵那首 `event:/music/act1_boss_vantom`，并把它的分段参数
+    /// `vantom_progress` **固定在 0** —— 原版墨影幻灵开场一个字节都不写、默认就是 0，
+    /// 听感就是「很轻」那一段（用户 2026-12-16 的原版实测原话：「第一回合（墨点）似乎用的是 1
+    /// 准备的音乐（很轻）」；反编译写点见 `VantomParam` 的说明：1 = 平静 / 2 = 蓄力 / 3 = 重音 / 5 = 死亡）。
+    ///   · 这一场**没有任何地方**再写这个参数 —— 按回合的切段（1 → 2 → 3 → 1）只认碎屑储，
+    ///     判据是 <see cref="IsVantomTrack"/>（`_playingEncounter` 含 `REGENT_DEBRIS`）；
+    ///   · 他打出「艾伦·沃克」时，蕾忍 mod 会自己放 `Faded.mp3`（自建 `AudioStreamPlayer`）——
+    ///     两层同时响，他那首自然压过这一层（用户口径「自然就被盖住了」）；
+    ///   · 倒下时走**通用**链路：`OnLastBossDied` → `DeathParamOf` 认出这是墨影幻灵那首
+    ///     ⇒ 写 `vantom_progress = 5`（死亡段落）→ `Restore` 还原本幕音乐 + 胜利段落；
+    ///     「艾伦·沃克」那首的收尾仍由 <see cref="NinjaJiahaoBgm"/> 负责。
+    ///
+    /// ⚠ 他是**第三幕** Boss，而这支曲子在 `act1_a1/a2.bank` 里 ⇒ <see cref="EventAvailable"/>
+    ///   走「额外载一份 bank」（`_foreignBankLoaded = true`，战后 `Restore` 把本幕 bank 整个载回来，
+    ///   和第一幕用 b 套 bank 那三首是同一条已验证的路）。
+    ///   载不出来时**不接管** —— 保持 v0.2.1571 之前的行为（让原版音乐继续放），
+    ///   **绝不退回本幕默认那首「女王」**（那首很响，和「很轻的底」正好相反）。
+    /// </summary>
+    private static void JiahaoQuietVantomBegin(string encounterEntry)
+    {
+        const string evt = "event:/music/act1_boss_vantom";
+        _playingEncounter = encounterEntry;
+        _queenPhase2 = false;
+        _ceremonialPhase2 = false;
+        _vantomAccentTurn = -1;
+
+        var controller = FindController();
+        if (controller == null)
+        {
+            Logger.Log("[CharBoss] BGM：没找到 NRunMusicController ⇒ 嘉豪那场跳过（保持原版音乐）");
+            return;
+        }
+
+        if (!EventAvailable(controller, evt, out string how))
+        {
+            Logger.Log($"[CharBoss] BGM：嘉豪（NINJA_JIAHAO）要放的「墨影幻灵」{evt} 这一幕拿不到（{how}）" +
+                       " ⇒ **不接管**，保持原版音乐（不退回本幕默认那首女王）");
+            return;
+        }
+
+        StopOgg();
+        try { controller.PlayCustomMusic(evt); }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM：嘉豪那场 PlayCustomMusic 失败（保持原版音乐）: " + e.Message);
+            return;
+        }
+
+        _playing = evt;
+        _claimed = true;
+        _claimedCombat = CurrentCombatState();
+        // 告诉 `NinjaJiahaoBgm`：这一场的死亡/胜利段落由通用链路走（它只负责停「艾伦·沃克」那两首）。
+        try { Core.NinjaJiahaoBgm.NoteBossBgmClaimed(); } catch { /* 纯音频 */ }
+        // 固定停在最轻那一段（0）。之后这一场没人再写它。
+        SetParam(VantomParam, 0f);
+        Logger.Log($"[CharBoss] BGM：嘉豪（NINJA_JIAHAO）→ 「墨影幻灵 · 最轻那一段」{evt}" +
+                   $"（vantom_progress 固定 0；bank：{how}）—— 他打「艾伦·沃克」时那首会盖在这上面");
     }
 
     /// <summary>A3 选项①：按对照表播原版其他 Boss 的 FMOD 曲目。</summary>
