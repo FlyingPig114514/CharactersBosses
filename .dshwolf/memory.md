@@ -12991,3 +12991,5 @@ Chronological action log.
 | 2026-12-22 12:30 | edit | `src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
 | 2026-12-22 12:30 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-22 12:31 | edit | `workshop/changenote.txt` | ok | 0 |
+| 2026-12-22 12:31 | edit | `src/Hooks/Core/IntentGraphCompat.Preview.cs` | ok | 0 |
+| 2026-12-22 12:31 | edit | `src/Hooks/Core/IntentGraphCompat.Preview.cs` | ok | 0 |

@@ -184,11 +184,12 @@ internal static partial class IntentGraphCompat
                     }
                 }
                 catch { slots = 0; }
-                if (slots > 0)
-                {
-                    sharedOrbSim = new BossOrbSim(null!, null);
-                    sharedOrbSim.SetPreviewCapacity(slots);
-                }
+                // ★★ v0.2.1552（用户 2026-12-22：「**塔罗愚的意图状态机没有算他通过魔术师生成的充能球产生的被动伤害**」）：
+                //   以前 `slots > 0` 才建球模拟 ⇒ 塔罗愚（愚者角色，基础球位 0）根本没有模拟器，
+                //   「魔术师」加球位 + 生球那一路（`BossOrbSim` 里已经单独处理了 `THE_MAGICIAN`）
+                //   就一步都没跑 ⇒ 图上没有球的被动伤害。现在**一律建**，容量从 0 起、由牌自己涨。
+                sharedOrbSim = new BossOrbSim(null!, null);
+                sharedOrbSim.SetPreviewCapacity(slots);
             }
             catch { sharedOrbSim = null; }
 
