@@ -30,7 +30,20 @@ public static class LexMuNinjaDef
 
     public const int CharacterBaseHp = 68;
 
-    /// <summary>牌库（48 张，顺序即「内容顺序 + 8 张基础牌散开」）。</summary>
+    /// <summary>
+    /// 牌库内容（**不含** 8 张基础牌，基础牌由 <see cref="BasicCycle"/> 另插）。
+    ///
+    /// ★★ v0.2.1566（用户 2026-12-23）：
+    ///   「移除他卡组里的启动流程、究极防御；往他的卡组中塞入 1 张血墙、2 张流光溢彩、
+    ///     2 张群星斗篷、2 张残影、2 张火焰屏障、2 张暗影之盾、2 张冰川、2 张回响斩击、2 张冲刺；
+    ///     把它们塞入卡组，让攻击牌和技能牌尽量均匀分布」
+    ///   ⇒ 删掉 `BootSequence`（启动流程）与 `UltimateDefend`（究极防御 = 卡面中文名「究极防御」），
+    ///     补上 `BloodWall`（血墙，原来就有 1 张 ⇒ 现在 2 张）、`Glitterstream`（流光溢彩）、
+    ///     `CloakOfStars`（群星斗篷）、`Blur`（残影）、`FlameBarrier`（火焰屏障）、
+    ///     `ShadowShield`（暗影之盾）、`Glacier`（冰川）、`EchoingSlash`（回响斩击）、`Dash`（冲刺）。
+    ///   「攻击牌和技能牌尽量均匀分布」由 `LexMuNinjaMechanics.ArrangeDeckAlternating`
+    ///   在**建好她的影子玩家牌堆那一刻**按真实 `CardType` 重排（这里写的顺序只是初稿）。
+    /// </summary>
     internal static readonly string[] DeckCards =
     {
         "ShakeShakeHands", "UltimateStrike", "YiCut", "HamoodKillAll", "DarknessCrawl", "MonkHand",
@@ -45,10 +58,16 @@ public static class LexMuNinjaDef
         "LegSweep",
         "WaterSandStorm", "GammaBlade",
         "Hemokinesis",
-        "CelestialMight", "BootSequence", "Exterminate", "ToricToughness", "HamoodKillAll",
+        "CelestialMight", "Exterminate", "ToricToughness", "HamoodKillAll",
         "AstralPulse", "Shockwave", "GammaBlast", "BloodWall",
         "GammaBlast",
-        "Leap", "GetPeopleTax", "HamoodKillAll", "LegSweep", "UltimateDefend",
+        "Leap", "GetPeopleTax", "HamoodKillAll", "LegSweep",
+        // ★ v0.2.1566 新加的 17 张（血墙 1 + 八种各 2）
+        "BloodWall",
+        "Glitterstream", "CloakOfStars", "Blur", "FlameBarrier", "ShadowShield", "Glacier",
+        "EchoingSlash", "Dash",
+        "Glitterstream", "CloakOfStars", "Blur", "FlameBarrier", "ShadowShield", "Glacier",
+        "EchoingSlash", "Dash",
     };
 
     /// <summary>基础牌（4 打击 + 4 防御交替，散开插进牌库 —— 见 <see cref="BuildDeck"/>）。</summary>

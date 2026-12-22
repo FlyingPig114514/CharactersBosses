@@ -158,6 +158,89 @@ internal static class LexMuNinjaMechanics
         catch (Exception e) { Log($"挂图标 {powerType.Name} 失败: {e.Message}"); }
     }
 
+    /// <summary>
+    /// ★★ v0.2.1566（用户 2026-12-23：「把它们塞入卡组，**让攻击牌和技能牌尽量均匀分布**」）：
+    /// 建好她的影子玩家牌堆之后，按**真实 `CardType`** 把整副牌重排成「攻击 / 技能交替」，
+    /// 诅咒 / 能力牌（哈姆杀所有 ×5 等）**等距插进去**。
+    ///
+    /// 为什么放在**建牌堆那一刻**而不是写在定义里：卡牌类型要拿到真的 `CardModel` 才知道
+    /// （蕾忍那套牌我们这边没有类型表），`ShadowPlayerFactory` 刚把牌放进 `DrawPile` 时最稳。
+    /// 抽牌堆的顺序语义：`Cards[0]` = 下一张要抽的（`BossPiles.Draw` 取 `Cards[0]`）。
+    /// </summary>
+    internal static void ArrangeDeckAlternating(CharBossMonster? boss, MegaCrit.Sts2.Core.Entities.Players.Player? shadow)
+    {
+        try
+        {
+            if (boss == null || shadow == null || !IsMu(boss)) return;
+            var pcs = shadow.PlayerCombatState;
+            if (pcs == null) return;
+            var pile = pcs.DrawPile;
+            if (pile == null) return;
+
+            var cards = new List<MegaCrit.Sts2.Core.Models.CardModel>();
+            foreach (var c in pile.Cards) { if (c != null) cards.Add(c); }
+            if (cards.Count < 6) return;
+
+            var attacks = new List<MegaCrit.Sts2.Core.Models.CardModel>();
+            var skills = new List<MegaCrit.Sts2.Core.Models.CardModel>();
+            var others = new List<MegaCrit.Sts2.Core.Models.CardModel>();
+            foreach (var c in cards)
+            {
+                MegaCrit.Sts2.Core.Entities.Cards.CardType t;
+                try { t = c.Type; } catch { t = MegaCrit.Sts2.Core.Entities.Cards.CardType.Skill; }
+                if (t == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack) attacks.Add(c);
+                else if (t == MegaCrit.Sts2.Core.Entities.Cards.CardType.Skill) skills.Add(c);
+                else others.Add(c);        // 能力 / 诅咒 / 状态
+            }
+            if (attacks.Count == 0 || skills.Count == 0) return;   // 类型读不出来就保持原样
+
+            // ① 攻击 / 技能交替（多的那一类先手，少的那类用完就接另一类的余下）
+            var seq = new List<MegaCrit.Sts2.Core.Models.CardModel>(cards.Count);
+            int ai = 0, si = 0;
+            bool wantAttack = attacks.Count >= skills.Count;
+            while (ai < attacks.Count || si < skills.Count)
+            {
+                bool useAttack;
+                if (wantAttack) useAttack = ai < attacks.Count;
+                else useAttack = si >= skills.Count;
+                if (useAttack) seq.Add(attacks[ai++]);
+                else seq.Add(skills[si++]);
+                wantAttack = !wantAttack;
+            }
+
+            // ② 其它牌等距插入（第 k 张放在 round(k*(len)/(others+1)) 处）
+            if (others.Count > 0 && seq.Count > 0)
+            {
+                for (int k = 0; k < others.Count; k++)
+                {
+                    int pos = (int)Math.Round((k + 1.0) * seq.Count / (others.Count + 1.0));
+                    if (pos < 0) pos = 0;
+                    if (pos > seq.Count) pos = seq.Count;
+                    seq.Insert(pos, others[k]);
+                }
+            }
+
+            // ③ 写回抽牌堆（Cards[0] = 下一张抽到）
+            foreach (var c in cards) { try { pile.RemoveInternal(c, true); } catch { /* 忽略 */ } }
+            foreach (var c in seq) { try { pile.AddInternal(c, -1, true); } catch { /* 忽略 */ } }
+
+            var order = new List<string>();
+            for (int i = 0; i < seq.Count && i < 80; i++)
+            {
+                string tag;
+                try
+                {
+                    tag = seq[i].Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack ? "攻"
+                        : (seq[i].Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Skill ? "技" : "其");
+                }
+                catch { tag = "?"; }
+                order.Add($"{tag}:{NinjaShared.EntryOf(seq[i])}");
+            }
+            Log($"卡组重排（攻击/技能交替、诅咒等距插入）：{seq.Count} 张 = 攻 {attacks.Count} / 技 {skills.Count} / 其它 {others.Count} ｜ {string.Join(" ", order)}");
+        }
+        catch (Exception e) { Log("卡组重排失败（保持原顺序）: " + e.Message); }
+    }
+
     /// <summary>「哈姆杀所有」的致死伤害：单人 999、多人 9999（作者 `MuNinjaWheel.KillAllDamage`）。</summary>
     internal static decimal KillAllDamage(CharBossMonster? boss)
     {

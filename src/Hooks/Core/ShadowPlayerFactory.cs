@@ -95,6 +95,10 @@ public static class ShadowPlayerFactory
         // 打出实际拿到的卡组 —— 用户设计完卡组后看这一行就能确认生效
         Logger.Log($"[CharBoss] {def.Key} act{act + 1} deck({added}): {string.Join(",", deckNames)}");
 
+        // ★★ v0.2.1566：姆忍的牌堆按「攻击 / 技能交替、诅咒等距插入」重排（用户 2026-12-23
+        //   「把它们塞入卡组，让攻击牌和技能牌尽量均匀分布」）——只对她生效，其它 Boss 什么都不动。
+        try { Core.LexMuNinjaMechanics.ArrangeDeckAlternating(boss, shadow); } catch { /* 纯顺序，失败不影响战斗 */ }
+
         // 影子 Player 由 CreateForNewRun 建出来时已经带了角色的起始遗物，
         // 定义里配的遗物若与之重名就跳过，避免重复。
         int relicIndex = shadow.Relics.Count;
