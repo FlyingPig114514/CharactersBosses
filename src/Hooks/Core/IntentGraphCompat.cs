@@ -1900,7 +1900,11 @@ internal static class IntentGraphCompat
                     extraDamage =
                         (BossScriptPlanner.IsBlade(card) ? sim.BladeDamage : 0)
                         + (ent == "SUPERMASSIVE"
-                            ? (Math.Max(0, boss.PendingGenerations) + sim.PlannedGenerations)
+                            // ★ v0.2.1546（用户 2026-12-22）：「超质量体没有考虑他自己生成的牌的增伤」——
+                            //   原版是**累计**（历史里 Creator == 她 的 CardGeneratedEntry 张数），
+                            //   图里的副本 `Owner == null` ⇒ 那个乘数恒为 0；以前只补「本回合还剩几次印牌」。
+                            //   现在走 `SimulatedGenerations`：历史已发生的 + 从当前格往后按剧本推的。
+                            ? SimulatedGenerations(boss, turnIndex)
                               * Math.Max(1, (int)Math.Round(ReadVar(card, "ExtraDamage")))
                             : 0)
                         + (BossScriptPlanner.XtraOstyHpBonus(card) * sim.PlannedOstyHp)
@@ -2608,6 +2612,119 @@ internal static class IntentGraphCompat
     ///   · **塔罗愚的滚石**：第 12 回合起每回合 20 点（卡面 `RollingBoulder.Damage`）。
     /// ⚠ `isCurrentTurn` 时，已经结算过的那一笔要撤掉（照面板的 `…FiredForTurn` 闸门）。
     /// </summary>
+    /// <summary>
+    /// **炸弹**（`TheBomb`）在未来某一格会造成的**无来源伤害**（用户 2026-12-22：
+    /// 「无色储的意图状态机没有显示炸弹会在 2 回合后造成的 40/50 点无来源伤害」）。
+    ///
+    /// 规则（反编译 `TheBombPower`；`BossHandPanel.BombDamage` 的注释同一口径）：
+    /// `TheBombPower.Amount` = 剩余回合数，**剩 1 回合 ⇒ 那一回合结束就炸** ⇒ 打出「炸弹」之后
+    /// **第 2 个回合**结束时炸；伤害 **40**（进阶 9 起 **50** —— 进阶 9 把炸弹升级了）。
+    /// 以前 `TurnSourcelessExtras` 只在**当前回合**读 live 的 power ⇒ 未来的格子一条都不画。
+    /// 这里按剧本推：看「2 格之前」那一格有没有**真的会打出去**的炸弹（循环段按闭环往回数）。
+    /// </summary>
+    private static int SimulatedBombDamage(CharBossMonster boss, int turnIndex)
+    {
+        try
+        {
+            var script = boss.Def?.ScriptForAct(boss.ActIndex);
+            if (script == null) return 0;
+            var turns = GraphTurns(script);
+            int n = turns.Count;
+            if (n <= 0) return 0;
+
+            int loopFromEff = script.LoopFrom, loopLen = script.LoopLength;
+            if (loopFromEff > 0 && loopLen > 0 && loopFromEff + loopLen == n) loopFromEff += 1;
+            int loopStart = (loopFromEff > 0 && loopLen > 0) ? loopFromEff - 1 : -1;
+
+            int from;
+            if (loopStart >= 0 && turnIndex >= loopStart)
+            {
+                int k = (turnIndex - loopStart - 2) % loopLen;
+                if (k < 0) k += loopLen;
+                from = loopStart + k;
+            }
+            else from = turnIndex - 2;
+            if (from < 0 || from >= n) return 0;
+
+            var src = turns[from];
+            if (src?.Cards == null) return 0;
+            foreach (var sc in src.Cards)
+            {
+                if (sc == null || sc.Card == null) continue;
+                if (!WillBePlayed(sc, boss, from)) continue;
+                CardModel? c2 = null;
+                try { c2 = ResolveCard(sc, boss); } catch { c2 = null; }
+                if (c2 == null) continue;
+                if (!string.Equals(SafeEntryOf(c2), "THE_BOMB", StringComparison.Ordinal)) continue;
+                int dmg = 40;
+                try { dmg = boss.AscensionLevel >= 9 ? 50 : 40; } catch { dmg = 40; }
+                return dmg;
+            }
+        }
+        catch { /* 纯显示 */ }
+        return 0;
+    }
+
+    /// <summary>
+    /// 超质量体（`Supermassive`）的倍率：**本场战斗里「她自己生成的牌」张数（累计）**。
+    /// 用户 2026-12-22：「超质量体**没有考虑他自己生成的牌的增伤**」。
+    ///
+    /// 反编译原版倍率：`CalculatedDamageVar(...).WithMultiplier((card, _) =>
+    ///   CombatManager.Instance.History.Entries.OfType&lt;CardGeneratedEntry&gt;().Count(c =&gt; c.Creator == card.Owner))`
+    /// ⇒ **累计**、且只数 `Creator == Owner`（她自己）。而图里那张是 `ToMutable()` 副本、`Owner` 是 null
+    /// ⇒ 那个乘数恒为 0；我们以前只补 `PendingGenerations + plannedGenerations`（**本回合**还剩几次印牌）
+    /// ⇒ 前面几个回合生成的牌一张都没算进去（图里的数比实机小一大截）。
+    /// 现在：① 历史里已经发生的（按 `Creator == 她的影子玩家` 数）＋ ② 从当前格往后到目标格，按剧本推。
+    /// </summary>
+    private static int SimulatedGenerations(CharBossMonster boss, int turnIndex)
+    {
+        int total = 0;
+        try
+        {
+            var shadow = boss?.Shadow;
+            var history = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.History;
+            if (history != null && shadow != null)
+            {
+                foreach (var entry in history.Entries)
+                {
+                    if (entry is not MegaCrit.Sts2.Core.Combat.History.Entries.CardGeneratedEntry gen) continue;
+                    if (ReferenceEquals(gen.Creator, shadow)) total++;
+                }
+            }
+        }
+        catch { /* 纯显示 */ }
+
+        try
+        {
+            var script = boss.Def?.ScriptForAct(boss.ActIndex);
+            if (script == null) return Math.Max(0, total);
+            var turns = GraphTurns(script);
+            int n = turns.Count;
+            if (n <= 0) return Math.Max(0, total);
+            int curCell = GraphTurnIndex(boss, n, out _);
+            int upto = Math.Min(Math.Max(turnIndex, 0), n - 1);
+            for (int i = curCell + 1; i <= upto; i++)
+            {
+                total += 1;                 // 她回合开始的那一次印牌（`CharBossMonster.Turn.cs` 里 `planned = 1`）
+                var t = turns[i];
+                if (t?.Cards == null) continue;
+                foreach (var sc in t.Cards)
+                {
+                    if (sc == null || sc.Card == null) continue;
+                    if (!WillBePlayed(sc, boss, i)) continue;
+                    try
+                    {
+                        var card = ResolveCard(sc, boss);
+                        if (card != null) total += GeneratedByCard(card);
+                    }
+                    catch { /* 忽略 */ }
+                }
+            }
+        }
+        catch { /* 纯显示 */ }
+        return Math.Max(0, total);
+    }
+
     private static int TurnSourcelessExtras(CharBossMonster boss, int turnIndex, bool isCurrentTurn)
     {
         int total = 0;
@@ -2664,6 +2781,14 @@ internal static class IntentGraphCompat
                 try { omega = UI.BossHandPanel.OmegaRowDamage(boss); } catch { omega = 0; }
                 total += Math.Max(0, omega);
             }
+            catch { /* 忽略 */ }
+        }
+        else
+        {
+            // ★ v0.2.1546（用户 2026-12-22）：「无色储的意图状态机**没有显示炸弹会在 2 回合后造成的
+            //   40/50 点无来源伤害**」—— 上面那一整段只在**当前回合**读 live 的 `TheBombPower`，
+            //   未来的格子一条都没画过。现在按剧本推：看「2 格之前」那一格有没有真的打出炸弹。
+            try { total += Math.Max(0, SimulatedBombDamage(boss, turnIndex)); }
             catch { /* 忽略 */ }
         }
         try

@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1545 / 2026-12-22（崩坠「收藏家藏品堆」是**检索式取出**（`CollectorCmd.DrawCollected` → `DownfallCardCmd.DrawFromCustomPile`），不走原版抽牌 ⇒ 观者**机械将神**（DeusExMachina）取出时不触发 `AfterCardDrawn`、少给 2 张奇迹；现给 `DrawFromCustomPile` 两个重载挂后缀，只对这张牌反射补跑它自己的 `AfterCardDrawn` + 按牌实例幂等）";
+    public const string Tag = "v0.2.1546 / 2026-12-22（无色储君的意图状态机两处：①**炸弹** 2 回合后的 40/50 点无来源伤害以前只在「当前回合」读 live 的 `TheBombPower` ⇒ 未来格子一条不画，现按剧本推「2 格之前有没有真的打炸弹」（循环段闭环回溯）；②**超质量体**的倍率是「本场战斗里**她自己生成过**的牌数（累计）」，图里那份 `ToMutable()` 副本 `Owner==null` ⇒ 乘数恒 0、以前只补「本回合还剩几次印牌」，现改成 历史里 Creator==她 的张数 + 从当前格往后按剧本推）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
