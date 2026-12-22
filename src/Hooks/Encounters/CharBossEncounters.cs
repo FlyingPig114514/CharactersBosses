@@ -154,12 +154,12 @@ public class NinjaMuBossEncounter : CharBossEncounterBase<NinjaMuBoss>
     public override string BossNodePath => Core.NinjaArt.MapIconSilhouette;
 
 #if STS2_113
-    /// <summary>恐惧模式的支配（姆忍的支配：玩家第 1、2 回合开始塞 1 张哈姆杀所有）—— 阶段 B 期间借用附属注册的那一只。</summary>
+    /// <summary>恐惧模式的支配：★ v0.2.1555 起统一返回**按幕分层**的「蕾忍的支配」(`LexNinjaDominion`)。</summary>
     public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
     {
         try
         {
-            var id = ModelDb.GetId(typeof(MuNinjaDominion));
+            var id = ModelDb.GetId(typeof(LexNinjaDominion));
             if (id != null)
             {
                 var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);
@@ -184,12 +184,12 @@ public class NinjaHandBossEncounter : CharBossEncounterBase<NinjaHandBoss>
     public override string BossNodePath => Core.NinjaArt.MapIconSilhouette;
 
 #if STS2_113
-    /// <summary>恐惧模式的支配（手忍的支配：玩家回合开始手牌塞 1 张蚊子手）—— 阶段 B 期间借用附属注册的那一只。</summary>
+    /// <summary>恐惧模式的支配：★ v0.2.1555 起统一返回**按幕分层**的「蕾忍的支配」(`LexNinjaDominion`)。</summary>
     public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
     {
         try
         {
-            var id = ModelDb.GetId(typeof(HandNinjaDominion));
+            var id = ModelDb.GetId(typeof(LexNinjaDominion));
             if (id != null)
             {
                 var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);
@@ -214,12 +214,12 @@ public class NinjaJiahaoBossEncounter : CharBossEncounterBase<NinjaJiahaoBoss>
     public override string BossNodePath => Core.NinjaArt.MapIconSilhouette;
 
 #if STS2_113
-    /// <summary>恐惧模式的支配（嘉豪的支配：玩家回合结束获得 2 层脆弱）—— 阶段 B 期间借用附属注册的那一只。</summary>
+    /// <summary>恐惧模式的支配：★ v0.2.1555 起统一返回**按幕分层**的「蕾忍的支配」(`LexNinjaDominion`)。</summary>
     public override MegaCrit.Sts2.Core.Models.Dread.DominionModel? GetDominion()
     {
         try
         {
-            var id = ModelDb.GetId(typeof(JiahaoNinjaDominion));
+            var id = ModelDb.GetId(typeof(LexNinjaDominion));
             if (id != null)
             {
                 var dom = ModelDb.GetById<MegaCrit.Sts2.Core.Models.Dread.DominionModel>(id);

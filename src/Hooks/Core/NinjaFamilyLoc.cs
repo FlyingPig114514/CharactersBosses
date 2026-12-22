@@ -45,16 +45,40 @@ internal static class LexNinjaEncounters
         ["NINJA_MU_BOSS_ENCOUNTER.loss"] = "哈姆 哈姆 哈姆的哈贝贝哈姆 哈姆的哈贝贝",
     };
 
+    /// <summary>
+    /// 蕾忍的支配文案。★ v0.2.1555（用户 2026-12-22）：**按幕分层**，而且**只显示当前那一层**
+    /// （用户：「只显示当层的支配，不要把三层的都堆在一起显示」）——
+    /// 由 `NinjaDreadLayers.LayerDescription` 按 `DreadActScaling.ActNumber()` 挑
+    /// `DREAD.NINJA_DOMINION.description_L1 / L2 / L3`。
+    ///
+    /// 另外四个旧模型 id 的 `DREAD.<ID>.description` 保留成**第 1 层**那句（老存档 / 兜底用），
+    /// 因为四个模型的 `Description` 都已经改成按层取上面那三个键。
+    /// </summary>
+    private const string NinjaDominionL1 =
+        "支配：你每打出 2 张攻击牌，就将 1 张「岚刀」加入你的弃牌堆（岚刀不会触发此效果）。";
+
+    private const string NinjaDominionL2 =
+        "支配：战斗开始时，将 1 张「蚊子手」和 1 张「哈姆杀所有」加入你的抽牌堆。";
+
+    private const string NinjaDominionL3 =
+        "支配：在你的回合结束时，获得 1 层脆弱。";
+
     private static readonly Dictionary<string, string> DominionEntries = new(StringComparer.Ordinal)
     {
-        ["DREAD.LEX_NINJA.description"] = "支配：玩家一回合内累计打出 3 张攻击牌时，所有敌人获得 1 点力量。",
-        ["DREAD.LEX_NINJA_DOMINION.description"] = "支配：玩家一回合内累计打出 3 张攻击牌时，所有敌人获得 1 点力量。",
-        ["DREAD.HAND_NINJA.description"] = "支配：玩家的回合开始时，将一张「蚊子手」加入其手牌。",
-        ["DREAD.HAND_NINJA_DOMINION.description"] = "支配：玩家的回合开始时，将一张「蚊子手」加入其手牌。",
-        ["DREAD.MU_NINJA.description"] = "支配：玩家的第一、第二回合开始时，将一张「哈姆杀所有」加入其手牌。",
-        ["DREAD.MU_NINJA_DOMINION.description"] = "支配：玩家的第一、第二回合开始时，将一张「哈姆杀所有」加入其手牌。",
-        ["DREAD.JIAHAO_NINJA.description"] = "支配：玩家的回合结束时，获得 2 层脆弱。",
-        ["DREAD.JIAHAO_NINJA_DOMINION.description"] = "支配：玩家的回合结束时，获得 2 层脆弱。",
+        // ★ 按层取（四个模型通用，见 NinjaDreadLayers.LayerDescription）
+        ["DREAD.NINJA_DOMINION.description_L1"] = NinjaDominionL1,
+        ["DREAD.NINJA_DOMINION.description_L2"] = NinjaDominionL2,
+        ["DREAD.NINJA_DOMINION.description_L3"] = NinjaDominionL3,
+
+        // 兜底（老存档 / 游戏自己按 id 拼键时）
+        ["DREAD.LEX_NINJA.description"] = NinjaDominionL1,
+        ["DREAD.LEX_NINJA_DOMINION.description"] = NinjaDominionL1,
+        ["DREAD.HAND_NINJA.description"] = NinjaDominionL1,
+        ["DREAD.HAND_NINJA_DOMINION.description"] = NinjaDominionL1,
+        ["DREAD.MU_NINJA.description"] = NinjaDominionL1,
+        ["DREAD.MU_NINJA_DOMINION.description"] = NinjaDominionL1,
+        ["DREAD.JIAHAO_NINJA.description"] = NinjaDominionL1,
+        ["DREAD.JIAHAO_NINJA_DOMINION.description"] = NinjaDominionL1,
     };
 
     private static bool _applied;

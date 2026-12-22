@@ -200,7 +200,7 @@ internal static class LexBladeNinjaMechanics
                 if (card == null || card.Owner != player) return;
                 if (card.Type != CardType.Attack) return;
                 NinjaStates.NoteAttack(player);
-                NinjaDominion.NotePlayerAttack(player);      // 恐惧模式的「蕾忍的支配」
+                NinjaDominion.NotePlayerAttack(player, card);   // 恐惧模式的「蕾忍的支配」（1 层要排除岚刀一直切 ⇒ 把牌也传过去）
             }
             catch { /* 计数失败不影响战斗 */ }
         }
