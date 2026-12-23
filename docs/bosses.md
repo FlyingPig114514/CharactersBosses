@@ -67,7 +67,7 @@
 | 观者 1 号 | 神格观 | `WATCHER_DIVINITY` | 你每打出一张牌，观者获得 1 层[g… | `fight WATCHER_DIVINITY_BOSS_ENCOUNTER` |
 | 观者 2 号 | 欧米伽观 | `WATCHER_OMEGA` | 欧米伽改为隔一回合触发 1 次。 | `fight WATCHER_OMEGA_BOSS_ENCOUNTER` |
 | 观者 3 号 | 红蓝观 | `WATCHER_RUSHDOWN` | 每当观者打出 12 张牌，她就会强制… | `fight WATCHER_RUSHDOWN_BOSS_ENCOUNTER` |
-| 蕾忍 1 号 | 厨忍 | `NINJA_CHEF` | 每当蕾忍在拥有格挡时将要失去生命，改… | `fight NINJA_CHEF_BOSS_ENCOUNTER` |
+| 蕾忍 1 号 | 厨忍 | `NINJA_CHEF` | 肯德基：蕾忍进食（打出食物牌）时会获… | `fight NINJA_CHEF_BOSS_ENCOUNTER` |
 | 蕾忍 2 号 | 嘉豪忍 | `NINJA_JIAHAO` | I SEE YOU：每当蕾忍生成牌（… | `fight NINJA_JIAHAO_BOSS_ENCOUNTER` |
 | 蕾忍 3 号 | 砂忍 | `NINJA_SAND` | 沙壁：蕾忍的护身沙层。玩家的攻击牌没… | `fight NINJA_SAND_BOSS_ENCOUNTER` |
 
