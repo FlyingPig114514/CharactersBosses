@@ -358,6 +358,14 @@ public sealed class BossDefinition
     /// </summary>
     public int FixedHpOverride;
 
+    /// <summary>
+    /// ★ v0.2.1595（用户 2026-12-23：「b，开场 700」）：Boss 的**实际**血量 = HpForAct + 涅奥祝福等加成；
+    /// **固定血量的 Boss（FixedHpOverride &gt; 0）一律不加成** —— 厨忍开场就正好 700
+    /// （以前 700+涅奥祝福 480 = 1180）。
+    /// </summary>
+    public int HpForBoss(int act, int bonus)
+        => FixedHpOverride > 0 ? FixedHpOverride : HpForAct(act) + bonus;
+
     public int HpForAct(int act)
     {
         if (FixedHpOverride > 0) return FixedHpOverride;

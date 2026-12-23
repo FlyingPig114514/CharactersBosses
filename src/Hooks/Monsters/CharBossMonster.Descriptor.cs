@@ -153,9 +153,9 @@ public abstract partial class CharBossMonster
     /// </summary>
     internal int VariantHpBonus => Def.VariantHpBonusForAct(ActIndex);
 
-    public override int MinInitialHp => Def.HpForAct(ActIndex) + BlessingHpBonus + VariantHpBonus;
+    public override int MinInitialHp => Def.HpForBoss(ActIndex, BlessingHpBonus + VariantHpBonus);
 
-    public override int MaxInitialHp => Def.HpForAct(ActIndex) + BlessingHpBonus + VariantHpBonus;
+    public override int MaxInitialHp => Def.HpForBoss(ActIndex, BlessingHpBonus + VariantHpBonus);
 
     public override LocString Title => new LocString("monsters", TitleEntry() + ".name");
 
@@ -355,7 +355,7 @@ public abstract partial class CharBossMonster
             var creature = Creature;
             if (creature == null) return;
 
-            int target = Def.HpForAct(ActIndex) + BlessingHpBonus + VariantHpBonus;
+            int target = Def.HpForBoss(ActIndex, BlessingHpBonus + VariantHpBonus);
             if (target <= 0 || creature.MaxHp == target) return;
 
             float ratio = creature.MaxHp > 0 ? (float)creature.CurrentHp / creature.MaxHp : 1f;

@@ -1,3 +1,12 @@
+v0.2.1595 —— 厨忍开场正好 700（固定血量的 Boss 不再叠涅奥的祝福）
+· 用户 2026-12-23：「b，开场 700」。上一版把收口改成「只往上抬」之后，厨忍开场变成了
+  **1180** = 700（固定）+ 480（涅奥的祝福：拾起 120 + 每进一幕 180×2）—— 因为祝福那笔也进了 MinInitialHp/MaxInitialHp。
+· 修法：BossDefinition 新增 HpForBoss(int act, int bonus)：
+  FixedHpOverride > 0 的 Boss（目前只有厨忍）**直接返回固定值、不叠加任何加成**；
+  其余 Boss 照旧 HpForAct + bonus（一个字节都没变）。
+  CharBossMonster 的 MinInitialHp / MaxInitialHp / FixActHp 三处改用它。
+  ⇒ 厨忍开场 700/700，战斗中狂宴/黑字斩斩杀加的上限照样留住（只抬不压）。
+
 v0.2.1594 —— 厨忍最大生命值又变回 548（真凶：角色模型的 StartingHp）
 · 用户 2026-12-23：「怎么第二回合最大生命值又变回 548 了」。
 · mod_log 实证（20:52:57 / 20:53:38 两场）：
