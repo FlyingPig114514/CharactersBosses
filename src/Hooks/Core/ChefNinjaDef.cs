@@ -40,7 +40,7 @@ public static class ChefNinjaDef
     /// <summary>★ v0.2.1389（用户）：厨忍血量**固定 650**
     /// （他带一堆加血上限的遗物（火龙果/草莓/梨子/芒果/布质果实/芙芳蘑菇…），
     /// 还有「狂宴」这张加血上限的牌；以前按作者写的 500 / 进阶 9 的 550 / 恐惧 600）。</summary>
-    public const int FixedHp = 650;
+    public const int FixedHp = 700;
     /// <summary>旧口径的基础血量（仅供 `Hp` 数组占位与日志对照）。</summary>
     public const int BaseHp = FixedHp;
     public const int AscendedHp = FixedHp;

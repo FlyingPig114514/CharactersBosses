@@ -124,7 +124,8 @@ public static class BrewerBossBlockableHpLossPatch
 
             // ★ v0.2.1389（用户）：「给他特殊效果中加上炼药猎同款有格挡时用格挡挡失去生命」
             //   ⇒ **厨忍**也走这一条（只多认这一只，其它 Boss 一个字节都不变）。
-            if (creature.Monster is NinjaChefBoss) return true;
+            // ★ v0.2.1589（用户 2026-12-23 截图）：「移除他特殊效果中可以格挡挡失去生命的部分」
+            //   ⇒ 反向撤掉这一行：厨忍不再拿格挡吃「失去生命」（炼药猎本体一个字都不动）。
 
             // ① 控制台 / 斗蛐蛐按类名点名的那只（TierBossMonsters.Act3.SilentBrewerBoss）
             if (creature.Monster is SilentBrewerBoss) return true;

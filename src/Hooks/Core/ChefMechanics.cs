@@ -879,7 +879,6 @@ internal static class ChefLoc
         //   （描述中直接加一句和炼药猎一样的，在最顶上一行）」⇒ 顶上这一行逐字照炼药猎那句。
         // ★ v0.2.1585：概括句后面补上完整清单（以前只写「会获得对应增益」，百科页看着就是没写全）。
         ["NINJA_CHEF_BOSS.special"] =
-            ChefBlockLine + "\n" +
             "肯德基：蕾忍进食（打出食物牌）时会获得对应增益：\n" + ChefFoodList,
     };
 
@@ -890,7 +889,6 @@ internal static class ChefLoc
         ["CHEF_KFC_POWER.description"] =
             // ★ v0.2.1389：顶上第一行 = 炼药猎同款「有格挡时用格挡挡失去生命」（机制见 BrewerBossBlockableHpLossPatch）
             // ★ v0.2.1585：清单抽成常量 `ChefFoodList`，与 `NINJA_CHEF_BOSS.special` 共用一份，免得两边走样。
-            ChefBlockLine + "\n" +
             "蕾忍进食时会获得对应增益：\n" + ChefFoodList,
         ["CHEF_KELA_POWER.title"] = "蕾克拉",
         ["CHEF_KELA_POWER.name"] = "蕾克拉",
