@@ -131,8 +131,18 @@ internal static class ChefMechanics
     /// </summary>
     private static void EnsureHp(NinjaChefBoss boss, Creature self, ChefState state)
     {
-        if (state.LastHp >= 0) return;                 // 已经在战斗开始时校正过 ⇒ 之后的血量（含击杀加的上限）一律不动
         int target = ChefNinjaDef.HpFor(boss);
+        // ★ v0.2.1594：就算 state 里有上一场的残留（LastHp >= 0），只要现在**低于**固定值也必须抬上去
+        //   —— 否则读档 / 重开一场时会被 FixActHp 的旧值（548）留在那儿不动。
+        if (self.MaxHp < target)
+        {
+            self.SetMaxHpInternal(target);
+            self.SetCurrentHpInternal(target);
+            state.LastHp = target;
+            Log($"血量校正为 {target}（原来 {self.MaxHp}）");
+            return;
+        }
+        if (state.LastHp >= 0) return;                 // 已经校正过 ⇒ 之后的血量（含击杀加的上限）一律不动
         // ★ v0.2.1590（用户 2026-12-23：「他战斗开始时是 700，战斗中获得最大生命值只会更多，
         //   你这在瞎限制什么？」）：**只兜底往上抬，绝不往下压**。
         //   以前是无条件 SetMaxHpInternal(固定值) ⇒ 他带的那 6 件加血上限的遗物（火龙果/草莓/

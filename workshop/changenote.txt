@@ -1,3 +1,19 @@
+v0.2.1594 —— 厨忍最大生命值又变回 548（真凶：角色模型的 StartingHp）
+· 用户 2026-12-23：「怎么第二回合最大生命值又变回 548 了」。
+· mod_log 实证（20:52:57 / 20:53:38 两场）：
+  NINJA_CHEF 幕数=2 血量校正为 548（当前 548） ← 这是 CharBossMonster.FixActHp 干的；
+  厨忍：血量校正为 700  ← 我们自己的收口（而且第二场里这句干脆没出现）。
+· 真凶：BossDefinition.HpForAct 里有一段「读角色模型的 StartingHp」，
+  而蕾忍角色（LexNinja2）的 StartingHp = **548** ⇒ 厨忍的固定血量被它盖掉。
+  另外 EnsureHp 的 if (state.LastHp >= 0) return; 在「上一场状态没清」时会直接跳过，
+  于是「低于固定值就抬上去」这一步轮到不执行。
+· 修法：
+  · BossDefinition 新增 FixedHpOverride（0 = 关），HpForAct 一进来先看它；
+    厨忍在 ChefNinjaDef 里写 FixedHpOverride = FixedHp（700）⇒ 永远固定 700，不看角色基础血量。
+    其它 Boss 一个字节都不动。
+  · ChefMechanics.EnsureHp：把「现在低于固定值 ⇒ 立刻抬到固定值」挪到 LastHp >= 0 那条早退**之前**，
+    陈旧状态再也挡不住补血；抬过之后才走原来的「已校正过就一律不动」（狂宴加的上限照样留住）。
+
 v0.2.1593 —— 修「点继续进游戏黑屏」
 · 用户 2026-12-23：「怎么进游戏后黑屏了」。godot.log 实证（读档那一刻）：
   [ERROR] System.NullReferenceException … at NRunMusicController.UpdateTrack_Patch1(this) ← RunManager.EnterRoomInternal ← RunManager.EnterRoom ← EnterMapPointInternal ← LoadIntoLatestMapCoord ← NGame.LoadRun ← NMainMenu.OnContinueButtonPressedAsync

@@ -159,6 +159,8 @@ public static class ChefNinjaDef
             CharacterType = NinjaTypes.T("LexNinja2") ?? BossDefs.PlaceholderCharacterType,
             // 血量真正由 NinjaChefBoss.MinInitialHp/MaxInitialHp（= HpFor）给，这里只是占位
             Hp = new[] { BaseHp, BaseHp, BaseHp, BaseHp },
+            // ★ v0.2.1594：固定血量 —— 别让「角色模型的 StartingHp（548）」把 700 盖掉
+            FixedHpOverride = FixedHp,
             // 涅奥的祝福 −1 能量上限 ⇒ 实战 2 费
             Energy = new[] { 3, 3, 3, 3 },
             HandSize = new[] { 7, 7, 7, 7 },

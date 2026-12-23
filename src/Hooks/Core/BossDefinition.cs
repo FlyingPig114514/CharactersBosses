@@ -349,8 +349,19 @@ public sealed class BossDefinition
     /// </summary>
     public int[] RelicHpByAct = new int[4];
 
+    /// <summary>
+    /// ★ v0.2.1594（用户 2026-12-23：「怎么第二回合最大生命值又变回 548 了」）：
+    /// **固定血量**的 Boss 用这个字段把「角色基础血量」那条路整个盖掉。
+    /// 起因：HpForAct 里有一段「读角色模型的 StartingHp」——蕾忍角色（LexNinja2）的 StartingHp 是
+    /// **548**，于是厨忍每次进房都被 CharBossMonster.FixActHp 校正成 548，
+    /// 而不是他自己那个固定值（650 / 700）。0 = 不用这个开关（其余 Boss 一个字节都不变）。
+    /// </summary>
+    public int FixedHpOverride;
+
     public int HpForAct(int act)
     {
+        if (FixedHpOverride > 0) return FixedHpOverride;
+
         int idx = Clamp(act, Hp.Length);
         int perAct = Hp.Length > 0 ? Hp[idx] : 0;
         int baseRow = Hp.Length > 0 ? Hp[0] : 0;
