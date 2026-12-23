@@ -930,6 +930,22 @@ public static class BossBgm
     private static bool _fallbackLogged;
 
     /// <summary>曲目事件名 → 原版那首曲子的进度参数名（拿不到返回 null）。</summary>
+    /// <remarks>
+    /// ★★ v0.2.1586（用户 2026-12-23：「辉星储死了怎么也没有胜利音乐」）：
+    ///   这里原来只认 **7 首**（the_kin / queen / kaiser_crab / waterfall_giant / soul_fysh / vantom /
+    ///   ceremonial_beast），另外 5 首落在「没有已知的死亡段落参数 ⇒ 立刻还原原版音乐」那一支
+    ///   ⇒ **打死时没有死亡/胜利段**。辉星储正是其中之一：她（以及无色储 / 抉择储 / 三只观者）
+    ///   这一档用的第 3 幕曲是 `event:/music/act3_boss_aeonglass`（永世沙漏），`DeathParamOf` 认不出它。
+    ///   同一批漏掉的还有 `act1_b_boss_lagavulin_matriarch`（**第一幕那 6 只都用它**：
+    ///   灾厄骨 / 血肉骨 / 奇巧猎 / 蛇咬猎 / 预见观 / 疾风观）、`act2_boss_knowledge_demon`、
+    ///   `act3_boss_test_subject`、`act2_boss_the_insatiable`。
+    ///   参数名逐个来自反编译（各原版 Boss 的 `AfterDeath` 里 `UpdateMusicParameter(...)`）：
+    ///     · `Aeonglass.AfterDeath` → `aeonglass_progress = 5`；
+    ///     · `LagavulinMatriarch.AfterDeath` → `lagavulin_progress = 5`；
+    ///     · `KnowledgeDemon` → `knowledge_demon_progress = 5`；
+    ///     · `TestSubject.AfterDeath` → `test_subject_progress = 5`；
+    ///     · `TheInsatiable.AfterDeath` → `insatiable_progress = ` **10**（唯一不是 5 的，见 <see cref="DeathValueOf"/>）。
+    /// </remarks>
     private static string? DeathParamOf(string? track)
     {
         if (string.IsNullOrEmpty(track)) return null;
@@ -944,7 +960,29 @@ public static class BossBgm
         //   `NCeremonialBeastBgVfx` 在仪式兽倒下时写 `ceremonial_beast_progress = 5`）。
         if (track.EndsWith("act1_boss_vantom", StringComparison.Ordinal)) return "vantom_progress";
         if (track.EndsWith("act1_boss_ceremonial_beast", StringComparison.Ordinal)) return "ceremonial_beast_progress";
+        // ★★ v0.2.1586：把剩下的 5 首补齐（12 个原版 Boss 曲目 -> 12 个参数，一个都不漏）。
+        //   （`soul_fysh` 上面那行 `EndsWith("soul_fysh")` 已经覆盖了 `act1_b_boss_soul_fysh`。）
+        if (track.EndsWith("act3_boss_aeonglass", StringComparison.Ordinal)) return "aeonglass_progress";
+        if (track.EndsWith("act1_b_boss_lagavulin_matriarch", StringComparison.Ordinal)) return "lagavulin_progress";
+        if (track.EndsWith("act2_boss_knowledge_demon", StringComparison.Ordinal)) return "knowledge_demon_progress";
+        if (track.EndsWith("act3_boss_test_subject", StringComparison.Ordinal)) return "test_subject_progress";
+        if (track.EndsWith("act2_boss_the_insatiable", StringComparison.Ordinal)) return "insatiable_progress";
         return null;
+    }
+
+    /// <summary>
+    /// 这一首曲子的「死亡段落」要写几（默认 5）。
+    /// ⚠ 例外：`TheInsatiable.AfterDeath` 写的是 **10f**（不是 5f）—— 照着原版写，别一律写 5。
+    /// </summary>
+    private static float DeathValueOf(string? track)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(track) &&
+                track!.EndsWith("act2_boss_the_insatiable", StringComparison.Ordinal)) return 10f;
+        }
+        catch { /* 忽略 */ }
+        return DeathProgress;
     }
 
     /// <summary>最后一只 Boss 倒下：给曲目发「死亡段落」，放完再还原原版音乐。</summary>
@@ -953,11 +991,12 @@ public static class BossBgm
         try
         {
             string? param = DeathParamOf(_playing);
-            if (param != null && SetParam(param, DeathProgress))
+            float deathValue = DeathValueOf(_playing);
+            if (param != null && SetParam(param, deathValue))
             {
                 _deathPlaybackScheduled = true;
                 _deathPendingRestore = true;
-                Logger.Log($"[CharBoss] BGM：{reason} ⇒ 给「{param}」发死亡段落 {DeathProgress}" +
+                Logger.Log($"[CharBoss] BGM：{reason} ⇒ 给「{param}」发死亡段落 {deathValue:0.#}" +
                            $"（原版 Boss 死亡就是这么放的；**等玩家离开这个房间**再还原原版音乐，" +
                            $"{DeathPlaybackSeconds:0.#} 秒兜底）（{DescribeState()}）");
                 ScheduleRestore(DeathPlaybackSeconds);

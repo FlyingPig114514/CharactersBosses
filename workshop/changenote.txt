@@ -1,3 +1,20 @@
+v0.2.1586 —— 辉星储（以及另外几档）死了没有胜利音乐
+· 用户：「辉星储死了怎么也没有胜利音乐」。
+· 根因：我们的「胜利音乐」= 给正在放的那首原版 Boss 曲写**死亡段落参数**（<boss>_progress = 5，
+  原版 Boss 倒下时就是这么放的）。可 BossBgm.DeathParamOf 只认 **7 首**曲目，
+  辉星储这一档放的是 event:/music/act3_boss_aeonglass（永世沙漏）—— 认不出来
+  ⇒ 走「没有已知的死亡段落参数 ⇒ 立刻还原原版音乐」⇒ 听感就是小怪战结束那种淡出。
+· 同一批漏掉的还有：
+  · ct1_b_boss_lagavulin_matriarch（乐加维林族母）—— **第一幕那 6 只都用它**
+    （灾厄骨 / 血肉骨 / 奇巧猎 / 蛇咬猎 / 预见观 / 疾风观）；
+  · ct3_boss_aeonglass（永世沙漏）—— 辉星储 / 无色储 / 抉择储 / 神格观 / Ω观 / 疾风观(三层)；
+  · ct2_boss_knowledge_demon、ct3_boss_test_subject、ct2_boss_the_insatiable。
+· 参数名全部逐个反编译核对（各原版 Boss 的 AfterDeath）：
+  Aeonglass.AfterDeath → aeonglass_progress = 5、LagavulinMatriarch.AfterDeath → lagavulin_progress = 5、
+  KnowledgeDemon → knowledge_demon_progress = 5、TestSubject.AfterDeath → test_subject_progress = 5、
+  TheInsatiable.AfterDeath → insatiable_progress = **10**（唯一不是 5 的，已按曲目区分）。
+· 现在 12 首原版 Boss 曲目 → 12 个死亡段落参数，一个都不漏（日志会打出实际写的参数名与数值）。
+
 v0.2.1585 —— 厨忍的「特殊效果」在百科页/悬浮预览里没写全
 · 用户：「厨忍的特殊效果在 wiki 上怎么没写全？」—— 百科页上只有两行：
   「每当蕾忍在拥有格挡时将要失去生命，改为使用等量格挡抵消伤害。」＋「肯德基：蕾忍进食（打出食物牌）时会获得对应增益。」
