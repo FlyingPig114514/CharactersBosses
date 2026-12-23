@@ -1553,6 +1553,14 @@ public static class BossDamagePredictor
         => FinalDamageFor(card?.Owner?.Creature, card, baseDamage, target);
 
     /// <summary>
+    /// ★★ v0.2.1599：允许**牌面基数为 0** 也照跑整条管道（默认的 <see cref="FinalDamage"/> 会直接返回 0）。
+    /// 只为厨忍的「暗魂影术·黑字斩」开：它的 `CanonicalVars` 是 `DamageVar(0)` + `NinjutsuVar(3)`，
+    /// 每段真实伤害就只有「0 + 力量）那一部分 ⇒ 不让管道跑，预览永远是 0。
+    /// </summary>
+    public static int FinalDamage(CardModel card, int baseDamage, Creature? target, bool allowZeroBase)
+        => FinalDamageFor(card?.Owner?.Creature, card, baseDamage, target, allowZeroBase);
+
+    /// <summary>
     /// 同上，但**显式指定 dealer / cardSource**（可以没有 cardSource）。
     ///
     /// 用途：小刀那一路（`BossIntentBuilder.ShivDamagePerHit`）既要吃她的力量/虚弱、也要吃**目标易伤**，
@@ -1562,9 +1570,11 @@ public static class BossDamagePredictor
     /// ★ v0.2.365（用户 2026-11-04：「玩家有易伤，刀刃之舞应该显示 6×3 而非 4×3」）：
     ///   以前小刀只要拿不到卡实例就**直接返回牌面值**（4）⇒ 易伤、力量、虚弱全丢。
     /// </summary>
-    public static int FinalDamageFor(Creature? dealer, CardModel? cardSource, int baseDamage, Creature? target)
+    public static int FinalDamageFor(Creature? dealer, CardModel? cardSource, int baseDamage, Creature? target,
+                                     bool allowZeroBase = false)
     {
-        if (baseDamage <= 0) return 0;
+        // ★★ v0.2.1599：`allowZeroBase` 见上面 `FinalDamage(…, allowZeroBase)` 的说明（黑字斩的牌面就是 0）。
+        if (baseDamage <= 0 && !allowZeroBase) return 0;
         try
         {
             var combat = dealer?.CombatState ?? target?.CombatState ?? cardSource?.Owner?.Creature?.CombatState;

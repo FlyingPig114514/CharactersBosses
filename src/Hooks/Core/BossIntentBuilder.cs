@@ -790,7 +790,47 @@ public static class BossIntentBuilder
             bool canCast = NinjutsuCastable(card);
             hits = canCast ? 3 : 0;
             if (!canCast) damage = 0;
-            Logger.Log($"[CharBoss] 黑字斩意图：蕾克拉 {(canCast ? "够" : "不够")} ⇒ {(canCast ? $"3 段 × {damage}" : "0 段 / 0 伤害")}");
+            // ★★ v0.2.1599（实测结论，见 HANDOVER-chef-darksoulcut-intent §4）：
+            //   LexNinja2 的 `DarkSoulCut.CanonicalVars` 是 `DamageVar(0)` + `NinjutsuVar(3)`
+            //   （卡面文本渲染出来就是「忍术3：造成**0**点伤害3次」）⇒ `damage` 恒 0，
+            //   每段真实伤害只有「0 + 力量（含辣翅给的临时力量）」那一部分（实测 T4：力量 11 × 易伤 1.5 = 16）。
+            //   而下面那条 `if (damage > 0)` 的分派会把 damage=0 的牌整条漏掉 ⇒ 只剩
+            //   `intents.Count == 0` 的兜底 `SingleAttackIntent(1)`，再被原版管道加一次力量
+            //   ⇒ 屏幕上就是「单段 10」（用户报的正是它）。所以这里自己建 3 段意图，
+            //   数值仍走原版伤害管道（允许 0 基数，见 `FinalDamage(…, allowZeroBase)`）。
+            if (canCast && damage <= 0)
+            {
+                // ★ v0.2.1599：多人「这张牌打的是别人 ⇒ 对本地玩家显示 0」照主分派那条同一个口径
+                //   （主分派只对 damage > 0 生效，我们这条 damage 恒 0，得自己判）。
+                if (aimedElsewhere)
+                {
+                    intents.Add(new RawAttackIntent(0));
+                }
+                else
+                {
+                    int darkHits = 3 * plays;
+                    intents.Add(new LiveMultiAttackIntent((targets, owner) =>
+                    {
+                        var victim = FirstPlayerTarget(targets) ?? owner;
+                        int perHit = ViewDamage(card, 0, victim, allowZeroBase: true);
+                        return (Math.Max(0, perHit), darkHits);
+                    }));
+                }
+            }
+            else if (!canCast)
+            {
+                // 蕾克拉不够 ⇒ `if (NinjutsuCard.Ninjutsu(play))` 整段跳过，一段都不打
+                // ⇒ 意图按 0 伤害画（不画的话下面 `intents.Count == 0` 的兜底会补一条
+                //   `SingleAttackIntent(1)`，再被原版管道加一次力量，看起来像「还能打」）。
+                intents.Add(new RawAttackIntent(0));
+            }
+            if (_darkSoulLogs++ < 8)
+            {
+                Logger.Log($"[CharBoss] 黑字斩意图：蕾克拉 {(canCast ? "够" : "不够")}" +
+                           $"（忍术代价 {Core.NinjaKela.NinjutsuCost(card)} / 现有 {Core.NinjaKela.ReadKela(card.Owner)}）" +
+                           $" ⇒ {(canCast ? $"3 段 × {damage}（牌面基数，实际走 3 段 × 0+力量 的现算意图）" : "0 段 / 0 伤害")}" +
+                           $"；变量=[{DescribeVars(card)}]");
+            }
         }
 
         int miseryPerHit = MiserySleightPerHit(card);
@@ -2714,6 +2754,8 @@ public static class BossIntentBuilder
 
     /// <summary>灾厄意图的日志计数器。</summary>
     private static int DoomIntentLogs;
+    /// <summary>★ v0.2.1598：黑字斩（厨忍）意图诊断的日志计数器（最多 8 条）。</summary>
+    private static int _darkSoulLogs;
     /// <summary>「姿态诊断」已打条数（上限 40；只在姿态倍率 &gt; 1 时递增）。</summary>
     private static int WatcherStanceDiagLogs;
     /// <summary>Ω观「点穴 / 欧米伽」意图日志（最多 14 条）。</summary>
@@ -3087,9 +3129,10 @@ public static class BossIntentBuilder
         return 0;
     }
 
-    private static int ViewDamage(CardModel? card, int baseDamage, Creature? victim)
+    private static int ViewDamage(CardModel? card, int baseDamage, Creature? victim, bool allowZeroBase = false)
     {
-        int v = Core.InterceptPreview.ViewDamage(card, baseDamage, victim, card != null && IsAoE(card));
+        int v = Core.InterceptPreview.ViewDamage(card, baseDamage, victim,
+                                                card != null && IsAoE(card), allowZeroBase);
 
         // ★★ v0.2.953（2026-11-25 用户：「蛇眼猎第五回合开跟踪的时候，如果被她锁定的玩家身上有虚弱，
         //   该玩家的伤害预览并不会提前增加 50%」）：

@@ -91,7 +91,11 @@ public static class InterceptPreview
     /// <param name="baseDamage">牌面基础值（不喂最终值，管道只跑一次）。</param>
     /// <param name="bossVictim">Boss 本来要打的那个人（我们的意图代码算出来的）。</param>
     /// <param name="isAoE">是不是群攻（`TargetType.AllEnemies`）。</param>
-    public static int ViewDamage(CardModel? card, int baseDamage, Creature? bossVictim, bool isAoE)
+    /// <param name="allowZeroBase">
+    /// ★ v0.2.1599：牌面基数就是 0 的牌（厨忍「暗魂影术·黑字斩」）也要跑管道，否则每段永远是 0。
+    /// </param>
+    public static int ViewDamage(CardModel? card, int baseDamage, Creature? bossVictim, bool isAoE,
+                                 bool allowZeroBase = false)
     {
         try
         {
@@ -107,15 +111,15 @@ public static class InterceptPreview
                 int covered = LocalCoverCount(combat);
                 if (covered > 0)
                 {
-                    int mine = BossDamagePredictor.FinalDamage(card, baseDamage, local);
+                    int mine = BossDamagePredictor.FinalDamage(card, baseDamage, local, allowZeroBase);
                     return isAoE ? Math.Max(0, mine) * (1 + covered) : Math.Max(0, mine);
                 }
             }
 
             // ③ 普通：原样
-            return BossDamagePredictor.FinalDamage(card, baseDamage, bossVictim);
+            return BossDamagePredictor.FinalDamage(card, baseDamage, bossVictim, allowZeroBase);
         }
-        catch { return BossDamagePredictor.FinalDamage(card, baseDamage, bossVictim); }
+        catch { return BossDamagePredictor.FinalDamage(card, baseDamage, bossVictim, allowZeroBase); }
     }
 
     private static ICombatState? CombatOf(CardModel? card, Creature? creature)

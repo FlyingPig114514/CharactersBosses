@@ -2783,6 +2783,19 @@ public abstract partial class CharBossMonster : MonsterModel
         Logger.Log($"[CharBoss] PLAY {play.Card.Id.Entry} (cost {play.Cost}) self={GetType().Name}(side={SafeSide(Creature)}) -> {DescribePlayer(target)}" +
                    $"（hp={target.CurrentHp} side={SafeSide(target)}）");
 
+        // ★★ v0.2.1598 诊断（交接 §4）：黑字斩真正**出手那一刻**牌上变量是多少 ——
+        //   反编译 `OnPlay` 是 `CommonActions.CardAttack(card, play, 3)`，每段伤害取自 `DynamicVars.Damage.BaseValue`。
+        //   意图期读到的是 0（见 `黑字斩诊断`），这里看出手时是不是还是 0，就能确定「9」是不是在这两步之间写进来的。
+        try
+        {
+            if (play.Card != null && string.Equals(play.Card.GetType().Name, "DarkSoulCut", StringComparison.Ordinal))
+            {
+                Logger.Log($"[CharBoss] 黑字斩出手：{Core.BossIntentBuilder.DescribeVars(play.Card)}" +
+                           $" 她力量={Creature?.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>() ?? 0}");
+            }
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 黑字斩出手诊断失败: " + e.Message); }
+
         // 出牌动画（用户 2026-11-08：「卡牌没有正确的打出动画」）：把这一格从手牌栏里摘出来飞向目标。
         // 只能在**真的出手这一刻**做 —— 回合结束时 Plan 已清空，Rebuild 那时只能看到「牌少了一张」。
         try { CharacterBosses.UI.BossHandUi.PanelFor(this)?.PlayCardFx(play.Card, target); }

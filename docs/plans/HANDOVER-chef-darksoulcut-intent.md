@@ -1,7 +1,8 @@
 # 交接：厨忍「暗魂影术·黑字斩」的**意图预览**还没改对（v0.2.1597 之后）
 
 > 写于 2026-12-23，给新会话的**唯一入口**。本轮上下文已用尽，只差这一件事没做完。
-> 当前装机版本 **v0.2.1597**，最新本地提交 `e378fe8`（没有上传、没有 push）。
+> 当前装机版本 **v0.2.1599**（§4 已在 v0.2.1599 做完，结论见 **§9**；§8 的 BGM 评估见 **§10**，还没动代码）。
+> 上一版装机 v0.2.1597，本地提交 `e378fe8`（没有上传、没有 push）。
 
 ## 1. 用户要什么（原话）
 
@@ -120,11 +121,52 @@ GET  同上                                          → 状态 JSON（state_typ
   截图用 `PrintWindow`；**改完必须 `install-mod.bat` 并确认 `[verify] 3 份实现的版本串都是 vX.Y.ZZZZ OK`**；
   注释只写「为什么+版本号」；改完要在汇报里说明「没做什么」）。
 
+## 9. ✅ §4 已做完（v0.2.1599，2026-12-23 续）
+
+**结论（把 §1~§3 的猜测全推翻了）：卡面上那个「9」不存在。**
+
+- 反编译 + 实机双证：`DarkSoulCut.CanonicalVars = DamageVar(0) + NinjutsuVar(3)`，
+  游戏里把这张牌塞进手里看文本是「忍术3：造成**0**点伤害3次」（`console card LEX_NINJA2_CARD_DARK_SOUL_CUT` 后用 MCP 读手牌 description）。
+  意图期 / 出手期读到的 `Damage` 都是 0（v0.2.1598 的 `黑字斩出手：… [Damage=0,RenShu=3] 她力量=11`）。
+- 屏幕上那个「10 单段」= **兜底的 `SingleAttackIntent(1)` 再被原版管道加一次力量**
+  （`intents.Count == 0` 那条兜底，因为 `damage == 0` 被主分派 `if (damage > 0)` 整条漏掉）。
+- 真实伤害 = 3 段 × `(0 + 力量)`，实测 T4（力量 11、目标易伤）`效果追踪 HP Silent −16.5` ×3 ⇒ 16。
+- 修法：`BossIntentBuilder` 的 `DarkSoulCut` 分支在 `canCast && damage <= 0` 时**自己建
+  `LiveMultiAttackIntent`**（3×plays 段），数值走 `ViewDamage(card, 0, victim, allowZeroBase: true)`
+  → 新加的 `FinalDamageFor(..., allowZeroBase)` / `InterceptPreview.ViewDamage(..., allowZeroBase)`
+  （原来 `baseDamage <= 0` 直接 return 0）；蕾克拉不够时挂 `RawAttackIntent(0)`（0 段 0 伤害，别让兜底再编一条）。
+- 实机验证（v0.2.1599，`console fight NINJA_CHEF_BOSS_ENCOUNTER` 打到第 4 回合）：
+  `手牌栏意图行：…DARK_SOUL_CUT → [LiveMultiAttackIntent(9×3)]`（那一刻力量 6、玩家易伤 ⇒ 9），
+  意图状态机图 T4/T8 从 `Attack 1` 变成 `Attack×3`；出手后 `效果追踪 −16.5×3` 与预览口径一致。
+- 多人「打的是别人 ⇒ 显示 0」那条也在这支里自己判（主分派只对 `damage > 0` 生效）。
+
 ## 8. 仍未处理的其它坑（用户已知，未催）
 
 - `queen_progress = 5` / `insatiable_progress = 5` 离线渲染**同样没反应**（女王那三档：炼药猎/易伤战/养手骨）。
   要不要也改借嘉豪那一声？—— 已问用户，未答。
+  **2026-12-23 已实测**（`.tmp\fmod-probe.py`，用 `D:\AI\acestep\.venv\Scripts\python.exe`，系统 python 没 numpy）：
+  · `queen_progress`：写 **1** 才会变（−32 → −24 dB，一阶段那段更响）；**2 和 5 与不写逐段相同**
+    ⇒ 不仅死亡段没有，连我们 `queen_progress=2`（瓶中精灵救下炼药猎）也是个空写。
+  · `insatiable_progress`：写 5 与不写相同；写 **10** 是「循环 5 秒左右渐弱到静音」
+    （−20 → −120 dB），**没有新乐句** —— 和永世沙漏同类。方案等用户拍板（见 §10）。
 - 乐加维林族母的 `0` 是「沉睡」段（−55 dB 极轻）⇒ 播它时几乎听不见。
 - 三首自制胜利音乐（`.dist\victory-stings\`，10.5–12.5 s）尚未接进模组；原版三条共用 stinger 都是 **13.65 s**。
 - `STS2_MCP.shop_purchase` 停用（0.115 商店 API 变了）。
 - 工坊 / GitHub Release 仍停在 **v0.2.1576**（本会话按「不上传」只做本地）。
+
+## 10. 待用户拍板的方案：queen / insatiable 的「死亡段」（**还没改代码**）
+
+实测见 §8。建议（两条都要用户点头才动手）：
+
+1. **`act3_boss_queen` 加进 `BossBgm.HasOwnDeathSection` 的「没有可听收尾段」名单**
+   （和永世沙漏、乐加维林族母同一支）⇒ 打死时直接借嘉豪忍那一声
+   （`TryPlayVantomVictorySting` = `act1_boss_vantom` + `vantom_progress=5`，用户已认可的路）。
+   受影响遭遇 4 个：`SILENT_BREWER_BOSS_ENCOUNTER` / `IRONCLAD_VULN_BOSS_ENCOUNTER` /
+   `NECROBINDER_OSTY_BOSS_ENCOUNTER`，以及第 3 幕的默认兜底。
+2. **`act2_boss_the_insatiable`（无厌沙虫）同样借嘉豪那一声**
+   —— 它的 10 只是「渐弱到静音」，和永世沙漏同类；照 v0.2.1587 的判据（只淡出、没有新乐句）就该借。
+   ⚠ 若用户更想保留原版口径（写 10、听淡出），那 `DeathValueOf` 的 10 必须留着别改成 5。
+3. 顺带：`queen_progress=2`（`瓶之精灵救下炼药猎` 那条，BossBgm 里那行日志说「女王二阶段音乐」）
+   实测也是空写 —— 三个选项：(a) 留着（无害，日志照打）、(b) 改成借一段真会变的参数值（1）、(c) 删掉。
+   我倾向 (c) 删掉，别留一个听起来生效其实没效果的写点。
+
