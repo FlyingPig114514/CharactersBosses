@@ -930,7 +930,7 @@ public static class BossScriptPlanner
         //   ⚠ 疯狂进食（FeedingFrenzy，+1 力量）**已经**被上面的通用规则算过了（v0.2.340），
         //     这里不再重复算它。
         {
-            int flex = FlexPotionStrengthOf(card);
+            int flex = BossDamagePredictor.FlexPotionStrengthOf(card);   // ★ v0.2.1600：挪去 `BossDamagePredictor` 共用
             if (flex > 0)
             {
                 inTurnStrength += flex * echoPlayCount;
@@ -1863,22 +1863,9 @@ public static class BossScriptPlanner
         catch { return 0; }
     }
     /// <summary>
-    /// ★ v0.2.1592：这张牌会给多少**临时力量**（FlexPotionPower，辣翅那种）。
-    /// 读牌上的 Power&lt;FlexPotionPower&gt; 动态变量，名字两种写法都试。
+    /// ★ v0.2.1592 / v0.2.1600：这张牌会给多少**临时力量**（`FlexPotionPower`，辣翅那种）。
+    /// 实现已挪到 <see cref="BossDamagePredictor.FlexPotionStrengthOf"/>，让「重算」和「撤回」也能用同一把尺子。
     /// </summary>
-    private static int FlexPotionStrengthOf(CardModel? card)
-    {
-        try
-        {
-            if (card == null) return 0;
-            foreach (var n in new[] { "FlexPotionPower", "FlexPotion" })
-            {
-                if (card.DynamicVars.TryGetValue(n, out var v) && v != null)
-                    return Math.Max(0, v.IntValue);
-            }
-        }
-        catch { /* 读不到就当 0 */ }
-        return 0;
-    }
+    private static int FlexPotionStrengthOf(CardModel? card) => BossDamagePredictor.FlexPotionStrengthOf(card);
 
 }

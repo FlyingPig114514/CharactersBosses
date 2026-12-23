@@ -1194,10 +1194,38 @@ public static class BossDamagePredictor
     public static int StrengthGainOfPlanned(CardModel card, Monsters.CharBossMonster? boss)
     {
         int gain = StrengthGainOf(card);
+        // ★★ v0.2.1600（用户 2026-12-23：「黑字斩的预览没算辣翅给的临时力量」）：
+        //   辣翅（LexNinja2 `SpicyChicken`）给的是 `FlexPotionPower`（**临时**力量），
+        //   它的变量名不是 `Strength` / `StrengthPower` ⇒ 上面的 `StrengthGainOf` 认不出。
+        //   以前只在「规划期」（`BossScriptPlanner.inTurnStrength`）单独补了一刀
+        //   ⇒ 一旦走「她回合开始 / 出牌期」那两条**重算**路（它们用本函数），预补又被抹回 0，
+        //   于是玩家看到的是「9×3」，实打 16×3（力量 6 + 临时 5，再 ×易伤 1.5）。
+        //   现在并进这个共同入口 ⇒ 规划期 / 重算期 / 打出去后的「撤回」三处同一把尺子
+        //   （撤回变准了才不会双算：辣翅真打出去之后临时力量已经在身上，预补必须撤掉）。
+        gain += FlexPotionStrengthOf(card);
         gain += DiscardReturnStrengthOf(card, boss);
         gain += PrintStrengthOf(card, boss);
         gain += FocusToStrengthOf(card, boss);   // 能力机：本回合还没打出的加集中牌 ⇒ 等量力量
         return gain;
+    }
+
+    /// <summary>
+    /// ★ v0.2.1600：这张牌会给多少**临时力量**（`FlexPotionPower`，辣翅那种）。
+    /// 读牌上的 `Power&lt;FlexPotionPower&gt;` 动态变量，两种写法都试（原为 `BossScriptPlanner` 私有，挪过来共用）。
+    /// </summary>
+    public static int FlexPotionStrengthOf(CardModel? card)
+    {
+        try
+        {
+            if (card == null) return 0;
+            foreach (var n in new[] { "FlexPotionPower", "FlexPotion" })
+            {
+                if (card.DynamicVars.TryGetValue(n, out var v) && v != null)
+                    return Math.Max(0, v.IntValue);
+            }
+        }
+        catch { /* 读不到就当 0 */ }
+        return 0;
     }
 
     /// <summary>

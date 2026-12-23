@@ -809,12 +809,40 @@ public static class BossIntentBuilder
                 else
                 {
                     int darkHits = 3 * plays;
+                    // ★★ v0.2.1600（用户 2026-12-23：「预览显示 9×3、实际 16×3 —— 没算辣翅的临时力量」）：
+                    //   牌面基数恒 0 ⇒ 主分派那句 `damage += strengthBonus` 从来没执行到这张牌上
+                    //   （那一整块都关在 `if (damage > 0)` 里），于是「本回合还没到账的力量」
+                    //   （辣翅的临时力量 5 点 / 手里剑 / 跨回合力量账…）全被丢了 ⇒ 只按她此刻的
+                    //   力量 6 算出 9（（0+6）×易伤1.5）。这里把 `strengthBonus` 当**基数**喂进管道
+                    //   （管道之后再叠她此刻的真实力量、易伤同理只乘一次）。
+                    int darkPendingAtPlan = Math.Max(0, strengthBonus);
+                    // ⚠ `basePerHit`（= 原版 `AttackIntent.DamageCalc`）也要给「牌面 + 预补」这一个数：
+                    //   原版 `MultiAttackIntent.GetIntentLabel` / 第三方（随机数预测、薄荷尖塔）
+                    //   都是读 `GetSingleDamage` → `DamageCalc` + 原版管道的（v0.2.1254 那条口径）。
+                    //   传 -1/0 的话我们自己 `ToString()`/诊断日志里看到的还是「9×3」。
+                    int darkBase = Math.Max(0, damage + darkPendingAtPlan);
                     intents.Add(new LiveMultiAttackIntent((targets, owner) =>
                     {
                         var victim = FirstPlayerTarget(targets) ?? owner;
-                        int perHit = ViewDamage(card, 0, victim, allowZeroBase: true);
+                        // ★ v0.2.1601：**预补要按「渲染那一刻」算**，不能把构造时那个数直接喂进去 ——
+                        //   玩家回合规划出来的那个意图对象，会一直留到下次重算；而辣翅真的打出后
+                        //   她的 `StrengthPower` 已经是 11（6 + 临时 5），预补那 5 点却要等 `PlayOne`
+                        //   整张牌结算完才撤回 ⇒ 这一瞬间是「5 + 11 = 16 → ×易伤 = 24」而不是 16
+                        //   （实测 23:28:51 那条 `牌面 5 → 24`）。
+                        //   `FlexPotionPower` 是 `TemporaryStrengthPower`（只存在这一回合）⇒ 每次渲染都把
+                        //   「她身上已经到账的临时力量」从预补里扣掉：没到账时扣 0（规划期照样 +5），
+                        //   到账后扣满（不双算），别的来源（疯狂进食 / 手里剑…）不受影响。
+                        int flexOnHer = 0;
+                        try
+                        {
+                            flexOnHer = Math.Max(0, card.Owner?.Creature?
+                                .GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.FlexPotionPower>() ?? 0);
+                        }
+                        catch { flexOnHer = 0; }
+                        int pending = Math.Max(0, darkPendingAtPlan - flexOnHer);
+                        int perHit = ViewDamage(card, pending, victim, allowZeroBase: true);
                         return (Math.Max(0, perHit), darkHits);
-                    }));
+                    }, darkBase));
                 }
             }
             else if (!canCast)
@@ -828,7 +856,7 @@ public static class BossIntentBuilder
             {
                 Logger.Log($"[CharBoss] 黑字斩意图：蕾克拉 {(canCast ? "够" : "不够")}" +
                            $"（忍术代价 {Core.NinjaKela.NinjutsuCost(card)} / 现有 {Core.NinjaKela.ReadKela(card.Owner)}）" +
-                           $" ⇒ {(canCast ? $"3 段 × {damage}（牌面基数，实际走 3 段 × 0+力量 的现算意图）" : "0 段 / 0 伤害")}" +
+                           $" ⇒ {(canCast ? $"3 段 × {damage}（牌面基数）+ 本回合未到账力量 {strengthBonus}" : "0 段 / 0 伤害")}" +
                            $"；变量=[{DescribeVars(card)}]");
             }
         }
