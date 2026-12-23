@@ -903,7 +903,16 @@ internal static class ChefLoc
         //   `角色 · 设计名（第N幕）`（和 zhs/encounters.json 里 `静默猎手 · 刀猎（第三幕）` 同一格式）。
         ["NINJA_CHEF_BOSS_ENCOUNTER.title"] = "蕾忍 · 厨忍（第三幕）",
         ["NINJA_CHEF_BOSS_ENCOUNTER.description"] = "蕾忍端着盘子，说这顿他请。",
-        ["NINJA_CHEF_BOSS_ENCOUNTER.loss"] = "{character}被蕾忍用食物淹没。",
+        // ★ v0.2.1588（用户 2026-12-23）：死亡提示改成「{角色}被蕾忍做成了{食物}。」——
+        //   和塔罗愚那套一个玩法：**角色 → 这道菜**（对应表在 `Patches.BossLossMessagePatches.FoodFor`）。
+        //   被「狂宴 / 暗魂影术·黑字斩」斩杀时，尾巴再加一句「并被他端上了餐桌。」（`…loss_food_cooked`）。
+        //   `{food}` 是运行期填进去的（`LocString.Add("food", …)`），所以只能由我们的补丁挑 key；
+        //   这里保留旧的 `.loss` / `.loss_cooked` 当兜底（补丁万一没装上时仍显示一句人话）。
+        ["NINJA_CHEF_BOSS_ENCOUNTER.loss"] = "{character}被[gold]蕾忍[/gold]用食物淹没。",
+        ["NINJA_CHEF_BOSS_ENCOUNTER.loss_food"] =
+            "{character}被[gold]蕾忍[/gold]做成了[gold]{food}[/gold]。",
+        ["NINJA_CHEF_BOSS_ENCOUNTER.loss_food_cooked"] =
+            "{character}被[gold]蕾忍[/gold]做成了[gold]{food}[/gold]，并被他端上了餐桌。",
         ["NINJA_CHEF_BOSS_ENCOUNTER.loss_cooked"] = "{character}竟成为了厨师长的食材。",
     };
 

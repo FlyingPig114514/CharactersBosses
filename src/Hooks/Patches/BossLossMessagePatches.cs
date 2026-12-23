@@ -123,30 +123,58 @@ public static class BossLossMessageKillerPatch
             if (!string.Equals(entry, "NINJA_CHEF_BOSS_ENCOUNTER", StringComparison.Ordinal)) return;
             if (!BossKillerTracker.IsDeathCombat(encounter.Id)) return;
 
+            // ★ v0.2.1588（用户 2026-12-23）：死亡提示统一改成
+            //   `{角色}被[gold]蕾忍[/gold]做成了[gold]{食物}[/gold]。`
+            //   —— 和塔罗愚（`FOOL_*.loss_tarot` = 「成为了愚者牌组中新的{Card}」）同一个玩法：
+            //   **角色 → 这道菜**（表在下面 `FoodFor`）。原来那句「被食物淹没」不再用了。
+            //   被「狂宴 / 暗魂影术·黑字斩」斩杀时尾巴再加一句「并被他端上了餐桌。」
             string? cardType = BossKillerTracker.KillerCardTypeOf(character);
-            if (cardType == null)
+            bool cooked = string.Equals(cardType, "Feed", StringComparison.Ordinal)
+                          || string.Equals(cardType, "DarkSoulCut", StringComparison.Ordinal);
+
+            string key = entry + (cooked ? ".loss_food_cooked" : ".loss_food");
+            if (!LocString.Exists("encounters", key))
             {
-                Logger.Log("[CharBoss] 厨忍败北提示：最后一下没有凶手牌（灼伤/虚空这类持续伤害）⇒ 保持普通那句");
-                return;
-            }
-            if (!string.Equals(cardType, "Feed", StringComparison.Ordinal)
-                && !string.Equals(cardType, "DarkSoulCut", StringComparison.Ordinal))
-            {
-                Logger.Log($"[CharBoss] 厨忍败北提示：凶手牌 = {cardType}（不是狂宴 Feed / 黑字斩 DarkSoulCut）⇒ 保持普通那句");
+                Logger.Log($"[CharBoss] 厨忍死亡提示：没有 {key} 这个键（本地化没装上？）⇒ 保持原句");
                 return;
             }
 
-            var cooked = new LocString("encounters", "NINJA_CHEF_BOSS_ENCOUNTER.loss_cooked");
-            character.AddDetailsTo(cooked);
-            try { cooked.Add("encounter", encounter.Title); } catch { /* 拿不到标题就不加 */ }
+            var message = new LocString("encounters", key);
+            character.AddDetailsTo(message);
+            string food = FoodFor(character);
+            try { message.Add("food", food); } catch { /* 填不进菜名就照原样 */ }
+            try { message.Add("encounter", encounter.Title); } catch { /* 拿不到标题就不加 */ }
 
-            result = cooked;
-            Logger.Log($"[CharBoss] 厨忍败北彩蛋：凶手牌 = {cardType} ⇒ 换成「厨师长的食材」那句");
+            result = message;
+            Logger.Log($"[CharBoss] 厨忍死亡提示：{entry} + 角色 {character?.Id.Entry} ⇒ 做成了「{food}」" +
+                       (cooked ? $"（凶手牌 = {cardType} ⇒ 追加「并被他端上了餐桌。」）" : ""));
         }
         catch (Exception e)
         {
-            Logger.Log("[CharBoss] 厨忍败北彩蛋处理失败（忽略）: " + e.Message);
+            Logger.Log("[CharBoss] 厨忍死亡提示处理失败（忽略）: " + e.Message);
         }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1588（用户 2026-12-23）：「与塔罗愚类似，**角色与食物相对应**」——
+    /// 厨忍把人做成哪道菜。按角色**类型名 / entry** 认（不硬编码 LexNinja2 的 entry，
+    /// 那一串在附属包里的写法改过好几回）：认不出来的一律 = 辣翅（= 观者及其他）。
+    /// </summary>
+    private static string FoodFor(CharacterModel? character)
+    {
+        string blob = string.Empty;
+        try { blob += " " + (character?.Id?.Entry ?? string.Empty); } catch { /* 忽略 */ }
+        try { blob += " " + (character?.GetType().FullName ?? string.Empty); } catch { /* 忽略 */ }
+        blob = blob.ToUpperInvariant();
+
+        if (blob.Contains("IRONCLAD")) return "蓬莱罐头";          // 铁甲战士
+        if (blob.Contains("SILENT")) return "勒里酥";              // 静默猎手
+        if (blob.Contains("REGENT")) return "好荔枝";              // 储君
+        if (blob.Contains("NECROBINDER")) return "咸鱼回转";       // 亡灵契约师
+        if (blob.Contains("DEFECT")) return "内蒙古区大香蕉";      // 故障机器人
+        if (blob.Contains("FOOL")) return "凉拌铜块";              // 愚者
+        if (blob.Contains("NINJA")) return "酸奶油";               // 蕾忍（LexNinja2 角色）
+        return "辣翅";                                             // 观者及其他
     }
 
     /// <summary>
