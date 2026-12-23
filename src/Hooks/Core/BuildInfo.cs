@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1586 / 2026-12-23（用户）：辉星储死了没有胜利音乐 —— BossBgm.DeathParamOf 只认 7 首原版 Boss 曲的死亡段落参数，漏了 act3_boss_aeonglass（辉星储/无色储/抉择储/三只观者）、act1_b_boss_lagavulin_matriarch（第一幕 6 只）、knowledge_demon / test_subject / insatiable；现补齐 12 首（insatiable 的死亡值是 10 不是 5）";
+    public const string Tag = "v0.2.1587 / 2026-12-23（用户）：永世沙漏 / 乐加维林族母的 *_progress=5 离线渲染实测没有可听的收尾段（前者只淡出到静音、后者完全没反应）⇒ 这两首不再写 5，改借嘉豪忍那一声胜利音乐（墨影幻灵 vantom_progress=5，v0.2.1575 同一条路）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

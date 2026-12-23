@@ -985,6 +985,32 @@ public static class BossBgm
         return DeathProgress;
     }
 
+    /// <summary>
+    /// ★★ v0.2.1587（用户 2026-12-23：「原版永世沙漏和乐加维林族母没有自己的胜利音乐吗？」）：
+    /// **这两首曲子的 `*_progress = 5` 听完没有可用的「收尾段」** —— 用 FMOD 自己的 WAVWRITER
+    /// 离线渲染量出来的（`.tmp\fmod-probe.py` / `.tmp\fmod-render.py`）：
+    ///   · 永世沙漏 `act3_boss_aeonglass`：写 5 之后**只是把循环渐弱到静音**（约 10 秒，13 秒彻底静），
+    ///     **没有任何新乐句**；写 1 / 2 与不写一模一样。
+    ///   · 乐加维林族母 `act1_b_boss_lagavulin_matriarch`：写 5 **完全没反应** —— 这条事件只接了
+    ///     1 = 主曲（写 1 音量从 −57 dB 抬到 −18 dB）；3 / 5 / 10 的渲染结果和「什么都不写」逐段相同。
+    ///     （顺带发现：它默认 0 = 「沉睡」段，−55 dB 的极轻环境音 ⇒ 这一档播它时几乎是听不见的音乐。）
+    ///   · 对照 墨影幻灵 `act1_boss_vantom`：写 5 真的切出一段响 **+10 dB** 的收尾乐句、约 5 秒后淡出
+    ///     ⇒ 那才是玩家认的「Boss 胜利音乐」。
+    /// ⇒ 这两首就**别写 5 了**，直接借嘉豪忍那一声（`TryPlayVantomVictorySting`，v0.2.1575 给
+    ///   自制曲那三位用的同一条、用户已认可的路）。别的曲子照旧走自己的 `*_progress`。
+    /// </summary>
+    private static bool HasOwnDeathSection(string? track)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(track)) return false;
+            if (track!.EndsWith("act3_boss_aeonglass", StringComparison.Ordinal)) return false;
+            if (track.EndsWith("act1_b_boss_lagavulin_matriarch", StringComparison.Ordinal)) return false;
+            return true;
+        }
+        catch { return true; }
+    }
+
     /// <summary>最后一只 Boss 倒下：给曲目发「死亡段落」，放完再还原原版音乐。</summary>
     private static void PlayDeathSectionThenRestore(string reason)
     {
@@ -992,7 +1018,7 @@ public static class BossBgm
         {
             string? param = DeathParamOf(_playing);
             float deathValue = DeathValueOf(_playing);
-            if (param != null && SetParam(param, deathValue))
+            if (param != null && HasOwnDeathSection(_playing) && SetParam(param, deathValue))
             {
                 _deathPlaybackScheduled = true;
                 _deathPendingRestore = true;
@@ -1000,6 +1026,18 @@ public static class BossBgm
                            $"（原版 Boss 死亡就是这么放的；**等玩家离开这个房间**再还原原版音乐，" +
                            $"{DeathPlaybackSeconds:0.#} 秒兜底）（{DescribeState()}）");
                 ScheduleRestore(DeathPlaybackSeconds);
+                return;
+            }
+
+            // ★ v0.2.1587：有参数、但这首曲子的 5 只是淡出/根本没接线（永世沙漏 / 乐加维林族母）
+            //   ⇒ 别写 5（写了也只是静音），直接借嘉豪忍那一声胜利音乐。
+            if (param != null)
+            {
+                Logger.Log($"[CharBoss] BGM：{reason} ⇒ 这首曲子（{_playing}）的死亡段落「{param}={deathValue:0.#}」" +
+                           "**没有可听的收尾段**（离线渲染实测：永世沙漏只淡出、乐加维林族母完全没反应）" +
+                           "⇒ 借嘉豪忍那段胜利音乐（墨影幻灵 vantom_progress=5）");
+                if (TryPlayVantomVictorySting(reason)) return;
+                Restore(reason);
                 return;
             }
             // ★★ v0.2.1575（用户 2026-12-23：「是他们的胜利音乐也需要自制吗？」→ 选：
