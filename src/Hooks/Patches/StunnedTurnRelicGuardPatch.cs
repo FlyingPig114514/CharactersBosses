@@ -70,12 +70,34 @@ internal static class StunnedTurnRelicGuardPatch
         try
         {
             if (boss == null) return;
-            if (!IsStunnedTurn(boss)) return;
-
             var pcs = boss.Shadow?.PlayerCombatState;
             if (pcs == null) return;
 
-            int before = CharacterBosses.Core.BossHookBridge.ShadowTurnNumberOf(pcs);
+            int cur = CharacterBosses.Core.BossHookBridge.ShadowTurnNumberOf(pcs);
+
+            // ★★ v0.2.1579（用户 2026-12-23：「不对啊，闪亮口红怎么直接不触发了」）：
+            //   被击晕的那个回合把哨兵压下去之后，**下一个真正开始的回合**如果不还原，
+            //   那件遗物就永远看不到 `TurnNumber == 3` ⇒ 一次都不触发。
+            //   而那个「真正开始的回合」因为计划被沿用、`PrepareTurn` 不再跑
+            //   ⇒ `AlignTurnNumber` 也不会被调到 —— 所以**还原也得我们自己做**：
+            //   只要这一刻不是被击晕的回合（`NextMove.Id != STUNNED`）而回合号还压在哨兵上，
+            //   就把它写回 `boss.TurnNumber`（这里在 `AfterBlockCleared` 前缀里做 ⇒ 抢在遗物之前）。
+            if (!IsStunnedTurn(boss))
+            {
+                if (cur == GuardedTurnNumber)
+                {
+                    CharacterBosses.Core.BossHookBridge.AlignTurnNumber(boss, pcs);
+                    int back = CharacterBosses.Core.BossHookBridge.ShadowTurnNumberOf(pcs);
+                    if (_logs++ < 60)
+                    {
+                        Logger.Log($"[CharBoss] 击晕结束后的第一个真回合（{boss.SafeEntryName()}）：影子玩家回合号 " +
+                                   $"{GuardedTurnNumber} → {back} ⇒ 「第 N 回合开始时」类遗物回到这一刻触发（只这一次）");
+                    }
+                }
+                return;
+            }
+
+            int before = cur;
             if (before == GuardedTurnNumber) return;
             CharacterBosses.Core.BossHookBridge.SetShadowTurnNumber(pcs, GuardedTurnNumber);
 

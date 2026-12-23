@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1578 / 2026-12-23（用户复测 v0.2.1577：「由于在第三回合击晕了他，他只在他的首个第三回合获得了力量和敏捷」）：把「击晕回合」的哨兵**提前**压下去 —— 反编译确认闪亮口红 `SparklingRouge` 与船舵 `CaptainsWheel` 挂的是 `RelicModel.AfterBlockCleared`（她回合开始清格挡那一刻，**早于** `AfterSideTurnStart`），v0.2.1577 只挂 `AfterSideTurnStart` 后置 ⇒ 哨兵压得太晚、遗物已经触发过。现在 `StunnedTurnRelicGuardPatch` 改为三重闸门：`Hook.AfterBlockCleared` 前缀（主闸门）+ `Hook.BeforeSideTurnStart` 前缀 + `Hook.AfterSideTurnStart` 后置；被击晕的回合哨兵生效 ⇒ 那两件遗物落到她**第一个不被击晕的第 N 回合**（被击晕的回合不推进回合号，下一个真回合仍是第 N 回合、AlignTurnNumber 写回 N），只触发一次、预览也对得上。不动 Plan/TurnNumber/意图）";
+    public const string Tag = "v0.2.1579 / 2026-12-23（用户 2026-12-23：「不对啊，闪亮口红怎么直接不触发了」）：v0.2.1578 压下哨兵后**没有还原** —— 被击晕的回合之后，那件遗物落点那个「真正开始的第 N 回合」因为计划沿用、`PrepareTurn` 不再跑 ⇒ `AlignTurnNumber` 也不会被调到 ⇒ `pcs.TurnNumber` 永远停在 -1 ⇒ 闪亮口红/船舵一次都不触发。现在 `StunnedTurnRelicGuardPatch.TryGuard` 兼做还原：只要这一刻不是被击晕的回合（`NextMove.Id != STUNNED`）而回合号还压在哨兵上，就 `AlignTurnNumber(boss, pcs)` 写回 `boss.TurnNumber`（在 `AfterBlockCleared` 前缀里做 ⇒ 抢在遗物之前）⇒ 遗物落在她第一个不被击晕的该回合、只触发一次）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
