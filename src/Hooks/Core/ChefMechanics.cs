@@ -855,14 +855,32 @@ internal static class ChefMechanics
 /// </summary>
 internal static class ChefLoc
 {
+    /// <summary>
+    /// ★ v0.2.1585（用户 2026-12-23：「厨忍的特殊效果在 wiki 上怎么没写全？」）：
+    ///   以前 `NINJA_CHEF_BOSS.special` 只写了「肯德基：蕾忍进食（打出食物牌）时会获得对应增益。」这一句**概括**，
+    ///   完整清单（10 条食物增益）只在 `CHEF_KFC_POWER.description` 里。
+    ///   游戏内的**特殊效果说明框**读的是那个 power 的 `HoverTips`（`BossSpecialTip`）⇒ 游戏里一直是全的；
+    ///   而**百科页 / 配置界面的悬浮预览 / 地图悬停**读的都是这一句 `special` ⇒ 只有概括句，看着就是「没写全」。
+    ///   （手忍 / 姆忍 / 砂忍 / 嘉豪那几只的 `special` 本身就写全了，所以只有厨忍这一只显得缺。）
+    ///   现在两边共用下面两个常量，`special` 也写全，行为和那几只对齐。
+    /// </summary>
+    private const string ChefBlockLine = "每当蕾忍在拥有格挡时将要失去生命，改为使用等量格挡抵消伤害。";
+
+    /// <summary>「蕾忍进食」的 10 条增益清单（`special` 与 `CHEF_KFC_POWER.description` 共用这一份）。</summary>
+    private const string ChefFoodList =
+        "疯狂进食：获得1点力量\n好荔枝：恢复10点生命\n辣翅：向玩家的弃牌堆中加入一张灼伤\n" +
+        "勒里酥：获得15点格挡\n凉拌铜块：获得1点敏捷\n内蒙古区的大香蕉：获得5层再生\n蓬莱罐头：向玩家的弃牌堆中加入一张虚空\n" +
+        "酸奶油：蕾克拉翻倍\n咸鱼回转：将玩家的抽牌堆全部置入弃牌堆\n狂宴：你和蕾忍各获得两张忍者食物";
+
     private static readonly Dictionary<string, string> MonsterEntries = new(StringComparer.Ordinal)
     {
         ["NINJA_CHEF_BOSS.name"] = "蕾忍",
         // ★ v0.2.1389（用户）：「给他特殊效果中加上炼药猎同款有格挡时用格挡挡失去生命
         //   （描述中直接加一句和炼药猎一样的，在最顶上一行）」⇒ 顶上这一行逐字照炼药猎那句。
+        // ★ v0.2.1585：概括句后面补上完整清单（以前只写「会获得对应增益」，百科页看着就是没写全）。
         ["NINJA_CHEF_BOSS.special"] =
-            "每当蕾忍在拥有格挡时将要失去生命，改为使用等量格挡抵消伤害。\n" +
-            "肯德基：蕾忍进食（打出食物牌）时会获得对应增益。",
+            ChefBlockLine + "\n" +
+            "肯德基：蕾忍进食（打出食物牌）时会获得对应增益：\n" + ChefFoodList,
     };
 
     private static readonly Dictionary<string, string> PowerEntries = new(StringComparer.Ordinal)
@@ -871,10 +889,9 @@ internal static class ChefLoc
         ["CHEF_KFC_POWER.name"] = "肯德基",
         ["CHEF_KFC_POWER.description"] =
             // ★ v0.2.1389：顶上第一行 = 炼药猎同款「有格挡时用格挡挡失去生命」（机制见 BrewerBossBlockableHpLossPatch）
-            "每当蕾忍在拥有格挡时将要失去生命，改为使用等量格挡抵消伤害。\n" +
-            "蕾忍进食时会获得对应增益：\n疯狂进食：获得1点力量\n好荔枝：恢复10点生命\n辣翅：向玩家的弃牌堆中加入一张灼伤\n" +
-            "勒里酥：获得15点格挡\n凉拌铜块：获得1点敏捷\n内蒙古区的大香蕉：获得5层再生\n蓬莱罐头：向玩家的弃牌堆中加入一张虚空\n" +
-            "酸奶油：蕾克拉翻倍\n咸鱼回转：将玩家的抽牌堆全部置入弃牌堆\n狂宴：你和蕾忍各获得两张忍者食物",
+            // ★ v0.2.1585：清单抽成常量 `ChefFoodList`，与 `NINJA_CHEF_BOSS.special` 共用一份，免得两边走样。
+            ChefBlockLine + "\n" +
+            "蕾忍进食时会获得对应增益：\n" + ChefFoodList,
         ["CHEF_KELA_POWER.title"] = "蕾克拉",
         ["CHEF_KELA_POWER.name"] = "蕾克拉",
         ["CHEF_KELA_POWER.description"] = "蕾忍当前持有的蕾克拉。蕾克拉跨回合保留，蕾忍打出需要蕾克拉的牌时从这里扣。",

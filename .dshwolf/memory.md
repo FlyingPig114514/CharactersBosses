@@ -13182,3 +13182,10 @@ Chronological action log.
 | 2026-12-23 18:00 | edit | `src/CharacterBosses.json` | ok | 0 |
 | 2026-12-23 18:00 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
 | 2026-12-23 18:01 | edit | `src/Hooks/Patches/CombatSidePatches.cs` | ok | 0 |
+| 2026-12-23 18:31 | edit | `src/Hooks/Monsters/BossVisuals.cs` | ok | 0 |
+| 2026-12-23 18:31 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-23 18:31 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-23 18:31 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-23 18:31 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-23 18:32 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-23 18:52 | edit | `src/Hooks/Core/ChefMechanics.cs` | ok | 0 |
