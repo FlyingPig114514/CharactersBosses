@@ -338,6 +338,42 @@ public static class BossIntentBuilder
 
         int hits = BossDamagePredictor.Hits(card, target);
 
+        // ★★ v0.2.1591（用户 2026-12-23：「黑字斩应该说蕾克拉够了才会打伤害（3 段），否则连伤害都没有」）：
+        //   反编译 `LexNinja2…Cards.Rares.DarkSoulCut`：
+        //     · 卡面 `new DamageVar(0m, …)` = **基础伤害 0** ⇒ 预览根本算不出数；
+        //     · 真正出手只有一条路：`if (NinjutsuCard.Ninjutsu(play)) → CommonActions.CardAttack(card, play, 3, …)`
+        //       而 `Ninjutsu(play) = SecondaryResources(cardPlay).Activated("renShu")`（RitsuLib 副资源「忍术」，
+        //       也就是**蕾克拉够不够**）；不够 ⇒ 整段跳过、**连伤害都不打**。
+        //   判据优先用这张牌自己的公开方法 `CanCastNinjutsu()`
+        //   （= `SecondaryResourcePaymentResolver.Plan(this,false,null).Lines[0].IsAffordable`），
+        //   取不到再退回我们自己的 `NinjaKela.NinjutsuCost / ReadKela`（水之砂暴那套）。
+        if (card != null && string.Equals(card.GetType().Name, "DarkSoulCut", StringComparison.Ordinal))
+        {
+            bool canCast = NinjutsuCastable(card);
+            hits = canCast ? 3 : 0;
+            if (!canCast)
+            {
+                damage = 0;                     // 蕾克拉不够 ⇒ 0 段 0 伤害（连攻击意图都不画）
+            }
+            else if (damage <= 0)
+            {
+                // 卡面伤害是 0，真正的伤害来自「忍术」这个动态变量（`DynamicVars.Ninjutsu()`）
+                try
+                {
+                    foreach (var vn in new[] { "Ninjutsu", "NinjutsuVar" })
+                    {
+                        if (card.DynamicVars.TryGetValue(vn, out var nv) && nv != null)
+                        {
+                            damage = Math.Max(0, nv.IntValue);
+                            break;
+                        }
+                    }
+                }
+                catch { /* 读不到就按 0 */ }
+            }
+            Logger.Log($"[CharBoss] 黑字斩意图：蕾克拉 {(canCast ? "够" : "不够")} ⇒ {(canCast ? $"3 段 × {damage}" : "0 段 / 0 伤害")}");
+        }
+
         // ★ 2026-11-10（用户：「星尘和辐射没有正确显示段数。记得计算他在本回合会获得的辉星」）：
         //   · 星尘 `Stardust`：`WithHitCount(ResolveStarXValue())` —— 把身上**所有辉星花光**，一星一段；
         //   · 辐射 `Radiate`：段数 = **本回合获得过的辉星数**（历史里的正数 `StarsModifiedEntry`）。
@@ -3901,4 +3937,28 @@ public static class BossIntentBuilder
         }
         catch { return 0; }
     }
+    /// <summary>
+    /// ★ v0.2.1591：这张牌现在**能不能付得起「忍术」（蕾克拉）**。
+    /// 先用牌自己的公开方法 CanCastNinjutsu()（LexNinja2 的 NinjutsuCard），
+    /// 拿不到再退回我们自己的 NinjaKela.NinjutsuCost / ReadKela（和水之砂暴同一个判据）。
+    /// </summary>
+    private static bool NinjutsuCastable(CardModel card)
+    {
+        try
+        {
+            var m = card.GetType().GetMethod("CanCastNinjutsu",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            if (m != null && m.ReturnType == typeof(bool) && m.GetParameters().Length == 0)
+                return (bool)(m.Invoke(card, null) ?? false);
+        }
+        catch { /* 走下面的兜底 */ }
+        try
+        {
+            int cost = Core.NinjaKela.NinjutsuCost(card);
+            return cost <= 0 || Core.NinjaKela.ReadKela(card.Owner) >= cost;
+        }
+        catch { /* 判不出来就按「能打」 */ }
+        return true;
+    }
+
 }

@@ -1,3 +1,18 @@
+v0.2.1591 —— 厨忍「暗魂影术·黑字斩」的意图预览：蕾克拉够才 3 段，不够连伤害都没有
+· 用户 2026-12-23：「黑字斩应该说蕾克拉够了才会打伤害（3 段），否则连伤害都没有」。
+· 反编译 LexNinja2…Cards.Rares.DarkSoulCut：卡面 
+ew DamageVar(0m, …)（基础伤害 0），
+  真正出手只有一条路 —— if (NinjutsuCard.Ninjutsu(play)) → CommonActions.CardAttack(card, play, 3, …)，
+  而 Ninjutsu(play) = SecondaryResources(cardPlay).Activated(renShu)（RitsuLib 副资源「忍术」= 蕾克拉够不够）。
+  不够 ⇒ 整段跳过、一段都不打。所以以前预览既没有段数也没有伤害（卡面 0）。
+· 修法（BossIntentBuilder）：遇到 DarkSoulCut 时
+  · 判据优先用牌自己的公开方法 CanCastNinjutsu()（= SecondaryResourcePaymentResolver.Plan(...).Lines[0].IsAffordable），
+    取不到退回 NinjaKela.NinjutsuCost / ReadKela（水之砂暴同一套）；
+  · 够 ⇒ hits = 3，伤害取牌上「忍术」动态变量的值（卡面 Damage 是 0）；
+  · 不够 ⇒ hits = 0、damage = 0（连攻击意图都不画）。
+  日志：黑字斩意图：蕾克拉 够/不够 ⇒ 3 段 × N / 0 段 0 伤害。
+· 还没做：同回合**辣翅**给的那点力量没有提前算进去（要像手里剑/狂宴那样做「成长修正」预支）。
+
 v0.2.1590 —— 厨忍：血量收口只往上抬 + 新增恶搞遗物「李家华夫饼？？？」
 · 用户 2026-12-23：「他战斗开始时是 700，战斗中获得最大生命值只会更多，你这在瞎限制什么？」
   ⇒ ChefMechanics.EnsureHp 的收口从「无条件 SetMaxHpInternal(固定值)」改成
