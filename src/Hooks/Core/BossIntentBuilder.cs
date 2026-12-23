@@ -338,42 +338,6 @@ public static class BossIntentBuilder
 
         int hits = BossDamagePredictor.Hits(card, target);
 
-        // ★★ v0.2.1591（用户 2026-12-23：「黑字斩应该说蕾克拉够了才会打伤害（3 段），否则连伤害都没有」）：
-        //   反编译 `LexNinja2…Cards.Rares.DarkSoulCut`：
-        //     · 卡面 `new DamageVar(0m, …)` = **基础伤害 0** ⇒ 预览根本算不出数；
-        //     · 真正出手只有一条路：`if (NinjutsuCard.Ninjutsu(play)) → CommonActions.CardAttack(card, play, 3, …)`
-        //       而 `Ninjutsu(play) = SecondaryResources(cardPlay).Activated("renShu")`（RitsuLib 副资源「忍术」，
-        //       也就是**蕾克拉够不够**）；不够 ⇒ 整段跳过、**连伤害都不打**。
-        //   判据优先用这张牌自己的公开方法 `CanCastNinjutsu()`
-        //   （= `SecondaryResourcePaymentResolver.Plan(this,false,null).Lines[0].IsAffordable`），
-        //   取不到再退回我们自己的 `NinjaKela.NinjutsuCost / ReadKela`（水之砂暴那套）。
-        if (card != null && string.Equals(card.GetType().Name, "DarkSoulCut", StringComparison.Ordinal))
-        {
-            bool canCast = NinjutsuCastable(card);
-            hits = canCast ? 3 : 0;
-            if (!canCast)
-            {
-                damage = 0;                     // 蕾克拉不够 ⇒ 0 段 0 伤害（连攻击意图都不画）
-            }
-            else if (damage <= 0)
-            {
-                // 卡面伤害是 0，真正的伤害来自「忍术」这个动态变量（`DynamicVars.Ninjutsu()`）
-                try
-                {
-                    foreach (var vn in new[] { "Ninjutsu", "NinjutsuVar" })
-                    {
-                        if (card.DynamicVars.TryGetValue(vn, out var nv) && nv != null)
-                        {
-                            damage = Math.Max(0, nv.IntValue);
-                            break;
-                        }
-                    }
-                }
-                catch { /* 读不到就按 0 */ }
-            }
-            Logger.Log($"[CharBoss] 黑字斩意图：蕾克拉 {(canCast ? "够" : "不够")} ⇒ {(canCast ? $"3 段 × {damage}" : "0 段 / 0 伤害")}");
-        }
-
         // ★ 2026-11-10（用户：「星尘和辐射没有正确显示段数。记得计算他在本回合会获得的辉星」）：
         //   · 星尘 `Stardust`：`WithHitCount(ResolveStarXValue())` —— 把身上**所有辉星花光**，一星一段；
         //   · 辐射 `Radiate`：段数 = **本回合获得过的辉星数**（历史里的正数 `StarsModifiedEntry`）。
@@ -815,6 +779,20 @@ public static class BossIntentBuilder
         //   （`foreach (enemy in HittableEnemies) foreach (debuff in 目标身上的负面) ModifyAmount(...)`）
         //   ⇒ 每个被传染的玩家各触发一次血肉戏法 ⇒ 没被锁的玩家实际会挨「种类数 × 血肉戏法」。
         //   所以**不能**走下面这条「按人清零」，否则他们那边永远显示 0。
+        // ★★ v0.2.1597（用户 2026-12-23：「黑字斩还是不是 3 段，并且伤害预览没有计算辣翅本回合增加的力量」）：
+        //   v0.2.1591 把这段塞在 int hits = … 紧后面 —— 那时 damage 还没算出来（日志 3 段 × 0），
+        //   后面又会被覆盖 ⇒ 既没显示 3 段、也没把辣翅那 5 点力量带进去。
+        //   现在挪到**加意图之前**（此刻 damage 已经定稿、里面含力量与辣翅的临时力量），
+        //   只改「段数」和「能不能打」，伤害数字沿用现成的值。
+        //   规则照反编译：if (NinjutsuCard.Ninjutsu(play)) → CardAttack(card, play, 3, …) ⇒ 够 3 段 / 不够 0 段。
+        if (card != null && string.Equals(card.GetType().Name, "DarkSoulCut", StringComparison.Ordinal))
+        {
+            bool canCast = NinjutsuCastable(card);
+            hits = canCast ? 3 : 0;
+            if (!canCast) damage = 0;
+            Logger.Log($"[CharBoss] 黑字斩意图：蕾克拉 {(canCast ? "够" : "不够")} ⇒ {(canCast ? $"3 段 × {damage}" : "0 段 / 0 伤害")}");
+        }
+
         int miseryPerHit = MiserySleightPerHit(card);
         bool miseryContagion = miseryPerHit > 0;
         if (damage > 0 && aimedElsewhere && !miseryContagion)
