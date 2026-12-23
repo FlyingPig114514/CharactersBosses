@@ -22,5 +22,11 @@ public sealed class ChefFakeWaffle : RelicModel
     protected override string IconBaseName => "mango";
 
     /// <summary>永远不进玩家的遗物池 / 涅奥选项；只当厨忍身上的一件装饰。</summary>
+    // ⚠ 0.113.0 起 `RelicModel.IsAllowed` 改成非 virtual，扩展点变成 `IsAllowedInternal`
+    //   ⇒ 和 `NeowBlessing` 同一套写法，两个版本各覆盖各的（编译实测 CS0506 / CS0115）。
+#if !STS2_113
+    public override bool IsAllowed(IRunState runState) => false;
+#else
     protected override bool IsAllowedInternal(IRunState runState) => false;
+#endif
 }
