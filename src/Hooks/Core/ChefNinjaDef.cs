@@ -180,6 +180,17 @@ public static class ChefNinjaDef
             if (t == null) { NinjaTypes.NoteMissing("遗物 " + name); continue; }
             def.Relics.Add(t);
         }
+        // ★ v0.2.1590（用户 2026-12-23）：「在芒果？？？后面加一个**李家华夫饼？？？**（无实际效果）」
+        //   —— 我们自己的冒牌货（和真货 LeesWaffle 是两件不同的遗物），紧跟 FakeMango 插进去。
+        try
+        {
+            var fakeWaffle = typeof(CharacterBosses.Relics.ChefFakeWaffle);
+            int at = def.Relics.FindIndex(t => t != null && t.Name.IndexOf("FakeMango", StringComparison.OrdinalIgnoreCase) >= 0);
+            if (at >= 0) def.Relics.Insert(at + 1, fakeWaffle);
+            else def.Relics.Add(fakeWaffle);
+        }
+        catch { /* 插不进去也不影响其它遗物 */ }
+
         foreach (var name in PriorityCards)
         {
             var t = NinjaTypes.Any(name);

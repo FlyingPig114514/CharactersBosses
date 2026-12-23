@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1589 / 2026-12-23（用户截图）：①厨忍特殊效果里撤掉「有格挡时用格挡挡失去生命」那一行（文案 + 机制，BrewerBossBlockableHpLossPatch 不再认厨忍）；②最大生命值固定 650 → 700";
+    public const string Tag = "v0.2.1590 / 2026-12-23（用户）：①厨忍的血量收口改成**只往上抬、绝不往下压**（他带 6 件加血上限的遗物，以前那 100 多被收口压回去 =「第二回合血上限少了 100 多」）；②在「芒果？？？」(FakeMango) 后面加我们自己的恶搞遗物「李家华夫饼？？？」(ChefFakeWaffle，无任何效果)";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
