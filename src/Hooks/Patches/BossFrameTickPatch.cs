@@ -775,13 +775,14 @@ public static class BossFrameTick
     //   偶尔 70~130ms。originally 怀疑是「主线程写日志」，v0.2.830 把落盘搬到后台线程后
     //   **尖峰一条没少**（本机手机 20:16 之后的中位数还是 31ms）⇒ 假设被证伪，得靠分段计时定位。
     //   只在「单帧 ≥10ms」时打一行拆解，正常帧一分钱都不花（只是 8 次 Time.GetTicksUsec + 加法）。
-    private static readonly double[] _segMs = new double[24];
+    private static readonly double[] _segMs = new double[25];
     private static readonly string[] SegNames =
     {
         "前置", "面板", "逐帧", "指纹", "巴什", "显示", "慢车道", "收尾",
         "手牌栏", "炸弹", "滚石", "剑", "随从", "奥斯提-视觉", "奥斯提-站位", "血条",
         "场景剑扫", "多Boss缩放",
-        "指纹-焦点", "指纹-抽牌", "指纹-换手", "指纹-能力", "指纹-面板", "指纹-受害者"
+        "指纹-焦点", "指纹-抽牌", "指纹-换手", "指纹-能力", "指纹-面板", "指纹-受害者",
+        "立绘朝向"
     };
     private static long _segMark;
     private static int _segLogs;
@@ -1210,6 +1211,17 @@ public static class BossFrameTick
             {
                 try { BossShadowPets.Update(each); } catch { /* 单只失败不影响其它 */ }
                 Seg(12);  // 影子随从
+            }
+
+            // ③b 她自己的朝向：**每帧按净朝向确认**（v0.2.1584）。
+            //     玩家反馈装了「kobold狗头人猎人」皮肤后静默猎手 Boss 背对玩家 —— 皮肤会替换立绘节点 /
+            //     动 Visuals 的缩放符号，把我们在 AfterAddedToRoom 那一次镜像冲掉或抵消掉。
+            //     `FaceThePlayer` 现在算净朝向（Visuals 符号 × Body 符号），只在真的不一致时才动手，
+            //     日志每只 Boss 最多 3 行 ⇒ 平时这行就是一次符号比较，零开销。
+            foreach (var each in everyBoss)
+            {
+                try { Monsters.BossVisuals.FaceThePlayer(each); } catch { /* 纯外观，失败不影响战斗 */ }
+                Seg(24);  // 立绘朝向
             }
 
             // ④ 奥斯提：**朝向 + 血条/状态栏每帧确认**（复活出来的节点会被原版写回朝右，

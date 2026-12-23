@@ -778,6 +778,13 @@ public abstract partial class CharBossMonster : MonsterModel
                 Logger.Log("[CharBoss] 第三方皮肤补做失败（忽略）: " + e.Message);
             }
         }
+
+        // ★ v0.2.1584（玩家反馈：装了「kobold狗头人猎人 - Koboldified Silence」皮肤后**静默猎手 Boss 背对玩家**）：
+        //   上面那段「皮肤补跑」会替皮肤 mod 重建/替换立绘节点（有的还会把 Visuals 的缩放翻个符号），
+        //   而我们的朝向是**在这之前**（744 行）做的 ⇒ 补跑之后朝向就丢了/反了。
+        //   所以这里**在皮肤补跑之后再确认一次**（净朝向判据见 BossVisuals.FaceThePlayer）；
+        //   帧回调里还会每帧兜一次（皮肤可能随时重新建节点）。
+        BossVisuals.FaceThePlayer(this);
     }
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
