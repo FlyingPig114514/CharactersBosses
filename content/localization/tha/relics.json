@@ -12,7 +12,5 @@
     "ECHO_SWEEP.team": "{character} และเพื่อน{Pronoun} {Teammates} ถูก[gold]ไซเลนต์[/gold]กวาดล้างด้วย[gold]เอคโค่สแลช[/gold]",
     "ECHO_SWEEP.sep": " ",
     "ECHO_SWEEP.and": "และ",
-    "ECHO_SWEEP.pronoun_plural": "ของพวกเขา",
-    "CHEF_FAKE_WAFFLE.title": "李家华夫饼？？？",
-    "CHEF_FAKE_WAFFLE.description": "没有任何效果。"
+    "ECHO_SWEEP.pronoun_plural": "ของพวกเขา"
 }

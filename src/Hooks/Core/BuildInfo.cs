@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1595 / 2026-12-23（用户：b，开场 700）：固定血量的 Boss 不再叠加涅奥祝福等加成 —— 新增 BossDefinition.HpForBoss(act, bonus)，FixedHpOverride>0 时直接返回固定值；厨忍开场正好 700（以前 700+480=1180）";
+    public const string Tag = "v0.2.1596 / 2026-12-23（用户）：厨忍的「李家华夫饼？？？」是**原版遗物**（FAKE_LEES_WAFFLE / FakeLeesWaffle），放在「芒果？？？」(FakeMango) 后面 —— 删掉我自造的 ChefFakeWaffle 与它的本地化";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

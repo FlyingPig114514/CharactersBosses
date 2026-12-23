@@ -13,7 +13,5 @@
     "ECHO_SWEEP.sep": ", ",
     "ECHO_SWEEP.and": " e ",
     "ECHO_SWEEP.pronoun_default": "suo",
-    "ECHO_SWEEP.pronoun_plural": "loro",
-    "CHEF_FAKE_WAFFLE.title": "李家华夫饼？？？",
-    "CHEF_FAKE_WAFFLE.description": "没有任何效果。"
+    "ECHO_SWEEP.pronoun_plural": "loro"
 }

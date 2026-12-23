@@ -13,7 +13,5 @@
     "ECHO_SWEEP.sep": ", ",
     "ECHO_SWEEP.and": " and ",
     "ECHO_SWEEP.pronoun_default": "his",
-    "ECHO_SWEEP.pronoun_plural": "their",
-    "CHEF_FAKE_WAFFLE.title": "李家华夫饼？？？",
-    "CHEF_FAKE_WAFFLE.description": "没有任何效果。"
+    "ECHO_SWEEP.pronoun_plural": "their"
 }

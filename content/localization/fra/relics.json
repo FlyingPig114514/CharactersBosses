@@ -13,7 +13,5 @@
     "ECHO_SWEEP.sep": ", ",
     "ECHO_SWEEP.and": " et ",
     "ECHO_SWEEP.pronoun_default": "son",
-    "ECHO_SWEEP.pronoun_plural": "leur",
-    "CHEF_FAKE_WAFFLE.title": "李家华夫饼？？？",
-    "CHEF_FAKE_WAFFLE.description": "没有任何效果。"
+    "ECHO_SWEEP.pronoun_plural": "leur"
 }

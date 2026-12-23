@@ -1,3 +1,13 @@
+v0.2.1596 —— 修正：厨忍的「李家华夫饼？？？」是**原版遗物**，不是我们造的
+· 用户 2026-12-23：「李家华夫饼？？？是原版遗物，应该放在芒果？？？后面」「你放的位置不对，并且自己造了个遗物」。
+· 查证：原版 
+elics.json 里就有 ——
+  FAKE_MANGO = 芒果？？？、FAKE_LEES_WAFFLE = **李家华夫饼？？？**、LEES_WAFFLE = 李家华夫饼、MANGO = 芒果。
+· 改法：ChefNinjaDef.RelicNames / OrderedRelicNames 里在 FakeMango 后面插 **FakeLeesWaffle**
+  （顺序：… KFC → FakeMango(芒果？？？) → **FakeLeesWaffle(李家华夫饼？？？)** → LeesWaffle(李家华夫饼) → …）。
+· 删掉上一版我自造的 CharactersBosses.Relics.ChefFakeWaffle（连同它在 16 语言 
+elics.json 里的两条本地化）。
+
 v0.2.1595 —— 厨忍开场正好 700（固定血量的 Boss 不再叠涅奥的祝福）
 · 用户 2026-12-23：「b，开场 700」。上一版把收口改成「只往上抬」之后，厨忍开场变成了
   **1180** = 700（固定）+ 480（涅奥的祝福：拾起 120 + 每进一幕 180×2）—— 因为祝福那笔也进了 MinInitialHp/MaxInitialHp。
