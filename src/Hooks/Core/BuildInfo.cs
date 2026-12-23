@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1582 / 2026-12-23（用户三张截图）：①**奥斯提牌**在没有奥斯提的 Boss 手上还画了伤害预览（杂耍战复制到的玩家奥斯提牌；判据按用户口径：`OstyUsableBy` = 此刻真有奥斯提（含多人局亡灵契约师 Boss 用骸骨军团塞给别的 Boss）**或**身上有「每回合复活奥斯提」的遗物（`*PHYLACTERY*`：缚魂命匣/无界命匣）⇒ 都不是就按 0 段 0 伤害，绝不只看此刻有没有奥斯提，免得把亡灵契约师 Boss 误判）；②**X 费牌 X=0 的段数**：完美打击花光当回合能量后，后面的根除实机 0 段却仍显示 15×3 ⇒ `BossScriptPlanner.XHitBonus` 不再在 cost==0 时退回陈旧的 `ResolveEnergyXValue()`（只有负数哨兵才回落）、`IntentGraphCompat.TrySpend` 的 `xValue` 由 `Math.Max(1,…)` 改 `Math.Max(0,…)`、`BossIntentBuilder` 里 X=0（`xHits<=0`）直接 `times=0` 且不画攻击意图）";
+    public const string Tag = "v0.2.1583 / 2026-12-23（手机端日志）：她被打死后随从没真死+随从登记被中途清空 ⇒ 这一场不结算（保留观），改成真处死随从 + 登记表不再中途清空 + IsCombatEnding 兜底";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

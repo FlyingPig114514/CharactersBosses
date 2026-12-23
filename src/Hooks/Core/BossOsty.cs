@@ -1374,14 +1374,15 @@ internal static class BossOsty
                 {
                     if (killPets && pet.IsAlive)
                     {
-#if STS2_113
-                        // ★ 游戏 v0.114.0：`LoseHpInternal` 去掉了 `ValueProp` 参数（现在只有 `(amount, dryRun)`）
-                        pet.LoseHpInternal(pet.CurrentHp, false);
-#else
-                        pet.LoseHpInternal(pet.CurrentHp,
-                            MegaCrit.Sts2.Core.ValueProps.ValueProp.Unpowered
-                            | MegaCrit.Sts2.Core.ValueProps.ValueProp.Unblockable);
-#endif
+                        // ★ ★ v0.2.1583（玩家 2026-12-23 手机端·保留观「她死了却结算不了」）：
+                        //   以前直接调 `pet.LoseHpInternal(pet.CurrentHp)` —— 可这条路径会经过
+                        //   **我们自己的** `ShadowPetNoDamagePatch` 前缀（「装饰性随从掉血按 0」）
+                        //   ⇒ 佩尔的士兵一点血都没掉、还活着；紧接着 `BossHandUi.EndFight` 又把
+                        //   随从登记表清空 ⇒ `IsPrimaryEnemy` 变回 true ⇒
+                        //   `CombatManager.IsCombatEnding` 永远 false ⇒ 战斗永不结算（连着 3 个空回合）。
+                        //   现在走 `BossShadowPets.KillShadowPet`：它会给这次掉血开通行证，
+                        //   真的把随从弄死（HP→0），原版就能正常结算。
+                        BossShadowPets.KillShadowPet(pet);
                     }
                     // ⚠ **不要在这里 DetachFromCombat**：战斗结束时引擎自己还要按 `_enemies`/`_allies`
                     //   列表做清理（`CombatState.RemoveCreature`），我们先把它摘掉会让它找不到生物：
@@ -1426,14 +1427,8 @@ internal static class BossOsty
                 if (osty == null || !osty.IsAlive) continue;
                 try
                 {
-#if STS2_113
-                    // ★ 游戏 v0.114.0：`LoseHpInternal` 去掉了 `ValueProp` 参数（现在只有 `(amount, dryRun)`）
-                    osty.LoseHpInternal(osty.CurrentHp, false);
-#else
-                    osty.LoseHpInternal(osty.CurrentHp,
-                        MegaCrit.Sts2.Core.ValueProps.ValueProp.Unblockable
-                        | MegaCrit.Sts2.Core.ValueProps.ValueProp.Unpowered);
-#endif
+                    // ★ v0.2.1583：同样走带通行证的那条路（奥斯提不算装饰性随从，走这条只是统一）。
+                    BossShadowPets.KillShadowPet(osty);
                     killed++;
                     // 每只都记一行：万一哪天误伤了队友的奥斯提，日志能直接看出来
                     Logger.Log($"[CharBoss] 爪牙随主人死亡：带走 {SafeId(osty)}" +

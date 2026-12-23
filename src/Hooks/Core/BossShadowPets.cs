@@ -54,6 +54,64 @@ public static class BossShadowPets
     /// <summary>这只生物是不是我们 Boss 名下、只该当形象不该承伤的随从。</summary>
     internal static bool IsShadowPet(Creature? creature) => creature != null && Known.Contains(creature);
 
+    // ── ★ v0.2.1583：装饰性随从**必须真的被弄死**（以前只是藏起来 / 掉血被自己的闸门按成 0） ──────
+    // 现场证据（玩家 2026-12-23 手机端 v0.2.1576 · 二层「保留观」）：
+    //   · 16:46:31 她被打死 → `BeforeRemovedFromRoom` 里 `BossOsty.PurgeAllOnFightEnd` 调
+    //     `pet.LoseHpInternal(pet.CurrentHp)`；可这条路径被**我们自己的** `ShadowPetNoDamagePatch`
+    //     前缀（「装饰性随从掉血按 0」）改成了 0 ⇒ 佩尔的士兵 HP 一点没掉、一直活着
+    //     （日志同一秒就是 `佩尔的士兵 受到了伤害 0（实际掉血=0，致死=False）` 紧跟 `战斗结束：清掉她的随从 ×1`）；
+    //   · 紧接着 `BossHandUi.EndFight` → `ResetDiagnostics()` 把 `Known` 清空 ⇒ 它连「影子随从」
+    //     都不是了 ⇒ `Creature.IsPrimaryEnemy` 变回 **true**；
+    //   · `CombatManager.IsCombatEnding` 只看 `State.Enemies.Any(e => e.IsAlive && e.IsPrimaryEnemy)`
+    //     ⇒ 永远 false ⇒ 战斗不结算：玩家连着拿到 3 个空回合，`godot.log` 里
+    //     `Monster PAELS_LEGION performing move NOTHING_MOVE` 还在刷，
+    //     而且整场都没出现过一次 `Wrote … current_run.save`（= `EndCombatInternal` 根本没跑）。
+    // 所以：① 给「我们自己要处死它」开一张通行证；② 清登记表时**保住还活着的随从**。
+    private static Creature? _forceKill;
+
+    /// <summary>这一次掉血是不是**我们自己**要处死这只随从（`ShadowPetNoDamagePatch` 放行）。</summary>
+    internal static bool ForceKilling(Creature? creature)
+        => creature != null && ReferenceEquals(creature, _forceKill);
+
+    /// <summary>
+    /// 真的把一只（装饰性）随从**弄死** —— 绕开我们自己的「不可承伤」硬闸。
+    /// 返回它是否已经倒了。只在「主人已死 / 战斗真的收尾」时调。
+    /// </summary>
+    internal static bool KillShadowPet(Creature? pet)
+    {
+        try
+        {
+            if (pet == null) return false;
+            if (!pet.IsAlive) return true;
+
+            int before = pet.CurrentHp;
+            _forceKill = pet;
+            try
+            {
+#if STS2_113
+                // 游戏 v0.114.0：`LoseHpInternal` 去掉了 `ValueProp` 参数（现在只有 `(amount, dryRun)`）
+                pet.LoseHpInternal(before, false);
+#else
+                pet.LoseHpInternal(before,
+                    MegaCrit.Sts2.Core.ValueProps.ValueProp.Unpowered
+                    | MegaCrit.Sts2.Core.ValueProps.ValueProp.Unblockable);
+#endif
+            }
+            finally { _forceKill = null; }
+
+            bool dead = !pet.IsAlive;
+            Logger.Log($"[CharBoss] 装饰性随从 {pet.Name} 处死：HP {before} → {pet.CurrentHp}（" +
+                       (dead ? "已随主人一起倒下" : "⚠ 还活着 ⇒ 战斗会结算不了，请把这一行发给我") + "）");
+            return dead;
+        }
+        catch (Exception e)
+        {
+            try { _forceKill = null; } catch { /* 忽略 */ }
+            Logger.Log("[CharBoss] 处死装饰性随从失败: " + e.Message);
+            return false;
+        }
+    }
+
     /// <summary>「不可命中」日志只报一次（给 <c>ShadowPetNeverHittablePatch</c> 用）。</summary>
     internal static bool NoteBlockedHit(Creature? creature)
     {
@@ -72,7 +130,9 @@ public static class BossShadowPets
     /// 佩尔的士兵在敌方一侧，只要它还算「活着的敌人」战斗就不会结算
     /// （虽然有 <c>MinionPower</c> 把它降成次要敌人，但那条判定只是"不需要杀它"，
     ///  一旦有任何路径让它重新算成 primary，或者它压根没吃到那层 Power，就会卡住）。
-    /// 这里在 Boss 死亡后把它彻底摘出战斗列表 + 隐藏节点，一劳永逸。
+    /// ★ v0.2.1583：这里是「**真的把它弄死**（HP→0）+ 收节点」——以前只是从 `_enemies` 摘掉，
+    ///   既挡不住 `IsCombatEnding`（它还活着），又让原版之后的 `CombatState.RemoveCreature`
+    ///   抛 `Removed creature 佩尔的士兵 was not found`。
     /// **不动任何其它逻辑**：只在 Boss 死亡这一刻做一次。
     /// </summary>
     internal static void RemoveOnBossDeath(CharBossMonster? boss)
@@ -89,9 +149,18 @@ public static class BossShadowPets
             {
                 if (OwnedBy.TryGetValue(pet, out var owner) && !ReferenceEquals(owner, boss)) continue;
                 RemovePet(pet);
-                Known.Remove(pet);
-                OwnedBy.Remove(pet);
                 removed++;
+                // ★ v0.2.1583：只有**真的死了**才注销登记。万一没弄死，
+                //   登记留着（否则它立刻变回「主敌人」⇒ 战斗永远结算不了）。
+                try
+                {
+                    if (pet == null || !pet.IsAlive)
+                    {
+                        OwnedBy.Remove(pet!);
+                        Known.Remove(pet!);
+                    }
+                }
+                catch { /* 忽略 */ }
             }
 
             // ② 兜底：扫一遍战斗列表，凡是「在她那一侧、名字是佩尔的士兵」的都摘掉
@@ -190,14 +259,18 @@ public static class BossShadowPets
         }
     }
 
-    /// <summary>把一只随从从战斗列表里摘掉并收掉它的节点。</summary>
+    /// <summary>把一只随从**弄死**并收掉它的节点。</summary>
     private static void RemovePet(Creature? pet)
     {
         try
         {
             if (pet == null) return;
+            // ★ v0.2.1583：以前这里只是「藏节点 + 从 `_enemies` 摘掉」，它 HP 还满着、
+            //   于是原版 `IsCombatEnding` 照样被它挡着（而且摘列表会让原版的
+            //   `CombatState.RemoveCreature` 抛 `Removed creature 佩尔的士兵 was not found`）。
+            //   现在改成**真的弄死**（HP→0），后面交给原版正常清理。
+            KillShadowPet(pet);
             HideNode(pet);
-            DetachFromCombat(pet);
         }
         catch (Exception e) { Logger.Log("[CharBoss] 移除随从失败: " + e.Message); }
     }
@@ -300,20 +373,66 @@ public static class BossShadowPets
         }
     }
 
-    /// <summary>每场战斗重新武装诊断日志 + 清空随从登记（「随从诊断」只在第一帧打一条）。</summary>
+    /// <summary>每场战斗重新武装诊断日志 + 清随从登记（「随从诊断」只在第一帧打一条）。</summary>
     public static void ResetDiagnostics()
     {
         _logged = false;
         _facingLogs = 0;
         _bailLogged = false;
         _petNodeLogged = false;
-        Known.Clear();
-        OwnedBy.Clear();
-        MarkedAsMinion.Clear();
-        _blockLogged.Clear();
+        PruneRegistry();
         DeathHooked.Clear();
         CleanedFor.Clear();
         try { Patches.ShadowPetNotHittablePatch.ResetDroppedLog(); } catch { /* 忽略 */ }
+    }
+
+    /// <summary>战斗是不是还在进行（判断「随从登记」能不能一笔勾销）。</summary>
+    private static bool CombatStillRunning()
+    {
+        try { return MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.IsInProgress == true; }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// 清随从登记 —— **只清真的已经不在场上的那些**。
+    ///
+    /// ★ v0.2.1583：`ResetDiagnostics` 会被 `BossHandUi.EndFight` 在**战斗中途**调用
+    ///   （她的模型被打死 → `BeforeRemovedFromRoom` 走到这里；可这一场其实还在进行，
+    ///    玩家之后还要打完回合）。以前一律 `Known.Clear()` ⇒ 还活着的佩尔的士兵
+    ///   立刻丢掉「次要敌人」身份 ⇒ `IsPrimaryEnemy` 变 true ⇒ 战斗永远结算不了。
+    ///   现在只清「已经死了 / 已经离开战斗」的，活着的随从登记**留到战斗真的结束**。
+    /// </summary>
+    private static void PruneRegistry()
+    {
+        if (!CombatStillRunning())
+        {
+            Known.Clear();
+            OwnedBy.Clear();
+            MarkedAsMinion.Clear();
+            _blockLogged.Clear();
+            return;
+        }
+
+        foreach (var pet in Known.ToList())
+        {
+            bool keep;
+            try { keep = pet != null && pet.IsAlive && pet.CombatState != null; }
+            catch { keep = false; }
+            if (keep) continue;
+            if (pet != null)
+            {
+                OwnedBy.Remove(pet);
+                MarkedAsMinion.Remove(pet);
+                _blockLogged.Remove(pet);
+            }
+            Known.Remove(pet!);
+        }
+        foreach (var pet in OwnedBy.Keys.ToList())
+            if (!Known.Contains(pet)) OwnedBy.Remove(pet);
+        foreach (var pet in MarkedAsMinion.ToList())
+            if (!Known.Contains(pet)) MarkedAsMinion.Remove(pet);
+        foreach (var pet in _blockLogged.ToList())
+            if (!Known.Contains(pet)) _blockLogged.Remove(pet);
     }
 
     public static void Update(CharBossMonster? boss)

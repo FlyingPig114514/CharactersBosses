@@ -1177,6 +1177,85 @@ public static class ShadowPetNotPrimaryEnemyPatch
 }
 
 /// <summary>
+/// ★ v0.2.1583 兜底：**她已经倒下之后，剩下的装饰性随从绝不能拦住战斗结算**。
+///
+/// 反编译 <c>CombatManager.IsCombatEnding</c>（整场胜负的唯一判据）：
+/// <code>
+/// if (!turnState.IsInProgress) return false;
+/// if (turnState.PendingLoss != null) return true;
+/// if (State.Enemies.Any(e =&gt; e != null &amp;&amp; e.IsAlive &amp;&amp; e.IsPrimaryEnemy)) return false;
+/// if (Hook.ShouldStopCombatFromEnding(State)) return false;
+/// return true;
+/// </code>
+/// 「佩尔的士兵」只要还活着、又没吃到爪牙标记，最后那一行就永远轮不到 ——
+/// 玩家会卡在「她死了但这一场不结算」的空回合里（2026-12-23 手机端实测：
+/// 她 16:46:31 就倒了，玩家又白拿了 3 个空回合，`godot.log` 里
+/// `Monster PAELS_LEGION performing move NOTHING_MOVE` 一直刷，整场没有一次
+/// `Wrote … current_run.save` ⇒ `EndCombatInternal` 根本没跑）。
+///
+/// 前面两层（`BossShadowPets.KillShadowPet` 真的把它弄死 + 登记表不再中途清空）是主修；
+/// 这里在**判定点**再兜一刀：场上已有我们一只**死掉**的 Boss、其余活着的敌人全是她的随从、
+/// 而且原版没有「不许结束」的否决 ⇒ 直接按「可以结束」算。
+/// 她活着时一行都不碰（`bossDead` 不成立就直接返回）。
+/// </summary>
+[HarmonyPatch(typeof(CombatManager), "IsCombatEnding")]
+public static class BossDeadPetsDoNotBlockWinPatch
+{
+    // ⚠ `CombatTurnState` 在游戏程序集里是 internal ⇒ 这里参数声明成 object，
+    //   成员靠反射读（这条补丁只是兜底，读不到就当没发生）。
+    [HarmonyPostfix]
+    public static void Postfix(object turnState, ref bool __result)
+    {
+        try
+        {
+            if (__result) return;                                   // 原版已经说「可以结束」
+            if (turnState == null) return;
+
+            var t = turnState.GetType();
+            if (t.GetProperty("IsInProgress")?.GetValue(turnState) is not bool inProgress || !inProgress) return;
+            if (t.GetProperty("PendingLoss")?.GetValue(turnState) != null) return;
+            if (t.GetProperty("State")?.GetValue(turnState) is not ICombatState state) return;
+
+            bool bossDead = false;
+            bool otherPrimary = false;
+            foreach (var e in state.Enemies)
+            {
+                if (e == null) continue;
+                if (e.Monster is CharacterBosses.Monsters.CharBossMonster)
+                {
+                    if (!e.IsAlive) bossDead = true;
+                    else otherPrimary = true;                       // 她还活着 ⇒ 当然不能结束
+                    continue;
+                }
+                if (!e.IsAlive) continue;
+                if (e.IsPrimaryEnemy && !IsHerAdd(e)) otherPrimary = true;
+            }
+            if (!bossDead || otherPrimary) return;
+            if (MegaCrit.Sts2.Core.Hooks.Hook.ShouldStopCombatFromEnding(state)) return;
+
+            __result = true;
+            Logger.Log("[CharBoss] 结算兜底：她已经倒下、敌人里只剩她的随从 ⇒ 判定这一场可以结束" +
+                       "（否则玩家会卡在「她死了却结算不了」的空回合里）");
+        }
+        catch { /* 出错就用原结果 */ }
+    }
+
+    /// <summary>这只敌方生物是不是「我们 Boss 带出来的东西」（佩尔的士兵 / 她召的仆从 / 影子玩家的宠物）。</summary>
+    private static bool IsHerAdd(Creature e)
+    {
+        try
+        {
+            if (CharacterBosses.Core.BossShadowPets.IsShadowPet(e)) return true;
+            string entry = e.Monster?.Id.Entry ?? e.Name ?? string.Empty;
+            if (entry.Contains("PAELS", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (entry.Contains("MINION", System.StringComparison.OrdinalIgnoreCase)) return true;
+            return e.PetOwner != null;
+        }
+        catch { return false; }
+    }
+}
+
+/// <summary>
 /// 装饰性随从（佩尔的士兵）不属于任何人的「对手」—— 这是随机/弹跳类攻击的真实选靶来源。
 ///
 /// 探针实测（用户反馈「连续反弹还是打得到佩尔的士兵」，日志抓到的其实是另一张牌）：
@@ -1510,6 +1589,11 @@ public static class ShadowPetNoDamagePatch
         {
             if (amount <= 0m) return;
             if (!CharacterBosses.Core.BossShadowPets.IsShadowPet(__instance)) return;
+            // ★ v0.2.1583：**我们自己要处死它**的时候必须放行 —— 否则 `BossOsty.PurgeAllOnFightEnd`
+            //   那句 `pet.LoseHpInternal(pet.CurrentHp)` 会被这里改成 0，随从 HP 一点不掉、
+            //   一直活着 ⇒ `CombatManager.IsCombatEnding` 永远 false ⇒ 战斗不结算
+            //   （玩家 2026-12-23 手机端·保留观 实测：她死了之后还白拿 3 个空回合）。
+            if (CharacterBosses.Core.BossShadowPets.ForceKilling(__instance)) return;
             amount = 0m;
             if (_zeroed++ < 10)
             {
