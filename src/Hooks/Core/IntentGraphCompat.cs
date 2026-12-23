@@ -2666,7 +2666,10 @@ internal static partial class IntentGraphCompat
                 ledger.LastCost = cost;
                 return false;
             }
-            if (xCost) xValue = Math.Max(1, ledger.Energy);
+            // ★ v0.2.1582：**不许再强行抬到 1** —— 能量被前面的牌（完美打击那种「花光全部能量」的）
+            //   花光时，X 费牌出手那一刻 X 就是 0（`ResolveEnergyXValue()` 返回 0 ⇒ 0 段、0 伤害）。
+            //   以前 `Math.Max(1, …)` 会把它画成至少 1 段（用户截图：根除 15×3 其实打不出来）。
+            if (xCost) xValue = Math.Max(0, ledger.Energy);
             ledger.LastCost = cost;
 
             ledger.Energy -= cost;

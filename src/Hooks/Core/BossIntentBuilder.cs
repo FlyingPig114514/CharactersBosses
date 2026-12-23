@@ -281,6 +281,20 @@ public static class BossIntentBuilder
             int baseDamage = Math.Max(0, BossDamagePredictor.HitDamage(card, target) - pendingDrop);
             damage = baseDamage;
         }
+
+        // ★★ v0.2.1582（用户 2026-12-23 截图 2/3）：**没有奥斯提、也没有「每回合复活奥斯提」遗物的 Boss**
+        //   打奥斯提牌是**没效果**的（杂耍战复制到玩家手里的奥斯提牌就是这样）⇒ 预览按 0 段/0 伤害，
+        //   不要画出那张攻击意图。判据见 `OstyUsableBy`（不能只看「此刻有没有奥斯提」——
+        //   亡灵契约师系 Boss 的奥斯提每回合都会复活，那样会误判）。
+        if (fromOsty && !OstyUsableBy(card))
+        {
+            if (SpecialDamageLogged.TryAdd(entry + ":nosty", 0))
+            {
+                Logger.Log($"[CharBoss] 奥斯提牌预览按下 0 段：{entry}（这只 Boss 现在没有奥斯提，" +
+                           "身上也没有「每回合复活奥斯提」的遗物 ⇒ 打出去不会有伤害）");
+            }
+            damage = 0;
+        }
         else
         {
             // ⚠ 先算「这张牌本来就有的伤害」，**只有本来就有伤害**才加 <paramref name="pendingRise"/>。
@@ -833,9 +847,18 @@ public static class BossIntentBuilder
                 // 现在改成 <see cref="LiveMultiAttackIntent"/>：**每次渲染都重算**，
                 // 并且走原版伤害管道 <c>Hook.ModifyDamage</c> ⇒ 任何 mod 的任何增/减伤害都算进来。
                 // ★ 2026-11-10：天际钻头（X≥4 翻倍的段数已经算进 `hits`）直接用 `hits`，别再用 `1+xHits`。
-                int times = Math.Max(1, entry == "HEAVENLY_DRILL" ? hits : 1 + xHits) * plays;   // 复制药水/爆发 ⇒ 整张牌打两遍，X 也随之翻倍
+                // ★★ v0.2.1582（用户 2026-12-23 截图 4：完美打击花光当回合 2 费 ⇒ 后面两张 X 费「根除」
+                //   实机段数是 0、打不出伤害，可预览还是 15×3）：
+                //   X 费牌 **X = 0** 时（`xHits` 是 X−1，所以 X=0 就是 `xHits <= 0`）**一段都没有**
+                //   ⇒ `times = 0`、预览里也不画攻击意图（`damage` 归零）。
+                bool xZero = entry != "HEAVENLY_DRILL" && BossScriptPlanner.IsXCost(card) && xHits <= 0;
+                int times = xZero ? 0 : Math.Max(1, entry == "HEAVENLY_DRILL" ? hits : 1 + xHits) * plays;   // 复制药水/爆发 ⇒ 整张牌打两遍，X 也随之翻倍
                 int planBase = baseForHooks;
-                if (times <= 1)
+                if (times <= 0)
+                {
+                    damage = 0;   // X = 0 ⇒ 0 段 / 0 伤害，不画攻击意图
+                }
+                else if (times <= 1)
                 {
                     // X 只花了 1 点（或只有 1 段）⇒ 单段攻击，别画成「10×1」
                     intents.Add(new LiveSingleAttackIntent(card, planBase));
@@ -3684,6 +3707,48 @@ public static class BossIntentBuilder
             return osty != null && osty.IsAlive ? osty.CurrentHp : 0;
         }
         catch { return -1; }
+    }
+
+    /// <summary>
+    /// ★★ v0.2.1582（用户 2026-12-23 截图 2/3）：**这只 Boss 打得动「奥斯提牌」吗**。
+    ///
+    /// 口径（用户原话）：
+    /// > 「杂耍战获得奥斯提攻击牌时会正常显示伤害，但因为他没有奥斯提所以这些牌实际打出来没效果。
+    /// >   （他打奥斯提攻击牌没效果是我期望的，我是希望奥斯提攻击牌在被没有奥斯提的 boss 使用时
+    /// >   不显示伤害（如果在多人模式时亡灵契约师 boss 使用骸骨军团让他获得了奥斯提，他就能正常用）
+    /// >   （你别直接根据当前他有没有奥斯提检测，不然亡灵契约师 boss 可能被误判，
+    /// >   因为她们的奥斯提会在每回合开始时复活（因为她们的初始遗物），即使奥斯提死了下回合也能正常打
+    /// >   奥斯提牌，其它 boss 的则不会））」
+    ///
+    /// ⇒ 两问，任一为真就算「能打」：
+    ///   ① **此刻真的有奥斯提**（`Owner.Osty != null`）—— 含多人局里亡灵契约师 Boss
+    ///      用「骸骨军团」把奥斯提塞给别的 Boss 的情况（那时候对方是真的有）；
+    ///   ② 这只 Boss 身上有「**每回合复活奥斯提**」的来源：缚魂命匣一族的初始遗物
+    ///      （`BOUND_PHYLACTERY` / 升阶后的 `PHYLACTERY_UNBOUND`，entry 里都带 `PHYLACTERY`）
+    ///      ⇒ 亡灵契约师系 Boss 即使奥斯提刚死，下回合照样能打奥斯提牌。
+    /// 两个都不是 ⇒ 按 0 段 / 0 伤害（预览里不画攻击）。
+    /// </summary>
+    private static bool OstyUsableBy(CardModel? card)
+    {
+        try { if (card?.Owner?.Osty != null) return true; }
+        catch { /* 继续看遗物 */ }
+        try
+        {
+            var relics = card?.Owner?.Relics;
+            if (relics != null)
+            {
+                for (int i = 0; i < relics.Count; i++)
+                {
+                    var r = relics[i];
+                    if (r == null) continue;
+                    string entry = string.Empty;
+                    try { entry = r.Id?.Entry ?? string.Empty; } catch { continue; }
+                    if (entry.IndexOf("PHYLACTERY", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                }
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
     }
 
     /// <summary>上次记过日志的「显示伤害」（按牌名），用来去重，避免每次重算都刷一行。</summary>

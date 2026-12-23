@@ -13163,3 +13163,8 @@ Chronological action log.
 | 2026-12-23 13:59 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sync-dread-powers.ps1` | ok | 0 |
 | 2026-12-23 14:00 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sync-dread-powers.ps1` | ok | 0 |
 | 2026-12-23 14:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sync-dread-powers.ps1` | ok | 0 |
+| 2026-12-23 14:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2026-12-23 14:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/IntentGraphCompat.cs` | ok | 0 |
+| 2026-12-23 14:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-23 14:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-23 14:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |

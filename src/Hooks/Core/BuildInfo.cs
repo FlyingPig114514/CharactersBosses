@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1581 / 2026-12-23（用户截图：恐惧版特殊效果说明里出现了**重复的标题行**（「燃烧契约」白色那一行））：v0.2.1580 把 monsters 的 `_dread` 文案整段抄进 powers 的 `description_dread`，而那段文案自带首行标题；战斗内 tooltip 本来就单独画 power 标题 ⇒ 标题重复。现在按 `powers[<POWER>.title]` 与首行相等判定，把 16 语言共 377 条 `description_dread` 的首行标题行去掉（纯文本））";
+    public const string Tag = "v0.2.1582 / 2026-12-23（用户三张截图）：①**奥斯提牌**在没有奥斯提的 Boss 手上还画了伤害预览（杂耍战复制到的玩家奥斯提牌；判据按用户口径：`OstyUsableBy` = 此刻真有奥斯提（含多人局亡灵契约师 Boss 用骸骨军团塞给别的 Boss）**或**身上有「每回合复活奥斯提」的遗物（`*PHYLACTERY*`：缚魂命匣/无界命匣）⇒ 都不是就按 0 段 0 伤害，绝不只看此刻有没有奥斯提，免得把亡灵契约师 Boss 误判）；②**X 费牌 X=0 的段数**：完美打击花光当回合能量后，后面的根除实机 0 段却仍显示 15×3 ⇒ `BossScriptPlanner.XHitBonus` 不再在 cost==0 时退回陈旧的 `ResolveEnergyXValue()`（只有负数哨兵才回落）、`IntentGraphCompat.TrySpend` 的 `xValue` 由 `Math.Max(1,…)` 改 `Math.Max(0,…)`、`BossIntentBuilder` 里 X=0（`xHits<=0`）直接 `times=0` 且不画攻击意图）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

@@ -1631,11 +1631,18 @@ public static class BossScriptPlanner
             //   ⇒ 明明这一回合只剩 1 费，画面却是 2 段。现在反过来：**规划期算出来的 `cost`
             //   优先**（它才是「出手那一刻的剩余能量」），只有 `cost <= 0`（重算路径没给）才退回
             //   `ResolveEnergyXValue()`，而且要求它自己也 > 0。
-            int x = Math.Max(0, cost);
-            if (x <= 0)
+            // ★★ v0.2.1582（用户 2026-12-23 截图：完美打击花光 2 费之后，两张 X 费「根除」预览仍是 15×3，
+            //   实际打出来段数为 0）：
+            //   以前 `cost <= 0` 一律退回 `ResolveEnergyXValue()` —— 而那是**上一张牌/上一次捕获**留下的
+            //   陈旧值（`CardCmd.AutoPlay` 里 `CapturedXValue = pcs.Energy`）⇒ 能量已经花光的 X 费牌
+            //   预览还是有好几段。现在**只有「调用方没给 cost」（负数哨兵）才退回**；
+            //   `cost == 0` 是「出手那一刻确实一点能量都没有」⇒ X=0 ⇒ 0 段。
+            int x = cost;
+            if (x < 0)
             {
                 try { x = card.ResolveEnergyXValue(); } catch { x = 0; }
             }
+            x = Math.Max(0, x);
             // 天际钻头「X≥4 时 X 翻倍」由 `IntentsFor` 自己按 `xHits` 还原 X 再处理段数。
             return Math.Max(0, x - 1);
         }
