@@ -895,8 +895,8 @@ internal static class ChefLoc
 
     private static readonly Dictionary<string, string> PowerEntries = new(StringComparer.Ordinal)
     {
-        ["CHEF_KFC_POWER.title"] = "肯德基",
-        ["CHEF_KFC_POWER.name"] = "肯德基",
+        ["CHEF_KFC_POWER.title"] = "疯狂进食",
+        ["CHEF_KFC_POWER.name"] = "疯狂进食",
         ["CHEF_KFC_POWER.description"] =
             // ★ v0.2.1389：顶上第一行 = 炼药猎同款「有格挡时用格挡挡失去生命」（机制见 BrewerBossBlockableHpLossPatch）
             // ★ v0.2.1585：清单抽成常量 `ChefFoodList`，与 `NINJA_CHEF_BOSS.special` 共用一份，免得两边走样。

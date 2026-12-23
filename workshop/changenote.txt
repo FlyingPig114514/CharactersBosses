@@ -1,3 +1,17 @@
+v0.2.1592 —— 辣翅的力量进意图预补 + 厨忍特殊效果改名「疯狂进食」
+· 用户 2026-12-23：「黑字斩也没考虑辣翅会为他增加的力量」。
+  反编译 LexNinja2…Cards.Tokens.SpicyChicken：它的 OnPlay 是
+  CommonActions.ApplySelf<FlexPotionPower>(…) —— 给的是**临时力量**（FlexPotionPower，回合结束消失），
+  卡上那个数是 DynamicVars.Power<FlexPotionPower>()（OnUpgrade 原文 …UpgradeValueBy(3m)）。
+  而 BossScriptPlanner 那句通用的 BossDamagePredictor.StrengthGainOf 只读 Strength/StrengthPower
+  变量 ⇒ 认不出辣翅 ⇒ 排在它后面的攻击意图（黑字斩等）一直少这一截。
+  ⇒ 新增 FlexPotionStrengthOf(card)，在意图预补里同样加到 inTurnStrength（含回响形态重打两遍）。
+· 用户：「他的特殊效果会让他在打出疯狂进食时获得 1 点力量，这个也要计算（你先看看有没有已经计算过，别重复了）」
+  ⇒ 查过了：**疯狂进食（FeedingFrenzy = +1 力量）早在 v0.2.340 就由通用那条 StrengthGainOf 算进去了**，
+  这次没有再重复加（只加辣翅那一条）。
+· 用户：「将他的特殊效果名字更改为疯狂进食」⇒ CHEF_KFC_POWER.title / .name 由「肯德基」改成
+  「**疯狂进食**」，NINJA_CHEF_BOSS.special 里那行抬头也一起改成「疯狂进食：蕾忍进食（打出食物牌）时会获得对应增益：」。
+
 v0.2.1591 —— 厨忍「暗魂影术·黑字斩」的意图预览：蕾克拉够才 3 段，不够连伤害都没有
 · 用户 2026-12-23：「黑字斩应该说蕾克拉够了才会打伤害（3 段），否则连伤害都没有」。
 · 反编译 LexNinja2…Cards.Rares.DarkSoulCut：卡面 

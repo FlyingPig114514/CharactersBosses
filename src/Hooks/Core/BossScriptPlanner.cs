@@ -920,7 +920,26 @@ public static class BossScriptPlanner
                     }
                 }
 
-                // ★ v0.2.338 / v0.2.359：三层「事件机」的「一心化万」——**每有一张牌从弃牌堆回到手牌**
+                // ★ v0.2.1592（用户 2026-12-23：「黑字斩也没考虑辣翅会为他增加的力量」）：
+        //   辣翅（LexNinja2 SpicyChicken）给的不是 StrengthPower，而是
+        //   CommonActions.ApplySelf<FlexPotionPower>（**临时力量**，回合结束消失），
+        //   卡上那个数是 DynamicVars.Power<FlexPotionPower>() —— 反编译 OnUpgrade 原文：
+        //   DynamicVarSetExtensions.Power<FlexPotionPower>(DynamicVars).UpgradeValueBy(3m)。
+        //   ⇒ 上面那句通用 StrengthGainOf（只读 Strength / StrengthPower 变量）认不出它，
+        //   排在辣翅后面的攻击牌意图就一直少这一截。这里单独补一刀。
+        //   ⚠ 疯狂进食（FeedingFrenzy，+1 力量）**已经**被上面的通用规则算过了（v0.2.340），
+        //     这里不再重复算它。
+        {
+            int flex = FlexPotionStrengthOf(card);
+            if (flex > 0)
+            {
+                inTurnStrength += flex * echoPlayCount;
+                Logger.Log($"[CharBoss] 意图预补：{SafeEntry(card)} 给 {flex} 点临时力量（FlexPotion）⇒ " +
+                           $"本回合后续攻击意图 +{inTurnStrength}");
+            }
+        }
+
+        // ★ v0.2.338 / v0.2.359：三层「事件机」的「一心化万」——**每有一张牌从弃牌堆回到手牌**
                 //   ⇒ **所有单位** +1 力量（她自己也 +）⇒ 排在它后面的攻击意图要预补这份力量。
                 //   来源两类（统一走 `DiscardReturnStrengthOf`，和出牌期/重算期同一把尺子）：
                 //     · 万物一心：返手张数由剧本点名（`ScriptCard.ReturnsToHand`）；
@@ -1843,4 +1862,23 @@ public static class BossScriptPlanner
         }
         catch { return 0; }
     }
+    /// <summary>
+    /// ★ v0.2.1592：这张牌会给多少**临时力量**（FlexPotionPower，辣翅那种）。
+    /// 读牌上的 Power&lt;FlexPotionPower&gt; 动态变量，名字两种写法都试。
+    /// </summary>
+    private static int FlexPotionStrengthOf(CardModel? card)
+    {
+        try
+        {
+            if (card == null) return 0;
+            foreach (var n in new[] { "FlexPotionPower", "FlexPotion" })
+            {
+                if (card.DynamicVars.TryGetValue(n, out var v) && v != null)
+                    return Math.Max(0, v.IntValue);
+            }
+        }
+        catch { /* 读不到就当 0 */ }
+        return 0;
+    }
+
 }
