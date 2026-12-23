@@ -13159,3 +13159,7 @@ Chronological action log.
 | 2026-12-23 13:17 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/StunnedTurnRelicGuardPatch.cs` | ok | 0 |
 | 2026-12-23 13:18 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
 | 2026-12-23 13:22 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/StunnedTurnRelicGuardPatch.cs` | ok | 0 |
+| 2026-12-23 13:59 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sync-dread-powers.ps1` | ok | 0 |
+| 2026-12-23 13:59 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sync-dread-powers.ps1` | ok | 0 |
+| 2026-12-23 14:00 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sync-dread-powers.ps1` | ok | 0 |
+| 2026-12-23 14:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/sync-dread-powers.ps1` | ok | 0 |

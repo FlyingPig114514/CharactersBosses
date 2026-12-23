@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1579 / 2026-12-23（用户 2026-12-23：「不对啊，闪亮口红怎么直接不触发了」）：v0.2.1578 压下哨兵后**没有还原** —— 被击晕的回合之后，那件遗物落点那个「真正开始的第 N 回合」因为计划沿用、`PrepareTurn` 不再跑 ⇒ `AlignTurnNumber` 也不会被调到 ⇒ `pcs.TurnNumber` 永远停在 -1 ⇒ 闪亮口红/船舵一次都不触发。现在 `StunnedTurnRelicGuardPatch.TryGuard` 兼做还原：只要这一刻不是被击晕的回合（`NextMove.Id != STUNNED`）而回合号还压在哨兵上，就 `AlignTurnNumber(boss, pcs)` 写回 `boss.TurnNumber`（在 `AfterBlockCleared` 前缀里做 ⇒ 抢在遗物之前）⇒ 遗物落在她第一个不被击晕的该回合、只触发一次）";
+    public const string Tag = "v0.2.1580 / 2026-12-23（用户：「当时改了十几个 boss 的描述（大部分是恐惧模式），但这些更改似乎没有同步到 boss 战中」）：根因是**两张表只改了一张** —— v0.2.1552 那批特殊效果改写只动了 `content/localization/<16 语言>/monsters.json` 的 `<KEY>_dread`（设置面板经 BossHoverPreview→SpecialLocForAct 读它），而**战斗内**（Boss 悬浮 / 手牌栏「特殊效果」行 / 状态条图标悬浮都经 BossSpecialTip/BossSpecialUi→PowerModel.Description→DreadSpecialDescriptionPatch 读 `powers` 表的 `<POWER>.description_dread`）那张表从 v0.2.1533 之后没再同步。现在把 monsters 的新 `_dread` 文案按「标题匹配（PowerModel.title == monsters 的 `_dread` 首行标题）＋ 唯一命中兜底（Power entry 词元出现在 monsters 键名里）＋ 标题包含兜底」三趟写回 powers 的 `description_dread`（16 语言共 464 条），纯文本同步、不动键名与代码）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
