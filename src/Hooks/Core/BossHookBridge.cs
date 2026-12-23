@@ -177,6 +177,16 @@ public static partial class BossHookBridge
     public static void AlignTurnNumber(CharBossMonster boss, PlayerCombatState pcs)
         => SetTurnNumber(pcs, boss.TurnNumber);
 
+    /// <summary>
+    /// ★ v0.2.1577：给外面用的两个小入口（`PlayerCombatState.TurnNumber` 的 setter 是 internal，
+    /// 只能改后备字段）—— 给 <c>Patches/StunnedTurnRelicGuardPatch</c> 用：
+    /// 被击晕的那个回合把它压成哨兵值，好让「第 N 回合开始时」类遗物不触发。
+    /// </summary>
+    public static void SetShadowTurnNumber(PlayerCombatState pcs, int value) => SetTurnNumber(pcs, value);
+
+    /// <summary>读影子玩家的回合数（同一个后备字段）。</summary>
+    public static int ShadowTurnNumberOf(PlayerCombatState pcs) => GetTurnNumber(pcs);
+
     // TurnNumber 的 setter 在引用程序集里是 internal，只能改后备字段
     private static readonly System.Reflection.FieldInfo? TurnField =
         typeof(PlayerCombatState).GetField("<TurnNumber>k__BackingField",

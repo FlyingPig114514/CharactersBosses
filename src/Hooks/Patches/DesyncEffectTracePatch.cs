@@ -119,7 +119,13 @@ internal static class Trace
                 if (line.Contains("GainBlockTracePatch")) continue;
                 if (line.Contains("System.Environment")) continue;
 
+                // ★ v0.2.1577（玩家反馈「回合开始挨了 3 点」定不到来源）：以前只留 3 帧、
+                //   而且还只认几个白名单类名 —— 停在 `CreatureCmd.Damage` 就断了，看不出**谁**调它。
+                //   现在留 8 帧，并放开到**所有 `MegaCrit` / `CharacterBosses` 的帧**
+                //   ⇒ 日志里直接出现 `XXXPower.AfterPlayerTurnStart` / `XXXRelic.…` / `XXXCard.OnPlay`。
+                //   纯日志，不改任何状态。
                 if (line.Contains("CharacterBosses")
+                    || line.Contains("MegaCrit")
                     || line.Contains("ThornsPower")
                     || line.Contains("CreatureCmd")
                     || line.Contains("CardCmd")
@@ -131,7 +137,7 @@ internal static class Trace
                     int paren = trimmed.IndexOf('(');
                     if (paren > 0) trimmed = trimmed.Substring(0, paren);
                     parts.Add(trimmed);
-                    if (parts.Count >= 3) break;
+                    if (parts.Count >= 8) break;
                 }
             }
             return parts.Count > 0 ? string.Join(" < ", parts) : "?";

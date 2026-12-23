@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1576 / 2026-12-23（用户 2026-12-23：「把临时测试关了再传」）：把 v0.2.1569 那张**临时测试用的固定阵容表**撤掉 —— `BossLineups.TempPinnedMain` 改回 `null`（2 层固定姆忍 / 3 层固定嘉豪忍+根除骨停了），阵容恢复正式逻辑（按幕随机 / 按本幕勾选 / 主 Boss 角色整局不重复）；补丁、卡组、音乐、数值一个字节都没动）";
+    public const string Tag = "v0.2.1577 / 2026-12-23（用户实测：「反复在一个回合击晕 boss 会导致其在该回合触发的遗物触发多次，比如第三回合反复击晕会使其一直通过善良口红和船舵获得力量、敏捷和格挡」）：新增 `Patches/StunnedTurnRelicGuardPatch` —— `Hook.AfterSideTurnStart` 后置里，敌方侧回合开始且该 Boss 的 `NextMove.Id == STUNNED`（= 这一回合被击晕跳过）时，把**影子玩家**的 `PlayerCombatState.TurnNumber` 压成哨兵 `-1`（`BossHookBridge.SetShadowTurnNumber`），于是 `TurnNumber == 3` 那类「第 N 回合开始时」遗物在被跳过的回合里不成立、只在真正第 3 回合触发一次；恢复交给下一个真回合的 `PrepareTurn → AlignTurnNumber`。**不动** `Plan`/`PlanReady`/`boss.TurnNumber`、不动 `BossStunWhileExecutingPatch` 与 `PendingStun`（击晕不吞剧本意图，下回合照旧补打同一套）。另：`DesyncEffectTracePatch.Hint` 调用栈 3 帧 → 8 帧并放开到所有 `MegaCrit`/`CharacterBosses` 帧（定死玩家侧那 3 点伤害的来源，纯日志））";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
