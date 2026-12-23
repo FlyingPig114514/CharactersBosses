@@ -172,15 +172,23 @@ v0.2.1599 改完预览是 9×3、实打 16×3 —— 少的就是辣翅的**临�
 - `STS2_MCP.shop_purchase` 停用（0.115 商店 API 变了）。
 - 工坊 / GitHub Release 仍停在 **v0.2.1576**（本会话按「不上传」只做本地）。
 
-## 10. 待用户拍板的方案：queen / insatiable 的「死亡段」（**还没改代码**）
+## 10. 待用户拍板的方案：queen / insatiable 的「死亡段」
 
-实测见 §8。建议（两条都要用户点头才动手）：
+**① 已在 v0.2.1602 落地（用户「做吧」）**：`act3_boss_queen` 进了 `BossBgm.HasOwnDeathSection`
+的「没有可听收尾段」名单 ⇒ 三层放女王那首的 Boss 打死时借嘉豪忍那一声。
+受益面比当初说的「4 个」大得多 —— 表里写死的 3 只（炼药猎 / 易伤战 / 养手骨）加走
+`DefaultForAct(2)` 的 9 只（刀猎 / 能力机 / 事件机 / 状态机 / 巨石战 / 添柴战 / 塔罗愚 / 厨忍 / 砂忍），
+默认设置下 **12 只**；关掉「自制音乐」时再加 华丽猎 / 根除骨。
+实机核对（`act 3` → `fight SILENT_BREWER_BOSS_ENCOUNTER` → `console kill all` 两次，第一次被瓶中精灵救下）：
+日志 `死亡段落「queen_progress=5」**没有可听的收尾段** … ⇒ 借嘉豪忍那段胜利音乐` +
+`event:/music/act1_boss_vantom ＋ vantom_progress=5 已写（bank：额外载入 act1_a1.bank）`。
+**③（`queen_progress=2` 那条空写）与 ②（无厌沙虫，当前不可达）仍未动。** 下面是最初的评估，保留备查。
 
-1. **`act3_boss_queen` 加进 `BossBgm.HasOwnDeathSection` 的「没有可听收尾段」名单**
-   （和永世沙漏、乐加维林族母同一支）⇒ 打死时直接借嘉豪忍那一声
+1. ~~**`act3_boss_queen` 加进 `BossBgm.HasOwnDeathSection` 的「没有可听收尾段」名单**~~
+   **（v0.2.1602 已做，见本节开头）** ⇒ 打死时直接借嘉豪忍那一声
    （`TryPlayVantomVictorySting` = `act1_boss_vantom` + `vantom_progress=5`，用户已认可的路）。
-   受影响遭遇 4 个：`SILENT_BREWER_BOSS_ENCOUNTER` / `IRONCLAD_VULN_BOSS_ENCOUNTER` /
-   `NECROBINDER_OSTY_BOSS_ENCOUNTER`，以及第 3 幕的默认兜底。
+   ⚠ 当初这里写「受影响遭遇 4 个」是**少算**了：`SILENT_BREWER` / `IRONCLAD_VULN` /
+   `NECROBINDER_OSTY` 三行只是表里写死的，`DefaultForAct(2)` 那行还兜着 9 只（见上）。
 2. **`act2_boss_the_insatiable`（无厌沙虫）同样借嘉豪那一声**
    —— 它的 10 只是「渐弱到静音」，和永世沙漏同类；照 v0.2.1587 的判据（只淡出、没有新乐句）就该借。
    ⚠ 若用户更想保留原版口径（写 10、听淡出），那 `DeathValueOf` 的 10 必须留着别改成 5。

@@ -996,7 +996,12 @@ public static class BossBgm
     ///     （顺带发现：它默认 0 = 「沉睡」段，−55 dB 的极轻环境音 ⇒ 这一档播它时几乎是听不见的音乐。）
     ///   · 对照 墨影幻灵 `act1_boss_vantom`：写 5 真的切出一段响 **+10 dB** 的收尾乐句、约 5 秒后淡出
     ///     ⇒ 那才是玩家认的「Boss 胜利音乐」。
-    /// ⇒ 这两首就**别写 5 了**，直接借嘉豪忍那一声（`TryPlayVantomVictorySting`，v0.2.1575 给
+    ///   · ★ v0.2.1602 同法量了**女王** `act3_boss_queen`：写 1 才是换段（整段 +7~10 dB，一阶段那段），
+    ///     **写 2 / 写 5 与「什么都不写」逐点相同**（±0.5 dB 只是抖动）⇒ 5 是空写、没有收尾段。
+    ///     受影响的不是 3 只：凡是放女王那首的三层 Boss 都算 —— 表里写死的 炼药猎 / 易伤战 / 养手骨，
+    ///     加上走 `DefaultForAct(2)` 的 刀猎 / 能力机 / 事件机 / 状态机 / 巨石战 / 添柴战 / 塔罗愚 /
+    ///     厨忍 / 砂忍（关自制音乐时还有 华丽猎 / 根除骨），默认设置下共 12 只。
+    /// ⇒ 这三首就**别写 5 了**，直接借嘉豪忍那一声（`TryPlayVantomVictorySting`，v0.2.1575 给
     ///   自制曲那三位用的同一条、用户已认可的路）。别的曲子照旧走自己的 `*_progress`。
     /// </summary>
     private static bool HasOwnDeathSection(string? track)
@@ -1006,6 +1011,8 @@ public static class BossBgm
             if (string.IsNullOrEmpty(track)) return false;
             if (track!.EndsWith("act3_boss_aeonglass", StringComparison.Ordinal)) return false;
             if (track.EndsWith("act1_b_boss_lagavulin_matriarch", StringComparison.Ordinal)) return false;
+            // ★ v0.2.1602：女王那首的 5 也是空写（用户 2026-12-23「做吧」）⇒ 同样借嘉豪忍那一声。
+            if (track.EndsWith("act3_boss_queen", StringComparison.Ordinal)) return false;
             return true;
         }
         catch { return true; }
@@ -1029,12 +1036,14 @@ public static class BossBgm
                 return;
             }
 
-            // ★ v0.2.1587：有参数、但这首曲子的 5 只是淡出/根本没接线（永世沙漏 / 乐加维林族母）
-            //   ⇒ 别写 5（写了也只是静音），直接借嘉豪忍那一声胜利音乐。
+            // ★★ v0.2.1587 / v0.2.1602：有参数、但这首曲子的 5 只是淡出/根本没接线
+            //   （永世沙漏 / 乐加维林族母 / 女王 —— 见 `HasOwnDeathSection`）
+            //   ⇒ 别写 5（写了也只是静音或毫无变化），直接借嘉豪忍那一声胜利音乐。
             if (param != null)
             {
                 Logger.Log($"[CharBoss] BGM：{reason} ⇒ 这首曲子（{_playing}）的死亡段落「{param}={deathValue:0.#}」" +
-                           "**没有可听的收尾段**（离线渲染实测：永世沙漏只淡出、乐加维林族母完全没反应）" +
+                           "**没有可听的收尾段**（离线渲染实测：永世沙漏只淡出、乐加维林族母完全没反应、" +
+                           "女王写 5 与不写逐点相同）" +
                            "⇒ 借嘉豪忍那段胜利音乐（墨影幻灵 vantom_progress=5）");
                 if (TryPlayVantomVictorySting(reason)) return;
                 Restore(reason);
