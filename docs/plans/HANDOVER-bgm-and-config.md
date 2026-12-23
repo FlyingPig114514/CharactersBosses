@@ -570,3 +570,52 @@ LayerIndexOf(countdown, threshold, triggered)
   会把刚起的死亡段掐掉）→ `ScheduleRestore(20s)` + `_deathPendingRestore`（玩家离开战斗房即还原）。
   `_playingEncounter` 不动 ⇒ `IsVantomTrack()` 仍为 false（碎屑储那套按回合切段不会跑到这一场）。
   v0.2.1574 的两次延迟 `Progress=7` 补写保留（写本幕地图音乐的 CombatEnd，用不上时无害）。
+
+---
+
+## 十一、三段「自制曲 Boss 的胜利音乐」（v0.2.1577 备料，用户 2026-12-23）
+
+用户：「参考目前三首曲子原本的风格，以及原版 12 首胜利音效的共同特性，生成 3 段胜利音乐，给我听听」。
+
+### 11.1 原版「胜利音效」到底是什么（量出来的共同特性）
+
+原版给 Boss 收尾的 cue 就三条（同一个 `Progress = 5 / CombatEnd` 家族），
+`STS2_Overgrowth_Boss_Defeat_Stinger_v2`(act1_a1) / `..._Defeat_Stinger_2_v2`(act3_a1) /
+`STS2_A1_Boss_CeremonialBeast_WinStinger_v2`(act1_a2)。脚本 `.tmp\victory-analyze.py` 量的结果：
+
+| 指标 | A1 Defeat | A3 Defeat_2 | 仪式兽 WinStinger |
+|---|---|---|---|
+| cue 长度 | 13.65 s | 13.65 s | 13.65 s |
+| 有效发声 | ≈ 11.0 s（其余是自然衰减） | 同 | 同 |
+| 峰值 | −0.4 dBFS @1.86 s | −0.2 dBFS @0.35 s | −0.5 dBFS @0.39 s |
+| 整体 RMS | **−17.0 dBFS** | **−17.1 dBFS** | −18.5 dBFS |
+| 速度估计 | 122 BPM | 122 BPM | （208，度量误差） |
+| 调（chroma 第一） | **E 大调** 0.89 | **E 大调** 0.87 | **G 大调** 0.78 |
+| 音色重心 | 1697 Hz | 1753 Hz | 1898 Hz |
+| 包络形状 | 强 → 略退 → **第二次强** → 5 s 长衰减 | 同 | 同 |
+
+⇒ 六条铁律：①≈11 s 发声 + 长衰减（不是循环段）②一上来就重击、峰值在前 2 秒、RMS ≈ −17 dBFS
+③**大调收尾** ④两段起伏 ⑤亮音色（1.7~1.9 kHz）⑥速度沿用各曲自己的拍速。
+
+### 11.2 谱面与渲染（`.tmp\acestep-victory-score.py` + `.tmp\acestep-victory-render.py`）
+
+同一条 GeneralUser-GS 采样链（和《肃清》/《谢幕》同源）。三首各借**本曲的调、拍速、动机**，
+但按原版惯例**收在关系大调**（这正是「胜利」的听感来源）：
+
+| 段 | 曲 | 原曲 | 胜利段 | 引用动机 | 时长 |
+|---|---|---|---|---|---|
+| 《肃清·终》 | 根除骨 | D 小调 ♭2 · 84 BPM | **F 大调** | 剔骨主题 M 大调化 F5-E5-D5 / C5-B♭4-A4 / B♭4-A4-G4-F4 | 11.93 s |
+| 《谢幕·安可》 | 华丽猎 | A 小调 · 80 BPM（暗黑） | **C 大调** | boss 动机 E4↑A4↓F4 → G4↑C5↓A4 + 拨弦「登台」琶音 | 12.50 s |
+| 《登神·荣光》 | 神格观 | A 小调 · 96 BPM（合唱+战鼓+sub） | **C 大调**（皮卡第三度） | 神圣终止式 A-C-B → F→G→C 阿门终止 | 10.50 s |
+
+渲染实测（对齐上表）：
+
+| | 峰值 | RMS | 调（第一） | 重心 |
+|---|---|---|---|---|
+| victory_purge | −1.0 dBFS @0.01 s | −17.4 | F maj r=0.90 | 2273 Hz |
+| victory_curtain | −1.0 dBFS @0.01 s | −17.5 | C maj r=0.87 | 2071 Hz |
+| victory_ascend | −1.0 dBFS @0.01 s / 高潮 @7.5 s | −17.4 | C maj r=0.84 | 1618 Hz |
+
+成品：`D:\AI\acestep\out\victory\{victory_purge,victory_curtain,victory_ascend,preview_all3}.wav`
+（镜像 `.dist\victory-stings\`）。**还没接进模组** —— 用户听过后再决定：
+接进去就等于把 v0.2.1575「借嘉豪忍那段墨影幻灵」换成**每个 Boss 自己的胜利段**。
