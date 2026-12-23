@@ -1,3 +1,14 @@
+v0.2.1593 —— 修「点继续进游戏黑屏」
+· 用户 2026-12-23：「怎么进游戏后黑屏了」。godot.log 实证（读档那一刻）：
+  [ERROR] System.NullReferenceException … at NRunMusicController.UpdateTrack_Patch1(this) ← RunManager.EnterRoomInternal ← RunManager.EnterRoom ← EnterMapPointInternal ← LoadIntoLatestMapCoord ← NGame.LoadRun ← NMainMenu.OnContinueButtonPressedAsync
+  ⇒ 点「继续」→ 进房时原版 UpdateTrack() 抛 NRE → 整条 EnterRoomInternal 中断 ⇒ 黑屏。
+  反编译原版 UpdateTrack() 只有一句 UpdateTrack(_runState.CurrentRoom.RoomType) ——
+  那一刻 _runState 或 CurrentRoom 还是空的（读档进房时原版自己就会踩到）。
+· 修法：我们的 MusicTrace.UpdateTrackPatch 前缀改成 ool，**在进原版之前**先看
+  _runState / CurrentRoom：读不到就 
+eturn false 跳过这一次音乐更新（音乐本来就还没起来，跳过无害），
+  并写一行日志。绝不能因为一句音乐更新把整局读档打黑。
+
 v0.2.1592 —— 辣翅的力量进意图预补 + 厨忍特殊效果改名「疯狂进食」
 · 用户 2026-12-23：「黑字斩也没考虑辣翅会为他增加的力量」。
   反编译 LexNinja2…Cards.Tokens.SpicyChicken：它的 OnPlay 是

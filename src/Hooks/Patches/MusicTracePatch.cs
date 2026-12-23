@@ -162,12 +162,55 @@ internal static class MusicTrace
     internal static class UpdateTrackPatch
     {
         [HarmonyPrefix]
-        public static void Prefix(NRunMusicController __instance)
+        public static bool Prefix(NRunMusicController __instance)
         {
+            // ★★ v0.2.1593（用户 2026-12-23：「怎么进游戏后黑屏了」）：
+            //   实机 godot.log：点「继续」→ `RunManager.EnterRoomInternal` → `NRunMusicController.UpdateTrack()`
+            //   → **NullReferenceException** → 整条 EnterRoom 中断 ⇒ **黑屏**。
+            //   反编译原版 `UpdateTrack()` 只有一句 `UpdateTrack(_runState.CurrentRoom.RoomType)` ——
+            //   也就是说那一刻 `_runState` 或 `CurrentRoom` 还是空的（读档进房时原版自己就会踩）。
+            //   这里在**进原版之前**先看一眼：读不到房间就跳过这一次（音乐本来就还没起来，跳过无害），
+            //   绝不能因为一句音乐更新把整局读档打黑。
+            try
+            {
+                if (RunStateOrRoomMissing(__instance))
+                {
+                    Logger.Log("[CharBoss] BGM：UpdateTrack 时 _runState/CurrentRoom 还是空的 ⇒ 跳过这一次" +
+                               "（否则原版在 EnterRoom 里会 NRE ⇒ 点「继续」直接黑屏）");
+                    return false;
+                }
+            }
+            catch { /* 判不出来就照常放行 */ }
+
             // ⚠ 计数要在频率限制（`Due`）**之前**累加 —— 1.5 秒内可能有好几次，日志只留一行，但次数要准。
             try { UpdateTrackCalls++; } catch { /* 忽略 */ }
             Log("UpdateTrack", __instance, "（update_global_parameter Progress：战斗开始时=Elite/Boss、结束时=CombatEnd 7）");
+            return true;
         }
+
+        /// <summary>`_runState` / `CurrentRoom` 是不是还是空的（原版 `UpdateTrack()` 会直接 NRE）。</summary>
+        private static bool RunStateOrRoomMissing(NRunMusicController? controller)
+        {
+            try
+            {
+                if (controller == null) return true;
+                _runStateField ??= AccessTools.Field(typeof(NRunMusicController), "_runState");
+                object? runState = _runStateField?.GetValue(controller);
+                if (runState == null) return true;
+
+                var t = runState.GetType();
+                object? room = null;
+                try { room = t.GetProperty("CurrentRoom")?.GetValue(runState); } catch { /* 忽略 */ }
+                if (room == null)
+                {
+                    try { room = t.GetField("CurrentRoom")?.GetValue(runState); } catch { /* 忽略 */ }
+                }
+                return room == null;
+            }
+            catch { return false; }
+        }
+
+        private static FieldInfo? _runStateField;
 
         /// <summary>战斗结束那一次 `UpdateTrack` 正是胜利段落的起点 —— 顺手推一下延迟还原的时钟。</summary>
         [HarmonyPostfix]

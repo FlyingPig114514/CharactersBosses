@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1592 / 2026-12-23（用户）：①辣翅（SpicyChicken）给的是 FlexPotionPower（临时力量），通用的 StrengthGainOf 读不到 ⇒ 意图预补里单独补一刀（疯狂进食 +1 力量本来就算过了，不重复）；②厨忍特殊效果名字「肯德基」→「疯狂进食」";
+    public const string Tag = "v0.2.1593 / 2026-12-23（用户）：点继续进游戏黑屏 —— 原版 NRunMusicController.UpdateTrack 在 EnterRoom 时 _runState/CurrentRoom 还是空 ⇒ NRE 打断 EnterRoom；我们在 UpdateTrack 的前缀里先挡掉这一次（读不到房间就跳过）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
