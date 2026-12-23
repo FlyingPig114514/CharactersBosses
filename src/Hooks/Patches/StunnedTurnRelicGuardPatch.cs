@@ -10,46 +10,46 @@ using CharacterBosses.Monsters;
 namespace CharacterBosses.Patches;
 
 /// <summary>
-/// **被击晕（`STUNNED`）的那个回合不要触发「第 N 回合开始时」类遗物**（用户 2026-12-23 实测 + 拍板）。
+/// **被击晕（`STUNNED`）的那个回合不要触发「第 N 回合开始时」类遗物**，
+/// 而且这件遗物要落在**第一个不被击晕的第 N 回合**（用户 2026-12-23 实测 + 两次订正）。
 ///
-/// ## 现象（用户实测日志，12:52–12:58 那场储君，连击晕十几次）
+/// ## 现象（用户实测日志）
 /// <code>
-/// 12:53:55  REGENT_BOSS turn 3                     ← 正常第 3 回合：闪亮口红 +1 力量/+1 敏捷
-/// 12:53:58  击晕：本回合不行动 …（TurnNumber=3）    ← 第 1 次击晕
-/// 12:54:03  击晕：本回合不行动 …（TurnNumber=3）    ← 第 2 次击晕
-/// 12:57:59  她回合开始时 力量=4                     ← 1 + 1 + 1 + 1：第 3 回合那只遗物触发了 3 次
+/// 12:53:55 REGENT_BOSS turn 3                  ← 正常第 3 回合：闪亮口红 +1 力量/+1 敏捷、船舵 +18 格挡
+/// 12:53:58 击晕：本回合不行动 …（TurnNumber=3）← 第 1 次击晕
+/// 12:54:03 击晕：本回合不行动 …（TurnNumber=3）← 第 2 次击晕
+/// 12:57:59 她回合开始时 力量=4                  ← 1 + 1 + 1 + 1：遗物触发了 3 次
 /// </code>
 ///
 /// ## 根因
-/// 那几件遗物的判定是**影子玩家的 `PlayerCombatState.TurnNumber`**（反编译）：
+/// 那两件遗物的实现是 **`RelicModel.AfterBlockCleared(Creature)`**（反编译）：
 /// <code>
-/// // SparklingRouge 闪亮口红 / CaptainsWheel 舵盘
-/// if (creature == base.Owner.Creature &amp;&amp; base.Owner.PlayerCombatState.TurnNumber == 3) { …+力量/敏捷/格挡… }
+/// // SparklingRouge 闪亮口红 / CaptainsWheel 船舵
+/// if (creature == base.Owner.Creature &amp;&amp; base.Owner.PlayerCombatState.TurnNumber == 3) { … }
 /// </code>
-/// 而这个值只有在 <c>PrepareTurn</c> 里被 <c>BossHookBridge.AlignTurnNumber</c> 对齐；`PrepareTurn`
-/// 又只由 <c>BossThinkState.GetNextState</c>（`RollMove` 时）调。**击晕把移动状态机顶成
-/// `STUNNED`（`IsMove == true`）⇒ 下一回合不经过 `ThinkState` ⇒ `PrepareTurn` 不跑
-/// ⇒ `pcs.TurnNumber` 一直停在 3** ⇒ 每个被击晕的回合 `== 3` 都成立，遗物反复触发。
+/// 而影子玩家的 `pcs.TurnNumber` 只在 `PrepareTurn` 里被 `BossHookBridge.AlignTurnNumber` 对齐；
+/// 击晕把移动状态机顶成 `STUNNED`（`IsMove == true`）⇒ 下一回合不经过 `BossThinkState`
+/// ⇒ `PrepareTurn` 不跑 ⇒ `pcs.TurnNumber` 一直停在 3 ⇒ 每个被击晕的回合都再触发一次。
 ///
-/// ## 做法（用户 2026-12-23 选「做法二」，并明确一条约束）
-/// > 「2 吧，我不希望击晕会导致其跳过某个回合的意图（即产生击晕会改变某个意图并可能导致之前的
-/// >   意图一次都没使用让 boss 没法开出关键能力牌导致 boss 本身机制，这是我不希望看到的出现问题）」
-///
-/// 所以：**只让遗物钩子在「被跳过的那一回合」不成立**，绝不碰剧本意图 ——
-///   · 在**敌方侧回合开始**时（`Hook.AfterSideTurnStart`，此时 `NextMove` 已是那一回合真正要执行的招式）
-///     判断这一只 Boss 的 `NextMove.Id == "STUNNED"`；
-///   · 是的话把**影子玩家**的 `PlayerCombatState.TurnNumber` 置成哨兵 **`-1`**：
-///     于是 `TurnNumber == 3`（以及 `<= 1` 那些「第一个回合」判据）在这一回合统统不成立
-///     ⇒ 那件遗物只在她**真正开始的第 3 回合**触发一次；
-///   · **恢复不用我们管**：她下一个真正开始的回合里 `PrepareTurn → AlignTurnNumber` 会把它写回
-///     `boss.TurnNumber`；
-///   · `Plan` / `PlanReady` / `boss.TurnNumber` **一个都不动** ⇒ 那一套剧本意图原样留着，
-///     「击晕解除：补打待执行计划 N 张（仍是第 N 回合的那一套）」照旧（`BossStunWhileExecutingPatch`
-///     与 `PendingStun` / `ApplyPendingStunIfAny` 一字未改）。
+/// ## 做法（v0.2.1577 第一版 → v0.2.1578 订正）
+///   · **v0.2.1577** 只挂 `Hook.AfterSideTurnStart` 的**后置**把 `pcs.TurnNumber` 压成哨兵 `-1`；
+///     用户复测：「由于在第三回合击晕了他，他只在他的**首个第三回合**获得了力量和敏捷」
+///     —— 因为那两件遗物挂在 **`AfterBlockCleared`** 上，格挡结算比 `AfterSideTurnStart` **更早**
+///     ⇒ 哨兵还没压下去，遗物已经触发过了。
+///   · **v0.2.1578**：把哨兵**提前**压下去 ——
+///       ① `Hook.AfterBlockCleared` **前缀**（遗物就是挂在这里）—— 那一下就是她回合开始清格挡的时刻；
+///       ② `Hook.BeforeSideTurnStart` **前缀**（敌方侧）—— 兜住其它挂 `BeforeSideTurnStart` 的「第 N 回合」；
+///       ③ `Hook.AfterSideTurnStart` **后置**保留（兜住挂在这里的）。
+///     哨兵只在「这一只 Boss 的下一招是 `STUNNED`」时压；**被击晕的回合不推进回合号**
+///     （`PrepareTurn` 在那种回合不跑，`TurnNumber` 自然停在 N）⇒ 下一个**真正开始**的回合
+///     仍然是第 N 回合（`PrepareTurn → AlignTurnNumber` 写回 N）⇒ 遗物落在那时、只触发一次，
+///     预览（`闪亮口红：她第 3 回合的格挡还没清 ⇒ 预览先补 1 点力量` 那套）也就对得上了。
+///   · **不动** `Plan` / `PlanReady` / `boss.TurnNumber`、不动 `BossStunWhileExecutingPatch` 与
+///     `PendingStun`（用户口径：击晕不许吞掉剧本意图）。
 ///
 /// 只对 `Shadow != null` 的 `CharBossMonster` 生效；真玩家、原版怪物一个字节都不碰。
 /// </summary>
-[HarmonyPatch(typeof(Hook), nameof(Hook.AfterSideTurnStart))]
+[HarmonyPatch]
 internal static class StunnedTurnRelicGuardPatch
 {
     /// <summary>哨兵值：让「第 N 回合开始时」类判据在被击晕的那个回合全部不成立。</summary>
@@ -57,45 +57,98 @@ internal static class StunnedTurnRelicGuardPatch
 
     private static int _logs;
 
-    [HarmonyPostfix]
-    private static void Postfix(ICombatState combatState, CombatSide side, IReadOnlyList<Creature> participants)
+    /// <summary>这一只 Boss 的下一招是不是 `STUNNED`（= 这一回合会被击晕跳过）。</summary>
+    private static bool IsStunnedTurn(CharBossMonster boss)
+    {
+        try { return string.Equals(boss.NextMove?.Id, "STUNNED", StringComparison.Ordinal); }
+        catch { return false; }
+    }
+
+    /// <summary>把影子玩家的回合号压成哨兵（幂等；仅在「被击晕的回合」生效）。</summary>
+    private static void TryGuard(CharBossMonster? boss)
     {
         try
         {
-            if (combatState == null || side != CombatSide.Enemy) return;
+            if (boss == null) return;
+            if (!IsStunnedTurn(boss)) return;
 
-            foreach (var creature in combatState.Creatures)
+            var pcs = boss.Shadow?.PlayerCombatState;
+            if (pcs == null) return;
+
+            int before = CharacterBosses.Core.BossHookBridge.ShadowTurnNumberOf(pcs);
+            if (before == GuardedTurnNumber) return;
+            CharacterBosses.Core.BossHookBridge.SetShadowTurnNumber(pcs, GuardedTurnNumber);
+
+            if (_logs++ < 60)
             {
-                if (creature?.Monster is not CharBossMonster boss) continue;
-
-                // 这一回合是不是「被击晕跳过」的那一回合：看它真正要执行的招式是不是 STUNNED。
-                bool stunned = false;
-                try { stunned = string.Equals(boss.NextMove?.Id, "STUNNED", StringComparison.Ordinal); }
-                catch { stunned = false; }
-                if (!stunned) continue;
-
-                var pcs = boss.Shadow?.PlayerCombatState;
-                if (pcs == null) continue;
-
-                int before = CharacterBosses.Core.BossHookBridge.ShadowTurnNumberOf(pcs);
-                if (before == GuardedTurnNumber) continue;
-                CharacterBosses.Core.BossHookBridge.SetShadowTurnNumber(pcs, GuardedTurnNumber);
-
-                if (_logs++ < 40)
-                {
-                    var entry = boss.SafeEntryName();
-                    int bossTurn = -1;
-                    try { bossTurn = boss.TurnNumber; } catch { /* 忽略 */ }
-                    Logger.Log($"[CharBoss] 击晕回合（{entry} 第 {bossTurn} 回合）：影子玩家回合号 " +
-                               $"{before} → {GuardedTurnNumber} ⇒ 这一回合不触发「第 N 回合开始时」类遗物" +
-                               "（她的剧本意图/计划原样保留，下个真正开始的回合照旧补打；" +
-                               "下一回合 PrepareTurn → AlignTurnNumber 会把它写回来）");
-                }
+                int bossTurn = -1;
+                try { bossTurn = boss.TurnNumber; } catch { /* 忽略 */ }
+                Logger.Log($"[CharBoss] 击晕回合（{boss.SafeEntryName()} 第 {bossTurn} 回合）：影子玩家回合号 " +
+                           $"{before} → {GuardedTurnNumber} ⇒ 这一回合不触发「第 N 回合开始时」类遗物" +
+                           "（她的剧本意图/计划原样保留；这件遗物落到她**第一个不被击晕**的该回合，" +
+                           "那时 PrepareTurn → AlignTurnNumber 会把回合号写回来）");
             }
         }
         catch (Exception e)
         {
             if (_logs++ < 5) Logger.Log("[CharBoss] 击晕回合遮住「第 N 回合遗物」失败（忽略）: " + e.Message);
+        }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1578 主闸门：`Hook.AfterBlockCleared` **前缀** ——
+    /// 闪亮口红 / 船舵 就挂在这个钩子上（`RelicModel.AfterBlockCleared`），
+    /// 而「她回合开始清格挡」这一刻比 `AfterSideTurnStart` **更早** ⇒ 必须在这里就把哨兵压下去。
+    /// </summary>
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterBlockCleared))]
+    internal static class AfterBlockClearedPrefix
+    {
+        [HarmonyPrefix]
+        private static void Prefix(ICombatState combatState, Creature creature)
+        {
+            try
+            {
+                if (creature?.Monster is CharBossMonster boss) TryGuard(boss);
+            }
+            catch { /* 忽略 */ }
+        }
+    }
+
+    /// <summary>兜底 ①：敌方侧回合开始**之前**（挂 `BeforeSideTurnStart` 的「第 N 回合」类）。</summary>
+    [HarmonyPatch(typeof(Hook), nameof(Hook.BeforeSideTurnStart))]
+    internal static class BeforeSideTurnStartPrefix
+    {
+        [HarmonyPrefix]
+        private static void Prefix(ICombatState combatState, CombatSide side, IReadOnlyList<Creature> participants)
+        {
+            try
+            {
+                if (combatState == null || side != CombatSide.Enemy) return;
+                foreach (var creature in combatState.Creatures)
+                {
+                    if (creature?.Monster is CharBossMonster boss) TryGuard(boss);
+                }
+            }
+            catch { /* 忽略 */ }
+        }
+    }
+
+    /// <summary>兜底 ②：敌方侧回合开始**之后**（挂 `AfterSideTurnStart` 的「第 N 回合」类）。</summary>
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterSideTurnStart))]
+    internal static class AfterSideTurnStartPostfix
+    {
+        [HarmonyPostfix]
+        private static void Postfix(ICombatState combatState, CombatSide side, IReadOnlyList<Creature> participants)
+        {
+            try
+            {
+                if (combatState == null || side != CombatSide.Enemy) return;
+                foreach (var creature in combatState.Creatures)
+                {
+                    if (creature?.Monster is CharBossMonster boss) TryGuard(boss);
+                }
+            }
+            catch { /* 忽略 */ }
         }
     }
 }
