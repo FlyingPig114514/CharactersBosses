@@ -13168,3 +13168,17 @@ Chronological action log.
 | 2026-12-23 14:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
 | 2026-12-23 14:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
 | 2026-12-23 14:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
+| 2026-12-23 17:59 | edit | `src/Hooks/Core/BossShadowPets.cs` | ok | 0 |
+| 2026-12-23 17:59 | edit | `src/Hooks/Core/BossShadowPets.cs` | ok | 0 |
+| 2026-12-23 17:59 | edit | `src/Hooks/Core/BossShadowPets.cs` | ok | 0 |
+| 2026-12-23 17:59 | edit | `src/Hooks/Core/BossShadowPets.cs` | ok | 0 |
+| 2026-12-23 17:59 | edit | `src/Hooks/Core/BossShadowPets.cs` | ok | 0 |
+| 2026-12-23 17:59 | edit | `src/Hooks/Patches/CombatSidePatches.cs` | ok | 0 |
+| 2026-12-23 17:59 | edit | `src/Hooks/Core/BossOsty.cs` | ok | 0 |
+| 2026-12-23 17:59 | edit | `src/Hooks/Core/BossOsty.cs` | ok | 0 |
+| 2026-12-23 18:00 | edit | `src/Hooks/Patches/CombatSidePatches.cs` | error | 0 |
+| 2026-12-23 18:00 | edit | `src/Hooks/Patches/CombatSidePatches.cs` | ok | 0 |
+| 2026-12-23 18:00 | edit | `src/CharacterBosses.json` | error | 0 |
+| 2026-12-23 18:00 | edit | `src/CharacterBosses.json` | ok | 0 |
+| 2026-12-23 18:00 | edit | `src/Hooks/Core/BuildInfo.cs` | error | 0 |
+| 2026-12-23 18:01 | edit | `src/Hooks/Patches/CombatSidePatches.cs` | ok | 0 |

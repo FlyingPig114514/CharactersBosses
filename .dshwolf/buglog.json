@@ -1984,6 +1984,13 @@
       "error_message": "意图状态机（Intent Graph 2）面板「特别大」盖住整屏；godot.log 每帧刷 System.ArgumentException: '0' cannot be greater than -56552 at IntentGraph2.Utils.IntentGraphHost.OnIntentGraphPanelResized",
       "fix": "Graph 的 Width/Height 与 Move/Icon/Label/Arrow 的 X/Y 单位是「格」（NIntentGraph.Graph setter 里 80f*graph.Width；Canvas._Draw 里 icon.X*80f+4f），v0.2.1409 的 IntentGraphCompat 误填了像素（NodeW=130f、Width=730）⇒ 面板 80×730=58400px。改成格：IconStep 0.67f(=1-0.33 原版 IconPaddingInMove)、BlockGap 0.35f、RowStep 1.5f、MaxRowWidth 7f、标签 (x+w/2, y+0.2) align=center fontsize=15、箭头折线格坐标、Width=maxX+0.2。(v0.2.1412)",
       "at": "2026-12-19T03:08:59.187Z"
+    },
+    {
+      "id": "bug-302-mxzyz0gb",
+      "error_message": "保留观（WATCHER_RETAIN，带 PAELS_LEGION 佩尔的士兵）被打死后这一场不结算：玩家白拿 3 个空回合、没有奖励界面，godot.log 里 `Monster PAELS_LEGION performing move NOTHING_MOVE` 一直刷、整场没有一次 `Wrote … current_run.save`（EndCombatInternal 没跑）。mod_log 同一秒：`佩尔的士兵 受到了伤害 0（实际掉血=0，致死=False）` 紧跟 `战斗结束：清掉她的随从 ×1`（处死没生效），且对比前 3 次胜利，这次没有 `X 已死：移除 N 只装饰性随从` / `死亡诊断:` 两行（Creature.Died 通道没跑）。",
+      "fix": "v0.2.1583 三层：①BossShadowPets.ForceKilling + KillShadowPet 给「我们自己处死随从」开通行证（ShadowPetNoDamagePatch 不再把这一刀按成 0）；②ResetDiagnostics 在战斗进行中只清已经死了的随从（活着的登记留到战斗结束，以前 Known.Clear() 会在 BeforeRemovedFromRoom 那一刻把还活着的随从放回「主敌人」）；③CombatManager.IsCombatEnding 后置兜底：她已倒 + 活着的敌人只剩她的随从 + 无原版否决 ⇒ 判可结束。复发根源：v0.2.376（bug-203，2026-11-04）给 Creature.LoseHpInternal 加「装饰性随从掉血按 0」的硬闸时，忘了 BossOsty.PurgeAllOnFightEnd（2026-10-23）用的是同一个 LoseHpInternal 处死随从 ⇒ 随从从此不会随她死；当时有判定层补丁兜着没露馅。",
+      "file": "src/Hooks/Core/BossShadowPets.cs + src/Hooks/Patches/CombatSidePatches.cs + src/Hooks/Core/BossOsty.cs",
+      "at": "2026-12-23T10:08:03.852Z"
     }
   ]
 }
