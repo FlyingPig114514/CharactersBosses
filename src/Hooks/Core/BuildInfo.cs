@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1605 / 2026-12-24（用户）：自制胜利段不再被 EndFight 的 StopCustomLayers 当场掐掉（v0.2.1604 玩家「一点胜利音乐都没听到」）；自制曲三位放各自的自制胜利段 + 华丽收场的小刀用原版预览界面展示";
+    public const string Tag = "v0.2.1606 / 2026-12-24（用户）：华丽收场的小刀改用原版「塞牌」预览 CardCmd.PreviewCardPileAdd（展示完飞进牌堆）；华丽猎/姆忍死后清掉她们的牌堆按钮（Release/Clear 以前没有调用点）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

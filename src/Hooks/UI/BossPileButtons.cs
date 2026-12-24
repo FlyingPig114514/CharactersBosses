@@ -157,16 +157,19 @@ internal static class BossPileButtons
         catch { /* 忽略 */ }
     }
 
-    /// <summary>整场清掉（换局 / 回主菜单）。</summary>
+    /// <summary>整场清掉（换局 / 回主菜单 / ★ v0.2.1606：战斗结束）。</summary>
     public static void Clear()
     {
         try
         {
+            int freed = 0;
             foreach (var widget in Widgets.Values)
             {
-                if (widget != null && GodotObject.IsInstanceValid(widget)) widget.QueueFree();
+                if (widget != null && GodotObject.IsInstanceValid(widget)) { widget.QueueFree(); freed++; }
             }
             Widgets.Clear();
+            if (freed > 0)
+                Logger.Log($"[CharBoss] 牌堆按钮：清掉 {freed} 个（战斗结束/换局）⇒ 不会留在屏幕上");
         }
         catch { /* 忽略 */ }
     }

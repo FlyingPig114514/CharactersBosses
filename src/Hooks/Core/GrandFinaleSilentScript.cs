@@ -980,6 +980,9 @@ public static class GrandFinaleSilentScript
             string pileName = dread ? "抽牌堆" : "弃牌堆";
 
             int players = 0, given = 0, skipped = 0;
+            // ★ v0.2.1606：`AddGeneratedCardToCombat` 的返回值（每张一条）留着给原版的「塞牌」展示用
+            //   （`CardCmd.PreviewCardPileAdd` 要 `CardPileAddResult`，里面有 success 与落地牌堆）。
+            var previewResults = new List<MegaCrit.Sts2.Core.Entities.Cards.CardPileAddResult>();
             // 恐惧模式逐人记落点（日志要「P#12 → 12/7/3，抽牌堆 23」）。
             //   记的是**插入当时**的下标：后面再插会把它挤到别处，但那一刻它确实落在这一位。
             var placement = new List<string>();
@@ -1000,6 +1003,7 @@ public static class GrandFinaleSilentScript
                         var added = await MegaCrit.Sts2.Core.Commands.CardPileCmd.AddGeneratedCardToCombat(
                             card, pile, null, position);
                         given++;
+                        try { if (added.success) previewResults.Add(added); } catch { /* 纯展示 */ }
                         if (dread)
                         {
                             // 落点只为日志：`success == false`（被「不加入牌堆」类钩子拦下）就记 ×。
@@ -1035,19 +1039,22 @@ public static class GrandFinaleSilentScript
                        $"{ShivsPerGrandFinale} 张小刀{extra}" +
                        (skipped > 0 ? $"，跳过 {skipped} 张（战斗已结算）" : string.Empty));
 
-            // ★★ v0.2.1604（用户 2026-12-24：「华丽猎打出华丽收场时不会展示给玩家塞的小刀
-            //   （应该像怪物塞牌那样展示）」）：
-            //   用**原版的卡牌预览界面**把这几张小刀亮出来 —— 和「羽化 / 能量汲取 / 聚能成刃」
-            //   走同一条路（`BossCardPreview.ShowAsync` ⇒ `CardCmd.Preview`，原版那套并排居中展示）。
-            //   展示的是**副本**（`BossCardPreview` 用完就摘），玩家自己牌堆里一张不多不少：
-            //   真的那几张已经在上面塞进堆里了。
+            // ★★★ v0.2.1606（用户 2026-12-24：「塞的那三张小刀缺了个展示后飞到抽牌堆/弃牌堆/手牌的动画」）：
+            //   改用原版 **`CardCmd.PreviewCardPileAdd(结果, …)`** —— 那才是「怪物塞牌」的展示：
+            //   牌先居中亮出来（`isAddingCardsToPile: true`），再**飞进它落地的那个牌堆**。
+            //   v0.2.1604 那条走的是 `BossCardPreview.ShowAsync`（= `CardCmd.Preview` + 掐掉飞行动画，
+            //   因为那是给「展示副本、不能留在玩家牌堆」的场合用的）⇒ 展示完就地消失，没有飞行。
+            //   现在用的是**真牌**（上面刚塞进堆的那三张），`IsMine` 由原版自己判（多人只亮本机那份）。
             try
             {
-                var shown = new List<CardModel>(ShivsPerGrandFinale);
-                for (int i = 0; i < ShivsPerGrandFinale; i++) shown.Add(canonical);
-                MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(
-                    BossCardPreview.ShowAsync(boss, shown, 1.8f));
-                Logger.Log($"[CharBoss] 华丽猎：用原版预览界面把 {shown.Count} 张小刀亮给玩家看");
+                if (previewResults.Count > 0)
+                {
+                    MegaCrit.Sts2.Core.Commands.CardCmd.PreviewCardPileAdd(
+                        previewResults, 1.2f,
+                        MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle.HorizontalLayout);
+                    Logger.Log($"[CharBoss] 华丽猎：用原版「塞牌」预览把 {previewResults.Count} 张小刀亮出来" +
+                               "（展示完会飞进落地的牌堆）");
+                }
             }
             catch (Exception e)
             {

@@ -409,6 +409,12 @@ public static class BossHandUi
         //   ⇒ 这里把 `CurrentBoss` 置空之后那两条 tick 就再也不跑了 ⇒ 曲子会一直循环。
         //   `BossBgm.Restore()` 里已经有一处（还原原版音乐时停），这里是**兜底**（幂等）。
         try { Core.BossBgm.StopCustomLayers("战斗结束"); } catch { /* 纯音频 */ }
+        // ★★★ v0.2.1606（用户 2026-12-24：「华丽猎死后，她的抽牌堆和弃牌堆 UI 还会浮在空中（姆忍似乎也是）」）：
+        //   真牌堆 Boss（华丽猎 / 姆忍）那两个牌堆按钮是**我们自己造的 widget**，挂在 `BossPileButtons.Widgets`
+        //   里、由 `BossFrameTick` 的 `TickFor(each)` 每帧刷数字；她一死，`everyBoss` 里没有她了
+        //   ⇒ 再也没人调 `Refresh/Release` ⇒ 那两个圆牌（抽牌堆 23 / 弃牌堆 0）就一直浮在屏幕上。
+        //   `Release` / `Clear` 这两个方法早就写好了却**从来没有调用点** —— 这里补上。
+        try { BossPileButtons.Clear(); } catch { /* 纯显示 */ }
         // ★★★ v0.2.1570（用户 2026-12-23）：
         //   ①「有自制 bgm 的 boss 死亡后好像不会正常播放胜利 bgm，只是他们自己的 bgm 结束」⇒
         //     自制曲那几位（神格观 / 华丽猎 / 根除骨）在这里把**胜利音乐**补回来
