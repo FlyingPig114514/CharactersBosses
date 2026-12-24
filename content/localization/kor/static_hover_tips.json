@@ -1,0 +1,6 @@
+{
+    "CHAR_BOSS_MULTI.description": "이 막의 끝에서 당신은 {BossList}와 싸우게 됩니다. {Lockers}가 당신을 노립니다.",
+    "CHAR_BOSS_MULTI.double_description": "이 막의 끝에서 당신은 {GroupList1}와 {GroupList2}와 싸우게 됩니다. {Lockers}가 당신을 노립니다.",
+    "CHAR_BOSS_MULTI.listsep": ", ",
+    "CHAR_BOSS_MULTI.and": "와 "
+}

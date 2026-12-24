@@ -1,0 +1,6 @@
+{
+    "CHAR_BOSS_MULTI.description": "В конце этого акта вы сразитесь с {BossList}. {Lockers} нацелится на вас.",
+    "CHAR_BOSS_MULTI.double_description": "В конце этого акта вы сразитесь с {GroupList1} и {GroupList2}. {Lockers} нацелится на вас.",
+    "CHAR_BOSS_MULTI.listsep": ", ",
+    "CHAR_BOSS_MULTI.and": " и "
+}

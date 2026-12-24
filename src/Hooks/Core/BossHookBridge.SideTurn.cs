@@ -1558,7 +1558,13 @@ public static partial class BossHookBridge
         // 但原版把它实现在 `AfterSideTurnStart`（`TurnNumber <= 1`），并用「1 层残影」近似「格挡不被移除」。
         // 用户 2026-10-27 要求：① 战斗开始就给；② 残影给 **2 层**（她回合开始会掉 1 层）。
         // BGM：按本次遭遇切曲目（黑球机/物理机/能力机 = 一代 Boss1/2/3；愤怒战/碎屑储 = FMOD 曲目）
-        try { BossBgm.OnCombatStart(BossLineups.CurrentEncounterEntry()); } catch (Exception be) { Logger.Log("[CharBoss] BGM 调用失败: " + be.Message); }
+        // ★ v0.2.1615：**多人多 Boss 时改成按「锁定本机玩家那只 Boss」的遭遇**（用户：「多人时…boss 战 bgm
+        //   取决于其进入时锁定起的 boss」）；单人 / 单 Boss 原样（`BgmEncounterForMe` 内部判 lineup 条数）。
+        try
+        {
+            BossBgm.OnCombatStart(Core.BossLockOn.BgmEncounterForMe(BossLineups.CurrentEncounterEntry()));
+        }
+        catch (Exception be) { Logger.Log("[CharBoss] BGM 调用失败: " + be.Message); }
 
         try { await GrantDiamondDiademAtCombatStart(boss, shadow, ctx); }
         catch (Exception e) { Logger.Log("[CharBoss] 钻石头冠补格挡/残影失败: " + e.Message); }

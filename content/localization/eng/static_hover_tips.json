@@ -1,0 +1,6 @@
+{
+    "CHAR_BOSS_MULTI.description": "At the end of the act, you will fight {BossList}. {Lockers} will be coming for you.",
+    "CHAR_BOSS_MULTI.double_description": "At the end of the act, you will fight {GroupList1} and {GroupList2}. {Lockers} will be coming for you.",
+    "CHAR_BOSS_MULTI.listsep": ", ",
+    "CHAR_BOSS_MULTI.and": " and "
+}

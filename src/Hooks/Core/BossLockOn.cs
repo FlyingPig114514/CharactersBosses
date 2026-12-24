@@ -313,6 +313,167 @@ public static class BossLockOn
         catch { return null; }
     }
 
+    /// <summary>
+    /// ★★★ v0.2.1615（用户 2026-12-24：「多人时在 boss 战前不能知道所有 boss 具体是谁……**也不知道会被谁锁定**
+    ///   （还是信息差）」）：
+    /// **幕一开始就能算出的「本机玩家会被阵容里哪几只 Boss 锁定」**（返回阵容里的 Key；空数组 = 算不出来）。
+    ///
+    /// 为什么「幕开始」就能算：多人局的锁定本来就是**纯函数** ——
+    ///   `锚点 = 玩家花名册（NetId 升序）[该 Boss 在「Boss 花名册（怪物 id 升序）」里的 rank % 人数]`，
+    /// 而两份花名册在幕开始时都拿得到：
+    ///   · 玩家 = `RunState.Players`（已进场的那几位，按 NetId 升序，与战斗里 `RealPlayers` 同一套）；
+    ///   · Boss = 本场阵容 `BossLineups.For(act, fight)` 里每个 Key 的**怪物 id**，去重按 `Ordinal` 升序
+    ///     （与战斗里 `BossRosterOf` / `BossRank` 用 `SafeEntry` 排序完全同一套）。
+    /// ⇒ 与战斗中 `ComputeAssignment` 的结果一致；**战斗内那套一个字节没改**。
+    ///
+    /// 顶栏悬停提示（`Patches/TopBarBossHoverTipPatch`）、多人时的 Boss 战**背景**与 **BGM** 都读这一份。
+    /// **第一次算到就缓存（键 = 本局种子 + 幕 + 场 + 本机 NetId）** ⇒ 之后锁定关系变化（有人阵亡、
+    /// Boss 阵亡、有人离场）时它们也不再改 —— 用户口径：「后面即使换了锁定关系，也不再改 bgm 和背景」。
+    /// </summary>
+    internal static string[] LockersOfMe(int act, int fight)
+    {
+        try
+        {
+            var run = MultiBossPlan.RunStateOrNull();
+            if (run == null) return Array.Empty<string>();
+
+            var players = new List<Player>();
+            try
+            {
+                foreach (var p in run.Players)
+                {
+                    if (p?.Creature == null) continue;
+                    if (p.Creature.Monster != null) continue;      // Boss 的影子 Player 不算玩家
+                    players.Add(p);
+                }
+            }
+            catch { /* 拿不到玩家就返回空 */ }
+            if (players.Count == 0) return Array.Empty<string>();
+
+            // 与 `RealPlayers` 同一套顺序：NetId 升序（并列再按角色 id，保证两端一致）
+            players.Sort((a, b) =>
+            {
+                ulong na = 0, nb = 0;
+                try { na = a?.NetId ?? 0; } catch { na = 0; }
+                try { nb = b?.NetId ?? 0; } catch { nb = 0; }
+                int c = na.CompareTo(nb);
+                if (c != 0) return c;
+                try { return string.CompareOrdinal(a?.Character?.Id.Entry ?? "", b?.Character?.Id.Entry ?? ""); }
+                catch { return 0; }
+            });
+
+            int meIdx = -1;
+            for (int i = 0; i < players.Count; i++)
+            {
+                try { if (MegaCrit.Sts2.Core.Context.LocalContext.IsMe(players[i])) { meIdx = i; break; } }
+                catch { /* 忽略 */ }
+            }
+            if (meIdx < 0) return Array.Empty<string>();
+
+            var lineup = BossLineups.For(act, fight);
+            if (lineup == null || lineup.Length == 0) return Array.Empty<string>();
+
+            // 冻结缓存（本局种子 + 幕 + 场 + 本机 NetId）：非空才缓存 ⇒ 算不出来时下次还能再算
+            ulong seed = 0;
+            try { seed = unchecked((ulong)run.Rng.Seed); } catch { seed = 0; }
+            ulong meNet = 0;
+            try { meNet = players[meIdx].NetId; } catch { meNet = 0; }
+            string cacheKey = $"{seed}|{act}|{fight}|{meNet}";
+            if (_lockersCache.TryGetValue(cacheKey, out var cachedOnce)) return cachedOnce;
+
+            // Boss 花名册：怪物 id 去重 + Ordinal 升序（同 `BossRosterOf`）
+            var entries = new List<string>();
+            foreach (var k in lineup)
+            {
+                string e = MonsterEntryOf(k);
+                if (e.Length > 0 && !entries.Contains(e)) entries.Add(e);
+            }
+            entries.Sort(StringComparer.Ordinal);
+
+            var mine = new List<string>();
+            foreach (var k in lineup)
+            {
+                string e = MonsterEntryOf(k);
+                if (e.Length == 0) continue;
+                int rank = entries.IndexOf(e);
+                if (rank < 0) continue;
+                if (rank % players.Count == meIdx) mine.Add(k);
+            }
+            if (mine.Count == 0) return Array.Empty<string>();
+
+            var arr = mine.ToArray();
+            if (_lockersCache.Count > 64) _lockersCache.Clear();
+            _lockersCache[cacheKey] = arr;
+            // 只有多人多 Boss（阵容 ≥ 2 只）才会被调用到（用户 2026-12-24：「单人不用改」）⇒ 日志也只在这时打
+            if (lineup.Length >= 2)
+            {
+                Logger.Log($"[CharBoss] 锁定预告（幕开始算好、之后冻结）：第 {act + 1} 层第 {fight + 1} 场 · " +
+                           $"我在玩家花名册第 {meIdx + 1}/{players.Count} 位 · 阵容 [{string.Join(",", lineup)}] · " +
+                           $"Boss 花名册 [{string.Join(",", entries)}] ⇒ 会锁定我的是 [{string.Join(",", arr)}]");
+            }
+            return arr;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 锁定预告计算失败: " + e.Message);
+            return Array.Empty<string>();
+        }
+    }
+
+    /// <summary>「当前这一场」的锁定预告（自动按当前幕 / 当前是第几场）。算不出来返回空数组。</summary>
+    internal static string[] LockersOfMeNow()
+    {
+        try
+        {
+            var run = MultiBossPlan.RunStateOrNull();
+            var act = run?.Act;
+            if (run == null || act == null) return Array.Empty<string>();
+            int actIndex = Math.Max(0, act.Index);
+            int fight = BossLineups.CurrentFightIndexNow();
+            if (fight < 0) fight = 0;
+            return LockersOfMe(actIndex, fight);
+        }
+        catch { return Array.Empty<string>(); }
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1615（用户 2026-12-24）：「多人时，让玩家在 boss 战看到的 **boss 战 bgm**（还有背景）
+    /// 取决于其进入时锁定起的 boss」。
+    /// ⇒ 多人多 Boss 的那一场，BGM 改用**锁定本机玩家那只 Boss 的遭遇**去查曲目；
+    /// 单人（一场只有 1 只 Boss）/ 算不出来 ⇒ 原样返回 <paramref name="fallback"/>（= 本场遭遇，行为不变）。
+    /// 读的是 <see cref="LockersOfMe"/> 那份**幕开始就冻结**的结果 ⇒ 之后换锁定关系也不再改。
+    /// </summary>
+    internal static string? BgmEncounterForMe(string? fallback)
+    {
+        try
+        {
+            var lineup = BossLineups.LineupNow();
+            if (lineup == null || lineup.Length < 2) return fallback;      // 单人 / 单 Boss ⇒ 一个字不动
+            var keys = LockersOfMeNow();
+            if (keys == null || keys.Length == 0) return fallback;
+            var enc = BossKeys.EncounterOf(keys[0]);
+            string? entry = enc?.Id.Entry;
+            return string.IsNullOrEmpty(entry) ? fallback : entry;
+        }
+        catch { return fallback; }
+    }
+
+    /// <summary>设计 Key → 那只 Boss 的**怪物 id**（<c>NECROBINDER_BOSS</c> 这种；取不到返回空串）。</summary>
+    private static string MonsterEntryOf(string? key)
+    {
+        try
+        {
+            var t = BossKeys.MonsterTypeOf(key);
+            if (t == null) return string.Empty;
+            var id = MegaCrit.Sts2.Core.Models.ModelDb.GetId(t);
+            return id?.Entry ?? string.Empty;
+        }
+        catch { return string.Empty; }
+    }
+
+    /// <summary>「锁定预告」的冻结缓存（键 = 种子|幕|场|本机 NetId）。见 <see cref="LockersOfMe"/>。</summary>
+    private static readonly Dictionary<string, string[]> _lockersCache = new(StringComparer.Ordinal);
+
     /// <summary>整张「Boss → 玩家」分配表（纯函数；**按结构性变化**缓存，见 <see cref="StructureKeyOf"/>）。</summary>
     internal static Dictionary<Creature, Player>? AssignmentOf(ICombatState? combat)
     {

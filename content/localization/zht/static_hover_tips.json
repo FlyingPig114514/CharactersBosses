@@ -1,0 +1,6 @@
+{
+    "CHAR_BOSS_MULTI.description": "在這個階段的終點，你將和{BossList}戰鬥。{Lockers}將會盯上你。",
+    "CHAR_BOSS_MULTI.double_description": "在這個階段的終點，你將和{GroupList1}與{GroupList2}戰鬥。{Lockers}將會盯上你。",
+    "CHAR_BOSS_MULTI.listsep": "、",
+    "CHAR_BOSS_MULTI.and": "與"
+}

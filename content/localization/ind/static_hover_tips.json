@@ -1,0 +1,6 @@
+{
+    "CHAR_BOSS_MULTI.description": "Di akhir babak ini, kamu akan bertarung melawan {BossList}. {Lockers} akan mengincarmu.",
+    "CHAR_BOSS_MULTI.double_description": "Di akhir babak ini, kamu akan bertarung melawan {GroupList1} dan {GroupList2}. {Lockers} akan mengincarmu.",
+    "CHAR_BOSS_MULTI.listsep": ", ",
+    "CHAR_BOSS_MULTI.and": " dan "
+}

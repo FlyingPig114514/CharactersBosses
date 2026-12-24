@@ -1,0 +1,6 @@
+{
+    "CHAR_BOSS_MULTI.description": "เมื่อจบองก์นี้ คุณจะต้องสู้กับ {BossList} {Lockers} จะจ้องคุณอยู่",
+    "CHAR_BOSS_MULTI.double_description": "เมื่อจบองก์นี้ คุณจะต้องสู้กับ {GroupList1} และ {GroupList2} {Lockers} จะจ้องคุณอยู่",
+    "CHAR_BOSS_MULTI.listsep": ", ",
+    "CHAR_BOSS_MULTI.and": " และ "
+}

@@ -1,0 +1,6 @@
+{
+    "CHAR_BOSS_MULTI.description": "この幕の終わりに、あなたは{BossList}と戦う。{Lockers}があなたを狙う。",
+    "CHAR_BOSS_MULTI.double_description": "この幕の終わりに、あなたは{GroupList1}と{GroupList2}と戦う。{Lockers}があなたを狙う。",
+    "CHAR_BOSS_MULTI.listsep": "、",
+    "CHAR_BOSS_MULTI.and": "と"
+}

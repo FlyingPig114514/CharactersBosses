@@ -1,0 +1,6 @@
+{
+    "CHAR_BOSS_MULTI.description": "Bu perdenin sonunda {BossList} ile savaşacaksın. {Lockers} seni hedef alacak.",
+    "CHAR_BOSS_MULTI.double_description": "Bu perdenin sonunda {GroupList1} ve {GroupList2} ile savaşacaksın. {Lockers} seni hedef alacak.",
+    "CHAR_BOSS_MULTI.listsep": ", ",
+    "CHAR_BOSS_MULTI.and": " ve "
+}

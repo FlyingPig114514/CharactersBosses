@@ -1587,7 +1587,23 @@ internal static class DominionDescriptionActScalingPatch
             else if (__instance is DefectDominion)
             {
                 // ★ 2026-12-05（用户削弱）：描述里的层数也改成 1 / 1 / 2（与实发层数同一个函数，不会写歪）
-                __result.Add("Artifact", (decimal)DreadActScaling.DefectDominionArtifact());
+                // ★★ v0.2.1616（用户 2026-12-24）：「让故障机器人的支配『自适应』人数（比如帝王蟹的支配就会
+                //   直接说所有敌人获得多少覆甲，这个已经被提前算好了），**让故障机器人支配的人工制品也提前算好**」。
+                //   帝王蟹那条的写法（反编译 `KaiserCrabDominion.Description`）：
+                //     `PlatingPower.GetScaledAmountForMultiplayer(RunState.Players.Count, 7m)` 填进 `{Plating}`。
+                //   人工制品这边同一个口径：实发那一步由 `PowerCmd.Apply` 里的
+                //     `ArtifactPower.GetScaledAmountForMultiplayer` = `amount + Players.Count - 1` 乘上去
+                //   ⇒ 描述里就写**这一局实际会发多少** = 本幕档位 + (人数 − 1)。
+                decimal artifact = DreadActScaling.DefectDominionArtifact();
+                try
+                {
+                    int players = 1;
+                    var rs = MultiBossPlan.RunStateOrNull();
+                    if (rs?.Players != null && rs.Players.Count > 0) players = rs.Players.Count;
+                    if (players > 1) artifact += players - 1;
+                }
+                catch { /* 拿不到人数就按单人显示 */ }
+                __result.Add("Artifact", artifact);
             }
             else if (__instance is RegentDominion)
             {

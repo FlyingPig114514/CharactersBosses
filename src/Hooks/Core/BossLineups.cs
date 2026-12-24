@@ -1630,6 +1630,45 @@ internal static class BossLineups
     /// <summary>当前这一场的阵容（拿不到就 null）—— 给顶栏头像这类 UI 用。</summary>
     internal static string[]? LineupNow() => CurrentFightLineup();
 
+    /// <summary>
+    /// ★ v0.2.1615（用户 2026-12-24）：「**多人时 Boss 战背景 / BGM 取决于玩家进入时锁定起的 Boss**」。
+    /// 当前**这一场是第几场**（0 = 本幕第一场，1 = 第三幕第二场）—— 判据与 <see cref="CurrentFightLineup"/> 同源：
+    /// 先按**房间遭遇**在阵容里反查，再退回存档里的主 Boss 槽。推不出来返回 -1。
+    /// </summary>
+    internal static int CurrentFightIndexNow()
+    {
+        try
+        {
+            var act = MultiBossPlan.RunStateOrNull()?.Act;
+            if (act == null) return -1;
+            int actIndex = act.Index;
+
+            string? encKey = BossKeys.KeyOfEncounterEntry(CurrentEncounterEntry());
+            if (!string.IsNullOrEmpty(encKey))
+            {
+                for (int fight = 0; fight < 2; fight++)
+                {
+                    var lineup = For(actIndex, fight);
+                    if (lineup == null || lineup.Length == 0) continue;
+                    if (Array.IndexOf(lineup, encKey) >= 0) return fight;
+                }
+            }
+
+            string? mainKey = BossKeys.KeyOfEncounter(act.BossEncounter);
+            if (!string.IsNullOrEmpty(mainKey))
+            {
+                for (int fight = 0; fight < 2; fight++)
+                {
+                    var lineup = For(actIndex, fight);
+                    if (lineup == null || lineup.Length == 0) continue;
+                    if (Array.IndexOf(lineup, mainKey) >= 0) return fight;
+                }
+            }
+        }
+        catch { /* 推不出来 */ }
+        return -1;
+    }
+
     private static string[]? CurrentFightLineup()
     {
         try

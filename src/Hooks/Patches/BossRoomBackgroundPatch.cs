@@ -278,6 +278,27 @@ internal static class BossRoomBackgroundPatch
         // ★ v0.2.1614：多人时场上有好几只 Boss ⇒ 前缀一律按**主 Boss** 的角色取。
         string main = MainBossToken(room, entry);
         if (main.Length > 0) entry = main;
+
+        // ★★★ v0.2.1615（用户 2026-12-24）：「多人时，让玩家在 boss 战看到的 boss 战背景……取决于其
+        //   **进入时锁定起的 boss**（后面即使换了锁定关系，也不再改）」。背景是本地画的节点 ⇒ 纯表现，
+        //   各端可以不一样，不影响联机。`LockersOfMe` 是幕开始就算好并冻结的那一份（见 BossLockOn）。
+        //   单人 / 一场只有 1 只 Boss ⇒ 空数组或就是主 Boss ⇒ 行为与 v0.2.1614 一致。
+        try
+        {
+            var lineup = Core.BossLineups.LineupNow();
+            if (lineup != null && lineup.Length >= 2)
+            {
+                var lockers = Core.BossLockOn.LockersOfMeNow();
+                if (lockers != null && lockers.Length > 0)
+                {
+                    if (_dynLogs < 12)
+                        Logger.Log($"[CharBoss] Vantom 背景：多人 ⇒ 按「锁定本机的 Boss」取（{lockers[0]}；主 Boss={entry}）");
+                    entry = lockers[0];
+                }
+            }
+        }
+        catch { /* 取不到就按主 Boss（上面那条） */ }
+
         if (entry.Length == 0) return;
 
         string? res = null;
