@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -1034,6 +1034,25 @@ public static class GrandFinaleSilentScript
             Logger.Log($"[CharBoss] 华丽猎：她打出【华丽收场】⇒ 给所有玩家{pileName}各 " +
                        $"{ShivsPerGrandFinale} 张小刀{extra}" +
                        (skipped > 0 ? $"，跳过 {skipped} 张（战斗已结算）" : string.Empty));
+
+            // ★★ v0.2.1604（用户 2026-12-24：「华丽猎打出华丽收场时不会展示给玩家塞的小刀
+            //   （应该像怪物塞牌那样展示）」）：
+            //   用**原版的卡牌预览界面**把这几张小刀亮出来 —— 和「羽化 / 能量汲取 / 聚能成刃」
+            //   走同一条路（`BossCardPreview.ShowAsync` ⇒ `CardCmd.Preview`，原版那套并排居中展示）。
+            //   展示的是**副本**（`BossCardPreview` 用完就摘），玩家自己牌堆里一张不多不少：
+            //   真的那几张已经在上面塞进堆里了。
+            try
+            {
+                var shown = new List<CardModel>(ShivsPerGrandFinale);
+                for (int i = 0; i < ShivsPerGrandFinale; i++) shown.Add(canonical);
+                MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(
+                    BossCardPreview.ShowAsync(boss, shown, 1.8f));
+                Logger.Log($"[CharBoss] 华丽猎：用原版预览界面把 {shown.Count} 张小刀亮给玩家看");
+            }
+            catch (Exception e)
+            {
+                Logger.Log("[CharBoss] 华丽猎：展示小刀失败（不影响结算）: " + e.Message);
+            }
         }
         catch (Exception e)
         {

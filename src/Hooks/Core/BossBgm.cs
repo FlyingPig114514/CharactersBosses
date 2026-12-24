@@ -1063,6 +1063,11 @@ public static class BossBgm
             //   ⇒ 这里就借它：先停掉自制曲的播放器，再把墨影幻灵起播并写 `vantom_progress = 5`，
             //     然后照原样「等玩家离开战斗房再还原」（`Restore` 会把本幕 bank 载回来 +
             //     `StopCustomMusic` + `Progress=7`，和嘉豪那场 22:47:25 那条已验证的路一模一样）。
+            // ★★★ v0.2.1604（用户 2026-12-24）：「目前有自己音乐的 3 个 boss 没有播放自己的自制的死亡音乐」
+            //   ⇒ 自制曲那三位（神格观《登神》/ 华丽猎《谢幕》/ 根除骨《肃清》）先试**各自的**自制胜利段
+            //   （`tools\art\audio\custom\victory\*.pcm`，2026-12-23 渲染好的那三首）；
+            //   拿不到再退回「借墨影幻灵那一声」（v0.2.1575 的老路）。
+            if (_customLayerFight && TryPlayCustomVictorySting(reason)) return;
             if (_customLayerFight && TryPlayVantomVictorySting(reason)) return;
             Logger.Log($"[CharBoss] BGM：{reason} ⇒ 这首曲目没有已知的死亡段落参数 ⇒ 立刻还原原版音乐" +
                        $"（{DescribeState()}）");
@@ -1134,6 +1139,90 @@ public static class BossBgm
             return false;
         }
     }
+
+    /// <summary>
+    /// ★★★ v0.2.1604（用户 2026-12-24：「目前有自己音乐的 3 个 boss 没有播放自己的自制的死亡音乐」）：
+    /// **自制曲那三位各自的胜利段**（`.dist\victory-stings\` 那三首，2026-12-23 渲染好、这次接进模组）：
+    ///   · 神格观（`WATCHER_DIVINITY_BOSS_ENCOUNTER`）→《登神·荣光》`ascend.pcm`（10.50 s）
+    ///   · 华丽猎（`SILENT_GRAND_FINALE_BOSS_ENCOUNTER`）→《谢幕·安可》`curtain.pcm`（12.50 s）
+    ///   · 根除骨（`NECROBINDER_ERADICATE_BOSS_ENCOUNTER`）→《肃清·终》`purge.pcm`（11.93 s）
+    ///
+    /// 做法与四条自制曲的播放器同一套（裸 PCM 44.1 kHz 立体声 16 bit → `AudioStreamWav`，
+    /// 见 <see cref="LoadWatcherPcm"/>）：先 `StopCustomLayers` 停掉 Boss 战的循环播放器，
+    /// 再用自己的 `AudioStreamPlayer` 放这一段（**不循环**），照旧「等玩家离开战斗房再还原」。
+    /// 素材在 `tools\art\audio\custom\victory\`，由 `tools\art\pck_extras.txt` 打进 PCK。
+    /// </summary>
+    private static bool TryPlayCustomVictorySting(string reason)
+    {
+        try
+        {
+            string enc = _playingEncounter ?? string.Empty;
+            string res;
+            string who;
+            if (enc.StartsWith("SILENT_GRAND_FINALE", StringComparison.Ordinal))
+            { res = "res://CharacterBosses/audio/custom/victory/curtain.pcm"; who = "华丽猎《谢幕·安可》"; }
+            else if (enc.StartsWith("NECROBINDER_ERADICATE", StringComparison.Ordinal))
+            { res = "res://CharacterBosses/audio/custom/victory/purge.pcm"; who = "根除骨《肃清·终》"; }
+            else if (enc.StartsWith("WATCHER_DIVINITY", StringComparison.Ordinal))
+            { res = "res://CharacterBosses/audio/custom/victory/ascend.pcm"; who = "神格观《登神·荣光》"; }
+            else return false;      // 其它自制曲（不是这三位）⇒ 交给调用方退回老路
+
+            var wav = LoadWatcherPcm(res, loop: false, loopFrames: 0);
+            if (wav == null)
+            {
+                Logger.Log($"[CharBoss] BGM：{who} 的自制胜利段读不到（{res}）⇒ 退回借墨影幻灵那一声");
+                return false;
+            }
+            var controller = FindController();
+            if (controller == null)
+            {
+                Logger.Log("[CharBoss] BGM：想放自制胜利段，但找不到 NRunMusicController ⇒ 退回老路");
+                return false;
+            }
+
+            try { StopCustomLayers(reason + "（转自制胜利段）"); } catch { /* 忽略 */ }
+            StopCustomVictoryPlayer();
+            _victoryPlayer = new AudioStreamPlayer { Stream = wav, VolumeDb = -6f };
+            controller.AddChild(_victoryPlayer);
+            _victoryPlayer.Play();
+
+            _playing = res;
+            _customLayerFight = false;      // `GiveVictoryMusicBack` 不再插手
+            _deathPlaybackScheduled = true;
+            _deathPendingRestore = true;
+            ScheduleRestore(DeathPlaybackSeconds);
+            Logger.Log($"[CharBoss] BGM：{reason} ⇒ 放**自制胜利段**：{who}（{System.IO.Path.GetFileName(res)}，" +
+                       $"{(double)(wav.Data?.Length ?? 0) / 4.0 / WatcherRate:0.##} s；等玩家离开战斗房再还原原版音乐，" +
+                       $"{DeathPlaybackSeconds:0.#} 秒兜底）");
+            return true;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM：放自制胜利段失败（退回老路）: " + e.Message);
+            return false;
+        }
+    }
+
+    /// <summary>自制胜利段的播放器：停掉并释放（幂等）。停的时候打一行日志，方便分辨「谁掐的」。</summary>
+    private static void StopCustomVictoryPlayer(string why = "重播前")
+    {
+        try
+        {
+            if (_victoryPlayer != null && GodotObject.IsInstanceValid(_victoryPlayer))
+            {
+                bool wasPlaying = false;
+                try { wasPlaying = _victoryPlayer.Playing; } catch { /* 忽略 */ }
+                _victoryPlayer.Stop();
+                _victoryPlayer.QueueFree();
+                Logger.Log($"[CharBoss] BGM：自制胜利段播放器已停止（{why}；当时{(wasPlaying ? "还在放" : "已放完")}）");
+            }
+        }
+        catch { /* 忽略 */ }
+        _victoryPlayer = null;
+    }
+
+    /// <summary>自制胜利段的播放器（神格观 / 华丽猎 / 根除骨 各一段）。</summary>
+    private static AudioStreamPlayer? _victoryPlayer;
 
     /// <summary>
     /// ★★ v0.2.1575：**自制曲那三位（神格观《登神》/ 华丽猎《谢幕》/ 根除骨《肃清》）的胜利音乐
@@ -1341,6 +1430,9 @@ public static class BossBgm
         //   ⇒ 自制曲一直循环，原版那记胜利段落被压在下面（听感就是「没有胜利音效」）。
         //   放在这里 = 「只要还原原版音乐就一定先停自制曲」，死亡/退房/换遭遇三种路径全覆盖。
         try { StopCustomLayers(reason); } catch { /* 绝不阻塞还原 */ }
+        // ★ v0.2.1605：自制胜利段（神格观 / 华丽猎 / 根除骨 那三首）也是自建播放器，
+        //   还原原版音乐时在这里停它（`StopCustomLayers` 里不能停 —— 见那边的说明）。
+        try { StopCustomVictoryPlayer("还原原版音乐"); } catch { /* 绝不阻塞还原 */ }
 
         try
         {
@@ -2758,6 +2850,11 @@ public static class BossBgm
     /// </summary>
     internal static void StopCustomLayers(string reason)
     {
+        // ⚠⚠ v0.2.1605（用户 2026-12-24：「我一点胜利音乐都没听到」）：
+        //   **这里绝对不能停「自制胜利段」那个播放器** —— `BossHandUi.EndFight`（战斗结束钩子）
+        //   会调 `StopCustomLayers("战斗结束")`，而它紧跟在 Boss 倒下之后 ⇒ 刚起播的胜利段
+        //   在同一帧就被掐掉，日志照写「已放自制胜利段」而玩家一个字都听不到。
+        //   自制胜利段只由 `Restore`（离开战斗房 / 20 秒兜底）与下一次起播前停。
         try { SlyBgm.Stop(reason + "（停《谢幕》）"); }
         catch (Exception e) { Logger.Log("[CharBoss] BGM：停《谢幕》失败（忽略）: " + e.Message); }
         try { WatcherLayersStop(reason + "（停《登神》）"); }
