@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1617 / 2026-12-24（用户）：支持 7 人联机（观者 mod + 蕾忍 mod 各 +1）；7 只时站在 6 只那张表的第一行最右多加一格";
+    public const string Tag = "v0.2.1618 / 2026-12-24（用户）：多人锁定新规则 —— 优先被与自己角色相同的 Boss 锁定（按 NetId 升序贪心），剩余按种子轮转";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

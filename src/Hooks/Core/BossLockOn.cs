@@ -381,24 +381,17 @@ public static class BossLockOn
             string cacheKey = $"{seed}|{act}|{fight}|{meNet}";
             if (_lockersCache.TryGetValue(cacheKey, out var cachedOnce)) return cachedOnce;
 
-            // Boss 花名册：怪物 id 去重 + Ordinal 升序（同 `BossRosterOf`）
-            var entries = new List<string>();
-            foreach (var k in lineup)
-            {
-                string e = MonsterEntryOf(k);
-                if (e.Length > 0 && !entries.Contains(e)) entries.Add(e);
-            }
-            entries.Sort(StringComparer.Ordinal);
+            // ★★★ v0.2.1618：配对改用和战斗里**同一个纯函数** `PairUp`（同角色优先 + 剩余轮转）——
+            //   不然「幕开始的预告」和「实战里谁锁谁」会是两套答案（用户口径：预告要准）。
+            var bossRoles = new List<int>();
+            foreach (var k in lineup) bossRoles.Add(RoleOfBossKey(k));
+            var playerRoles = new List<int>();
+            foreach (var p in players) playerRoles.Add(RoleOfPlayer(p));
+            var pair = PairUp(playerRoles, bossRoles, seed, act, fight);
 
             var mine = new List<string>();
-            foreach (var k in lineup)
-            {
-                string e = MonsterEntryOf(k);
-                if (e.Length == 0) continue;
-                int rank = entries.IndexOf(e);
-                if (rank < 0) continue;
-                if (rank % players.Count == meIdx) mine.Add(k);
-            }
+            for (int i = 0; i < pair.Length && i < lineup.Length; i++)
+                if (pair[i] == meIdx) mine.Add(lineup[i]);
             if (mine.Count == 0) return Array.Empty<string>();
 
             var arr = mine.ToArray();
@@ -407,9 +400,19 @@ public static class BossLockOn
             // 只有多人多 Boss（阵容 ≥ 2 只）才会被调用到（用户 2026-12-24：「单人不用改」）⇒ 日志也只在这时打
             if (lineup.Length >= 2)
             {
+                var trace = new List<string>();
+                for (int i = 0; i < pair.Length && i < lineup.Length; i++)
+                {
+                    int pi = pair[i];
+                    string who = pi >= 0 && pi < players.Count
+                        ? $"{players[pi]?.Character?.Id.Entry ?? "?"}#{players[pi]?.NetId}"
+                        : "<无>";
+                    trace.Add($"{lineup[i]}({BossKeys.CharacterName(RoleOfBossKey(lineup[i]))})→{who}");
+                }
                 Logger.Log($"[CharBoss] 锁定预告（幕开始算好、之后冻结）：第 {act + 1} 层第 {fight + 1} 场 · " +
-                           $"我在玩家花名册第 {meIdx + 1}/{players.Count} 位 · 阵容 [{string.Join(",", lineup)}] · " +
-                           $"Boss 花名册 [{string.Join(",", entries)}] ⇒ 会锁定我的是 [{string.Join(",", arr)}]");
+                           $"我在玩家花名册第 {meIdx + 1}/{players.Count} 位（NetId 升序）· " +
+                           $"玩家角色 [{string.Join(",", playerRoles.Select(r => BossKeys.CharacterName(r)))}] · " +
+                           $"⇒ {string.Join(" ", trace)} ⇒ 会锁定我的是 [{string.Join(",", arr)}]");
             }
             return arr;
         }
@@ -579,6 +582,154 @@ public static class BossLockOn
 
     private static readonly Dictionary<ICombatState, (string Key, Dictionary<Creature, Player>? Map)> _assignCache = new();
 
+    // ── ★★★ v0.2.1618：**「优先被与自己角色相同的 Boss 锁定」**（用户 2026-12-24 的规则） ──────────
+    //
+    // 用户原话（步骤）：
+    //   1. 一幕开始排出主 Boss 和副 Boss（阵容）；
+    //   2. 把「玩家阵营里有的角色」和「Boss 阵容里有的角色」写成两个集合，取**交集**；
+    //   3. 交集里：按 **NetId 从小到大**检查每个玩家 —— 他的角色还在交集里 ⇒ 就让他锁那个**同角色**的 Boss，
+    //      然后把这个角色从交集里拿掉（Boss 阵容同角色最多一只）；不在就跳过，看下一个玩家；
+    //   4. 剩下还没配对的玩家与 Boss **随机分配**（用户选：**轮转**；必须各端一致）；
+    //   5. 完成。
+    // ⇒ 交集实现成**角色计数**（`Dictionary<int,int>` 语义，见 `PairUp` 里的 `pool`）而不是 HashSet：
+    //   极端情况下阵容会放开「每个角色最多一只」（补齐分支）⇒ 两只同角色 Boss 也能正确处理。
+    //   （正常情况下按当前候补表与勾选下限不会出现同角色两只。）
+
+    /// <summary>角色下标（0 铁甲 / 1 静默 / 2 故障 / 3 亡灵 / 4 储君 / 5 愚者 / 6 观者 / 7 蕾忍；认不出 -1）。</summary>
+    internal static int RoleOfBossKey(string? key)
+    {
+        try { return BossKeys.CharacterOf(key); } catch { return -1; }
+    }
+
+    /// <summary>这只 Boss 是哪一「角色」（设计 Key 优先，取不到再按怪物类型兜底）。</summary>
+    private static int RoleOfBoss(CharBossMonster? boss)
+    {
+        try
+        {
+            if (boss == null) return -1;
+            int r = RoleOfBossKey(boss.SpawnVariantKey);
+            if (r >= 0) return r;
+            return RoleOfBossKey(boss.Def?.Key);
+        }
+        catch { return -1; }
+    }
+
+    /// <summary>
+    /// 玩家玩的是哪个「角色」（和 Boss 那套下标同一套 0..7）。
+    /// 观者 / 蕾忍是**别的模组的角色类型** ⇒ 按类型比，不按 id 字符串猜；
+    /// 认不出（换皮、未知角色模组）返回 -1 ⇒ 这个玩家不参与「同角色优先」，直接进第 4 步。
+    /// </summary>
+    internal static int RoleOfPlayer(Player? player)
+    {
+        try
+        {
+            var ch = player?.Character;
+            if (ch == null) return -1;
+            var t = ch.GetType();
+            if (t == typeof(MegaCrit.Sts2.Core.Models.Characters.Ironclad)) return 0;
+            if (t == typeof(MegaCrit.Sts2.Core.Models.Characters.Silent)) return 1;
+            if (t == typeof(MegaCrit.Sts2.Core.Models.Characters.Defect)) return 2;
+            if (t == typeof(MegaCrit.Sts2.Core.Models.Characters.Necrobinder)) return 3;
+            if (t == typeof(MegaCrit.Sts2.Core.Models.Characters.Regent)) return 4;
+#if STS2_113
+            // ⚠ 愚者只有 0.113+ 才有这个角色类型
+            if (t == typeof(MegaCrit.Sts2.Core.Models.Characters.Fool)) return 5;
+#endif
+#if STS2_111
+            try
+            {
+                var wt = Core.WatcherModPresence.CharacterType();
+                if (wt != null && wt == t) return 6;
+            }
+            catch { /* 忽略 */ }
+#endif
+            try
+            {
+                var nt = Core.NinjaTypes.T("LexNinja2");
+                if (nt != null && nt == t) return 7;
+            }
+            catch { /* 忽略 */ }
+            return -1;
+        }
+        catch { return -1; }
+    }
+
+    /// <summary>
+    /// **把 Boss 与玩家配对**（纯函数，各端必然一致）—— 新规则的核心：
+    ///   ① **同角色优先**：角色计数池；玩家按 NetId 升序（调用方已排好）逐个看，
+    ///      角色还在池里 ⇒ 配给该角色的那只 Boss 并消耗一份；不在 ⇒ 跳过；
+    ///   ② **剩余**：剩下的 Boss（花名册顺序）与剩下的玩家（NetId 顺序）**按种子轮转**配对
+    ///      （`StableRotateFor`：同局同幕同场恒定 ⇒ SL 不变、各端一致）。
+    /// 返回 `bossIndex → playerIndex`（-1 = 没配上：玩家不够时多出来的 Boss）。
+    /// </summary>
+    private static int[] PairUp(IReadOnlyList<int> playerRoles, IReadOnlyList<int> bossRoles,
+                                ulong seed, int act, int fight)
+    {
+        int np = playerRoles?.Count ?? 0;
+        int nb = bossRoles?.Count ?? 0;
+        var result = new int[Math.Max(0, nb)];
+        for (int i = 0; i < nb; i++) result[i] = -1;
+        if (np == 0 || nb == 0) return result;
+
+        // ① 同角色优先（交集 = 角色计数池；同角色多只 Boss 时也消费得对）
+        var pool = new Dictionary<int, List<int>>();
+        for (int i = 0; i < nb; i++)
+        {
+            int r = bossRoles![i];
+            if (r < 0) continue;                       // 认不出角色的 Boss 只能进第 4 步
+            if (!pool.TryGetValue(r, out var list)) pool[r] = list = new List<int>();
+            list.Add(i);                               // 花名册顺序
+        }
+        var usedPlayer = new bool[np];
+        for (int pi = 0; pi < np; pi++)
+        {
+            int role = playerRoles![pi];
+            if (role < 0) continue;
+            if (!pool.TryGetValue(role, out var list) || list.Count == 0) continue;
+            int bi = list[0];
+            list.RemoveAt(0);                          // 这个角色从交集里拿掉一份
+            result[bi] = pi;
+            usedPlayer[pi] = true;
+        }
+
+        // ② 剩余：轮转（确定性）
+        var restBosses = new List<int>();
+        for (int i = 0; i < nb; i++) if (result[i] < 0) restBosses.Add(i);
+        var restPlayers = new List<int>();
+        for (int pi = 0; pi < np; pi++) if (!usedPlayer[pi]) restPlayers.Add(pi);
+        if (restBosses.Count > 0 && restPlayers.Count > 0)
+        {
+            int rot = StableRotateFor(seed, act, fight, restPlayers.Count);
+            for (int i = 0; i < restBosses.Count; i++)
+            {
+                int idx = (((i + rot) % restPlayers.Count) + restPlayers.Count) % restPlayers.Count;
+                result[restBosses[i]] = restPlayers[idx];
+            }
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// 「本局种子 + 幕 + 场」算出的固定轮转量（0..n-1）。比 <see cref="StableRotate"/> 多带一层「场」，
+    /// 让进阶 10 的两场（以及每场剩余人数不同时）各自独立但**两端一致**。
+    /// </summary>
+    private static int StableRotateFor(ulong seed, int act, int fight, int n)
+    {
+        try
+        {
+            if (n <= 1) return 0;
+            ulong h = unchecked(seed * 6364136223846793005UL
+                                + (ulong)(act + 7) * 1442695040888963407UL
+                                + (ulong)(fight + 3) * 3184138946363341603UL);
+            h ^= h >> 29;
+            return (int)(h % (ulong)n);
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>「锁定配对」那行诊断日志的上限（避免刷屏）。</summary>
+    private static int _pairLogs;
+
     private static Dictionary<Creature, Player>? ComputeAssignment(ICombatState combat)
     {
         var roster = RosterOf(combat);
@@ -603,28 +754,107 @@ public static class BossLockOn
         var map = new Dictionary<Creature, Player>();
         var orphans = new List<CharBossMonster>();
 
-        // ① 锚点：活着就占住（永不搬家）
-        //
-        // ⚠ 锚点序号必须取**本场固定的「Boss 花名册」**（`BossRank`），不能用「当前 Enemies 里的下标」——
-        //   用户 2026-10-29：**一只 Boss 死亡后所有玩家的锁定关系都变了**。
-        //   原因就是死掉那只从 `Enemies` 里消失 ⇒ 其余 Boss 的下标整体前移 ⇒ 所有人的锚点都换人。
-        //   现在花名册只增不减（死掉的 Boss 仍占着它那一格），于是「只有死亡那只不再锁定任何人」，
-        //   其它 Boss ↔ 玩家的关系一个字都不动。
-        for (int i = 0; i < bosses.Count; i++)
+        // ① ★★★ v0.2.1618（用户 2026-12-24）：「**优先被与自己角色相同的 Boss 锁定**」——
+        //   配对改由 `PairUp`（同角色优先 + 剩余按种子轮转）算出来，**Boss 名单取「本场阵容」**
+        //   （`BossLineups.LineupNow()`：幕开始定好、只增不减、两端一致），而不是「当前 Enemies 里的下标」——
+        //   死掉的 Boss 仍占它那一格 ⇒ 其它 Boss ↔ 玩家的关系一个字都不动（保留 v0.2.990 那条性质）。
+        //   阵容拿不到（极端/调试）才退回「场上活着的 Boss」。
+        int[]? pairOf = null;                   // 第 i 只（阵容顺序）→ roster 下标
+        var lineupBosses = new List<CharBossMonster>();   // 与阵容一一对应（没上场的填 null）
+        try
         {
-            var b = bosses[i];
-            if (b?.Creature == null) continue;
-            if (!b.Creature.IsAlive) continue;      // 死掉的 Boss 不锁定任何人
+            var lineup = BossLineups.LineupNow();
+            if (lineup != null && lineup.Length > 0 && bosses.Count > 0)
+            {
+                var byKey = new Dictionary<string, CharBossMonster>(StringComparer.Ordinal);
+                foreach (var b in bosses)
+                {
+                    string? vk = null;
+                    try { vk = b?.SpawnVariantKey; } catch { vk = null; }
+                    if (string.IsNullOrEmpty(vk)) continue;
+                    if (!byKey.ContainsKey(vk!)) byKey[vk!] = b!;
+                }
+                var roles = new List<int>();
+                foreach (var key in lineup)
+                {
+                    roles.Add(RoleOfBossKey(key));
+                    lineupBosses.Add(byKey.TryGetValue(key, out var b) ? b : null);
+                }
+                var playerRoles = new List<int>();
+                foreach (var p in roster) playerRoles.Add(RoleOfPlayer(p));
 
-            var anchor = roster[BossRank(combat, b) % roster.Count];
-            if (IsAlivePlayer(anchor))
-            {
-                map[b.Creature] = anchor;
-                load[anchor] = load.TryGetValue(anchor, out int n) ? n + 1 : 1;
+                ulong seed = 0;
+                try { seed = unchecked((ulong)combat.RunState.Rng.Seed); } catch { seed = 0; }
+                int act = 0, fight = 0;
+                try { act = combat.RunState.CurrentActIndex; } catch { act = 0; }
+                try { fight = Math.Max(0, BossLineups.CurrentFightIndexNow()); } catch { fight = 0; }
+                pairOf = PairUp(playerRoles, roles, seed, act, fight);
+
+                if (pairOf != null && _pairLogs++ < 20)
+                {
+                    var trace = new List<string>();
+                    for (int i = 0; i < pairOf.Length; i++)
+                    {
+                        int pi = pairOf[i];
+                        string who = pi >= 0 && pi < roster.Count
+                            ? $"{SafePlayerName(roster[pi])}#{roster[pi]?.NetId}"
+                            : "<无>";
+                        trace.Add($"{lineup[i]}({BossKeys.CharacterName(RoleOfBossKey(lineup[i]))})→{who}");
+                    }
+                    Logger.Log("[CharBoss] 锁定配对（同角色优先 + 剩余轮转）：" +
+                               $"玩家花名册 [{string.Join(",", roster.Select(p => $"{SafePlayerName(p)}#{p?.NetId}"))}] · " +
+                               $"阵容 [{string.Join(",", lineup)}] ⇒ {string.Join(" ", trace)}");
+                }
             }
-            else
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 锁定配对（新规则）失败 ⇒ 退回旧的按序号锚点: " + e.Message);
+            pairOf = null;
+            lineupBosses.Clear();
+        }
+
+        if (pairOf != null && lineupBosses.Count == pairOf.Length)
+        {
+            // 新规则：阵容顺序 → 玩家
+            for (int i = 0; i < lineupBosses.Count; i++)
             {
-                orphans.Add(b);
+                var b = lineupBosses[i];
+                if (b?.Creature == null) continue;            // 没上场 / 已死 ⇒ 不锁人
+                if (!b.Creature.IsAlive) continue;
+                int pi = pairOf[i];
+                if (pi < 0 || pi >= roster.Count) { orphans.Add(b); continue; }
+                var target = roster[pi];
+                if (IsAlivePlayer(target))
+                {
+                    map[b.Creature] = target;
+                    load[target] = load.TryGetValue(target, out int n0) ? n0 + 1 : 1;
+                }
+                else
+                {
+                    orphans.Add(b);
+                }
+            }
+        }
+        else
+        {
+            // 旧规则（兜底）：锚点 = 花名册[BossRank % 人数]
+            for (int i = 0; i < bosses.Count; i++)
+            {
+                var b = bosses[i];
+                if (b?.Creature == null) continue;
+                if (!b.Creature.IsAlive) continue;      // 死掉的 Boss 不锁定任何人
+
+                var anchor = roster[BossRank(combat, b) % roster.Count];
+                if (IsAlivePlayer(anchor))
+                {
+                    map[b.Creature] = anchor;
+                    load[anchor] = load.TryGetValue(anchor, out int n) ? n + 1 : 1;
+                }
+                else
+                {
+                    orphans.Add(b);
+                }
             }
         }
 
