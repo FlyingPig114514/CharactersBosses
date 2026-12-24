@@ -14,6 +14,13 @@ namespace CharacterBosses.Core;
 ///   · 第三幕候补 11 只（战 2 / 猎 2 / 机 3 / 骨 2 / 储 2）⇒ 每角色 ≥2 ⇒ **至少 10**。
 /// 某个角色在本幕本来就没有 2 只时，下限自动降到它的实际数量（不会要求选不存在的东西）。
 ///
+/// ★★★ v0.2.1620（用户 2026-12-24）**改了口径**：
+/// > 「更改勾选下限，**不再限制具体数量**，而是改为 1、2 层每个角色至少选择 1 个 boss；
+/// >   3 层每个角色至少选择 2 个 boss（**不限制愚者**，塔罗愚你选或者不选都行）
+/// >   （主要因为按以前的方法装观者和蕾忍后可能会出问题）」
+/// ⇒ 上面那段「共至少 5 / 共至少 10」的总数说法**已作废**：现在只有「**按角色**的下限」，
+///   而且**愚者（塔罗愚）不设下限**（见 `MinForCharacter`）。界面文案同步改了。
+///
 /// ## 多人：「以房主设置为准」
 /// 这套勾选属于**影响怎么抽 Boss 的玩法设置**，和 A1（要替换的地图）/A4（共用匹配池）同一类：
 ///   · **房主**按自己的勾选抽出**主 Boss**，结论通过**同步的遭遇**（`act.BossEncounter` /
@@ -270,11 +277,37 @@ internal static class BossSelection
     }
 
     /// <summary>
-    /// 本幕这个角色的**实际下限** = min(目标值, 它在本幕的实际只数)。
-    /// （第一幕的战士/猎人/亡灵各只有 1 只 ⇒ 下限 1；第三幕每个角色都有 ≥2 只 ⇒ 下限 2。）
+    /// 本幕这个角色的**实际下限**。
+    ///
+    /// ★★★ v0.2.1620（用户 2026-12-24）：「**更改勾选下限，不再限制具体数量**，而是改为
+    ///   1、2 层每个角色至少选择 1 个 boss；3 层每个角色至少选择 2 个 boss
+    ///   （**不限制愚者**，塔罗愚你选或者不选都行）（主要因为按以前的方法装观者和蕾忍后可能会出问题）」
+    ///   ⇒ ① **不再有「全场至少 N 个」这种总数下限**（界面文案也一并改了）；
+    ///     ② **愚者（塔罗愚）不设下限**（返回 0 ⇒ 想取消就取消）；
+    ///     ③ 其它角色：第一 / 二幕 **1**、第三幕 **2**；
+    ///        该角色在本幕本来就没那么多时自动降到它的实际只数（不会要求选不存在的）。
     /// </summary>
     internal static int MinForCharacter(int act, int character)
-        => Math.Max(1, Math.Min(TargetMinPerCharacter(act), CountOfCharacter(act, character)));
+    {
+        try
+        {
+            if (character == FoolCharacterIndex()) return 0;       // 愚者：不限制
+            return Math.Min(TargetMinPerCharacter(act), CountOfCharacter(act, character));
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>愚者（`FOOL_TAROT`）的角色下标；查不到（老版本没有这只）时退回 5（见 `BossKeys.CharacterName`）。</summary>
+    private static int FoolCharacterIndex()
+    {
+        try
+        {
+            int i = BossKeys.CharacterOf("FOOL_TAROT");
+            if (i >= 0) return i;
+        }
+        catch { /* 忽略 */ }
+        return 5;
+    }
 
     /// <summary>这张地图当前已选了几只（没配过 = 整张候补表）。</summary>
     internal static int PickedCount(int act, string? mapEntry)

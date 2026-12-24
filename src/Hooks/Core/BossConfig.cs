@@ -74,7 +74,7 @@ public static class BossConfig
         /// · 键 = 地图 id（`ActModel.Id.Entry`，和 A1 同一套 id）；值 = 该地图允许的 Key 列表；
         /// · **缺项 = 该地图全选**（等价于以前的行为，旧配置文件不受影响）；
         /// · 只存用户真正改过的地图，配置保持干净。
-        /// · 校验：每张地图里**每个角色至少 1 个**（第三幕至少 2 个），见 `Core/BossSelection.cs`。
+        /// · 校验：每张地图里**每个角色至少 1 个**（第三幕每个角色至少 2 个）；**愚者不限**、**没有总数下限**（v0.2.1620 改革），见 `Core/BossSelection.cs`。
         /// </summary>
         [JsonPropertyName("bossPicks")] public Dictionary<string, List<string>> BossPicks { get; set; } = new();
 
