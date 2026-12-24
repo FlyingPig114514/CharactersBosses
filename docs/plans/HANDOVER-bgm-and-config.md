@@ -53,20 +53,22 @@ NRunMusicController.StopCustomMusic() / StopMusic()
 private MusicProgressTrack GetTrack(RoomType)   // 按房间类型选曲，**不按遭遇** ⇒ 不能靠改它
 ```
 
-## 3. 待做（无阻塞、无待决策）
+## 3. 待做清单（**2026-12-24 收尾：全部已结案**）
 
-1. 扫 `act3_*.bank` 找 `doormaker`（永世沙漏兜底曲）；
-2. 数 `the_insatiable` 的 progress 分段数；
-3. 填 `BossBgm.FmodByEncounter`（下表 15 行），并**删掉/停用**一代 ogg 的自动启用（改为 A3 选项 2 才用）；
-4. 沙虫：`the_insatiable_progress = 1 - 玩家当前HP%`（**满血最远最平静、濒死最近最激昂**，用户已确认），
-   分段按 `1/N` 均匀切（4 段 → 每 25%；5 段 → 每 20%）；
-5. 女王：炼药猎「瓶中精灵」后切 `STS2_A3_Boss_TheQueen_B1_v1`（二阶段），易伤战全程 `_A1_v1`；
-6. 碎屑储：音乐随回合变化（4 回合循环，循环内第 3 回合重击 ⇒ 切段）；**彗星**打出对齐音乐重音（照抄墨影幻灵「肢解」）——
-   墨影幻灵的分段/重音实现还没查（`UpdateCustomTrack` 的 label 用法 + Vantom 的 `Transit_*Bar*` 事件）；
-7. 配置界面（BaseLib config API 首选）：
-   - A1 按 3 幕列出**当前所有地图**（动态遍历该幕地图模型，不能写死 4 个）；原版四个默认开；
-   - A2「同幕混合匹配」默认开、**锁定不可关**；
-   - A3 三选一：①原版其他 Boss 音乐（**默认**）②一代 Boss 音乐 ③本模组自制音乐（**锁定关闭**）。
+| # | 项 | 状态 |
+|---|---|---|
+| 1 | 扫 `act3_*.bank` 找永世沙漏兜底曲 | ✅ 就是 `act3_boss_aeonglass`（v0.2.1575 复核） |
+| 2 | 数 `the_insatiable` 的 progress 分段 | ✅ 量过：5 层；写 5 = 不写，写 **10** = 渐弱到静音（没有新乐句）。**没有遭遇在用这首** ⇒ 死映射 |
+| 3 | 填 `BossBgm.FmodByEncounter` + 一代 ogg 只在 A3=② 才用 | ✅ 已填；ogg 已改为只在 A3 选 ② 时用 |
+| 4 | 沙虫按玩家 HP% 驱动 progress | ❌ **作废**（用户 2026-10-28：二层全部统一用帝皇蟹） |
+| 5 | 女王：炼药猎「瓶中精灵」后切二阶段 | ⚠ 写点保留但**实测是空写**（`queen_progress=2` 与不写逐点相同）；用户 2026-12-24：先留着 |
+| 6 | 碎屑储：随回合切段 + 彗星对齐重音 | ✅ v0.2.1327–1330（分段 1/2/3 + 重音写在命中前 0.3 s，按实测提前量自适应） |
+| 7 | 配置界面 A1/A2/A3 | ✅ 自己画（不依赖 BaseLib），A6 第三项（自制曲）也可勾 |
+
+**§3 之后新增的、已经做完的**（2026-12-24 收尾那一批，详见 `HANDOVER-chef-darksoulcut-intent.md` §11）：
+胜利音乐统一用原版共用的 Boss 战败 stinger（v0.2.1603）→ 自制曲三位改成各自的**自制胜利段**（v0.2.1604，
+素材见本文 §11）→ 修「被战斗结束钩子掐掉」（v0.2.1605）→ 一层 6 只没 BGM（v0.2.1610，乐加维林族母那首
+默认段静音）→ 同 6 只没胜利音乐（v0.2.1611，stinger 载体必须跟本场载着的那套 bank 同一套）。
 
 ## 4. 音乐对照表（A3 = 选项 1 时）
 
@@ -540,12 +542,14 @@ LayerIndexOf(countdown, threshold, triggered)
 5. 纯音频、`Task.Delay` 不带 `ConfigureAwait(false)`（续体回主线程，Godot 节点调用才合法）；
    只对 `_customLayerFight`（本场自制曲接管过）生效，别的 Boss 一个字节都不碰。
 
-### 10.4 还没有的
+### 10.4 后续（**已不再是「还没有的」**）
 
-* **没实机验证**（用户自己测）。实机认这几行：
-  `BGM：自制曲那一场结束（…）⇒ 已补胜利音乐…｜此刻 _currentTrack=… 战斗中=… 房间=…`、
-  `BGM：胜利段落补写第 1/2 次 … Progress=7 已写…`。若两条都在还没声，下一步查
-  `update_music` 起播本身（`godot.log` 里 `music bank failed to load` / `cannot find music path`）。
+* 这套「延迟补写 `Progress=7`」在 v0.2.1574/1575 之后就生效了（日志实机见过）。
+* **v0.2.1604 起，自制曲那三位不再借墨影幻灵那一首**：改成放**各自的**自制胜利段 PCM
+  （`tools\art\audio\custom\victory\{ascend,curtain,purge}.pcm`，见本文 §11）；
+  v0.2.1605 修掉「刚起播就被 `BossHandUi.EndFight → StopCustomLayers` 掐掉」的 bug。
+  实机日志（认这几行）：`BGM：… ⇒ 放**自制胜利段**：神格观《登神·荣光》（ascend.pcm，10.5 s…）`、
+  `BGM：自制胜利段播放器开播 …`。
 
 ### 10.5 v0.2.1574 实测结果 + v0.2.1575 最终做法（用户 2026-12-23）
 
@@ -617,5 +621,11 @@ LayerIndexOf(countdown, threshold, triggered)
 | victory_ascend | −1.0 dBFS @0.01 s / 高潮 @7.5 s | −17.4 | C maj r=0.84 | 1618 Hz |
 
 成品：`D:\AI\acestep\out\victory\{victory_purge,victory_curtain,victory_ascend,preview_all3}.wav`
-（镜像 `.dist\victory-stings\`）。**还没接进模组** —— 用户听过后再决定：
-接进去就等于把 v0.2.1575「借嘉豪忍那段墨影幻灵」换成**每个 Boss 自己的胜利段**。
+（镜像 `.dist\victory-stings\`）。
+
+**✅ v0.2.1604 已接进模组**（用户 2026-12-24：「目前有自己音乐的 3 个 boss 没有播放自己的自制的死亡音乐」）：
+三首 WAV 转成裸 PCM（44.1 kHz 立体声 16 bit）放 `tools\art\audio\custom\victory\{ascend,curtain,purge}.pcm`，
+由 `tools\art\pck_extras.txt` 打进 PCK（`res://CharacterBosses/audio/custom/victory/`），
+`BossBgm.TryPlayCustomVictorySting` 按遭遇挑文件、用 `AudioStreamPlayer` 不循环播放；
+v0.2.1605 修掉「刚起播就被战斗结束钩子掐掉」那个真凶。取不到文件时退回 v0.2.1575 的老路
+（借 `act1_boss_vantom` + `vantom_progress=5`）。
