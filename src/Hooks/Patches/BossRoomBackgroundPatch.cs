@@ -190,20 +190,23 @@ internal static class BossRoomBackgroundPatch
                         return;
                     }
                     // Boss 的 NCreature（储君那套拿它的 Hitbox 当画面中心；没有也不影响）
+                    // ★ v0.2.1614：多人时场上有 2~3 只 Boss ⇒ **取主 Boss**（不是「找到的第一只」）。
                     Node? creature = null;
                     try
                     {
                         var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
                         if (combat != null)
                         {
+                            MegaCrit.Sts2.Core.Entities.Creatures.Creature? mainCreature = null;
+                            MegaCrit.Sts2.Core.Entities.Creatures.Creature? anyCreature = null;
                             foreach (var c in combat.Creatures)
                             {
-                                if (c?.Monster is Monsters.CharBossMonster)
-                                {
-                                    creature = room.GetCreatureNode(c);
-                                    break;
-                                }
+                                if (c?.Monster is not Monsters.CharBossMonster bossMonster) continue;
+                                anyCreature ??= c;
+                                if (bossMonster.IsMainBossOfFight) { mainCreature = c; break; }
                             }
+                            var pick = mainCreature ?? anyCreature;
+                            if (pick != null) creature = room.GetCreatureNode(pick);
                         }
                     }
                     catch { creature = null; }
@@ -231,10 +234,50 @@ internal static class BossRoomBackgroundPatch
         }
     }
 
+    /// <summary>
+    /// ★★★ v0.2.1614（用户 2026-12-24）：「**多人时 boss 战背景固定使用主 Boss 的背景**」。
+    ///
+    /// 多人局场上同时有 2~3 只 Boss（主 Boss + 伙伴）⇒ 背景只能算一份，规则取**主 Boss 的角色**。
+    /// 取法（按可靠度）：① 战斗里那只 `IsMainBossOfFight` 的 Charboss 的 `SpawnVariantKey`
+    /// （`SILENT_SLY` / `REGENT_DEBRIS` / `NINJA_SAND` …，前缀与 `Table` 同一套）；
+    /// ② 本场正在生成的遭遇 id（`BossLineups.CurrentEncounterEntry()`，`GenerateMonsters` 里记的
+    /// —— 那个遭遇本来就是**主 Boss 的遭遇**，伙伴只是它多造出来的怪物）；
+    /// ③ `NCombatRoom._visuals.Encounter.Id.Entry`。三条都拿不到就不换背景。
+    /// 单人局三条指向同一位角色 ⇒ 行为与 v0.2.1607-1609 完全一致。
+    /// </summary>
+    private static string MainBossToken(NCombatRoom room, string encounterEntry)
+    {
+        try
+        {
+            var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (combat != null)
+            {
+                foreach (var c in combat.Creatures)
+                {
+                    if (c?.Monster is not Monsters.CharBossMonster bossMonster) continue;
+                    if (!bossMonster.IsMainBossOfFight) continue;
+                    var key = bossMonster.SpawnVariantKey;
+                    if (!string.IsNullOrEmpty(key)) return key!;
+                }
+            }
+        }
+        catch { /* 走下面 */ }
+        try
+        {
+            var noted = Core.BossLineups.CurrentEncounterEntry();
+            if (!string.IsNullOrEmpty(noted)) return noted!;
+        }
+        catch { /* 走下面 */ }
+        return encounterEntry;
+    }
+
     internal static void Apply(NCombatRoom room)
     {
         if (room == null) return;
         string entry = EncounterEntry(room);
+        // ★ v0.2.1614：多人时场上有好几只 Boss ⇒ 前缀一律按**主 Boss** 的角色取。
+        string main = MainBossToken(room, entry);
+        if (main.Length > 0) entry = main;
         if (entry.Length == 0) return;
 
         string? res = null;

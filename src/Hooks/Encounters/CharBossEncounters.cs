@@ -652,6 +652,8 @@ public abstract class CharBossEncounterBase<TMonster> : EncounterModel, Core.IBo
         //   都靠它，不再依赖「按 (角色, 幕) 重算变体」—— 死亡那一刻 CombatState 已经变了，重算会落到主变体）。
         if (main is Monsters.CharBossMonster mainBoss && !string.IsNullOrEmpty(myKey))
             mainBoss.SpawnVariantKey = myKey;
+        // ★ v0.2.1614：这只是「本场的主 Boss」（多人时还有伙伴 Boss 一起上场；背景按主 Boss 的角色走）。
+        if (main is Monsters.CharBossMonster mainBossFlag) mainBossFlag.IsMainBossOfFight = true;
         list.Add((main, (string?)null));
 
         // 多人：这一幕同时上**多只** Boss（数量 = 玩家数，见 Core/MultiBossPlan.PartnersFor）。

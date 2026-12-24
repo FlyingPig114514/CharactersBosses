@@ -87,8 +87,10 @@ use only** and is never sold in any form; upon request from the original authors
 removed at any time. Everything else (code, boss designs, etc.) is original to this mod, aside from a few
 bosses that take inspiration from designs in Downfall.
 
-The code was written by DeepSeek-Harness; the author is the lead designer. Thanks to everyone who
-contributed content, tested and reported bugs!
+The code was written by DeepSeek-Harness; the author is the lead designer. Thanks to 豌豆 (author of the
+Vantom mod) for providing this mod's boss-room backgrounds, and to 虚空大队友 for the ninja-boss add-on he
+created for this mod (now merged into it). Thanks to everyone who contributed content, tested and reported
+bugs!
 
 ## Development
 

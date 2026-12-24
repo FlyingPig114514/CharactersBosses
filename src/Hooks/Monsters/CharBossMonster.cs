@@ -39,6 +39,15 @@ public abstract partial class CharBossMonster : MonsterModel
     /// </summary>
     public override bool HasDeathSfx => false;
 
+    /// <summary>
+    /// ★ v0.2.1614（用户 2026-12-24）：「**多人时 boss 战背景固定使用主 Boss 的背景**」。
+    /// 多人局一场会造出 2~3 只 Boss（主 Boss + 伙伴，「主 Boss」由 <see cref="Core.BossLineups"/> 抽），
+    /// 而场上按职业次序重排过 ⇒ 「列表里第一只」不等于主 Boss。这里给主 Boss 那一只打标，
+    /// 背景（`Patches.BossRoomBackgroundPatch`）与动态背景的画面中心都按它取。单人局
+    /// 只有一只 ⇒ 它就是主 Boss，行为不变。
+    /// </summary>
+    internal bool IsMainBossOfFight;
+
     internal Player? Shadow;
     internal readonly List<PlannedPlay> Plan = new();
 

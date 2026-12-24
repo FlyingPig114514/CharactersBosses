@@ -25,9 +25,9 @@ Single-player is fairly stable at the moment, but multiplayer can still run into
 
 Because the bosses' intents are fairly complex, working out the total incoming damage is difficult — which is especially noticeable in multiplayer with several bosses on the field at once. The mod therefore supports the damage preview from Minty Spire 2 (薄荷尖塔, 3737336234), and installing it is recommended.
 
-本模组的代码完全由Deepseek-Harness编写，我只是个总策划。在此，我还需要向所有在本模组制作过程中进行投稿、测试等帮助的朋友表达由衷的感谢！
+本模组的代码完全由Deepseek-Harness编写，我只是个总策划。感谢豌豆（墨灵幻影模组的作者）为本模组提供了Boss战背景；感谢虚空大队友为本模组创作的蕾忍Boss附属（现已被合并到模组内）；此外，我还需要向所有在本模组制作过程中进行投稿、测试等帮助的朋友表达由衷的感谢！
 
-All of the code in this mod was written by DeepSeek-Harness — I am merely the lead designer. I would also like to sincerely thank every friend who helped during development by contributing content, testing and so on!
+All of the code in this mod was written by DeepSeek-Harness — I am merely the lead designer. Thanks to 豌豆 (author of the Vantom mod) for providing this mod's boss-room backgrounds, and to 虚空大队友 for the ninja-boss add-on he created for this mod (now merged into it). I would also like to sincerely thank every friend who helped during development by contributing content, testing and so on!
 
 本模组不再硬依赖 BaseLib：设置界面由模组自绘，入口是主菜单「角色Boss设置」按钮（游戏中也可按 F7 开关）。BaseLib（3737335127）是可选联动 —— 不装只影响多人联机的房主设置同步，联机时建议装上。注意：用 MLM 模组启动器时不要打开「隔离模组加载」（会一进游戏就崩；该开关默认关闭，保持默认即可）。
 
