@@ -443,7 +443,6 @@ internal static class BossLineups
     /// ⚠ 这个常量必须和 <see cref="Core.MultiBossPlan.PartnersForWithKeys"/> 里用的上限**是同一个**，
     ///   否则会出现「阵容按 5 只算、实际只造了 4 只」的半截状态。
     /// </summary>
-#if STS2_111
     /// <summary>
     /// 这一场最多上几只 Boss（= 有几个「不同角色」可用，因为同一场里**每个角色最多一只**）。
     ///
@@ -462,11 +461,36 @@ internal static class BossLineups
     /// ⚠ 这个值必须和 <see cref="Core.MultiBossPlan.PartnersForWithKeys"/> 里用的上限**是同一个**，
     ///   否则会出现「阵容按 6 只算、实际只造了 5 只」的半截状态。
     /// </summary>
-    internal static int MaxPlayersPerFight => WatcherModPresence.Usable ? 6 : 5;
+    /// ★★ v0.2.1617（用户 2026-12-24）：「让模组在同时装载**观者**和**蕾忍** mod 时兼容 **7 人联机**
+    ///   （可以理解为这两个每装一个上限 +1，基础为 5，不过装 2 个观者 mod 上限也只会 +1 不会 +2）」。
+    ///   ⇒ 基础 5 + 观者 mod 可用（+1，只加一次）+ 蕾忍 mod 可用（+1）= **最多 7**。
+    ///   「只加一次」天然成立：`WatcherModPresence.Usable` 是个布尔（不管装了 A / B 哪一份、装几份都只算 1）。
+    internal static int MaxPlayersPerFight => 5 + WatcherBonus() + NinjaBonus();
+
+    /// <summary>观者 mod 能用来当 Boss 吗（+1；0.111 之前的构建没有观者 Boss ⇒ 恒 0）。</summary>
+    private static int WatcherBonus()
+    {
+#if STS2_111
+        try { return WatcherModPresence.Usable ? 1 : 0; } catch { return 0; }
 #else
-    /// <summary>非 0.113 构建没有观者 Boss ⇒ 上限仍是 5（原版 5 个角色）。</summary>
-    internal const int MaxPlayersPerFight = 5;
+        return 0;
 #endif
+    }
+
+    /// <summary>
+    /// 蕾忍 mod 能用来当 Boss 吗（+1）。
+    /// 判据比 `NinjaTypes.Available` 严一点：**还要解析得到蕾忍的角色类型**（`LexNinja2`）——
+    /// 和观者那条 `WatcherModPresence.Usable` 同一个道理（拿不到角色类型 ⇒ 立绘会退化成占位愚者）。
+    /// </summary>
+    private static int NinjaBonus()
+    {
+        try
+        {
+            if (!NinjaTypes.Available) return 0;
+            return NinjaTypes.T("LexNinja2") != null ? 1 : 0;
+        }
+        catch { return 0; }
+    }
 
     /// <summary>
     /// 这一场同时上几只 Boss = **玩家数（1～<see cref="MaxPlayersPerFight"/>）**。
@@ -480,15 +504,23 @@ internal static class BossLineups
 
     private static bool _loggedSix;
 
-    /// <summary>6 人联机（+ 观者 mod）时打一行，方便一眼确认走的是 6 只那条路。</summary>
+    /// <summary>6 / 7 人联机时打一行，方便一眼确认走的是 6 只 / 7 只那条路。</summary>
     private static void NoteSixBosses(int need)
     {
         if (need < 6 || _loggedSix) return;
         _loggedSix = true;
         try
         {
-            Logger.Log($"[CharBoss] 6 人联机 + 观者 mod 可用 ⇒ 这一场要上 **{need} 只** Boss" +
-                       "（第 6 个角色用观者；站位走 6 只的「平行四边形 3 行 2 列」）");
+            if (need >= 7)
+            {
+                Logger.Log($"[CharBoss] 7 人联机（观者 mod + 蕾忍 mod 都可用）⇒ 这一场要上 **{need} 只** Boss" +
+                           "（多出来的两个角色 = 观者 + 蕾忍；站位 = 6 只那张表 + 第一行最右再加一格）");
+            }
+            else
+            {
+                Logger.Log($"[CharBoss] 6 人联机（观者 / 蕾忍 mod 之一可用）⇒ 这一场要上 **{need} 只** Boss" +
+                           "（第 6 个角色用那个 mod 的角色；站位走 6 只的「平行四边形 3 行 2 列」）");
+            }
         }
         catch { /* 忽略 */ }
     }

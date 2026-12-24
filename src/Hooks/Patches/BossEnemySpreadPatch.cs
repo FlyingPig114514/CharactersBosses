@@ -331,6 +331,9 @@ public static class BossEnemySpreadPatch
     /// <summary>每个站位的中文名（日志与文档共用同一套说法）。</summary>
     private static string[] PlacementNames(int count) => count switch
     {
+        // ★★ v0.2.1617（用户 2026-12-24）：「7 人联机时在六人联机站位的基础上**第一行的右边加一个 boss**
+        //   （X=1770，Y=baseY−133），也就是第七个 boss，第七个出手（即出手序为 6）」。
+        >= 7 => new[] { "行1左", "行2左", "行1右", "行3左", "行2右", "行3右", "行1最右" },
         // 5 只（5 人联机）：用户 2026-11-11「5 个 boss 的站位是 w 型」= 上下上下上（两个谷、三个峰）
         // 6 只（6 人联机，2026-11-21）：平行四边形 3 行 2 列，索引 = 出手顺序（从左到右）
         >= 6 => new[] { "行1左", "行2左", "行1右", "行3左", "行2右", "行3右" },
@@ -359,44 +362,21 @@ public static class BossEnemySpreadPatch
         //     `多 Boss 站位（6 只）：… SILENT_BOSS@(839.99994, 607.2) … WATCHER_FORESIGHT_BOSS@(839.99994, 607.2)`
         //   `SlotY` 那边顺序是对的（6 只在前），所以 Y 分了 3 档、X 却只有 5 档 —— 看着就是「叠在一起」。
         //   ⇒ 6 只的分支必须排在 `>= 5` **之前**。
+        if (count >= 7)
+        {
+            // ★★ v0.2.1617（用户 2026-12-24）：7 只 = **6 只那张表 + 第一行最右再加一个**（第 7 只、出手序 6）：
+            //   X = 右缘（1920 宽屏 + 默认 SpreadX=200 时正是 1770），Y = 上排（baseY − 133）。
+            //   注意索引 5（行3右）与 6（行1最右）**共用同一个 X**（都贴右缘），靠 Y 上下分开。
+            var six7 = SlotX6(count, minX, maxX, centerX, viewW);
+            float right7 = six7[six7.Length - 1];
+            var arr = new float[six7.Length + 1];
+            Array.Copy(six7, arr, six7.Length);
+            arr[six7.Length] = right7;
+            return arr;
+        }
         if (count >= 6)
         {
-            // 两列（间距 g = 1.5*SpreadX，和 4 人局同一套中心距），每下一行整体斜移 g/2
-            // ⇒ 第 3 行第一个（索引 3）的 X 正好等于第 1 行第二个（索引 2）的 X。
-            //
-            // ★★ v0.2.993（用户 2026-11-28 截图：「怎么全堆在一起了（和玩家叠在一起），右边空了一大块。
-            //   整体往右挪并分散」）：
-            //   上一版（2026-11-21 写、直到 0.2.992 才第一次真的跑到）把起点写死成 `left6 = 视口宽×0.17`
-            //   —— 1920 的屏幕上就是 x=326 起步、总共只跨 `2g = 600`（326…926）
-            //   ⇒ 6 只全挤在**玩家区那半边**，右边 1000 多像素空着。
-            //   现在和 4/5 只那一套用同样的边界规则：
-            //     · 最右那只贴右缘（视口宽 − 0.75×SpreadX，与 5 只局同一处，实测 1920 下是 1770）；
-            //     · 相邻站位步长固定 `1.5×SpreadX`（≈300，正好一个意图面板宽，不压住邻居）；
-            //     · 总跨度 = 4 个步长（≈1200），不够宽就退回「从玩家区右边界起算」。
-            //   1920 下算出来是 570 / 870 / 1170 / 1170 / 1470 / 1770（中间那个 1170 出现两次，
-            //   对应设计里的「第 3 行第一个在 第 1 行第二个正下方」，靠 Y 分层区分）。
-            // ★★ v0.2.994（用户 2026-11-28：「最左边的猎人已经跑到玩家那了，再整体往右挪。不过空间还是有些小」）：
-            //   左边界从 `视口宽 × 0.17`（1920 ⇒ 326，正好压在玩家区）推到 **`视口宽 × 0.34`**（⇒ 653），
-            //   右缘仍是 5 只局那条（视口宽 − 0.75×SpreadX ⇒ 1770）；
-            //   6 个站位把 [左边界, 右缘] **等距铺满**（g = 跨度/2，步长 = g/2）。
-            //   1920 下：653 / 932 / 1211 / 1211 / 1489 / 1770（中间 1211 两次 = 第 3 行第一个在
-            //   第 1 行第二个正下方，靠 Y 分层区分）。
-            float right = viewW > 600f ? viewW - SpreadX * 0.75f : maxX + SpreadX * 0.75f;
-            float lo = viewW > 600f ? viewW * 0.34f : minX;
-            float step = SpreadX * 1.5f;                      // 最小步长（≈300，一个意图面板宽）
-            float g = Mathf.Max((right - lo) * 0.5f, step);     // g = 跨度/2 ⇒ 6 个点铺满 [lo, right]
-            if (lo + g * 2f > right) g = Mathf.Max(step, (right - lo) * 0.5f);
-            float left6 = right - g * 2f;
-            if (left6 < lo) left6 = lo;
-            return new[]
-            {
-                left6,             // 0: 行1 左
-                left6 + g * 0.5f,  // 1: 行2 左
-                left6 + g,         // 2: 行1 右
-                left6 + g,         // 3: 行3 左（= 2 号正下方）
-                left6 + g * 1.5f,  // 4: 行2 右
-                left6 + g * 2f,    // 5: 行3 右
-            };
+            return SlotX6(count, minX, maxX, centerX, viewW);
         }
         if (count >= 5)
         {
@@ -468,6 +448,49 @@ public static class BossEnemySpreadPatch
         return new[] { minX - SpreadX * 0.5f, maxX + SpreadX * 0.5f };
     }
 
+    /// <summary>6 只（3 行 2 列平行四边形）的 X 表 —— 7 只时在它后面再补一格（右缘）。</summary>
+    private static float[] SlotX6(int count, float minX, float maxX, float centerX, float viewW)
+    {
+        {
+            // 两列（间距 g = 1.5*SpreadX，和 4 人局同一套中心距），每下一行整体斜移 g/2
+            // ⇒ 第 3 行第一个（索引 3）的 X 正好等于第 1 行第二个（索引 2）的 X。
+            //
+            // ★★ v0.2.993（用户 2026-11-28 截图：「怎么全堆在一起了（和玩家叠在一起），右边空了一大块。
+            //   整体往右挪并分散」）：
+            //   上一版（2026-11-21 写、直到 0.2.992 才第一次真的跑到）把起点写死成 `left6 = 视口宽×0.17`
+            //   —— 1920 的屏幕上就是 x=326 起步、总共只跨 `2g = 600`（326…926）
+            //   ⇒ 6 只全挤在**玩家区那半边**，右边 1000 多像素空着。
+            //   现在和 4/5 只那一套用同样的边界规则：
+            //     · 最右那只贴右缘（视口宽 − 0.75×SpreadX，与 5 只局同一处，实测 1920 下是 1770）；
+            //     · 相邻站位步长固定 `1.5×SpreadX`（≈300，正好一个意图面板宽，不压住邻居）；
+            //     · 总跨度 = 4 个步长（≈1200），不够宽就退回「从玩家区右边界起算」。
+            //   1920 下算出来是 570 / 870 / 1170 / 1170 / 1470 / 1770（中间那个 1170 出现两次，
+            //   对应设计里的「第 3 行第一个在 第 1 行第二个正下方」，靠 Y 分层区分）。
+            // ★★ v0.2.994（用户 2026-11-28：「最左边的猎人已经跑到玩家那了，再整体往右挪。不过空间还是有些小」）：
+            //   左边界从 `视口宽 × 0.17`（1920 ⇒ 326，正好压在玩家区）推到 **`视口宽 × 0.34`**（⇒ 653），
+            //   右缘仍是 5 只局那条（视口宽 − 0.75×SpreadX ⇒ 1770）；
+            //   6 个站位把 [左边界, 右缘] **等距铺满**（g = 跨度/2，步长 = g/2）。
+            //   1920 下：653 / 932 / 1211 / 1211 / 1489 / 1770（中间 1211 两次 = 第 3 行第一个在
+            //   第 1 行第二个正下方，靠 Y 分层区分）。
+            float right = viewW > 600f ? viewW - SpreadX * 0.75f : maxX + SpreadX * 0.75f;
+            float lo = viewW > 600f ? viewW * 0.34f : minX;
+            float step = SpreadX * 1.5f;                      // 最小步长（≈300，一个意图面板宽）
+            float g = Mathf.Max((right - lo) * 0.5f, step);     // g = 跨度/2 ⇒ 6 个点铺满 [lo, right]
+            if (lo + g * 2f > right) g = Mathf.Max(step, (right - lo) * 0.5f);
+            float left6 = right - g * 2f;
+            if (left6 < lo) left6 = lo;
+            return new[]
+            {
+                left6,             // 0: 行1 左
+                left6 + g * 0.5f,  // 1: 行2 左
+                left6 + g,         // 2: 行1 右
+                left6 + g,         // 3: 行3 左（= 2 号正下方）
+                left6 + g * 1.5f,  // 4: 行2 右
+                left6 + g * 2f,    // 5: 行3 右
+            };
+        }
+    }
+
     /// <summary>
     /// 每个站位的 Y 坐标。
     ///   · 4 只：上 / 下 / 上 / 下（平行四边形：左上·上偏右 在上排，下偏左·右下 在下排）；
@@ -480,11 +503,19 @@ public static class BossEnemySpreadPatch
         // 6 只（6 人联机，用户 2026-11-21）：**平行四边形 3 行 2 列**，两列都从左上往右下斜。
         // 索引 = 出手顺序（从左到右）：0 上 / 1 中 / 2 上 / 3 下 / 4 中 / 5 下
         // 其中 **3 号（第 3 行第一个）正好在第 1 行第二个（2 号）正下方**（见 SlotX 的斜移量）。
+        // ★★ 7 只（用户 2026-12-24：「第一行的右边加一个 boss（X=1770，Y=baseY−133）」）：在 6 只那张表后面
+        //   补一格 —— **第一行最右**，所以 Y 回到上排（upY）。索引 6 = 第七个出手。
+        if (count >= 7)
+        {
+            float midY7 = (upY + downY) * 0.5f;
+            return new[] { upY, midY7, upY, downY, midY7, downY, upY };
+        }
         if (count >= 6)
         {
             float midY = (upY + downY) * 0.5f;
             return new[] { upY, midY, upY, downY, midY, downY };
-        }        if (count >= 5) return new[] { upY, downY, upY, downY, upY };
+        }
+        if (count >= 5) return new[] { upY, downY, upY, downY, upY };
         if (count >= 4) return new[] { upY, downY, upY, downY };
         if (count == 3) return new[] { upY, downY, upY };
         return new[] { upY, downY };

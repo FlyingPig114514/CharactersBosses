@@ -80,3 +80,15 @@
   `锁定预告（幕开始算好、之后冻结）：… ⇒ 会锁定我的是 [...]`、
   `顶栏 Boss 悬停提示：第 N 幕 · 单/双 Boss · fight=0 · 阵容0=[…] 阵容1=[…] · 框 K 个 · 多语文案=有`、
   `Vantom 背景：多人 ⇒ 按「锁定本机的 Boss」取`。
+
+
+## 5. v0.2.1617：7 人联机（观者 + 蕾忍 各 +1）
+
+- `BossLineups.MaxPlayersPerFight` = **5 + 观者可用 + 蕾忍可用**（`WatcherBonus()` / `NinjaBonus()`）。
+  两者都是布尔 ⇒ 装两份观者 mod 也只 +1；蕾忍那条要求 `NinjaTypes.T("LexNinja2")` 解析得到（拿不到角色类型时
+  立绘会退化成占位愚者，所以不算「可用」）。
+- 站位（`BossEnemySpreadPatch`）：7 只 = 六人那张「平行四边形 3 行 2 列」原样 + **第一行最右**再加一格
+  （`X = 右缘`：1920 + 默认 SpreadX=200 时正是 1770；`Y = 上排 = baseY − 133`）。索引 5 与 6 共用同一个 X，
+  靠 Y 上下分开；名字叫「行1最右」。
+- 6 只 / 7 只共用的其它放宽不用改：`SixBossFight()` 判 `PlayersPerFight() >= 6`、Boss 节点 `Scale = 0.8`、
+  上下幅度 `±0.95×SpreadY`。
