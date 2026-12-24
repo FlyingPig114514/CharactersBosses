@@ -27,6 +27,18 @@ $title = Read-Clean $titlePath
 $desc = Read-Clean $descPath
 $note = Read-Clean $notePath
 
+# Steam hard limits (ISteamUGC::SetItemDescription = 8000 BYTES, UTF-8).
+# 2026-12-25: the upload failed with k_EResultInvalidParam after CommittingChanges because
+# description.txt had grown to 8063 bytes (the v0.2.1614 credits edit pushed it over).
+# The change note is pushed as-is and was accepted at 110 KB, so only the description is checked.
+$descBytes = [System.Text.Encoding]::UTF8.GetByteCount($desc)
+if ($descBytes -gt 8000) {
+    Write-Host ("description.txt = {0} bytes > Steam's 8000-byte limit -> workshop upload WILL fail with k_EResultInvalidParam" -f $descBytes) -ForegroundColor Red
+    Write-Host "  trim description.txt (Chinese/emoji = 3 bytes each) and re-run this script." -ForegroundColor Yellow
+    exit 1
+}
+Write-Host ("description.txt = {0} bytes (limit 8000)" -f $descBytes)
+
 # Only the keys that MUST be machine-controlled live here: title / description /
 # changeNote / dependencies.
 #
