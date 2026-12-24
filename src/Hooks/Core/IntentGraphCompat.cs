@@ -1347,8 +1347,29 @@ internal static partial class IntentGraphCompat
         return Math.Max(0, n);
     }
 
+    /// <summary>
+    /// ★★★ v0.2.1613（用户 2026-12-24：「碎屑储的意图状态机好像没考虑其在进阶9升级的那张碰撞轨迹」）：
+    /// **按张的「进阶 N 起升级」**（<see cref="ScriptCard.UpgradeMinAscension"/>）在状态机图里从来没算过。
+    ///
+    /// 真手牌那条路是 `BossScript` 造牌时判的：
+    /// `entry.Upgraded || IsIn(extraUpgrades, …) || (entry.UpgradeMinAscension > 0 &amp;&amp; AscensionOf(shadow) >= …)`；
+    /// 而图里只认 `sc.Upgraded`（`ResolveCard` 末段）＋ `UpgradeSetForTurn`（剧本循环升级 + `AscensionUpgradeTypes`，**不含按张那一种**）
+    /// ⇒ 碎屑储第 2 / 6 回合那张「碰撞轨迹」（进阶 9 起升级）、抉择储的润锋 / 冲击波 / 聚光 / 群星之子、
+    /// 彩虹机 / 奇巧猎 / 5 只观者 / 炼药猎 / 王储 里所有按张升级的牌，图上的数字都是**没升级**的。
+    /// </summary>
+    private static bool AscensionUpgrades(ScriptCard? sc, CharBossMonster? boss)
+    {
+        try
+        {
+            if (sc == null || sc.UpgradeMinAscension <= 0) return false;
+            // `boss.AscensionLevel` 会尊重预览覆盖（`PreviewAscensionOverride`）⇒ 设置界面按档位预览也对
+            return (boss?.AscensionLevel ?? 0) >= sc.UpgradeMinAscension;
+        }
+        catch { return false; }
+    }
+
     /// <summary>一张剧本牌的中文名（升级带 `+`）。</summary>
-    private static string CardTitle(ScriptCard? sc)
+    private static string CardTitle(ScriptCard? sc, CharBossMonster? boss = null)
     {
         if (sc?.Card == null) return string.Empty;
         string one = string.Empty;
@@ -1363,7 +1384,7 @@ internal static partial class IntentGraphCompat
         }
         catch { one = string.Empty; }
         if (one.Length == 0) { try { one = sc.Card.Name; } catch { one = string.Empty; } }
-        if (one.Length > 0 && sc.Upgraded) one += "+";
+        if (one.Length > 0 && (sc.Upgraded || AscensionUpgrades(sc, boss))) one += "+";
         return one;
     }
 
@@ -1381,7 +1402,7 @@ internal static partial class IntentGraphCompat
             foreach (var sc in turn.Cards)
             {
                 if (!WillBePlayed(sc, boss, turnIndex)) continue;
-                string one = CardTitle(sc);
+                string one = CardTitle(sc, boss);
                 if (one.Length <= 0) continue;
                 if (!counts.ContainsKey(one)) { counts[one] = 0; order.Add(one); }
                 counts[one] = counts[one] + 1;
@@ -3925,7 +3946,7 @@ internal static partial class IntentGraphCompat
                     BossDamagePredictor.MakeGoldAxeCountOwnerOnly(probe);
             }
             catch { /* 忽略 */ }
-            try { if (sc.Upgraded && !probe.IsUpgraded) probe.UpgradeInternal(); } catch { /* 忽略 */ }
+            try { if ((sc.Upgraded || AscensionUpgrades(sc, boss)) && !probe.IsUpgraded) probe.UpgradeInternal(); } catch { /* 忽略 */ }
             // ★★ v0.2.1552（用户 2026-12-22：「仆从储…**其意图状态机中仆从俯冲的伤害没有因为特殊效果变为 16**」）：
             //   恐惧版「征召上前」会把「仆从俯冲」的伤害还原成 16 —— 那一步只做在**真手牌**那张实例上
             //   （见 `BossScript` 里的 `MINION_DIVE_BOMB`），图里这份 `ToMutable()` 副本没有 ⇒ 图上还是 11/13。

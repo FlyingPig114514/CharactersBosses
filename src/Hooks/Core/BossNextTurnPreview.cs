@@ -91,7 +91,15 @@ internal static class BossNextTurnPreview
                     // 与战斗无关的副本：不改牌堆、不注册任何计数器（只借它算意图）
                     var probe = canonical.ToMutable();
                     if (probe == null) continue;
-                    try { if (entry.Upgraded && !probe.IsUpgraded) probe.UpgradeInternal(); } catch { /* 忽略 */ }
+                    // ★ v0.2.1613：跟 `IntentGraphCompat.AscensionUpgrades` 同一个漏 —— 剧本里按张标的
+                    //   「进阶 N 起升级」（`ScriptCard.UpgradeMinAscension`，如碎屑储第 2/6 回合的碰撞轨迹）以前没算。
+                    try
+                    {
+                        bool ascUp = entry.UpgradeMinAscension > 0
+                                     && (boss?.AscensionLevel ?? 0) >= entry.UpgradeMinAscension;
+                        if ((entry.Upgraded || ascUp) && !probe.IsUpgraded) probe.UpgradeInternal();
+                    }
+                    catch { /* 忽略 */ }
                     try
                     {
                         if (entry.DamageOverride > 0) probe.DynamicVars.Damage.BaseValue = entry.DamageOverride;
