@@ -269,3 +269,32 @@ bank；本幕那一份已经载着 ⇒ FMOD 拒收 ⇒ `music bank failed to loa
 `soul_fysh` 0.12 / `kaiser_crab` 0.09 / `queen` 0.03 / `aeonglass` 0.11。
 ⇒ **只有乐加维林族母这一首**是「不写参数就没声音」的，别的不要照抄这个修法。
 
+### §13 胜利段的载体必须和「这一场实际载着的那套 bank」同一套（v0.2.1611）
+
+同一批还查到第二个坑：**第一幕 6 只 Boss（灾厄骨 / 血肉骨 / 奇巧猎 / 蛇咬猎 / 预见观 / 疾风观）
+打赢后没有胜利音乐**。原因不是 stinger 逻辑，而是**载体挑错了 bank**：
+
+- 这 6 只的曲子属于第一幕 **b 套**（`act1_b1.bank` / `act1_b2.bank`），Overgrowth 地图本该载 **a 套**
+  ⇒ 我们为了让它们出声把 `act1_b1.bank` 载了进来，**本幕 a 套被顶掉**；
+- 死亡时（写 5 无效 ⇒ 走共用 stinger）载体选的是 a 套的 `event:/music/act1_boss_the_kin`
+  ⇒ `godot.log`：`cannot find music path: event:/music/act1_boss_the_kin` +
+  `missing music track: event:/music/act1_boss_the_kin` ⇒ **静音**。
+- 修法：按 `_playing` 判断这一场载的是哪一套；b 套的场次改用同属 b 套、写 5 同样是那条共用
+  stinger 的「瀑布巨兽」（`act1_b_boss_waterfall_giant` + `waterfall_giant_progress=5`），
+  并且**不再调 `load_act_bank`**（那一场已经载着，重复载会重演 v0.2.1259 的事故）。
+- 顺带核对：黑球机（瀑布巨兽曲）与落「第一幕默认曲」的两只（电球机 / 打击战）走的是
+  `HasOwnDeathSection == true` 那条（自己写 5 就是共用 stinger），不受影响；
+  三层 12 只（女王曲）用的是三层的 `aeonglass` 载体，本来就在本幕 bank 里，也不受影响。
+- ⇒ **受影响的正好是那 6 只**。
+
+### §14 还开着的两个「听着像没变化」的口子（未改）
+
+| 曲目 | 写什么 | 实测 |
+|---|---|---|
+| `act1_boss_ceremonial_beast`（轰击储二阶段） | `ceremonial_beast_progress=1` | 写下去后音乐响约 4~5 秒 ⇒ **静音约 4 秒** ⇒ 才回来；每帧反复写、每 0.5 秒写，结果都一样（`.tmp/probe-ceremonial-repeat.py`）。原版 `NCeremonialBeastBgVfx` 也是每帧写，机制相同 ⇒ 暂按原样保留 |
+| `act3_boss_queen`（炼药猎二阶段） | `queen_progress=2` | 与**不写**逐点相同（0.033 vs 0.033）⇒ 二阶段听不出变化；`queen_progress=1` 才与默认（0）不同（0.063）⇒ 用户 2026-12-24 说这个开关先留着 |
+
+另外 `godot.log` 里有一条原版资源缺失（与我们无关）：
+`cannot find sfx path: event:/sfx/enemy/enemy_attacks/necrobinder_boss/necrobinder_boss_die`
+（亡灵契约师 Boss 的死亡音效在这个游戏版本里找不到）。
+

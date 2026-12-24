@@ -1,3 +1,13 @@
+v0.2.1611 —— 修：血肉骨 / 灾厄骨 / 奇巧猎 / 蛇咬猎 / 预见观 / 疾风观 **打赢了没有胜利音乐**
+· 顺着 v0.2.1610 查「还有哪些 Boss 有同类问题」时发现的：这六只放的是第一幕 **b 套 bank** 里的曲子
+  （乐加维林族母），而 Overgrowth 地图本该载的是 **a 套**，我们为了让它们出声把 `act1_b1.bank`
+  换了进来（本幕 a 套被顶掉）。死亡时选来放「共用战败 stinger」的载体却是 a 套的
+  `event:/music/act1_boss_the_kin` ⇒ godot.log 里明写着
+  `cannot find music path: event:/music/act1_boss_the_kin` / `missing music track: …` ⇒ 没声音。
+· 现在载体跟着**这一场实际载着的那套 bank**走：b 套的场次改用同属 b 套、写 5 同样是那条共用
+  stinger 的「瀑布巨兽」（`act1_b_boss_waterfall_giant` + `waterfall_giant_progress=5`），
+  并且不再去探/载 bank（本场已经载着）。实机日志已无 `cannot find music path`。
+
 v0.2.1610 —— 修：一层六只 Boss（血肉骨 / 灾厄骨 / 奇巧猎 / 蛇咬猎 / 预见观 / 疾风观）**整场没有 BGM**
 · 用户 2026-12-24：「我打血肉骨怎么没 bgm？」
 · 根因（离线渲染实测，`.tmp/audit-default-param-rms.py`）：这六只放的是原版「乐加维林族母」那首

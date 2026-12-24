@@ -1117,7 +1117,29 @@ public static class BossBgm
         string evt, param;
         int act = 0;
         try { act = CurrentActIndex(); } catch { act = 0; }
-        if (act <= 0) { evt = "event:/music/act1_boss_the_kin"; param = "the_kin_progress"; }
+        // ★★★ v0.2.1611（2026-12-24，查「还有哪些 Boss 有同类问题」时发现）：
+        //   第一幕有 **7 只** Boss 的曲子出自 **b 套 bank**（乐加维林族母那 6 只 + 黑球机的瀑布巨兽），
+        //   在 Overgrowth 地图下我们为了让它们出声，把 `act1_b1.bank` 换进来了（本幕的 a 套被顶掉）。
+        //   于是死亡时选的载体 `act1_boss_the_kin` **不在此刻的 bank 里** ⇒ godot.log：
+        //   `cannot find music path: event:/music/act1_boss_the_kin` / `missing music track: …`
+        //   ⇒ 这 7 只的胜利音乐是**没有声音**的。载体必须挑「跟这一场同一套 bank」的那一首：
+        //   b 套里写 5 同样是共用 stinger 的是「瀑布巨兽」（离线实测：`waterfall_giant_progress=5`
+        //   切到的就是那条 13.65 s stinger）。
+        bool bSuite = _playing != null
+                      && (_playing.EndsWith("act1_b_boss_lagavulin_matriarch", StringComparison.Ordinal)
+                          || _playing.EndsWith("act1_b_boss_waterfall_giant", StringComparison.Ordinal)
+                          || _playing.EndsWith("act1_b_boss_soul_fysh", StringComparison.Ordinal));
+        bool carrierAlreadyLoaded = false;
+        if (act <= 0)
+        {
+            if (bSuite)
+            {
+                evt = "event:/music/act1_b_boss_waterfall_giant";
+                param = "waterfall_giant_progress";
+                carrierAlreadyLoaded = true;   // b 套 bank 本场就载着 ⇒ 绝不能再去探/载一次
+            }
+            else { evt = "event:/music/act1_boss_the_kin"; param = "the_kin_progress"; }
+        }
         else if (act == 1) { evt = "event:/music/act2_boss_kaiser_crab"; param = "kaiser_crab_progress"; }
         else { evt = "event:/music/act3_boss_aeonglass"; param = "aeonglass_progress"; }
         try
@@ -1128,7 +1150,8 @@ public static class BossBgm
                 Logger.Log("[CharBoss] BGM：想放共用 Boss 战败 stinger，但找不到 NRunMusicController ⇒ 立刻还原");
                 return false;
             }
-            if (!EventAvailable(controller, evt, out string how))
+            string how = "本场 bank（act1_b1，本幕 a 套被换掉）里就有 ⇒ 不探 bank";
+            if (!carrierAlreadyLoaded && !EventAvailable(controller, evt, out how))
             {
                 Logger.Log($"[CharBoss] BGM：想放共用 Boss 战败 stinger，但这一幕拿不到 {evt}（{how}）⇒ 立刻还原");
                 return false;
