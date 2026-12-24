@@ -263,6 +263,12 @@ public static class BossBgm
 
     private const string QueenParam = "queen_progress";
 
+    /// <summary>乐加维林族母曲目的分段参数（★ v0.2.1610：默认 0 = 沉睡段，几乎没声音；1 = 正曲）。</summary>
+    private const string LagavulinParam = "lagavulin_progress";
+
+    /// <summary>乐加维林族母曲目「战斗段」（离线实测唯一有声音的那一段）。</summary>
+    private const float LagavulinFightSection = 1f;
+
     /// <summary>墨影幻灵曲目的分段参数（1 = 平静 / 2 = 蓄力 / 3 = 重音（肢解=她的彗星）/ 5 = 死亡）。</summary>
     // ★★★ 2026-12-15：**改回 `vantom_progress`**（原来这里被临时写成 `waterfall_giant_progress`，
     //   那是 v0.2.379 换成瀑布巨兽时的权宜之计）。现在碎屑储用的就是墨影幻灵的原曲
@@ -582,6 +588,18 @@ public static class BossBgm
         if (!Active) return;
         try
         {
+            // ★ v0.2.1610：乐加维林族母那首（第一幕 6 只 Boss）—— 开场那一下可能与新音乐实例
+            //   同一帧发出去而写空 ⇒ 玩家第 1 回合再补一次 1（那一段才是正曲）。
+            if (IsLagavulinTrack())
+            {
+                if (herTurnNumber == 1)
+                {
+                    SetParam(LagavulinParam, LagavulinFightSection);
+                    Logger.Log("[CharBoss] BGM：玩家第 1 回合一开始 ⇒ 再补写一次 lagavulin_progress=1" +
+                               "（开场那一下可能落在上一首音乐的实例上；不写就是沉睡段＝听不见）");
+                }
+                return;
+            }
             if (!IsVantomTrack()) return;
             // ★ v0.2.1328 保险：**开场那一下再补写一次 0**。
             //   战斗一开始 `PlayCustomMusic` 与我们的 `SetParam(0)` 是同一帧发的，而那一帧新的
@@ -1544,6 +1562,20 @@ public static class BossBgm
     private static bool IsQueenTrack()
         => _playing != null && _playing.EndsWith("act3_boss_queen", StringComparison.Ordinal);
 
+    /// <summary>
+    /// ★★★ v0.2.1610（用户 2026-12-24：「我打血肉骨怎么没 bgm？」）：
+    /// **乐加维林族母那首曲子的默认参数段是「沉睡」，几乎听不见** —— 离线渲染实测
+    /// （`.tmp/audit-default-param-rms.py`）：
+    ///   · `lagavulin_progress` 不写（默认 0）⇒ 连续 80 秒 RMS 都在 0.001~0.004（约 −54 dB）＝ 没音乐；
+    ///   · 写 **1** ⇒ 立刻进正曲（RMS 0.03~0.13，能一直放下去）。
+    /// 原版 `LagavulinMatriarch` 只在死亡时写 5（`docs/plans/sts2-vanilla-music-extraction.md` §12），
+    /// 其它值一个都不发 —— 也就是说**原版那场战斗自己在原版里也是先沉睡**（它本来就是「睡着的乐加维林」）。
+    /// 我们把这个事件借给**第一幕 6 只 Boss**用，谁都不去写参数 ⇒ 全场停在沉睡段 ＝ 用户听到的「没 BGM」。
+    /// ⇒ 接管的那一刻（+ 玩家第 1 回合兜底）直接写 1。
+    /// </summary>
+    private static bool IsLagavulinTrack()
+        => _playing != null && _playing.EndsWith("act1_b_boss_lagavulin_matriarch", StringComparison.Ordinal);
+
     // ── 内部实现 ───────────────────────────────────────────
 
     /// <summary>
@@ -1736,6 +1768,17 @@ public static class BossBgm
         if (IsQueenTrack())
         {
             try { controller.UpdateMusicParameter(QueenParam, QueenPhase1); } catch { /* 忽略 */ }
+        }
+
+        // ★★★ v0.2.1610（用户 2026-12-24：「我打血肉骨怎么没 bgm？」）：乐加维林族母那首的
+        //   **默认段是「沉睡」，约 −54 dB ＝ 听不见**（离线渲染：默认 80 秒全是 0.001~0.004，
+        //   写 1 立刻进正曲）。原版那场本来就是「睡着的乐加维林」，它只在死亡时写 5；
+        //   我们把这事件借给第一幕 6 只 Boss、谁都不写参数 ⇒ 整场停沉睡段 ＝ 没 BGM。
+        if (IsLagavulinTrack())
+        {
+            try { controller.UpdateMusicParameter(LagavulinParam, LagavulinFightSection); } catch { /* 忽略 */ }
+            Logger.Log($"[CharBoss] BGM：乐加维林族母那首开场写 lagavulin_progress={LagavulinFightSection:0.#}" +
+                       "（离线实测：默认 0 = 沉睡段，80 秒 RMS 0.001~0.004 ≈ 听不见；1 才是战斗段）");
         }
 
         // ★★ v0.2.1302（用户 2026-12-15：「轰击储怎么一进战斗就开始放仪式兽 2 阶段的音乐了」）：

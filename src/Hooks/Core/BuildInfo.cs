@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1609 / 2026-12-24（用户）：Vantom 动态背景：修 GDScript 缩进（tab 混进空格）与 preload 被误替换，改走 `GDScript.New()`";
+    public const string Tag = "v0.2.1610 / 2026-12-24（用户）：第一幕「乐加维林族母」那首曲子开场写 lagavulin_progress=1（默认 0 是沉睡段 ≈ 听不见 ⇒ 血肉骨等 6 只一层 Boss 整场没 BGM）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

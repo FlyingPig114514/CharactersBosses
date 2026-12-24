@@ -245,3 +245,27 @@ bank；本幕那一份已经载着 ⇒ FMOD 拒收 ⇒ `music bank failed to loa
    唯一的例外是「**Overgrowth 地图（a 套）+ 第一幕 b 套事件**」：`act1_b_boss_waterfall_giant` /
    `_soul_fysh` / `_lagavulin_matriarch` 必须额外载 `act1_b1.bank` 一次（战后要把本幕 bank 载回来）。
 
+### ★★★ v0.2.1610 新结论：`act1_b_boss_lagavulin_matriarch` 的**默认段是静音的**
+
+用户 2026-12-24：「我打血肉骨怎么没 bgm？」—— 我们放的就是这首，事件确实在响，但**几乎听不见**。
+
+离线实测（离线渲染 + RMS，脚本 `.tmp/audit-default-param-rms.py` / `.tmp/probe-lagavulin-params.py`）：
+
+| `lagavulin_progress` | 逐秒 RMS | 结论 |
+|---|---|---|
+| 不写（默认 0） | 0.001~0.004（连测 80 秒） | 约 −54 dB ＝**听不见**（「沉睡」那一段，对应 cue `…_Sleeping_v1` 65.54 s） |
+| **1** | 0.03~0.13，40 秒持续 | **正曲**（对应 `…_Main_v1` 196.61 s） |
+| 2 / 3 / 4 / 5 | 与默认 0 逐段相同 | 无变化 |
+
+⇒ 原版 `LagavulinMatriarch` 只在死亡时写 5（而且 5 在这首上等于不写），**从不写 1** ——
+因为原版那场战斗本来就是「睡着的乐加维林」，一进来放的就是沉睡段。
+我们把这首借给**第一幕 6 只 Boss**（灾厄骨 / 血肉骨 / 奇巧猎 / 蛇咬猎 / 预见观 / 疾风观），
+谁都不写参数 ⇒ 全场停在沉睡段。
+**修法（v0.2.1610）**：接管那一刻就写 `lagavulin_progress = 1`，玩家第 1 回合开始再补写一次
+（`BossBgm.IsLagavulinTrack`）。死亡照旧走「共用战败 stinger」（这首没有可听的死亡段）。
+
+同一批还量了本模组会用到的另外 8 首原版 Boss 曲的**默认段**，都正常出声：
+`the_kin` 0.10 / `vantom` 0.05 / `ceremonial_beast` 0.10 / `waterfall_giant` 0.10 /
+`soul_fysh` 0.12 / `kaiser_crab` 0.09 / `queen` 0.03 / `aeonglass` 0.11。
+⇒ **只有乐加维林族母这一首**是「不写参数就没声音」的，别的不要照抄这个修法。
+
