@@ -174,6 +174,37 @@ v0.2.1599 改完预览是 9×3、实打 16×3 —— 少的就是辣翅的**临�
 
 ## 10. 待用户拍板的方案：queen / insatiable 的「死亡段」
 
+### ⚠ 2026-12-24 大更正（v0.2.1603，用户拍板后的最终形态）
+
+把 12 首原版 Boss 曲的死亡段渲染和 `.tmp` 里抽出的 **627 条原版 cue** 做了波形级比对
+（`.tmp\verify-stinger-identity.py` / `.tmp\match-death-to-cues.py` / `.tmp\find-what-plays.py`）：
+
+- **原版大多数 Boss 曲写死亡值时切到的都是同一条 13.65 s 的
+  `STS2_Overgrowth_Boss_Defeat_Stinger_2_v2`**（每个幕的 bank 里都有）
+  ⇒ 所以 8 首听起来一模一样（同族小队 / 瀑布巨兽 / 灵魂异鱼 / 帝皇蟹 / 知识恶魔 / 无厌沙虫 / 实验体 / **永世沙漏**）。
+- 例外只有两首：**仪式兽** → 自己的 `STS2_A1_Boss_CeremonialBeast_WinStinger_v2`（13.65 s，**G 调**，
+  所以一听就不一样）；**墨影幻灵** → 自己那首的 A2 段（**E/B 调**，与共用那条同调 ⇒ 听着几乎一样）。
+- **女王 / 乐加维林族母**：写 5 什么都不发生（这两首真的没有胜利音乐）。
+- ⇒ **v0.2.1587 判「永世沙漏只淡出、没有新乐句」是误判**（它其实是那条共用 stinger，只比循环低 1 dB）；
+  v0.2.1602 的「女王借嘉豪忍」也被用户否掉（他要的是「其他原版 Boss 共用的那条」）。
+
+**用户 2026-12-24 的口径**：除了 轰击储（仪式兽曲）/ 碎屑储（墨影幻灵曲）/ 三个自制曲 Boss，
+其它 Boss 的胜利音乐**一律用那条共用的 Boss 战败 stinger**。落地（v0.2.1603）：
+
+| 曲子 | 谁在用 | 死亡时放什么 |
+|---|---|---|
+| `act1_boss_the_kin` / `act2_boss_kaiser_crab` / `act3_boss_aeonglass` | 一层愤怒战 / 二层全部 / 三层储君系+观者系 | 自己写 5 ⇒ **共用 stinger**（永世沙漏已从排除名单拿掉） |
+| `act1_boss_ceremonial_beast` | 轰击储 | 自己的 `WinStinger`（不动） |
+| `act1_boss_vantom` | 碎屑储 / 嘉豪忍 | 自己那首的 A2（不动） |
+| `act3_boss_queen` | 三层 12 只 | **`TryPlaySharedDefeatStinger`**：播 `act3_boss_aeonglass` + `aeonglass_progress=5` |
+| `act1_b_boss_lagavulin_matriarch` | 一层 6 只 | **`TryPlaySharedDefeatStinger`**：播 `act1_boss_the_kin` + `the_kin_progress=5` |
+| 自制曲 PCM | 神格观 / 华丽猎 / 根除骨 | 仍借 `act1_boss_vantom` + `vantom_progress=5`（不动） |
+
+关键实现细节（离线测出来的）：给载体事件**起播后立刻**写 5 就能直接进共用 stinger
+（`.tmp\sweep-stinger-timing.py`：pre / 0.05 s / 0.3 s … 1.2 s 全部 related ≈0.92），
+所以不会先响一截别人的循环再切；而「全局 `Progress=7`（CombatEnd）」**不是**触发它的开关
+（`.tmp\test-global-combatend.py`：女王/乐加维林事件写它没用）。
+
 **① 已在 v0.2.1602 落地（用户「做吧」）**：`act3_boss_queen` 进了 `BossBgm.HasOwnDeathSection`
 的「没有可听收尾段」名单 ⇒ 三层放女王那首的 Boss 打死时借嘉豪忍那一声。
 受益面比当初说的「4 个」大得多 —— 表里写死的 3 只（炼药猎 / 易伤战 / 养手骨）加走

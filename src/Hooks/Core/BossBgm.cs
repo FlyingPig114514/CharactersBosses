@@ -987,31 +987,28 @@ public static class BossBgm
 
     /// <summary>
     /// ★★ v0.2.1587（用户 2026-12-23：「原版永世沙漏和乐加维林族母没有自己的胜利音乐吗？」）：
-    /// **这两首曲子的 `*_progress = 5` 听完没有可用的「收尾段」** —— 用 FMOD 自己的 WAVWRITER
-    /// 离线渲染量出来的（`.tmp\fmod-probe.py` / `.tmp\fmod-render.py`）：
-    ///   · 永世沙漏 `act3_boss_aeonglass`：写 5 之后**只是把循环渐弱到静音**（约 10 秒，13 秒彻底静），
-    ///     **没有任何新乐句**；写 1 / 2 与不写一模一样。
-    ///   · 乐加维林族母 `act1_b_boss_lagavulin_matriarch`：写 5 **完全没反应** —— 这条事件只接了
-    ///     1 = 主曲（写 1 音量从 −57 dB 抬到 −18 dB）；3 / 5 / 10 的渲染结果和「什么都不写」逐段相同。
-    ///     （顺带发现：它默认 0 = 「沉睡」段，−55 dB 的极轻环境音 ⇒ 这一档播它时几乎是听不见的音乐。）
-    ///   · 对照 墨影幻灵 `act1_boss_vantom`：写 5 真的切出一段响 **+10 dB** 的收尾乐句、约 5 秒后淡出
-    ///     ⇒ 那才是玩家认的「Boss 胜利音乐」。
-    ///   · ★ v0.2.1602 同法量了**女王** `act3_boss_queen`：写 1 才是换段（整段 +7~10 dB，一阶段那段），
-    ///     **写 2 / 写 5 与「什么都不写」逐点相同**（±0.5 dB 只是抖动）⇒ 5 是空写、没有收尾段。
-    ///     受影响的不是 3 只：凡是放女王那首的三层 Boss 都算 —— 表里写死的 炼药猎 / 易伤战 / 养手骨，
-    ///     加上走 `DefaultForAct(2)` 的 刀猎 / 能力机 / 事件机 / 状态机 / 巨石战 / 添柴战 / 塔罗愚 /
-    ///     厨忍 / 砂忍（关自制音乐时还有 华丽猎 / 根除骨），默认设置下共 12 只。
-    /// ⇒ 这三首就**别写 5 了**，直接借嘉豪忍那一声（`TryPlayVantomVictorySting`，v0.2.1575 给
-    ///   自制曲那三位用的同一条、用户已认可的路）。别的曲子照旧走自己的 `*_progress`。
+    /// 哪些曲目的 `*_progress = 死亡值` **换不出可听的收尾段**（FMOD 离线渲染实测，`.tmp\fmod-probe.py`）：
+    ///   · 乐加维林族母 `act1_b_boss_lagavulin_matriarch`：写 5 / 3 / 10 **与什么都不写逐段相同** ——
+    ///     这条事件只接了 1 = 主曲（写 1 音量从 −57 dB 抬到 −18 dB）。
+    ///     （顺带：它默认 0 = 「沉睡」段，−55 dB 极轻 ⇒ 这一档播它时几乎是听不见的音乐。）
+    ///   · 女王 `act3_boss_queen`：写 1 才是换段（整段 +7~10 dB，一阶段那段）；**写 2 / 写 5 与不写逐点相同**。
+    ///     受影响的是**所有放女王那首的三层 Boss**（表里写死 3 只 + `DefaultForAct(2)` 兜的 9 只 = 12 只）。
+    ///   · ★★ v0.2.1603 更正：**永世沙漏 `act3_boss_aeonglass` 不该在这张名单上** —— 它写 5 切到的就是
+    ///     那条原版共用的 Boss 战败 stinger（频带形状相关 0.988）；v0.2.1587 判它「只淡出」是误判
+    ///     （共用 stinger 的电平比它自己的循环低约 1 dB，听着像淡出）。已从下面拿掉。
+    /// ⇒ 上面这两首改走 <see cref="TryPlaySharedDefeatStinger"/>（放原版共用的那条 13.65 s stinger）。
     /// </summary>
     private static bool HasOwnDeathSection(string? track)
     {
         try
         {
             if (string.IsNullOrEmpty(track)) return false;
-            if (track!.EndsWith("act3_boss_aeonglass", StringComparison.Ordinal)) return false;
-            if (track.EndsWith("act1_b_boss_lagavulin_matriarch", StringComparison.Ordinal)) return false;
-            // ★ v0.2.1602：女王那首的 5 也是空写（用户 2026-12-23「做吧」）⇒ 同样借嘉豪忍那一声。
+            // ★★ v0.2.1603（用户 2026-12-24）：**永世沙漏拿掉了** —— 重新量过：它写 5 切到的就是那条
+            //   原版共用的 Boss 战败 stinger（频带形状相关 0.988），v0.2.1587 判它「只淡出」是误判
+            //   （共用 stinger 的电平比它自己的循环低 ~1 dB，听着像淡出而已）。
+            //   ⇒ 让它照原版写 5 就行，不用借别人的。
+            if (track!.EndsWith("act1_b_boss_lagavulin_matriarch", StringComparison.Ordinal)) return false;
+            // ★ v0.2.1602：女王那首的 5 是空写（实测与不写逐点相同）⇒ 走 `TryPlaySharedDefeatStinger`。
             if (track.EndsWith("act3_boss_queen", StringComparison.Ordinal)) return false;
             return true;
         }
@@ -1036,16 +1033,20 @@ public static class BossBgm
                 return;
             }
 
-            // ★★ v0.2.1587 / v0.2.1602：有参数、但这首曲子的 5 只是淡出/根本没接线
-            //   （永世沙漏 / 乐加维林族母 / 女王 —— 见 `HasOwnDeathSection`）
-            //   ⇒ 别写 5（写了也只是静音或毫无变化），直接借嘉豪忍那一声胜利音乐。
+            // ★★★ v0.2.1603（用户 2026-12-24）：**除了 轰击储（仪式兽曲）/ 碎屑储（墨影幻灵曲）/
+            //   三个自制曲 Boss 之外，其它 Boss 的胜利音乐统一用「原版共用的那条 Boss 战败 stinger」。**
+            //   实测（.tmp/verify-stinger-identity.py + make-listen-clips.py）：原版大多数 Boss 曲在
+            //   `*_progress` 写到死亡值时，切到的都是同一条 13.65 s 的
+            //   `STS2_Overgrowth_Boss_Defeat_Stinger_2_v2`；只有仪式兽（自己的 WinStinger）和
+            //   墨影幻灵（自己那首的 A2 段）例外；女王 / 乐加维林族母写 5 什么都不发生。
+            //   ⇒ 走到这里的那两位（女王曲的 12 只、乐加维林族母曲的 6 只）就别再借墨影幻灵了，
+            //     改播一首「写 5 = 共用 stinger」的曲目并立刻写 5（见 `TryPlaySharedDefeatStinger`）。
             if (param != null)
             {
                 Logger.Log($"[CharBoss] BGM：{reason} ⇒ 这首曲子（{_playing}）的死亡段落「{param}={deathValue:0.#}」" +
-                           "**没有可听的收尾段**（离线渲染实测：永世沙漏只淡出、乐加维林族母完全没反应、" +
-                           "女王写 5 与不写逐点相同）" +
-                           "⇒ 借嘉豪忍那段胜利音乐（墨影幻灵 vantom_progress=5）");
-                if (TryPlayVantomVictorySting(reason)) return;
+                           "**没有可听的收尾段**（离线渲染实测：女王写 5 / 乐加维林族母写 5 都与不写逐点相同）" +
+                           "⇒ 放**原版共用的 Boss 战败 stinger**");
+                if (TryPlaySharedDefeatStinger(reason)) return;
                 Restore(reason);
                 return;
             }
@@ -1071,6 +1072,66 @@ public static class BossBgm
         {
             Logger.Log("[CharBoss] BGM 死亡段落失败（改为立刻还原）: " + e.Message);
             Restore(reason);
+        }
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1603（用户 2026-12-24）：**放「原版共用的 Boss 战败 stinger」** ——
+    /// 给那些「自己那首曲子的死亡段是空的」的 Boss（女王曲 12 只、乐加维林族母曲 6 只）补胜利音乐。
+    ///
+    /// 为什么这样做（离线实测，`.tmp\verify-stinger-identity.py` / `make-listen-clips.py`）：
+    ///   · 原版**大多数** Boss 曲在 `*_progress` 写到死亡值时，切到的都是**同一条** 13.65 s 的
+    ///     `STS2_Overgrowth_Boss_Defeat_Stinger_2_v2`（每幕 bank 里都有）—— 波形级命中 0.85~0.99；
+    ///   · 例外只有：仪式兽（自己的 `CeremonialBeast_WinStinger`）、墨影幻灵（自己那首的 A2 段）；
+    ///   · 女王 / 乐加维林族母写 5 **什么都不发生**（因此这两位的 Boss 没有胜利音乐）。
+    ///   ⇒ 这里按当前幕挑一首「写 5 = 那条共用 stinger」的曲目当**载体**，起播后立刻写它的 5。
+    ///     离线实测：连「Start 之前就写 5」都能直接进共用 stinger（波形相关 0.92），
+    ///     所以不会先响一截别人的循环再切。
+    /// </summary>
+    private static bool TryPlaySharedDefeatStinger(string reason)
+    {
+        // 载体：一层 同族小队 / 二层 帝皇蟹 / 三层 永世沙漏 —— 三首的死亡值都是那条共用 stinger。
+        string evt, param;
+        int act = 0;
+        try { act = CurrentActIndex(); } catch { act = 0; }
+        if (act <= 0) { evt = "event:/music/act1_boss_the_kin"; param = "the_kin_progress"; }
+        else if (act == 1) { evt = "event:/music/act2_boss_kaiser_crab"; param = "kaiser_crab_progress"; }
+        else { evt = "event:/music/act3_boss_aeonglass"; param = "aeonglass_progress"; }
+        try
+        {
+            var controller = FindController();
+            if (controller == null)
+            {
+                Logger.Log("[CharBoss] BGM：想放共用 Boss 战败 stinger，但找不到 NRunMusicController ⇒ 立刻还原");
+                return false;
+            }
+            if (!EventAvailable(controller, evt, out string how))
+            {
+                Logger.Log($"[CharBoss] BGM：想放共用 Boss 战败 stinger，但这一幕拿不到 {evt}（{how}）⇒ 立刻还原");
+                return false;
+            }
+            try { StopCustomLayers(reason + "（转共用胜利音乐）"); } catch { /* 忽略 */ }
+            try { controller.PlayCustomMusic(evt); }
+            catch (Exception e)
+            {
+                Logger.Log("[CharBoss] BGM：PlayCustomMusic(共用 stinger 载体) 失败 ⇒ 立刻还原: " + e.Message);
+                return false;
+            }
+            _playing = evt;
+            _customLayerFight = false;      // `GiveVictoryMusicBack` 不再插手
+            _deathPlaybackScheduled = true;
+            _deathPendingRestore = true;
+            bool wrote = SetParam(param, DeathProgress);
+            ScheduleRestore(DeathPlaybackSeconds);
+            Logger.Log($"[CharBoss] BGM：{reason} ⇒ 这首曲子没有收尾段 ⇒ **放原版共用的 Boss 战败 stinger**：" +
+                       $"{evt} ＋ {param}={DeathProgress:0.#} {(wrote ? "已写" : "⚠ 没写出去")}" +
+                       $"（bank：{how}；等玩家离开战斗房再还原原版音乐，{DeathPlaybackSeconds:0.#} 秒兜底）");
+            return true;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] BGM：放共用 Boss 战败 stinger 失败（改为立刻还原）: " + e.Message);
+            return false;
         }
     }
 
