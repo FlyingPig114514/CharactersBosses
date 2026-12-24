@@ -25,6 +25,20 @@ namespace CharacterBosses.Monsters;
 /// </summary>
 public abstract partial class CharBossMonster : MonsterModel
 {
+    /// <summary>
+    /// ★ v0.2.1612（2026-12-24）：**死亡音效一律不要再去找**。
+    ///
+    /// 原版 `NCreature.StartDeathAnim` 里 `if (monster != null &amp;&amp; monster.HasDeathSfx) SfxCmd.PlayDeath(...)`，
+    /// 而 `HasDeathSfx` 默认值推出的路径是 `event:/sfx/enemy/enemy_attacks/{ModelId.Entry}/{Entry}_die`
+    /// —— 我们的怪物 id 是 `NECROBINDER_BOSS` / `SILENT_BOSS` 这种**本模组自己造的** id，
+    /// 游戏 bank 里根本没有这条事件 ⇒ 每次 Boss 死亡 FMOD 都要白找一次，`godot.log` 里留一条
+    /// `cannot find sfx path: …_die`（RitsuLib 记的 WARN），一声都不会响。
+    /// 以前只有 `IroncladBoss`（它自己播一代死亡语音）和四只忍者覆写了 false，其余角色漏了
+    /// ⇒ 现在统一在基类压掉。（铁甲战士死亡语音由 `Patches.IroncladBossDeathVoicePatch` 单独管，
+    /// 与这个开关无关，不受影响。）
+    /// </summary>
+    public override bool HasDeathSfx => false;
+
     internal Player? Shadow;
     internal readonly List<PlannedPlay> Plan = new();
 
