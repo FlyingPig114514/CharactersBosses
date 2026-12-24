@@ -34,14 +34,22 @@ internal static class BossRoomBackgroundPatch
     /// <summary>我们插进去的那个节点的名字（重进同一间房时按它清旧的）。</summary>
     internal const string NodeName = "CharacterBossesVantomBg";
 
-    private static readonly (string Prefix, string Res, string Label)[] Table =
+    /// <summary>动态背景（Vantom「主场优势」那套 GDScript 工程）的入口脚本（PCK 里）。</summary>
+    internal const string DynamicScript = "res://CharacterBosses/vantom/domain_background.gd";
+
+    /// <summary>动态背景节点名（挂在 `NCombatRoom` 下）。</summary>
+    internal const string DynamicNodeName = "CharacterBossesVantomField";
+
+    private static readonly (string Prefix, string Res, string Label, string Effect)[] Table =
     {
-        ("IRONCLAD_", "res://CharacterBosses/images/bg/vantom_ironclad.png", "铁甲战士 · 焚营烟火"),
-        ("SILENT_", "res://CharacterBosses/images/bg/vantom_silent.png", "静默猎手 · 月下骨庭"),
-        ("REGENT_", "res://CharacterBosses/images/bg/vantom_regent.png", "储君 · 星空王庭（含轰击储 / 碎屑储）"),
-        ("DEFECT_", "res://CharacterBosses/images/bg/vantom_defect.png", "故障机器人 · 数据空间"),
-        ("NECROBINDER_", "res://CharacterBosses/images/bg/vantom_necrobinder.png", "亡灵契约师 · 魔典之中"),
+        ("IRONCLAD_", "res://CharacterBosses/images/bg/vantom_ironclad.png", "铁甲战士 · 焚营烟火", "burn"),
+        ("SILENT_", "res://CharacterBosses/images/bg/vantom_silent.png", "静默猎手 · 月下骨庭", "silent"),
+        ("REGENT_", "res://CharacterBosses/images/bg/vantom_regent.png", "储君 · 星空王庭（含轰击储 / 碎屑储）", "stars"),
+        ("DEFECT_", "res://CharacterBosses/images/bg/vantom_defect.png", "故障机器人 · 数据空间", "data"),
+        ("NECROBINDER_", "res://CharacterBosses/images/bg/vantom_necrobinder.png", "亡灵契约师 · 魔典之中", "grimoire"),
     };
+
+    private static int _dynLogs;
 
     private static FieldInfo? _visualsField;
     private static bool _resolved;
@@ -90,6 +98,139 @@ internal static class BossRoomBackgroundPatch
         catch { return null; }
     }
 
+    /// <summary>
+    /// ★★★ v0.2.1608：**动态背景**（Vantom「主场优势」那套 GDScript 工程，已打进 PCK 的
+    /// `res://CharacterBosses/vantom/`）。
+    ///
+    /// 它自己会把原版背景（`room.Background`）reparent 进它内部的 `SubViewport`，再拿
+    /// 着色器把「原版背景 + 天空/火焰/星空/水面/魔典」合成出来 ⇒ **不能再**把原版背景藏掉。
+    /// 调用点：`open_domain(background, creature, effect, instant)`；`instant = true` 直接驻场
+    /// （`false` 会播入场动画，那套是给「刚进房间」用的，我们这里先不冒这个险）。
+    ///
+    /// 时序：`SetUpBackground` 那一刻**角色节点还没建**（`CreateEnemyNodes` 在后面）⇒ 先挂节点，
+    /// 0.5 秒后再 `open_domain`（那时才拿得到 Boss 的 `NCreature`，储君那套会拿它的 Hitbox 当中心）。
+    /// 任何一步失败（脚本加载不到 / 抛异常）返回 false ⇒ 调用方退回静态图。
+    /// </summary>
+    private static bool TryApplyDynamic(NCombatRoom room, string entry, string effect, string label)
+    {
+        try
+        {
+            if (!Godot.FileAccess.FileExists(DynamicScript))
+            {
+                if (_dynLogs++ < 6)
+                    Logger.Log($"[CharBoss] Vantom 动态背景：{DynamicScript} 不在 PCK 里 ⇒ 走静态图");
+                return false;
+            }
+            // 清掉上一次的（同一间房重进 / 重复 setup）
+            try
+            {
+                foreach (var child in room.GetChildren())
+                {
+                    var nm = child?.Name?.ToString() ?? string.Empty;
+                    if (nm == DynamicNodeName)
+                    {
+                        try { child!.Call("dispose_domain", false); } catch { /* 忽略 */ }
+                        room.RemoveChild(child);
+                        child.QueueFree();
+                    }
+                    else if (nm == NodeName)
+                    {
+                        room.RemoveChild(child);
+                        child!.QueueFree();
+                    }
+                }
+            }
+            catch { /* 忽略 */ }
+
+            var res = ResourceLoader.Load(DynamicScript);
+            if (res == null)
+            {
+                if (_dynLogs++ < 6)
+                    Logger.Log("[CharBoss] Vantom 动态背景：domain_background.gd 加载不到（GDScript 不可用？）⇒ 走静态图");
+                return false;
+            }
+            GodotObject? made = null;
+            // v0.2.1609：先走 C# 绑定的 GDScript.New()，拿不到再退回 Object.Call("new")
+            if (res is GDScript gd)
+            {
+                try { made = gd.New().AsGodotObject(); } catch { made = null; }
+            }
+            if (made == null)
+            {
+                try { made = res.Call("new").AsGodotObject(); } catch { made = null; }
+            }
+            var node = made as Node2D;
+            if (node == null)
+            {
+                if (_dynLogs++ < 6)
+                    Logger.Log("[CharBoss] Vantom 动态背景：脚本 new 出来不是 Node2D ⇒ 走静态图");
+                return false;
+            }
+            node.Name = DynamicNodeName;
+            room.AddChild(node);
+
+            var tree = Engine.GetMainLoop() as SceneTree;
+            if (tree == null)
+            {
+                room.RemoveChild(node);
+                node.QueueFree();
+                return false;
+            }
+            var timer = tree.CreateTimer(0.5);
+            timer.Timeout += () =>
+            {
+                try
+                {
+                    if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree()) return;
+                    if (!GodotObject.IsInstanceValid(room)) return;
+                    var bg = room.Background;
+                    if (bg == null || !GodotObject.IsInstanceValid(bg))
+                    {
+                        Logger.Log("[CharBoss] Vantom 动态背景：room.Background 无效 ⇒ 放弃（保持原版背景）");
+                        return;
+                    }
+                    // Boss 的 NCreature（储君那套拿它的 Hitbox 当画面中心；没有也不影响）
+                    Node? creature = null;
+                    try
+                    {
+                        var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+                        if (combat != null)
+                        {
+                            foreach (var c in combat.Creatures)
+                            {
+                                if (c?.Monster is Monsters.CharBossMonster)
+                                {
+                                    creature = room.GetCreatureNode(c);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    catch { creature = null; }
+
+                    node.Call("open_domain", bg, creature, effect, true);
+                    if (_dynLogs++ < 12)
+                    {
+                        var vs = room.GetViewport()?.GetVisibleRect().Size ?? room.Size;
+                        Logger.Log($"[CharBoss] Vantom 动态背景：{entry} ⇒ 播「{label}」的**动态**版" +
+                                   $"（effect={effect}，instant=驻场；视口 {vs.X:0}×{vs.Y:0}；" +
+                                   $"Boss 节点={(creature != null ? "有" : "无（用默认中心 0.3/0.5）")}）");
+                    }
+                }
+                catch (Exception e)
+                {
+                    Logger.Log("[CharBoss] Vantom 动态背景：open_domain 失败（保持原版背景）: " + e.Message);
+                }
+            };
+            return true;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] Vantom 动态背景：安装失败（走静态图）: " + e.Message);
+            return false;
+        }
+    }
+
     internal static void Apply(NCombatRoom room)
     {
         if (room == null) return;
@@ -98,12 +239,20 @@ internal static class BossRoomBackgroundPatch
 
         string? res = null;
         string? label = null;
-        foreach (var (prefix, r, l) in Table)
+        string? effect = null;
+        foreach (var (prefix, r, l, e) in Table)
         {
-            if (entry.StartsWith(prefix, StringComparison.Ordinal)) { res = r; label = l; break; }
+            if (entry.StartsWith(prefix, StringComparison.Ordinal)) { res = r; label = l; effect = e; break; }
         }
         if (res == null) return;                 // 愚者 / 观者 / 蕾忍 / 普通遭遇 ⇒ 保持原版背景
 
+        // ★★★ v0.2.1608：先试**动态背景**（Vantom「主场优势」那套 GDScript 工程，已打进 PCK）。
+        //   成功就到此为止（它自己会把原版背景 reparent 进它自己的 SubViewport 里渲染，
+        //   所以**不能**再走下面那条「把原版背景藏起来」的静态路）。
+        //   失败（脚本加载不到 / 抛异常）就退回静态图 —— 见 TryApplyDynamic。
+        if (TryApplyDynamic(room, entry, effect!, label!)) return;
+
+        // ——— 以下是静态图兜底（v0.2.1607 那条路）———
         var container = BgContainerOf(room);
         if (container == null)
         {
