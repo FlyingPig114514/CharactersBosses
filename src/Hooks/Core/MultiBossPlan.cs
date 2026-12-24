@@ -206,10 +206,20 @@ public static class MultiBossPlan
             var rejected = new List<string>();
 
             var order = new List<string>();
+            // ★★★ v0.2.1619（用户 2026-12-24）：「进 Boss 战前有玩家离开」时，按规则要**移除**某只 Boss
+            //   （A：那只副 Boss 直接移除；B：主 Boss 的玩家走了 ⇒ 从「角色不在交集」的副 Boss 里按种子移除一只）
+            //   ⇒ 这里直接**不让它上场**，保证进战斗时 Boss 数 = 玩家数。判据与锁定配对同源（`PlanEntry`）。
+            HashSet<string> removedNow = null;
+            try { removedNow = BossLockOn.RemovedBossKeysNow(); } catch { removedNow = null; }
             foreach (var key in lineup)
             {
                 if (order.Count >= wantPartners) break;
                 if (string.IsNullOrEmpty(key)) continue;
+                if (removedNow != null && removedNow.Contains(key))
+                {
+                    rejected.Add($"{key}（开打前有玩家离开，按规则移除）");
+                    continue;
+                }
                 if (usedKeys.Contains(key))
                 {
                     rejected.Add($"{key}（与主 Boss 是同一个 Key）");

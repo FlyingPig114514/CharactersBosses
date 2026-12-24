@@ -730,6 +730,158 @@ public static class BossLockOn
     /// <summary>「锁定配对」那行诊断日志的上限（避免刷屏）。</summary>
     private static int _pairLogs;
 
+    private static ulong SafeNetId(Player? p)
+    {
+        try { return p?.NetId ?? 0UL; } catch { return 0UL; }
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1619（用户 2026-12-24）：**进 Boss 战前有玩家离开**时的处理（A / B 两种，用户原话）：
+    ///   · **A**：「本来锁定其的**副 Boss** 移除，其它人仍保持原来的锁定关系不变」；
+    ///   · **B**：「其原本被**主 Boss** 锁定 ⇒ 其他人按规则重新排 —— 取交集后，在第二步和第三步之间插一步：
+    ///     从 Boss 集合里**不在交集**的那部分按种子移除一只，然后再走第 3 步（同角色贪心）、第 4 步（剩余轮转）」。
+    /// 两边目的一致：**进战斗时 Boss 数 = 玩家数**（战斗中再减员不归这里管）。
+    /// 「谁走了」用大厅玩家列表（`BossPicksSync.LivePlayerNetIds`，权威）；拿不到就当全员都在。
+    /// ⚠ 主 Boss（阵容第 0 位）**永不移除**（它是这场遭遇的招牌，B 那一步的候选只从副 Boss 里挑）。
+    /// </summary>
+    internal static (Dictionary<string, ulong> Pairing, HashSet<string> Removed)? PlanEntry(int act, int fight)
+    {
+        try
+        {
+            var lineup = BossLineups.For(act, fight);
+            if (lineup == null || lineup.Length == 0) return null;
+            var run = MultiBossPlan.RunStateOrNull();
+            if (run == null) return null;
+
+            var all = new List<Player>();
+            try
+            {
+                foreach (var p in run.Players)
+                {
+                    if (p?.Creature == null) continue;
+                    if (p.Creature.Monster != null) continue;      // 影子玩家不算
+                    all.Add(p);
+                }
+            }
+            catch { /* 拿不到玩家 */ }
+            if (all.Count == 0) return null;
+            all.Sort((a, b) =>
+            {
+                int c = SafeNetId(a).CompareTo(SafeNetId(b));
+                if (c != 0) return c;
+                try { return string.CompareOrdinal(a?.Character?.Id.Entry ?? "", b?.Character?.Id.Entry ?? ""); }
+                catch { return 0; }
+            });
+
+            ulong seed = 0;
+            try { seed = unchecked((ulong)run.Rng.Seed); } catch { seed = 0; }
+            var allRoles = new List<int>();
+            foreach (var p in all) allRoles.Add(RoleOfPlayer(p));
+            var bossRoles = new List<int>();
+            foreach (var k in lineup) bossRoles.Add(RoleOfBossKey(k));
+
+            // ①「已公布的配对」= 按现在的玩家名单（RunState 里含已离开者 ⇒ 与幕开始那份一致）
+            var pairFull = PairUp(allRoles, bossRoles, seed, act, fight);
+            var pairing = new Dictionary<string, ulong>(StringComparer.Ordinal);
+            for (int i = 0; i < lineup.Length; i++)
+            {
+                int pi = i < pairFull.Length ? pairFull[i] : -1;
+                pairing[lineup[i]] = pi >= 0 && pi < all.Count ? SafeNetId(all[pi]) : 0UL;
+            }
+
+            var removed = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<ulong>? live = null;
+            try { live = Core.BossPicksSync.LivePlayerNetIds(); } catch { live = null; }
+            if (live == null || live.Count == 0 || all.Count <= 1) return (pairing, removed);
+
+            // 谁不在大厅里 = 开打前走了
+            bool mainMissing = false;
+            for (int i = 0; i < lineup.Length; i++)
+            {
+                ulong net = pairing[lineup[i]];
+                if (net == 0UL) continue;
+                if (live.Contains(net)) continue;
+                if (i == 0) mainMissing = true;          // B
+                else removed.Add(lineup[i]);             // A：那只副 Boss 直接移除
+            }
+            if (!mainMissing && removed.Count == 0) return (pairing, removed);
+
+            if (mainMissing)
+            {
+                var present = new List<Player>();
+                foreach (var p in all) if (live.Contains(SafeNetId(p))) present.Add(p);
+
+                var keep = new List<string>();
+                for (int i = 0; i < lineup.Length; i++)
+                {
+                    if (i == 0) { keep.Add(lineup[i]); continue; }     // 主 Boss 不移除
+                    if (removed.Contains(lineup[i])) continue;
+                    keep.Add(lineup[i]);
+                }
+
+                // 交集：在场玩家的角色 ∩ keep 里各 Boss 的角色
+                var presentRoles = new HashSet<int>();
+                foreach (var p in present) { int r = RoleOfPlayer(p); if (r >= 0) presentRoles.Add(r); }
+                // 插的一步：从「角色不在交集里」的副 Boss 里按种子挑一只移除
+                var cands = new List<int>();
+                for (int i = 1; i < keep.Count; i++)
+                    if (!presentRoles.Contains(RoleOfBossKey(keep[i]))) cands.Add(i);
+                if (cands.Count == 0) for (int i = 1; i < keep.Count; i++) cands.Add(i);   // 兜底
+                string? dropped = null;
+                if (cands.Count > 0)
+                {
+                    int rot = StableRotateFor(seed, act, fight, cands.Count);
+                    int pick = cands[rot % cands.Count];
+                    dropped = keep[pick];
+                    removed.Add(keep[pick]);
+                    keep.RemoveAt(pick);
+                }
+
+                // 再走第 3 / 4 步：同角色贪心 + 剩余轮转（只对在场玩家与剩下的 Boss）
+                var preRoles = new List<int>();
+                foreach (var p in present) preRoles.Add(RoleOfPlayer(p));
+                var keepRoles = new List<int>();
+                foreach (var k in keep) keepRoles.Add(RoleOfBossKey(k));
+                var re = PairUp(preRoles, keepRoles, seed, act, fight + 1);
+                for (int i = 0; i < keep.Count; i++)
+                {
+                    int pi = i < re.Length ? re[i] : -1;
+                    pairing[keep[i]] = pi >= 0 && pi < present.Count ? SafeNetId(present[pi]) : 0UL;
+                }
+                Logger.Log("[CharBoss] 开打前有玩家离开（主 Boss 的那位）⇒ 按 B 重排：在场玩家 [" +
+                           string.Join(",", present.Select(p => $"{SafePlayerName(p)}#{SafeNetId(p)}")) + "] · " +
+                           $"剩下的 Boss [{string.Join(",", keep)}] · 按种子移除 [{dropped ?? "<无>"}]");
+            }
+            else
+            {
+                Logger.Log("[CharBoss] 开打前有玩家离开（副 Boss 的那位）⇒ 按 A：移除 [" +
+                           string.Join(",", removed) + "]，其余人的锁定关系不变");
+            }
+            return (pairing, removed);
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 开打前离开玩家的处理失败（按原样）: " + e.Message);
+            return null;
+        }
+    }
+
+    /// <summary>「这一场要在造怪时跳过哪些 Boss」（就是 <see cref="PlanEntry"/> 的 Removed）。</summary>
+    internal static HashSet<string> RemovedBossKeysNow()
+    {
+        try
+        {
+            var run = MultiBossPlan.RunStateOrNull();
+            var act = run?.Act;
+            if (run == null || act == null) return new HashSet<string>(StringComparer.Ordinal);
+            int a = Math.Max(0, act.Index);
+            int f = Math.Max(0, BossLineups.CurrentFightIndexNow());
+            var plan = PlanEntry(a, f);
+            return plan?.Removed ?? new HashSet<string>(StringComparer.Ordinal);
+        }
+        catch { return new HashSet<string>(StringComparer.Ordinal); }
+    }
+
     private static Dictionary<Creature, Player>? ComputeAssignment(ICombatState combat)
     {
         var roster = RosterOf(combat);
@@ -759,8 +911,11 @@ public static class BossLockOn
         //   （`BossLineups.LineupNow()`：幕开始定好、只增不减、两端一致），而不是「当前 Enemies 里的下标」——
         //   死掉的 Boss 仍占它那一格 ⇒ 其它 Boss ↔ 玩家的关系一个字都不动（保留 v0.2.990 那条性质）。
         //   阵容拿不到（极端/调试）才退回「场上活着的 Boss」。
-        int[]? pairOf = null;                   // 第 i 只（阵容顺序）→ roster 下标
+        int[]? pairOf = null;                   // 第 i 只（阵容顺序）→ roster 下标（旧规则兜底用）
         var lineupBosses = new List<CharBossMonster>();   // 与阵容一一对应（没上场的填 null）
+        var lineupKeys = new List<string>();
+        Dictionary<string, ulong>? pairingNet = null;     // 阵容 Key → 玩家 NetId（0 = 没配上）
+        HashSet<string>? removedKeys = null;              // 开打前有人离开 ⇒ 被移除（不上场）的 Boss
         try
         {
             var lineup = BossLineups.LineupNow();
@@ -774,58 +929,63 @@ public static class BossLockOn
                     if (string.IsNullOrEmpty(vk)) continue;
                     if (!byKey.ContainsKey(vk!)) byKey[vk!] = b!;
                 }
-                var roles = new List<int>();
-                foreach (var key in lineup)
-                {
-                    roles.Add(RoleOfBossKey(key));
-                    lineupBosses.Add(byKey.TryGetValue(key, out var b) ? b : null);
-                }
-                var playerRoles = new List<int>();
-                foreach (var p in roster) playerRoles.Add(RoleOfPlayer(p));
-
-                ulong seed = 0;
-                try { seed = unchecked((ulong)combat.RunState.Rng.Seed); } catch { seed = 0; }
                 int act = 0, fight = 0;
                 try { act = combat.RunState.CurrentActIndex; } catch { act = 0; }
                 try { fight = Math.Max(0, BossLineups.CurrentFightIndexNow()); } catch { fight = 0; }
-                pairOf = PairUp(playerRoles, roles, seed, act, fight);
 
-                if (pairOf != null && _pairLogs++ < 20)
+                // ★ v0.2.1619：配对统一走 `PlanEntry`（同角色优先 + 剩余轮转 + 开打前有人离开的 A/B 处理）
+                var plan = PlanEntry(act, fight);
+                if (plan != null)
                 {
-                    var trace = new List<string>();
-                    for (int i = 0; i < pairOf.Length; i++)
+                    pairingNet = plan.Value.Pairing;
+                    removedKeys = plan.Value.Removed;
+                    foreach (var key in lineup)
                     {
-                        int pi = pairOf[i];
-                        string who = pi >= 0 && pi < roster.Count
-                            ? $"{SafePlayerName(roster[pi])}#{roster[pi]?.NetId}"
-                            : "<无>";
-                        trace.Add($"{lineup[i]}({BossKeys.CharacterName(RoleOfBossKey(lineup[i]))})→{who}");
+                        lineupKeys.Add(key);
+                        lineupBosses.Add(byKey.TryGetValue(key, out var b) ? b : null);
                     }
-                    Logger.Log("[CharBoss] 锁定配对（同角色优先 + 剩余轮转）：" +
-                               $"玩家花名册 [{string.Join(",", roster.Select(p => $"{SafePlayerName(p)}#{p?.NetId}"))}] · " +
-                               $"阵容 [{string.Join(",", lineup)}] ⇒ {string.Join(" ", trace)}");
+                    if (_pairLogs++ < 20)
+                    {
+                        var trace = new List<string>();
+                        foreach (var key in lineup)
+                        {
+                            pairingNet.TryGetValue(key, out ulong nk);
+                            string who = nk != 0UL ? $"#{nk}" : "<无>";
+                            if (removedKeys != null && removedKeys.Contains(key)) who = "<已移除>";
+                            trace.Add($"{key}({BossKeys.CharacterName(RoleOfBossKey(key))})→{who}");
+                        }
+                        Logger.Log("[CharBoss] 锁定配对（同角色优先 + 剩余轮转）：" +
+                                   $"玩家花名册 [{string.Join(",", roster.Select(p => $"{SafePlayerName(p)}#{SafeNetId(p)}"))}] · " +
+                                   $"阵容 [{string.Join(",", lineup)}] ⇒ {string.Join(" ", trace)}");
+                    }
                 }
             }
         }
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 锁定配对（新规则）失败 ⇒ 退回旧的按序号锚点: " + e.Message);
-            pairOf = null;
+            pairingNet = null;
             lineupBosses.Clear();
+            lineupKeys.Clear();
         }
 
-        if (pairOf != null && lineupBosses.Count == pairOf.Length)
+        if (pairingNet != null && lineupBosses.Count == lineupKeys.Count)
         {
-            // 新规则：阵容顺序 → 玩家
+            // 新规则：按「阵容 → 玩家 NetId」落表
             for (int i = 0; i < lineupBosses.Count; i++)
             {
+                string key = lineupKeys[i];
+                if (removedKeys != null && removedKeys.Contains(key)) continue;   // 已移除：不锁任何人
                 var b = lineupBosses[i];
                 if (b?.Creature == null) continue;            // 没上场 / 已死 ⇒ 不锁人
                 if (!b.Creature.IsAlive) continue;
-                int pi = pairOf[i];
-                if (pi < 0 || pi >= roster.Count) { orphans.Add(b); continue; }
-                var target = roster[pi];
-                if (IsAlivePlayer(target))
+                pairingNet.TryGetValue(key, out ulong net);
+                Player? target = null;
+                if (net != 0UL)
+                {
+                    foreach (var p in roster) if (SafeNetId(p) == net) { target = p; break; }
+                }
+                if (target != null && IsAlivePlayer(target))
                 {
                     map[b.Creature] = target;
                     load[target] = load.TryGetValue(target, out int n0) ? n0 + 1 : 1;

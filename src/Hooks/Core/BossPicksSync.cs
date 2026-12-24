@@ -129,6 +129,12 @@ internal static class BossPicksSync
     ///   `RunManager.RunLobby.Players` 是游戏**自己维护**的大厅玩家列表 —— 有人离开 / 重连它都会更新
     ///   （`RunLobby.HandlePlayerLeftMessage` / `PlayerRejoined`），比我们猜心跳可靠得多。
     /// </summary>
+    /// <summary>
+    /// ★ v0.2.1619（用户 2026-12-24：「进 Boss 战前离开的玩家」那条规则的判据）：
+    /// **还在大厅里的玩家 NetId 集合**（= 权威的「谁还在」）；拿不到返回 null（当作全都在）。
+    /// </summary>
+    internal static HashSet<ulong>? LivePlayerNetIds() => TryLobbyPlayerIds();
+
     private static HashSet<ulong>? TryLobbyPlayerIds()
     {
         try
