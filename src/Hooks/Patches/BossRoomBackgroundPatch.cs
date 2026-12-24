@@ -271,29 +271,49 @@ internal static class BossRoomBackgroundPatch
         return encounterEntry;
     }
 
+    /// <summary>
+    /// 这个 token 是不是「**本模组的 Boss 战**」—— 可能是遭遇 id（`…_BOSS_ENCOUNTER`）、
+    /// 也可能是设计 Key（`SILENT_SLY`，来自「主 Boss 的 SpawnVariantKey」）。
+    /// ★ v0.2.1622：**不能**拿「能不能在背景表里查到一行」当判据 —— 多人时主 Boss 可能是
+    /// 蕾忍 / 观者 / 愚者（本来就没有联动背景），那样会把「按锁定你的那只取」整段跳过。
+    /// </summary>
+    private static bool IsOurEncounterToken(string? token)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(token)) return false;
+            string t = token!;
+            try { if (Core.BossKeys.KeyOfEncounterEntry(t) != null) return true; } catch { /* 继续 */ }
+            try { if (Core.BossKeys.TryGet(t, out _)) return true; } catch { /* 继续 */ }
+            // 兜底：我们自己的遭遇命名（原版 Boss 是 `…_BOSS`、普通遭遇没有这两个后缀，不会误中）
+            return t.EndsWith("_BOSS_ENCOUNTER", StringComparison.Ordinal)
+                   || t.EndsWith("_BOSS_NORMAL_ENCOUNTER", StringComparison.Ordinal);
+        }
+        catch { return false; }
+    }
+
     internal static void Apply(NCombatRoom room)
     {
         if (room == null) return;
-        string entry = EncounterEntry(room);
+        // ★★★ v0.2.1621 / v0.2.1622（用户实测两轮）：
+        //   ① v0.2.1621「怎么**普通房**里也有了 boss 战的背景？」⇒ **只有「这一场本身就是我们的 Boss 战」才换背景**。
+        //   ② v0.2.1622「盯上我的是猎人，为什么 boss 战背景没有换成猎人的？」——
+        //      上一版的判据是「**主 Boss** 的 token 能在 `Table` 里查到一行」，可多人时**主 Boss 可能是
+        //      蕾忍 / 观者 / 愚者**（它们本来就没有联动背景）⇒ 判成「不是我们的 Boss 战」直接 return，
+        //      连带把「按锁定本机的那只 Boss 取」也跳过了（日志实证：阵容 `NINJA_BLADE, SILENT_SLY, …`，
+        //      主 Boss = 蕾忍，本机被猎人锁 ⇒ 应该画猎人的「月下骨庭」）。
+        //      ⇒ 判据改成「**这一场的遭遇（房间自己的 id）是不是我们模组的**」，和「能不能查到背景」解耦：
+        //      主 Boss 是蕾忍也照样按锁定你的那只取。
+        //      ⚠ 判据只能用房间自己的遭遇 id（`EncounterEntry`），**不能**用 `MainBossToken` 的结果 ——
+        //      它里面那条 `BossLineups.CurrentEncounterEntry()` 是上一次 Boss 战的残留值，会把普通房误判成 Boss 战。
+        string roomEntry = EncounterEntry(room);
+        if (roomEntry.Length == 0) return;
+        if (!IsOurEncounterToken(roomEntry)) return;     // 普通遭遇 / 原版 Boss ⇒ 保持原版背景
+
         // ★ v0.2.1614：多人时场上有好几只 Boss ⇒ 前缀一律按**主 Boss** 的角色取。
-        string main = MainBossToken(room, entry);
+        string entry = roomEntry;
+        string main = MainBossToken(room, roomEntry);
         if (main.Length > 0) entry = main;
-
-        if (entry.Length == 0) return;
-
-        // ★★★ v0.2.1621（用户 2026-12-25 实测：「怎么**普通房**里也有了 boss 战的背景？」+ 截图）：
-        //   **只有「这一场本身就是我们的 Boss 战」才换背景**。判据 = 按**本场遭遇**（上面那个 entry）
-        //   能不能在 `Table` 里查到一行。
-        //   出事的来路：v0.2.1615 的「多人 ⇒ 按锁定本机的 Boss 取」写在查表**之前**，而
-        //   `LockersOfMeNow()` 读的是`BossLineups`（那一幕的 Boss 阵容）—— 多人 **普通房**里它照样有值
-        //   （日志：`Vantom 背景：多人 ⇒ 按「锁定本机的 Boss」取（IRONCLAD_ANGER；主 Boss=CORPSE_SLUGS_WEAK）`）
-        //   ⇒ 普通遭遇被换成了 Boss 战的背景。现在先判「是不是我们的 Boss 战」，不是就直接不换。
-        bool ourBossFight = false;
-        foreach (var (prefix, _, _, _) in Table)
-        {
-            if (entry.StartsWith(prefix, StringComparison.Ordinal)) { ourBossFight = true; break; }
-        }
-        if (!ourBossFight) return;               // 普通遭遇 / 原版 Boss / 愚者·观者·蕾忍 ⇒ 保持原版背景
 
         // ★★★ v0.2.1615（用户 2026-12-24）：「多人时，让玩家在 boss 战看到的 boss 战背景……取决于其
         //   **进入时锁定起的 boss**（后面即使换了锁定关系，也不再改）」。背景是本地画的节点 ⇒ 纯表现，
@@ -307,8 +327,8 @@ internal static class BossRoomBackgroundPatch
                 var lockers = Core.BossLockOn.LockersOfMeNow();
                 if (lockers != null && lockers.Length > 0)
                 {
-                    if (_dynLogs < 12)
-                        Logger.Log($"[CharBoss] Vantom 背景：多人 ⇒ 按「锁定本机的 Boss」取（{lockers[0]}；主 Boss={entry}）");
+                    Logger.Log($"[CharBoss] Vantom 背景：多人 ⇒ 按「锁定本机的 Boss」取（{lockers[0]}；主 Boss={entry}；" +
+                               $"阵容 [{string.Join(",", lineup)}]）");
                     entry = lockers[0];
                 }
             }

@@ -571,10 +571,16 @@ internal static class BossRats
 
     /// <summary>
     /// 双尾鼠这一手该打谁。
-    ///   · 还在玩家侧（宠物）⇒ 原版对手（敌方全体）；
+    ///   · 还在玩家侧（宠物）⇒ **只打黑球机本人**（v0.2.1623，见下）；
     ///   · **已转阵营**（敌方侧）⇒ 用户口径（2026-12-21）：「多人时它们的意图**只会作用在有天选芝士的
     ///     玩家**身上（与原版不同，并不是攻击所有玩家）」⇒ 只挑带天选芝士的真人玩家；
     ///     万一芝士被摘掉 / 找不到，退回原版对手，免得它们站着不动。
+    ///
+    /// ★ v0.2.1623（用户 2026-12-25 联机实测）：「黑球机给我方的双尾鼠似乎是群攻的，并且好像没打出来伤害。
+    ///   我希望它们的**意图只作用于黑球机**（在我方时）」—— 多人局场上同时有 7 只 Boss，原版
+    ///   `GetOpponentsOf(rat)` 给出的是**全部 Boss** ⇒ 尖叫（`SCREECH_MOVE` = 给 `targets` 全体上脆弱）
+    ///   一次衰弱 7 只、看着就像「群攻而且没伤害」（原版单只 Boss 时它就是打那唯一一只，所以在单人对局里
+    ///   完全看不出问题）。现在按「**挂群起攻之的那只 Boss**」收窄成一只。
     /// </summary>
     internal static IReadOnlyList<Creature> TargetsFor(Creature rat, ICombatState? combat)
     {
@@ -592,10 +598,38 @@ internal static class BossRats
                 }
                 if (cheese.Count > 0) return cheese;
             }
+            else
+            {
+                // ★ v0.2.1623：我方（玩家侧宠物）只认黑球机 —— 多人局不许群攻到别的 Boss 身上
+                var packBoss = RatPackBoss(combat);
+                if (packBoss != null) return new List<Creature> { packBoss };
+            }
             return combat.GetOpponentsOf(rat);
         }
         catch { /* 忽略 */ }
         try { return combat?.GetOpponentsOf(rat) ?? Array.Empty<Creature>(); } catch { return Array.Empty<Creature>(); }
+    }
+
+    /// <summary>
+    /// 这场战斗的**东家 Boss** —— 挂着「群起攻之」（`BossRatPackPower`）的那一只（敌方侧、活着）。
+    /// v0.2.1623：双尾鼠在玩家侧时的唯一目标（用户：「意图只作用于黑球机」）。
+    /// 找不到就返回 null，调用方退回原版「全部对手」。
+    /// </summary>
+    private static Creature? RatPackBoss(ICombatState? combat)
+    {
+        try
+        {
+            if (combat == null) return null;
+            foreach (var c in combat.Creatures)
+            {
+                if (c == null || !c.IsAlive) continue;
+                if (c.Side != CombatSide.Enemy) continue;
+                try { if (c.GetPower<BossRatPackPower>() != null) return c; }
+                catch { /* 换下一只 */ }
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
     }
 
     /// <summary>
@@ -657,6 +691,10 @@ internal static class BossRats
                     int hpBefore = 0, hpAfter = 0;
                     bool diagThis = rat.Side == CombatSide.Enemy && _enemyDriveDiag++ < 8;
                     if (diagThis) { try { hpBefore = opponents[0].CurrentHp; } catch { /* 忽略 */ } }
+                    // ★ v0.2.1623：我方（玩家侧宠物）时**只打黑球机** —— 尖叫这类「按 targets 生效」的招由上面
+                    //   收窄后的 `opponents` 决定；抓 / 咬是 `DamageCmd.Attack(...).FromMonster(rat)`，它的选靶走
+                    //   `Patches/BossRatAttackTargetsPatch`（`AttackCommand.GetPossibleTargets` 后缀 → `TargetsFor`），
+                    //   所以同一份「只有黑球机」的列表两边都生效，不需要再额外收窄。
                     await move.PerformMove(opponents);
                     if (diagThis)
                     {
@@ -1191,11 +1229,39 @@ internal static class BossRats
         try { StripPetPowersSync(rat); } catch { /* 忽略 */ }
         try { RemoveFromOwnerPets(rat); } catch { /* 忽略 */ }   // ⚠ 必须在 PetOwner 置空**之前**读它
         try { rat.PetOwner = null; } catch { /* 忽略 */ }
+        // ★ v0.2.1623（用户 2026-12-25 联机实测：「黑球机死后我方的老鼠没有消失」）：
+        //   以前这里只把鼠从**战斗名册**里摘掉（`RemoveCreature`），**立绘节点（`NCreature`）没动**
+        //   ⇒ 名册里已经没有它，`DriveAsync` 那两道「死了才收尸」的地扫也扫不到（它是**活着被移除**的，
+        //   `IsAlive` 还是 true）⇒ 画面上的两只老鼠一直杵在那里直到整场战斗结束。
+        //   现在跟 `DelayedCorpseCleanupAsync` 一样把节点也收掉（这一步**必须同步**，见上面的联机说明）。
+        try { RemoveRatNode(rat); } catch { /* 忽略 */ }
         try
         {
             if (combat is CombatState cs) cs.RemoveCreature(rat, false);
         }
         catch (Exception e) { Log("RemoveCreature 失败: " + e.Message); }
+    }
+
+    /// <summary>
+    /// 把一只双尾鼠的**立绘节点**也收掉（隐藏意图图标 → 原版 `NCombatRoom.RemoveCreatureNode` → `QueueFree`）。
+    /// v0.2.1623：从 `DelayedCorpseCleanupAsync` 里抽出来的共用实现（那只负责「死了收尸」，
+    /// 这里给「活着被移除（黑球机倒下、没人带芝士）」用）。纯同步、不 await。
+    /// </summary>
+    private static bool RemoveRatNode(Creature rat)
+    {
+        try
+        {
+            var room = MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance;
+            if (room == null) return false;
+            var node = room.GetCreatureNode(rat);
+            if (node == null || !GodotObject.IsInstanceValid(node)) return false;
+            try { node.IntentContainer.Visible = false; node.IntentContainer.Modulate = new Color(1, 1, 1, 0); }
+            catch { /* 忽略 */ }
+            try { room.RemoveCreatureNode(node); } catch { /* 忽略 */ }
+            try { node.QueueFree(); return true; } catch { /* 忽略 */ }
+        }
+        catch (Exception e) { Log("收立绘节点失败: " + e.Message); }
+        return false;
     }
 
     /// <summary>

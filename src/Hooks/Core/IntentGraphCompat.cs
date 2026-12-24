@@ -2716,10 +2716,15 @@ internal static partial class IntentGraphCompat
                 {
                     ledger.Energy = Math.Max(0, ledger.Energy) * 2;
                 }
-                else if (string.Equals(e2, "SUNDER", StringComparison.Ordinal)
-                         && BossRats.AnyAlliedRat(boss?.Creature?.CombatState))
+                else if (string.Equals(e2, "SUNDER", StringComparison.Ordinal))
                 {
-                    ledger.Energy += 3;
+                    // ★ v0.2.1623：原来只看「场上有活着的双尾鼠」就 +3，与 `BossScriptPlanner` 的口径
+                    //   （`WouldSunderKillPetRat`：伤害 − 玩家格挡 ≥ 老鼠血量）**不一致** ⇒ 意图状态机里
+                    //   双持 / 缓冲一直被画成「打得出」。现在两边同一把尺子。
+                    int sunderDamage = 26;
+                    try { sunderDamage = (int)Math.Round(ReadVar(card, "Damage")); } catch { /* 用 26 */ }
+                    if (BossRats.WouldSunderKillPetRat(boss?.Creature?.CombatState, sunderDamage, out _))
+                        ledger.Energy += 3;
                 }
             }
             catch { /* 记账失败不影响图 */ }

@@ -1410,7 +1410,18 @@ public static class BossScriptPlanner
 //   而我们的「回能」补偿对**任何**带 `Energy` 变量的牌都 +N（本意是给「祭品」那种牌）
 //   ⇒ 她每打一张死亡之舞凭空多 2 费；根除骨身上还有**冰淇淋**（多余能量留到下回合）
 //   ⇒ 那 2 点被存下来 ⇒ 第 3 回合 3 + 4 = **7 费**、X 费的根除打 7 段。
-|| entry == "DANSE_MACABRE";
+|| entry == "DANSE_MACABRE"
+// ★★ v0.2.1623（用户 2026-12-25 联机实测：「黑球机**不击杀老鼠也能打双持和缓冲**（按理说他没能量）」）：
+//   「分离」`Sunder` 的 `DynamicVars` 里有一个 `EnergyVar(3)`，但反编译
+//   `Sunder.OnPlay` 写着：**只有 `WasTargetKilled` 时才 `PlayerCmd.GainEnergy(DynamicVars.Energy.IntValue, Owner)`**
+//   （原版 Fatal）。可这里有两条「通用回能」都只看变量不看条件：
+//     ① 规划期 `energy += ReadVar(card,"Energy")`；② 出牌后 `pcs.Energy += addE` 那笔补偿。
+//   ⇒ 黑球机每一手「分离」都凭空 +3 能量，于是后面的双持(1) / 缓冲+(2) 照样打得出来
+//   （日志实证：`DEFECT_BOSS turn 2 … 分离**打不死**双尾鼠（26 < 53）⇒ 不记那 +3` 之后，
+//     计划里却仍是「打 [SUNDER,DUAL_WIELD,BUFFER] 余费=0」——因为那 +3 又从通用那条路进来了）。
+//   归到这张表里之后：那 +3 只由 `BossScriptPlanner` 的 SUNDER 分支按「这一下能不能真的打死老鼠」记一次，
+//   实际出手时由原版自己 `GainEnergy`（打死了才给）⇒ 预告与实战一致。
+|| entry == "SUNDER";
     }
 
     /// <summary>这张牌的 `Stars` 变量是「**下回合**获得」而不是现在就到手（汇流）。</summary>

@@ -201,3 +201,20 @@ AttackCommand.Execute 进入 attacker=双尾鼠 每段=9 段数=1 属性=Move   
 2. 实机复验**问题 B（转阵营后是否真的打玩家、是否全死才结算）**，必要时加日志；
 3. 验「呼唤同伴 → 同伴也是宠物」；
 4. 多人局细则；最后再问用户是否要打包/上传工坊/推 GitHub/重跑 wiki。
+
+## 七、2026-12-25（v0.2.1623）用户 7 人联机实测后的三修（**已装机，联机未复测**）
+
+> 证据全在 `%APPDATA%\SlayTheSpire2\logs\mod_log.txt`（22:10–22:16 那一场 7 人局，阵容
+> `NINJA_BLADE, SILENT_SLY, IRONCLAD_ANGER, REGENT_DEBRIS, NECROBINDER_FLESH, DEFECT_DARK, WATCHER_FLURRY`）。
+
+| 用户报的现象 | 日志实证 | 根因 → 改法 |
+|---|---|---|
+| ① 我方双尾鼠「像是群攻、而且没伤害」；希望**意图只作用于黑球机** | `双尾鼠出手 SCREECH_MOVE → 目标 静默猎手,故障机器人,疾风观,…,蕾忍`（7 只 Boss 全列） | `TargetsFor` 我方时用 `GetOpponentsOf(rat)` = 全场 Boss。`SCREECH_MOVE` = `PowerCmd.Apply<FrailPower>(targets)` ⇒ 一次衰弱 7 只。**改**：我方时只返回「挂 `BossRatPackPower` 的那只 Boss」（`RatPackBoss`）—— 尖叫走 `opponents`，抓/咬走 `BossRatAttackTargetsPatch`（同一份 `TargetsFor`），两边一起收窄
+| ② 黑球机死后我方的老鼠**没有消失** | `她倒下了、没有玩家带天选芝士 ⇒ 2 只双尾鼠直接消失（同步完成）`，但随后 `死亡结算异常: `（空消息） | `RemoveRatSync` 只 `CombatState.RemoveCreature`，**立绘节点没摘**；而它们是「活着被移除」⇒ `IsAlive` 仍 true，那两道「死了才收尸」的地扫扫不到。**改**：抽出 `RemoveRatNode`（隐藏意图 → `RemoveCreatureNode` → `QueueFree`），`RemoveRatSync` 里同步调用 |
+| ③ 黑球机**不击杀老鼠也能打双持和缓冲** | `黑球机：分离**打不死**双尾鼠（分离 26 伤 < 血量+格挡 53）⇒ 不记那 +3` ，可同一份计划仍是 `打 [SUNDER,DUAL_WIELD,BUFFER] 余费=0`；意图状态机 `SUNDER(费3→余3)` | `Sunder.CanonicalVars` 有 `EnergyVar(3)`，但反编译 `Sunder.OnPlay` **只有 `WasTargetKilled` 才 `PlayerCmd.GainEnergy`**；而规划期 `energy += ReadVar(card,"Energy")`、出牌后 `pcs.Energy += addE` 两条通用回能都无条件 ⇒ 每手白送 3 点。**改**：`SUNDER` 进 `BossScriptPlanner.DeferredEnergyCard`（那 +3 只由 SUNDER 分支按 `WouldSunderKillPetRat` 记一次，实战交原版 `GainEnergy`），`IntentGraphCompat` 的 SUNDER 分支也换成 `WouldSunderKillPetRat` |
+| ④ 敌方蕾忍「**握握手**」不给所有玩家上虚弱 | `PLAY LEX_NINJA2_CARD_SHAKE_SHAKE_HANDS … -> P#a3b974`（单体）；快照里只有他 `WEAK_POWER:1` | 该牌走 `BaseLib.CommonActions.Apply<WeakPower>(ctx, card, play, silent)`，反编译头一句 `if (cardPlay.Target != null) ⇒ 只给那一个人`；我们给群攻牌也传了单体目标。**改**：`PlayOne` 里 `TargetType.AllEnemies` 时 `CardCmd.AutoPlay` 传 `target: null`（真人玩家打这类牌时本来就是 null；原版只在 `AnyEnemy`/`AnyAlly` 才自己滚随机目标 ⇒ 不多消耗随机数）。`AllAllies`（恶魔护盾）不动 |
+
+⚠ 教训：**「单人看不出来、多人就变样」的三条通用坑** ——
+① 任何 `GetOpponentsOf(宠物)` / `HittableEnemies` 在 7 只 Boss 的场上都会变成「全体」；
+② 只摘名册不摘节点 = 画面残留（活着被移除的宠物尤其）；
+③ 带条件的 `DynamicVars`（Fatal / 击杀类）不能进「通用回能」。

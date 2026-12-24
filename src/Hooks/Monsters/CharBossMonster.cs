@@ -3002,7 +3002,25 @@ public abstract partial class CharBossMonster : MonsterModel
             //   放在 AutoPlay **之前** —— 气泡跟她这一手同时出现，而不是等结算完才冒出来。
             //   目前只有静默猎手填了这张表（用户：「猎人的台词全是『……』」）。
             SayCardPlayLine(play.Card);
-            try { playTask = CardCmd.AutoPlay(ctx, play.Card, target, AutoPlayType.Default); }
+            // ★★★ v0.2.1623（用户 2026-12-25 联机实测：「敌方蕾忍 boss 使用**握握手**不会给所有玩家都上虚弱」）：
+            //   **群攻牌（`TargetType.AllEnemies`）出手时不带单体目标** —— 真人玩家打这类牌时
+            //   `CardPlay.Target` 本来就是 null（枚举 `AllEnemies` / `AllAllies` 走的是「全体」语义），
+            //   可我们一直把「锁定那位玩家」当 target 传下去 ⇒ 凡是自己拿 `cardPlay.Target` 判分支的写法
+            //   就只结算一个人。实证：蕾忍的「握握手」= `BaseLib.Utils.CommonActions.Apply<WeakPower>(ctx, card, play, silent)`，
+            //   反编译它头一句就是 `if (cardPlay.Target != null) ⇒ 只给那一个人`；我们传了 `P#a3b974` ⇒
+            //   只有他吃到虚弱（玩家侧快照里其余 6 人 `powers` 里没有 WEAK_POWER）。
+            //   传 null 之后它走 `card.GetTargets()`（= `HittableEnemies`，已由翻侧补丁解析成全体真人玩家）。
+            //   ⚠ 只有 `AllEnemies` 才传 null：`AllAllies` 有明确友方目标（恶魔护盾）不能丢；
+            //     也确认过原版 `CardCmd.AutoPlay` 只在 `AnyEnemy` / `AnyAlly` 时才会自己滚随机目标
+            //     ⇒ 传 null 不会多消耗一次 `Rng.CombatTargets`（联机随机次数不变）。
+            Creature? autoPlayTarget = target;
+            try
+            {
+                if (play.Card.TargetType == MegaCrit.Sts2.Core.Entities.Cards.TargetType.AllEnemies)
+                    autoPlayTarget = null;
+            }
+            catch { /* 读不到就按原样（带目标） */ }
+            try { playTask = CardCmd.AutoPlay(ctx, play.Card, autoPlayTarget, AutoPlayType.Default); }
             catch
             {
                 Patches.BossAttackVfxFacing.End();   // 同步就抛了的话窗口没关（下面那段 finally 进不去）
