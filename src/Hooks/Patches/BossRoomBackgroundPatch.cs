@@ -279,6 +279,22 @@ internal static class BossRoomBackgroundPatch
         string main = MainBossToken(room, entry);
         if (main.Length > 0) entry = main;
 
+        if (entry.Length == 0) return;
+
+        // ★★★ v0.2.1621（用户 2026-12-25 实测：「怎么**普通房**里也有了 boss 战的背景？」+ 截图）：
+        //   **只有「这一场本身就是我们的 Boss 战」才换背景**。判据 = 按**本场遭遇**（上面那个 entry）
+        //   能不能在 `Table` 里查到一行。
+        //   出事的来路：v0.2.1615 的「多人 ⇒ 按锁定本机的 Boss 取」写在查表**之前**，而
+        //   `LockersOfMeNow()` 读的是`BossLineups`（那一幕的 Boss 阵容）—— 多人 **普通房**里它照样有值
+        //   （日志：`Vantom 背景：多人 ⇒ 按「锁定本机的 Boss」取（IRONCLAD_ANGER；主 Boss=CORPSE_SLUGS_WEAK）`）
+        //   ⇒ 普通遭遇被换成了 Boss 战的背景。现在先判「是不是我们的 Boss 战」，不是就直接不换。
+        bool ourBossFight = false;
+        foreach (var (prefix, _, _, _) in Table)
+        {
+            if (entry.StartsWith(prefix, StringComparison.Ordinal)) { ourBossFight = true; break; }
+        }
+        if (!ourBossFight) return;               // 普通遭遇 / 原版 Boss / 愚者·观者·蕾忍 ⇒ 保持原版背景
+
         // ★★★ v0.2.1615（用户 2026-12-24）：「多人时，让玩家在 boss 战看到的 boss 战背景……取决于其
         //   **进入时锁定起的 boss**（后面即使换了锁定关系，也不再改）」。背景是本地画的节点 ⇒ 纯表现，
         //   各端可以不一样，不影响联机。`LockersOfMe` 是幕开始就算好并冻结的那一份（见 BossLockOn）。
@@ -298,8 +314,6 @@ internal static class BossRoomBackgroundPatch
             }
         }
         catch { /* 取不到就按主 Boss（上面那条） */ }
-
-        if (entry.Length == 0) return;
 
         string? res = null;
         string? label = null;
