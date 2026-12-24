@@ -392,6 +392,23 @@ footer.page code{color:#a2968a}
       <p class="muted" style="margin-top:10px">血量 = 角色基础血量 + 该幕额外 + 涅奥的祝福（拾起 +120 / 每进一幕 +180）+ 变体额外。<code>fight &lt;encounter&gt;_BOSS_ENCOUNTER</code> 可在开发者控制台直接开这一场（复制按钮）；遇到 id 与定义 key 不是一回事，卡片上的 <code>key</code> 只是数据源里的定义名。</p>
     </details>
     <div id="noMatch" class="noMatch">没有匹配的设计 —— 试试 Boss 名、<code>IRONCLAD_BOSS</code> 这类 key，或某张卡的名字。</div>
+    <section id="multiplayer-rules" class="dominions">
+      <h2>多人（联机）规则</h2>
+      <p class="muted"><strong>单人局一律不变</strong> —— 下面每条都只在「这一场有 2 只及以上 Boss」时才生效。</p>
+      <div class="tablewrap"><table class="script">
+        <thead><tr><th style="width:170px">项</th><th>规则</th></tr></thead>
+        <tbody>
+          <tr><td>人数上限</td><td>基础 <b>5</b> 人；装了 <b>观者</b> 模组 +1、装了 <b>蕾忍</b> 模组 +1（两者都装 = <b>7</b> 人）</td></tr>
+          <tr><td>阵容</td><td>每场 Boss 数 = 在场玩家数（各幕的组合方式同单人规则）；三层的双 Boss 遭遇名显示成「<b>主1 &amp; 主2</b>」</td></tr>
+          <tr><td>谁打谁</td><td>锁定关系在「<b>这一幕开始</b>」时就算好并<b>冻结</b>，之后不再改。配对顺序：① 玩家角色 ∩ Boss 角色的<b>同角色优先</b>（按玩家内部编号升序贪心配）；② 剩下的<b>按种子轮转</b></td></tr>
+          <tr><td>顶栏</td><td>把鼠标移到顶栏 Boss 头像上：列出这一场的<b>全部 Boss</b>，以及「<b>谁会被它盯上</b>」</td></tr>
+          <tr><td>背景 / BGM</td><td>场上有多只 Boss 时，Boss 战背景与 BGM 取<b>开打时锁定你的那只</b> Boss（之后锁定关系再变也不改）</td></tr>
+          <tr><td>开打前有人离开</td><td>A：他原本被<b>副 Boss</b> 锁定 ⇒ 那只副 Boss <b>不登场</b>，其余人的锁定<b>不变</b>。B：他原本被<b>主 Boss</b> 锁定 ⇒ 其余人重排：先取同角色交集 → 按种子<b>移除一只「不在交集里」的副 Boss</b> → 同角色贪心 → 剩余轮转。结果恒满足「<b>进战斗时 Boss 数 = 玩家数</b>」</td></tr>
+          <tr><td>恐惧模式</td><td>支配里「按人数增加」的那几条（故障机器人的 {人工制品} 层数）<b>按人数提前算好</b>：2 人 +1、3 人 +2 ……</td></tr>
+          <tr><td>设置里的勾选下限</td><td>一层 / 二层<b>每个角色至少 1 只</b>、三层<b>每个角色至少 2 只</b>；<b>愚者（塔罗愚）不设下限</b>（上限会随你装了什么模组变化，所以只按角色卡下限、不卡总数）</td></tr>
+        </tbody>
+      </table></div>
+    </section>
     <section id="dominions" class="dominions">
       <h2>各角色的支配（恐惧模式）</h2>
       <p class="muted">恐惧模式下，每一幕的「支配」按<strong>本幕主 Boss 的角色</strong>挂；只在本幕的<strong>普通房间</strong>生效（Boss 房里没有支配）。有的支配<strong>按幕分层</strong>（第 1/2/3 幕效果不同），有的<strong>每幕一样</strong>。</p>
@@ -423,7 +440,7 @@ footer.page code{color:#a2968a}
 <script>
 window.BOSS_DATA = {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-23 23:41",
+  "generatedAt": "2026-12-24 22:54",
   "cardNameMisses": [],
   "runtimeLoc": {
     "NINJA_CHEF_BOSS.name": "蕾忍",
