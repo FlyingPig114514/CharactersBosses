@@ -112,6 +112,13 @@ public static class BossVisuals
                         LogFacing(monster, $"via Body（净朝向 {dir:0} = visual {visualSign:0} × body {want:0}）scale={body.Scale}");
                     }
                 }
+                // ★★★ v0.2.1634（玩家 2026-12-25 截图：装了「观者 + 观者美化版」后**观者 Boss 上下颠倒 180°**）：
+                //   我们只翻 X（`Body.Scale.X`），Y 从来不碰；可那条皮肤骨架链自己的 Y 是负的
+                //   ⇒ 净变换 = 负 X × 负 Y = **转了 180°** ⇒ 人在屏幕上是头朝下。
+                //   判据用**整条链的全局矩阵**：`Transform2D.Y.Y < 0` 就是竖向被翻了
+                //   （`Scale` 的绝对值骗人，得看基向量分量）。原版与其它立绘的全局 Y 本来就是正的
+                //   ⇒ 它们一格都不动，只有这种「皮肤自带负 Y」的才会被翻回来。
+                FixUpsideDown(visuals, body, monster, log);
                 return;
             }
 
@@ -122,11 +129,43 @@ public static class BossVisuals
                 visuals.Scale = new Vector2(dir * (abs > 0.0001f ? abs : 1f), visuals.Scale.Y);
                 if (log) LogFacing(monster, $"via Visuals（没有 Body 节点时走这条）scale={visuals.Scale}");
             }
+            FixUpsideDown(visuals, null, monster, log);      // v0.2.1634：退路也做一次上下颠倒校正
         }
         catch (Exception e)
         {
             LogFacingBy(0UL, "[CharBoss] 立绘镜像失败: " + e.Message);
         }
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1634：**上下颠倒校正**（第三方皮肤骨架自带负 Y 时）。
+    /// 判据：从 `Body`（没有就 `Visuals`）的**全局矩阵**看竖向朝哪 —— `Transform2D.Y.Y &lt; 0`
+    /// 说明整条链竖着翻了（负 Y 缩放，或者转了 180° 之后又被我们翻了 X）。
+    /// 修法：把 `Body.Scale.Y`（没有 Body 时 `Visuals.Scale.Y`）取负 —— 只是翻符号、绝对值不变，
+    /// 幂等（翻回来之后下一次就是正的，不会来回抖）。
+    /// </summary>
+    private static void FixUpsideDown(Node? visuals, Node? body, MonsterModel monster, bool log)
+    {
+        try
+        {
+            var measure = (body as Node2D) ?? (visuals as Node2D);
+            if (measure == null || !GodotObject.IsInstanceValid(measure)) return;
+            var gt = measure.GetGlobalTransform();
+            if (gt.Y.Y >= 0f) return;                       // 竖向正常，不动
+
+            var target = (body as Node2D) ?? (visuals as Node2D);
+            if (target == null || !GodotObject.IsInstanceValid(target)) return;
+            var s = target.Scale;
+            if (Math.Abs(s.Y) < 0.0001f) return;
+            target.Scale = new Vector2(s.X, -s.Y);
+            if (log)
+            {
+                LogFacing(monster, $"上下颠倒校正（全局 Y={gt.Y.Y:0.##} 为负 ⇒ 把 " +
+                                   $"{(ReferenceEquals(target, body) ? "Body" : "Visuals")}.Y 翻回正）" +
+                                   $"scale={target.Scale}");
+            }
+        }
+        catch { /* 纯表现，出错不影响战斗 */ }
     }
 
     /// <summary>朝向日志：每只 Boss（按 combatId）最多 3 行 —— 皮肤 mod 每帧改朝向也不会刷屏。</summary>
