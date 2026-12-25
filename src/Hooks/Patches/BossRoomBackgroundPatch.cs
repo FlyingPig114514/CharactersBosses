@@ -219,6 +219,24 @@ internal static class BossRoomBackgroundPatch
                                    $"（effect={effect}，instant=驻场；视口 {vs.X:0}×{vs.Y:0}；" +
                                    $"Boss 节点={(creature != null ? "有" : "无（用默认中心 0.3/0.5）")}）");
                     }
+                    // ★★★ v0.2.1629（四人联机实测）：客人端「进战斗正常，背景一换双方所有模型和血条全没了」
+                    //   （房主端正常、也没有不同步）⇒ 把我们整棵动态背景钉死在画布最底层（绝对 z，
+                    //   不跟战斗房的层级链走）。不去动战斗房子节点的次序，免得扰动原版。
+                    try
+                    {
+                        node.ZAsRelative = false;
+                        node.ZIndex = -4096;
+                    }
+                    catch { /* 忽略 */ }
+                    // 1.2 秒 / 3.5 秒后各查一次「层级 + 可见性」：排障日志 + 兜底（把被藏/被淡掉的拉回来）
+                    try
+                    {
+                        var g1 = tree.CreateTimer(1.2);
+                        g1.Timeout += () => GuardVisibility(room, node, 1);
+                        var g2 = tree.CreateTimer(3.5);
+                        g2.Timeout += () => GuardVisibility(room, node, 2);
+                    }
+                    catch { /* 忽略 */ }
                 }
                 catch (Exception e)
                 {
@@ -231,6 +249,134 @@ internal static class BossRoomBackgroundPatch
         {
             Logger.Log("[CharBoss] Vantom 动态背景：安装失败（走静态图）: " + e.Message);
             return false;
+        }
+    }
+
+    // ————————————————————————————————————————————————————————————————
+    // ★★★ v0.2.1629（2026-12-25 四人联机实测）：**客人端**「刚进战斗正常，背景一换，双方所有
+    //   玩家和 Boss 的模型、血条全部消失」（房主端完全正常、也没有不同步）。
+    //   背景生效后 1.2 秒 / 3.5 秒各跑一次 `GuardVisibility`，只做两件事：
+    //     ① 打一条排障日志：战斗房两个生物容器 + 每只活着的生物 + 它的血条 + 我们那个满屏遮罩的
+    //        「可见 / alpha / 有效 z」，下次再犯一看就知道是谁盖住了谁；
+    //     ② 兜底：容器 / 生物 / 血条**被藏起来或被淡到 0**（`grimoire_fold.gd:bind_scene` 那类
+    //        「淡掉容器和每只生物血条」的做法就是这个症状）⇒ 立刻拉回可见、alpha 拉回 1。
+    //   只碰当时还活着的生物；我们自己从不藏生物。
+    // ————————————————————————————————————————————————————————————————
+
+    private static CanvasItem? SafeFind(Node root, string name)
+    {
+        try { return root.FindChild(name, true, false) as CanvasItem; }
+        catch { return null; }
+    }
+
+    /// <summary>我们那个满屏遮罩（gd 里的 `_display`，v0.2.1629 起名字固定 `DomainDisplay`）。</summary>
+    private static CanvasItem? FindDisplay(Node2D field)
+    {
+        try
+        {
+            foreach (var child in field.GetChildren())
+            {
+                if (child is ColorRect cr && GodotObject.IsInstanceValid(cr)) return cr;
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
+
+    /// <summary>画布上的「有效 z」：沿父链累加相对 z，遇到 `z_as_relative = false` 就停。</summary>
+    private static int EffectiveZ(CanvasItem? item)
+    {
+        int z = 0;
+        Node? n = item;
+        int guard = 0;
+        while (n is CanvasItem ci && guard++ < 64)
+        {
+            z += ci.ZIndex;
+            if (!ci.ZAsRelative) break;
+            n = ci.GetParent();
+        }
+        return z;
+    }
+
+    private static string Describe(CanvasItem? ci)
+    {
+        if (ci == null || !GodotObject.IsInstanceValid(ci)) return "无";
+        string vis = ci.Visible ? "可见" : "**不可见**";
+        float a = ci.Modulate.A;
+        string alpha = a > 0.99f ? "a=1" : $"**a={a:0.00}**";
+        return $"{vis} {alpha} z={EffectiveZ(ci)}(自身{ci.ZIndex}{(ci.ZAsRelative ? "相" : "绝")})";
+    }
+
+    /// <summary>被藏起来 / 被淡到 0 ⇒ 拉回来。返回是否真的改过。</summary>
+    private static bool Repair(CanvasItem? ci)
+    {
+        if (ci == null || !GodotObject.IsInstanceValid(ci)) return false;
+        bool changed = false;
+        try
+        {
+            if (!ci.Visible) { ci.Visible = true; changed = true; }
+            var m = ci.Modulate;
+            if (m.A < 0.99f) { ci.Modulate = new Color(m.R, m.G, m.B, 1f); changed = true; }
+        }
+        catch { /* 忽略 */ }
+        return changed;
+    }
+
+    private static void GuardVisibility(NCombatRoom room, Node2D field, int round)
+    {
+        try
+        {
+            if (!GodotObject.IsInstanceValid(room) || !GodotObject.IsInstanceValid(field)) return;
+            if (!field.IsInsideTree()) return;
+
+            var ally = SafeFind(room, "AllyContainer");
+            var enemy = SafeFind(room, "EnemyContainer");
+            var display = FindDisplay(field);
+
+            int repaired = 0;
+            if (Repair(ally)) repaired++;
+            if (Repair(enemy)) repaired++;
+
+            var seen = new System.Collections.Generic.List<string>();
+            try
+            {
+                var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+                if (combat != null)
+                {
+                    int n = 0;
+                    foreach (var c in combat.Creatures)
+                    {
+                        if (c == null || !c.IsAlive || c.IsDead) continue;
+                        if (n++ >= 12) break;
+                        string nm = "?";
+                        try { nm = c.Name ?? "?"; } catch { /* 忽略 */ }
+                        var node = room.GetCreatureNode(c) as CanvasItem;
+                        if (node == null || !GodotObject.IsInstanceValid(node)) { seen.Add($"{nm}=无节点"); continue; }
+                        bool fixedIt = Repair(node);
+                        var bar = SafeFind(node, "HealthBar");
+                        if (Repair(bar)) fixedIt = true;
+                        if (fixedIt) repaired++;
+                        seen.Add($"{nm}:{(fixedIt ? "**已修**" : "")}{Describe(node)}/血条{Describe(bar)}");
+                    }
+                }
+            }
+            catch { /* 生物列表拿不到就只报容器 */ }
+
+            if (_dynLogs++ < 24)
+            {
+                int idx = -1;
+                try { idx = field.GetIndex(); } catch { /* 忽略 */ }
+                var size = (display as Control)?.Size ?? Vector2.Zero;
+                Logger.Log($"[CharBoss] 动态背景自检#{round}：{room.Name} 子={room.GetChildCount()} · " +
+                           $"我(子序{idx},{Describe(field)}) · 遮罩{Describe(display)} size={size.X:0}×{size.Y:0} · " +
+                           $"友方容器{Describe(ally)} · 敌方容器{Describe(enemy)} · " +
+                           $"活着的生物 {seen.Count} 只[{string.Join(" ; ", seen)}]" +
+                           (repaired > 0 ? $" ⇒ **修回 {repaired} 处**" : string.Empty));
+            }
+        }
+        catch (Exception e)
+        {
+            if (_dynLogs++ < 24) Logger.Log("[CharBoss] 动态背景自检失败: " + e.Message);
         }
     }
 
