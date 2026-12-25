@@ -93,7 +93,7 @@ internal static class AiTeammateBossHpBarCompat
 
     private static string Yes(object? o) => o == null ? "找不到" : "OK";
 
-    /// <summary>每帧对这一只 Boss 纠正一次（幂等、开销只有两次反射读 + 一个 bool 判断）。</summary>
+    /// <summary>每帧对这一只 Boss 纠正一次（幂等、开销只有几次反射读 + 两个 bool 判断）。</summary>
     internal static void Enforce(CharBossMonster? boss)
     {
         try
@@ -109,31 +109,55 @@ internal static class AiTeammateBossHpBarCompat
             var node = room?.GetCreatureNode(boss.Creature) as NCreature;
             if (node == null || !GodotObject.IsInstanceValid(node)) return;
 
-            if (_fRemote?.GetValue(node) is not bool remote || !remote) return;   // 没被改过 ⇒ 不插手
+            // ① 标志：AiTeammate 把「IsPlayer 但不是本机玩家」的生物（= 我们的影子玩家）重新标成
+            //    远端玩家/宠物 ⇒ 原版从此只在悬停时显示血条。改回去。
+            bool flipped = false;
+            if (_fRemote?.GetValue(node) is bool remote && remote)
+            {
+                _fRemote.SetValue(node, false);
+                flipped = true;
+            }
 
-            // 就是这里：AiTeammate 把「IsPlayer 但不是本机玩家」的生物（= 我们的影子玩家）
-            // 重新标成了远端玩家/宠物 ⇒ 原版从此只在悬停时显示血条。改回去。
-            _fRemote.SetValue(node, false);
-
-            // 血条可能已经被上一次「悬停离开」用 AnimateOut 隐藏了 ⇒ 补一次显示
+            // ② 血条本身：被藏起来了（`Visible=false`）**或者淡出到一半**（`modulate.a < 1`）⇒ 补一次显示。
+            //
+            // ★★★ v0.2.1624（用户 2026-12-25 联机截图：「多人时，有的 boss 有时血条会不显示」）：
+            //   以前这里只在 `!display.Visible` 时补，可原版 `AnimateOut()`（悬停离开那条）是
+            //   **先补间 `modulate:a` → 0（0.5 s），最后才用回调把 `Visible` 置 false**
+            //   （反编译 `NCreatureStateDisplay.AnimateOut`）⇒ 那半秒里我们读到的 `Visible` 还是 true
+            //   ⇒ 这里什么都不做 ⇒ 补间跑完血条就一直看不见了（直到鼠标再悬停一次）。
+            //   而 `AnimateInSimple()` 头一句就是 `_showHideTween.Kill()` ⇒ 它会**掐掉那条 AnimateOut**，
+            //   所以「alpha < 0.99 也补一次」才真正救得回来。
+            bool hidden = false, faded = false;
             if (_fStateDisplay?.GetValue(node) is NCreatureStateDisplay display &&
                 GodotObject.IsInstanceValid(display))
             {
-                try
+                try { hidden = !display.Visible; } catch { /* 忽略 */ }
+                try { faded = display.Modulate.A < 0.99f; } catch { /* 忽略 */ }
+                if (hidden || faded)
                 {
-                    if (!display.Visible)
+                    try
                     {
                         if (_mAnimateInSimple != null) _mAnimateInSimple.Invoke(display, null);
                         else { display.Visible = true; display.Modulate = Colors.White; }
                     }
+                    catch { /* 纯表现 */ }
+                    // AnimateInSimple 自带 0.5 s 延迟 ⇒ 再直接点亮一次，别让玩家等那半秒
+                    try { if (!display.Visible) display.Visible = true; } catch { /* 忽略 */ }
+                    try
+                    {
+                        var c = display.Modulate;
+                        if (c.A < 0.99f) display.Modulate = new Color(c.R, c.G, c.B, 1f);
+                    }
+                    catch { /* 忽略 */ }
                 }
-                catch { /* 纯表现 */ }
             }
 
-            if (_logs++ < 8)
+            if ((flipped || hidden || faded) && _logs++ < 24)
             {
-                Logger.Log($"[CharBoss] 搭子血量栏兼容：{boss.SafeEntryName()} 被 AiTeammate 标成了" +
-                           "「远端玩家/宠物」⇒ 已改回普通敌人（血条不再只在悬停时出现）");
+                Logger.Log($"[CharBoss] 搭子血量栏兼容：{boss.SafeEntryName()} " +
+                           $"标志={(flipped ? "被 AiTeammate 标成「远端玩家/宠物」⇒ 已改回普通敌人" : "正常")}" +
+                           $"｜血条={(hidden ? "Visible=false" : (faded ? "已淡出" : "正常"))}" +
+                           (hidden || faded ? " ⇒ 已补显示" : string.Empty));
             }
         }
         catch { /* 兼容补丁绝不影响本体 */ }

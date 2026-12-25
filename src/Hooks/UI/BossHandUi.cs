@@ -435,5 +435,8 @@ public static class BossHandUi
         try { Powers.BossOrbitalBombardPower.ResetForNewFight(); } catch { /* 忽略 */ }
         // 多人「跟踪锁定」：一场结束就把 Boss↔玩家 的锁定关系清掉（下一场的生物实例是新的）
         Core.BossLockOn.Reset();
+        // ★ v0.2.1624：搭子血量栏兼容的日志计数也每场清零（以前是整局一次上限 ⇒ 第 2 场起一句都不打，
+        //   出问题时日志里什么都看不到）。
+        try { Compat.AiTeammateBossHpBarCompat.ResetForNewFight(); } catch { /* 忽略 */ }
     }
 }

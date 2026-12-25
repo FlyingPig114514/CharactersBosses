@@ -352,17 +352,35 @@ public static class BossBgm
     {
         try
         {
-            _restoreAtUsec = 0;                       // 又开打了：取消任何待还原
-            _fallbackLogged = false;
-            _foreignBankLoaded = false;               // 本场还没动过 bank
-            // ★ 新的一场战斗 ⇒ 上一场的「死亡段落待还原」全部作废（进阶 10 的三层是连着打两场，
-            //   上一场遗留的 `_deathPendingRestore` / 旧计时器会把这一场的胜利音切掉）。
-            _deathPendingRestore = false;
-            _deathPlaybackScheduled = false;
-            _restoreGen++;
-            // ★ v0.2.1570：新的一场 ⇒ 清掉上一场「自制曲要补胜利音乐」的记账，嘉豪那场的音乐记账也归零。
-            _customLayerFight = false;
-            try { Core.NinjaJiahaoBgm.Disarm(); } catch { /* 忽略 */ }
+            // ★★★ v0.2.1624（用户 2026-12-25 联机实测：「有时最后一个 boss 死亡不放胜利音乐」）：
+            //   **多人时这个函数一场会被调用 N 次** —— 每只 Boss 的战斗开始钩子都会走进来
+            //   （日志实证：10:25:22 一场 7 只，`BGM(华丽猎)` 是 1 次「接管成功」+ 6 次「这一场已经接管过了」）。
+            //   而下面这一整块「本场状态清零」以前是**无条件**跑的 ⇒ 第 2~7 次把第 1 次里
+            //   `PublishCustomClaim`（自制四段曲接管时）置上的 `_customLayerFight` 清成了 false ⇒
+            //   战斗结束时 `PlayDeathSectionThenRestore` 里那句
+            //   `if (_customLayerFight && TryPlayCustomVictorySting(reason))` 整段跳过
+            //   ⇒ 自制曲那三位（华丽猎《谢幕》/ 神格观《登神》/ 根除骨《肃清》）在多人局里**没有胜利音乐**
+            //   （日志实证：10:32:26 直接落到「这首曲目没有已知的死亡段落参数 ⇒ 立刻还原原版音乐」那一支）。
+            //   单人只有 1 只 Boss ⇒ 只调 1 次 ⇒ 一直是好的 ⇒ 用户看到的就是「有时」。
+            //   ⇒ 同一场战斗里的重复调用一律不碰这些记账（下面那道「这一场已经接管过了」会直接返回）。
+            var combatNow = CurrentCombatState();
+            bool sameFightAsClaimed = combatNow != null && _claimed
+                && string.Equals(_playingEncounter, encounterEntry, StringComparison.Ordinal)
+                && ReferenceEquals(_claimedCombat, combatNow);
+            if (!sameFightAsClaimed)
+            {
+                _restoreAtUsec = 0;                       // 又开打了：取消任何待还原
+                _fallbackLogged = false;
+                _foreignBankLoaded = false;               // 本场还没动过 bank
+                // ★ 新的一场战斗 ⇒ 上一场的「死亡段落待还原」全部作废（进阶 10 的三层是连着打两场，
+                //   上一场遗留的 `_deathPendingRestore` / 旧计时器会把这一场的胜利音切掉）。
+                _deathPendingRestore = false;
+                _deathPlaybackScheduled = false;
+                _restoreGen++;
+                // ★ v0.2.1570：新的一场 ⇒ 清掉上一场「自制曲要补胜利音乐」的记账，嘉豪那场的音乐记账也归零。
+                _customLayerFight = false;
+                try { Core.NinjaJiahaoBgm.Disarm(); } catch { /* 忽略 */ }
+            }
             if (string.IsNullOrEmpty(encounterEntry)) { _playingEncounter = encounterEntry; _queenPhase2 = false; _ceremonialPhase2 = false; return; }
 
             // ★ 神格观：自制四段分层音乐（2026-12-12）。必须放在下面那道
