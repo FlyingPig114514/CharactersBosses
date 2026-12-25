@@ -1,3 +1,14 @@
+v0.2.1625 —— 补上三只蕾忍 Boss 的收藏家藏品（砂忍 / 姆忍 / 厨忍）
+· 之前只有刀忍 / 手忍 / 嘉豪忍 有藏品（v0.2.1322 那三只是当时全部的蕾忍 Boss）。后来加的
+  姆忍、厨忍、砂忍 没跟着补 ⇒ 收藏家打死它们什么都不掉。实机日志：
+  `收藏家藏品判定：NINJA_CHEF act3 变体=NINJA_CHEF ⇒ 表里没有 / 造不出`。
+· 现在（用户 2026-12-25 点名）：
+    · 砂忍 `NINJA_SAND` → **牢石耐击术**（`StoneStrong`）
+    · 姆忍 `NINJA_MU`   → **火神医疗功**（`IgnisHealing`）
+    · 厨忍 `NINJA_CHEF` → **受惊形态**（`ScareForm`）
+  按遭遇名兜底的那张表也一并加了三条（`NINJA_MU/CHEF/SAND_BOSS_ENCOUNTER`），
+  `SpawnVariantKey` 万一没钉上也不会退回「表里没有」。
+
 v0.2.1624 —— 多人两修（自制曲 Boss 的胜利音乐、Boss 血条偶尔不显示）
 · ①「有时最后一个 boss 死亡不放胜利音乐」
   根因：多人时**每只 Boss 的战斗开始钩子都会进 `BossBgm.OnCombatStart`**（日志实证：10:25:22 那一场 7 只，

@@ -857,9 +857,10 @@ public static class DownfallCollectibleCompat
 
     /// <summary>
     /// ★★★ v0.2.1322（用户 2026-12-16：「给他们仨加上收藏家藏品：刀忍：死神火焰刀 / 手忍：神力大耶稣 /
-    /// 嘉豪忍：艾伦沃克」）—— **附属模组「玩家boss：蕾忍」（CharBossesNinja）那三只的藏品**。
+    /// 嘉豪忍：艾伦沃克」）＋ v0.2.1625（用户 2026-12-25：「砂忍：牢石耐击术 / 姆忍：火神医疗功 /
+    /// 厨忍：受惊形态」）—— **六只蕾忍 Boss 的藏品**。
     ///
-    /// 为什么必须单独点名：那三只是第三方附属模组加的 Boss，`BossKeys.CharacterOf(key)` 返回 **7**
+    /// 为什么必须单独点名：它们的 `BossKeys.CharacterOf(key)` 返回 **7**
     /// （不在我们的 `LootTable` 的 (角色, 幕) 格里）⇒ 以前一律「表里没有 ⇒ 不发牌」。
     /// 牌子全在 **LexNinja2**（别的程序集，我们编译期不引用它，见 rules：不硬引用第三方程序集）
     /// ⇒ 这里只存**类型全名**，运行期按程序集名扫描解析（见 <see cref="LexNinjaCard"/>）。
@@ -869,6 +870,12 @@ public static class DownfallCollectibleCompat
         ["NINJA_BLADE"]  = "LexNinja2.LexNinja2Code.Cards.Rares.ReaperFlameBlade",   // 刀忍 → 死神火焰刀
         ["NINJA_HAND"]   = "LexNinja2.LexNinja2Code.Cards.Rares.PowerJesus",         // 手忍 → 神力大耶稣
         ["NINJA_JIAHAO"] = "LexNinja2.LexNinja2Code.Cards.Events.AlanWalker",        // 嘉豪 → 艾伦·沃克
+        // ★★★ v0.2.1625（用户 2026-12-25）：「砂忍：牢石耐击术 / 姆忍：火神医疗功 / 厨忍：受惊形态」
+        //   之前只有上面三只（v0.2.1322 时的全部蕾忍 Boss），姆忍/厨忍/砂忍进来后没跟着补 ⇒
+        //   实机日志 `收藏家藏品判定：NINJA_CHEF act3 变体=NINJA_CHEF ⇒ 表里没有 / 造不出`。
+        ["NINJA_MU"]     = "LexNinja2.LexNinja2Code.Cards.Rares.IgnisHealing",       // 姆忍 → 火神医疗功
+        ["NINJA_CHEF"]   = "LexNinja2.LexNinja2Code.Cards.Rares.ScareForm",          // 厨忍 → 受惊形态
+        ["NINJA_SAND"]   = "LexNinja2.LexNinja2Code.Cards.Rares.StoneStrong",        // 砂忍 → 牢石耐击术
     };
 
     /// <summary>同上，按**遭遇名**兜底（`SpawnVariantKey` 没钉上时用）。</summary>
@@ -877,6 +884,9 @@ public static class DownfallCollectibleCompat
         ["NINJA_BLADE_BOSS_ENCOUNTER"]  = "NINJA_BLADE",
         ["NINJA_HAND_BOSS_ENCOUNTER"]   = "NINJA_HAND",
         ["NINJA_JIAHAO_BOSS_ENCOUNTER"] = "NINJA_JIAHAO",
+        ["NINJA_MU_BOSS_ENCOUNTER"]     = "NINJA_MU",
+        ["NINJA_CHEF_BOSS_ENCOUNTER"]   = "NINJA_CHEF",
+        ["NINJA_SAND_BOSS_ENCOUNTER"]   = "NINJA_SAND",
     };
 
     /// <summary>LexNinja2 卡牌类型缓存（**只缓存找到的** —— 那个模组可能晚加载）。</summary>
@@ -906,7 +916,7 @@ public static class DownfallCollectibleCompat
         return null;
     }
 
-    /// <summary>附属模组「蕾忍」三只 Boss 的藏品（档位写死，与幕无关）。</summary>
+    /// <summary>蕾忍 6 只 Boss 的藏品（档位写死，与幕无关）。</summary>
     private static bool TryNinjaLoot(CharBossMonster boss, out Type cardType)
     {
         cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.Afterimage);
