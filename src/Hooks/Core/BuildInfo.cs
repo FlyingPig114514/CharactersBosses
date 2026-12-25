@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1632 / 2026-12-25（用户）：联机不同步（华丽猎的奇巧自动打出是 fire-and-forget ⇒ 两端结算时点不同）—— 改成在 AfterCardPlayed 里 await 完；效果追踪给预演伤害单独预算 + 不同步摘要里加「随机数流计数」和「最近的真实改动」";
+    public const string Tag = "v0.2.1633 / 2026-12-25（用户）：铁甲战士被自己的「地狱火」炸死 —— 我们翻侧时玩家自己的 power（InfernoPower）炸到了玩家侧；把它加进「玩家效果豁免」（结算时走原版选靶 = 打 Boss）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

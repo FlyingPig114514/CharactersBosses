@@ -41,6 +41,17 @@ internal static class PlayerEffectExemption
         // ① 原版：亡灵精通
         Install(typeof(MegaCrit.Sts2.Core.Models.Powers.NecroMasteryPower), "AfterCurrentHpChanged");
 
+        // ①′ ★★★ v0.2.1633（2026-12-25 21:56 联机不同步，RitsuLib 诊断包定位）：
+        //   **地狱火 `InfernoPower`**（铁甲玩家的 9 层）：反编译 `AfterDamageReceived` ——
+        //   「你在自己这一侧挨了没被挡住的伤害 ⇒ 对 `CombatState.HittableEnemies` 全体造成 Amount 点」。
+        //   实机战斗历史（`DamageReceivedEntry`）：
+        //     `IRONCLAD dealt 9 damage to IRONCLAD` / `… to COLLECTOR-COLLECTOR` / `… to SILENT` / `… to DEFECT`
+        //   一整串（4 轮 × 9 = 36）—— 铁甲战士是被**他自己的地狱火**打死的，不是被翻越撑击（只 7 点）。
+        //   原因：那一刻正是「我们的 Boss 的奇巧自动打出」在结算 ⇒ `HittableEnemies` 被我们翻成**玩家侧**
+        //   ⇒ 地狱火炸的是自己人（还因为「他又挨了没挡住的伤害」自我连锁，9×N 直到死）。
+        Install(typeof(MegaCrit.Sts2.Core.Models.Powers.InfernoPower),
+                "AfterDamageReceived", "AfterPlayerTurnStart");
+
         // ② 崩坠：灼魂（回合开始掉血 + 被引爆）与活体炸弹（引爆后的追加结算）
         //    ⚠ 官方（创意工坊）版把角色拆成 Awakened.dll / Hexaghost.dll …，旧改版塞在一个 Downfall.dll 里
         //      ⇒ 不能写死命名空间，按**简单类名**跨程序集找（见 Core/ModTypeFinder）。
@@ -104,8 +115,17 @@ internal static class PlayerEffectExemption
         {
             var power = PowerOf(__instance);
             var applier = power?.Applier;
-            if (applier == null) return;           // 拿不到施加者：保守起见不动
-            if (applier.Monster != null) return;   // 她自己施加的 → 保持原规则（翻成玩家侧）
+            if (applier != null)
+            {
+                if (applier.Monster != null) return;   // 她自己施加的 → 保持原规则（翻成玩家侧）
+            }
+            else
+            {
+                // ★ v0.2.1633：拿不到施加者（`InfernoPower` 这类由卡牌/遗物给的，Applier 可能是 null）
+                //   ⇒ 退回看「这层 power 挂在谁身上」：挂在真人玩家身上 = 玩家侧的效果。
+                var owner = power?.Owner;
+                if (owner == null || owner.Monster != null) return;
+            }
 
             HittableEnemiesSidePatch.PushPlayerEffect();
             __state = true;
