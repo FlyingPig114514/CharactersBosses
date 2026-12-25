@@ -178,6 +178,34 @@ internal static class BossThirdPartySkinCompat
 
             if (!LooksEmpty(skel)) return;         // 画得出来 ⇒ 不碰
 
+            // ★★★ v0.2.1628（玩家反馈「装了皮肤 mod 后看不见 boss」）：
+            //   我们「皮肤补跑」会把别的模组挂在 `NCreature._Ready` 上的后置补丁对我们的 Boss 补跑一次。
+            //   有些皮肤 mod 的写法是：**先把原版立绘藏掉**（`%Visuals.Modulate.A = 0`）**再 AddChild 自己的场景**。
+            //   一旦它自己那套东西没跑起来（它的 runtime 没初始化 / 资源没载入 / 角色判据对不上），
+            //   结果就是「原版立绘被藏了 + 它自己什么都没画」 ⇒ 玩家看到的就是**看不见 Boss**。
+            //   这里加一道**保底**：整块 `Visuals` 既没有画得出来的骨架、又有个可见子节点都没有 ⇒
+            //   把原版立绘的 `Visible` / `Modulate` 拉回来（宁可显示原版，也不能一片空白），并记一行日志。
+            if (!AnySpineDraws(visuals))
+            {
+                bool hidden = false;
+                try { hidden = visuals.Modulate.A < 0.05f || !visuals.Visible; } catch { /* 忽略 */ }
+                int visibleChildren = 0;
+                try
+                {
+                    foreach (var child in visuals.GetChildren())
+                    {
+                        if (child is CanvasItem ci && GodotObject.IsInstanceValid(ci)
+                            && ci.Visible && ci.Modulate.A > 0.05f) visibleChildren++;
+                    }
+                }
+                catch { /* 忽略 */ }
+                if (hidden && visibleChildren == 0)
+                {
+                    RestoreVanillaVisuals(visuals, w.Key);
+                    return;
+                }
+            }
+
             // 画不出东西 ⇒ 把它自己的 skin 逐个试
             string? prev = null;
             try { prev = CurrentSkinName(skel); } catch { /* 忽略 */ }
@@ -212,6 +240,76 @@ internal static class BossThirdPartySkinCompat
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 立绘自愈失败（忽略）: " + e.Message);
+        }
+    }
+
+    /// <summary>
+    /// `visuals` 下面**有没有任何一个** spine 骨架画得出来（皮肤 mod 常常是
+    /// 「藏掉原版 SpineSprite + 自己 AddChild 一个新场景」，那个新场景里也有 spine）。
+    /// </summary>
+    private static bool AnySpineDraws(Node root)
+    {
+        try
+        {
+            foreach (var node in AllSpines(root))
+            {
+                if (node == null || !GodotObject.IsInstanceValid(node)) continue;
+                var mega = ToMegaSprite(node);
+                var skel = mega?.GetSkeleton();
+                if (skel == null) continue;
+                if (!LooksEmpty(skel)) return true;
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    private static List<Node2D> AllSpines(Node root)
+    {
+        var list = new List<Node2D>();
+        try
+        {
+            foreach (var child in root.GetChildren(false))
+            {
+                if (child is Node2D n2 && n2.GetClass() == "SpineSprite") list.Add(n2);
+                if (child.GetChildCount() > 0) list.AddRange(AllSpines(child));
+            }
+        }
+        catch { /* 忽略 */ }
+        return list;
+    }
+
+    /// <summary>把原版立绘重新拉回可见（`Visible` + `Modulate` 全白）。只在「确实什么都看不见」时调用。</summary>
+    private static void RestoreVanillaVisuals(NCreatureVisuals visuals, string key)
+    {
+        try
+        {
+            if (visuals == null || !GodotObject.IsInstanceValid(visuals)) return;
+            visuals.Visible = true;
+            var m = visuals.Modulate;
+            visuals.Modulate = new Color(m.R, m.G, m.B, 1f);
+            foreach (var child in visuals.GetChildren())
+            {
+                if (child is CanvasItem ci && GodotObject.IsInstanceValid(ci))
+                {
+                    bool isSpine = child is Node2D n2 && n2.GetClass() == "SpineSprite";
+                    if (!isSpine && ci.Visible && ci.Modulate.A > 0.05f) continue;   // 别的可见节点不动
+                    ci.Visible = true;
+                    var cm = ci.Modulate;
+                    ci.Modulate = new Color(cm.R, cm.G, cm.B, 1f);
+                }
+            }
+            if (_healed < 8)
+            {
+                _healed++;
+                Logger.Log($"[CharBoss] 立绘保底：{key} 的原版立绘被（皮肤补跑）藏起来了、" +
+                           "而补上的那套一个骨架都画不出来 ⇒ 已把原版立绘拉回可见" +
+                           "（玩家至少能看见 Boss 的原版样子；皮肤 mod 自身没跑起来）");
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 立绘保底恢复失败（忽略）: " + e.Message);
         }
     }
 

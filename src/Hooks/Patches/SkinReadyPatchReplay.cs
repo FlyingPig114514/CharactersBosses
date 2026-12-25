@@ -97,6 +97,9 @@ internal static class SkinReadyPatchReplay
 
             var own = typeof(SkinReadyPatchReplay).Assembly;
             int tried = 0, ok = 0;
+            // ★ v0.2.1628：把**补跑了哪几个**（声明类名）记下来 —— 玩家报「装了皮肤 mod 看不见 Boss」时，
+            //   日志里只写「补跑了 5/5」根本看不出是哪个模组的补丁干的。
+            var names = new List<string>();
             foreach (var patch in patches.Postfixes)
             {
                 var method = PatchMethodOf(patch);
@@ -114,6 +117,7 @@ internal static class SkinReadyPatchReplay
                 {
                     method.Invoke(null, new object[] { node });
                     ok++;
+                    try { names.Add(method.DeclaringType?.FullName ?? method.Name); } catch { /* 诊断 */ }
                 }
                 catch (Exception e)
                 {
@@ -129,7 +133,8 @@ internal static class SkinReadyPatchReplay
             if (ok > 0 && _invoked <= 8)
             {
                 Logger.Log($"[CharBoss] 皮肤补跑：对这只 Boss 补跑了 {ok}/{tried} 个「别的模组的 " +
-                           $"NCreature._Ready 后置补丁」（触发点={why}，影子玩家已绑好 ⇒ 皮肤 mod 的角色判据成立）");
+                           $"NCreature._Ready 后置补丁」（触发点={why}，影子玩家已绑好 ⇒ 皮肤 mod 的角色判据成立）" +
+                           (names.Count > 0 ? $"｜补跑的类=[{string.Join(", ", names)}]" : string.Empty));
             }
         }
         catch (Exception e)
