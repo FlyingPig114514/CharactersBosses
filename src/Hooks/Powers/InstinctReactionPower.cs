@@ -97,25 +97,25 @@ public sealed class InstinctReactionPower : PowerModel
     private static int _logs;
     private static int _skipLogs;
 
-    public override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         try
         {
-            if (Owner == null || cardPlay?.Card == null) return Task.CompletedTask;
+            if (Owner == null || cardPlay?.Card == null) return;
 
             var boss = Owner.Monster as Monsters.CharBossMonster;
-            if (boss == null) return Task.CompletedTask;                  // 这层 buff 只挂在我们自己的 Boss 身上
+            if (boss == null) return;                  // 这层 buff 只挂在我们自己的 Boss 身上
 
             var shooter = cardPlay.Card.Owner;
-            if (shooter?.Creature == null) return Task.CompletedTask;
+            if (shooter?.Creature == null) return;
 
             // ① 她自己的牌、以及别的 Boss 的影子玩家的牌，都不算「玩家出牌」
-            if (shooter.Creature.Monster != null) return Task.CompletedTask;
+            if (shooter.Creature.Monster != null) return;
 
             // ② 只认攻击牌
             bool attack = false;
             try { attack = cardPlay.Card.Type == CardType.Attack; } catch { attack = false; }
-            if (!attack) return Task.CompletedTask;
+            if (!attack) return;
 
             // ③ 单体口径：只数被她锁定的那位
             var victim = ResolveVictim(boss);
@@ -123,18 +123,18 @@ public sealed class InstinctReactionPower : PowerModel
             {
                 if (_skipLogs++ < 6)
                     Logger.Log("[CharBoss] 本能反应：还没确定锁定目标（玩家尚未到齐）⇒ 这一次先不触发");
-                return Task.CompletedTask;
+                return;
             }
             if (!SamePlayer(victim, shooter))
             {
                 if (_skipLogs++ < 12)
                     Logger.Log($"[CharBoss] 本能反应：不触发 {Core.BossLockOn.DescribeTarget(shooter)} 的攻击牌" +
                                $"（她锁定的是 {Core.BossLockOn.DescribeTarget(victim)}）");
-                return Task.CompletedTask;
+                return;
             }
 
             var pcs = boss.Shadow?.PlayerCombatState;
-            if (pcs == null) return Task.CompletedTask;
+            if (pcs == null) return;
 
             // ★★ v0.2.1219（用户口径：「我希望她的抽牌仍然保持实时结算，并且不会导致联机不同步」）：
             //   **牌堆操作当场做**（丢 1 + 抽 1，她手里那张立刻换成新抽的），只有「重算计划/意图」看情况推后。
@@ -152,7 +152,8 @@ public sealed class InstinctReactionPower : PowerModel
             try { multiplayer = Core.MultiplayerCardSwap.IsMultiplayer(boss); }
             catch { /* 判不出来就按联机处理，最保守 */ }
 
-            SettleOne(boss, SafeEntry(cardPlay.Card));
+            // ★ v0.2.1632：SettleOne 现在是 async（要把奇巧那条自动出牌链 await 完）
+            await SettleOne(boss, SafeEntry(cardPlay.Card));
 
             // ★★ v0.2.1220（用户：「联机局也都要即时刷新」）：
             //   **两种局都当场重算**计划/意图 —— 盘面/意图在你打出攻击牌的那一刻就变。
@@ -179,7 +180,7 @@ public sealed class InstinctReactionPower : PowerModel
             Logger.Log("[CharBoss] 本能反应：记账失败（不影响战斗）: " + e.Message);
         }
 
-        return Task.CompletedTask;
+        return;
     }
 
     // ── ★★★ v0.2.1249（用户 2026-12-14）：战斗开始 ⇒ 被锁定的玩家获得「无尽刀刃」 ────────
@@ -290,13 +291,14 @@ public sealed class InstinctReactionPower : PowerModel
     /// 结算**一笔**「本能反应」：按丢弃优先级丢 1 张 + 真抽 1 张 + 记账（谋杀/成长用的抽牌数）。
     /// 由 `AfterCardPlayed` **当场**调用 —— 玩家打出攻击牌的那一刻就能看到她手里少一张、多一张。
     /// </summary>
-    private void SettleOne(Monsters.CharBossMonster boss, string playedEntry)
+    private async System.Threading.Tasks.Task SettleOne(Monsters.CharBossMonster boss, string playedEntry)
     {
         var pcs = boss.Shadow?.PlayerCombatState;
         if (pcs == null) return;
 
+        System.Threading.Tasks.Task slyChain;
         string discarded = Core.BossPiles.DiscardOneByPriorityWithHooks(
-            boss, pcs, Core.GrandFinaleSilentScript.PriorityFuncFor(boss), "本能反应");
+            boss, pcs, Core.GrandFinaleSilentScript.PriorityFuncFor(boss), "本能反应", out slyChain);
 
         // ★★★ v0.2.1244（用户 2026-12-14：「**抽牌堆剩 3 张之后打攻击牌她怎么不抽牌/弃牌了？**」）：
         //   v0.2.1243 在这里**整笔跳过**（不丢也不抽）是错的。实机 mod_log 12:37:27 / 12:37:29 /
@@ -330,6 +332,7 @@ public sealed class InstinctReactionPower : PowerModel
             }
             _triggers++;
             try { InvokeDisplayAmountChanged(); } catch { /* 只是图标 */ }
+            await slyChain;                    // v0.2.1632：奇巧自动打出要 await（见 BossPiles.FireDiscarded 的注释）
             return;
         }
 
@@ -353,6 +356,12 @@ public sealed class InstinctReactionPower : PowerModel
                        $"弃牌堆 {pcs.DiscardPile.Cards.Count}" +
                        (reshuffled ? "、**中途洗牌**" : string.Empty) + $"）本场第 {_triggers} 次" +
                        "（计数只进日志，图标不显示数字）");
+
+        // ★★★ v0.2.1632（2026-12-25 21:56 联机不同步）：**奇巧那张自动打出要在这里 await 完**。
+        //   以前是 fire-and-forget、又不在 `ActionQueue` 里 ⇒ 两端时点不同：同一个校验点上，
+        //   房主那边「翻越撑击已经打完、铁甲战士已死、牌进了弃牌堆」，另一台还没开始。
+        //   现在这条 await 挂在原版会 await 的 `AfterCardPlayed` 上 ⇒ 两端一定都在这张牌结算完之前走完。
+        await slyChain;
     }
 
     /// <summary>

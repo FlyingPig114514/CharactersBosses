@@ -33,6 +33,39 @@ internal static class DivergenceStateProbe
 {
     private static int _logged;
 
+    /// <summary>
+    /// ★★★ v0.2.1632：几条常用随机数流的**计数器**（`RunRngSet` 上那几个属性，反射读 `_counter`）。
+    /// 两端这一行必须逐字一致；不一致的那一条就是「谁的随机数多滚了一次」——
+    /// 2026-12-25 20:29 那次不同步的真凶（`CombatTargets` 83 vs 82）本来就能在这一行直接看出来。
+    /// </summary>
+    private static string DescribeRngCounters()
+    {
+        try
+        {
+            var rngs = MultiBossPlan.RunStateOrNull()?.Rng;
+            if (rngs == null) return string.Empty;
+            var parts = new List<string>();
+            foreach (var name in new[]
+                     { "CombatTargets", "Shuffle", "CombatCardSelection", "CombatCardGeneration",
+                       "MonsterAi", "CombatEnergyCosts" })
+            {
+                object? rng = null;
+                try
+                {
+                    var p = rngs.GetType().GetProperty(name);
+                    if (p != null) rng = p.GetValue(rngs);
+                }
+                catch { rng = null; }
+                if (rng == null) continue;
+                int c = -1;
+                try { c = Patches.AutoPlayTargetRngParity.Counter(rng); } catch { c = -1; }
+                parts.Add($"{name}={c}");
+            }
+            return string.Join(" ", parts);
+        }
+        catch { return string.Empty; }
+    }
+
     /// <summary>目标方法（私有）：`ChecksumTracker.LogStateDivergence(TrackedChecksum, StateDivergenceMessage, ulong, int)`。</summary>
     private static MethodBase? Target()
     {
@@ -720,6 +753,25 @@ internal static class DivergenceStateProbe
             catch { /* 忽略 */ }
 
             AppendHistory(sb);
+
+            // ★★★ v0.2.1632：把「随机数流计数」和「最近的真实血量/格挡/能力变化」也写进摘要。
+            //   为什么：2026-12-25 三次联机不同步里，两次的真正分叉点都只能靠外部的 RitsuLib 诊断包
+            //   （`Rng.CombatTargets` 计数差 1）或几十 MB 的 mod_log 里逐行比对才能看出来；
+            //   而 `效果追踪` 的 4000 行预算早就被**预演伤害**（dryRun）刷光了。
+            //   现在：计数与最近的真实事件直接进这份十几行的摘要，两端一 diff 就知道是哪一条。
+            try
+            {
+                string rng = DescribeRngCounters();
+                if (!string.IsNullOrEmpty(rng)) sb.Append($"\n  随机数流计数：{rng}");
+            }
+            catch { /* 忽略 */ }
+            try
+            {
+                string recent = Trace.RecentDump(24);
+                if (!string.IsNullOrEmpty(recent))
+                    sb.Append($"\n  ── 最近的真实改动（最近 24 条；预演伤害已排除）──\n{recent}");
+            }
+            catch { /* 忽略 */ }
 
             Logger.Log(sb.ToString());
 

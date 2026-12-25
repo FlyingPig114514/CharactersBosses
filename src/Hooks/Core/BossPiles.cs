@@ -509,6 +509,25 @@ public static class BossPiles
     public static string DiscardOneByPriorityWithHooks(Monsters.CharBossMonster? boss, PlayerCombatState pcs,
                                                       Func<string, int> priority, string why)
     {
+        return DiscardOneByPriorityWithHooks(boss, pcs, priority, why, out _);
+    }
+
+    /// <summary>
+    /// 同上，另外把**奇巧（Sly）那条自动出牌链**的 Task 交出来（v0.2.1632）。
+    ///
+    /// ★★★ 为什么要交出来：`FireDiscarded` 里那条 `CardCmd.AutoPlay(...)` 一直是
+    /// **fire-and-forget**（`_ = autoPlay`），而它**不在 `ActionQueue` 里** ⇒ 它几时结算完
+    /// 取决于本机的帧与动画，两端不一样。2026-12-25 21:56 那次联机不同步就是它：
+    ///   同一个校验点上，房主那边「翻越撑击已经打出去、铁甲战士已死、牌进了她的弃牌堆」，
+    ///   另一台还是「牌还在手上、人还活着」⇒ `After enemy turn end` 的校验和当场分叉。
+    /// 现在由 `InstinctReactionPower.AfterCardPlayed`（**原版会 await 的钩子**）把这条链
+    /// `await` 掉 ⇒ 两端都在「这张牌结算完」之前把自动出牌走完，次序完全一致。
+    /// </summary>
+    public static string DiscardOneByPriorityWithHooks(Monsters.CharBossMonster? boss, PlayerCombatState pcs,
+                                                      Func<string, int> priority, string why,
+                                                      out System.Threading.Tasks.Task slyChain)
+    {
+        slyChain = System.Threading.Tasks.Task.CompletedTask;
         try
         {
             var worst = WorstOf(pcs, priority);
@@ -526,7 +545,7 @@ public static class BossPiles
 
             pcs.Hand.RemoveInternal(worst, true);
             pcs.DiscardPile.AddInternal(worst, -1, true);
-            FireDiscarded(boss, worst, why);
+            slyChain = FireDiscarded(boss, worst, why);
             return name;
         }
         catch (Exception e)
@@ -662,9 +681,10 @@ public static class BossPiles
         catch (Exception e) { Log("速行者补跑失败: " + e.Message); }
     }
 
-    /// <summary>派发「她被丢掉一张牌」：钩子 + 她的遗物 + 奇巧自动打出。</summary>
-    private static void FireDiscarded(Monsters.CharBossMonster? boss, CardModel card, string why)
+    /// <summary>派发「她被丢掉一张牌」：钩子 + 她的遗物 + 奇巧自动打出。返回奇巧自动打出那条链（没触发就是已完成的 Task）。</summary>
+    private static System.Threading.Tasks.Task FireDiscarded(Monsters.CharBossMonster? boss, CardModel card, string why)
     {
+        System.Threading.Tasks.Task slyChain = System.Threading.Tasks.Task.CompletedTask;
         try
         {
             var combat = boss?.CombatState;
@@ -719,9 +739,12 @@ public static class BossPiles
                 //   单段 / 群体 / 技能类奇巧牌（翻越撑击 / 铭记死亡 / 触不可及）`hits = 1` ⇒ 原样放行。
                 SlyMultiHitGate.Begin(autoPlay, SafeEntry(card), SlyMultiHitGate.HitCountOf(card));
                 Log($"奇巧：{SafeEntry(card)} 被丢弃 ⇒ 自动打出（{why}；目标={(target != null ? "有" : "无")}）");
+                // ★ v0.2.1632：这条链交回给调用方 **await**（原来是 fire-and-forget ⇒ 两端结算时点不同 ⇒ 不同步）
+                slyChain = autoPlay;
             }
         }
         catch (Exception e) { Log("派发弃牌钩子失败: " + e.Message); }
+        return slyChain;
     }
 
     private static bool IsSly(CardModel card)

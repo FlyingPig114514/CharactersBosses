@@ -34,10 +34,112 @@ internal static class Trace
     /// <summary>总共最多打多少行（防止长局把 mod_log 撑爆）。</summary>
     internal const int MaxLines = 4000;
 
+    /// <summary>
+    /// ★★ v0.2.1632：**预演（`dryRun`）单独一份预算**。
+    /// 2026-12-25 三次联机不同步的日志里，4000 行预算有 **3800+ 行**是预演伤害
+    /// （意图预览 / 伤害预测每帧都在算），把真正需要的「谁的血/格挡真的变了」全挤掉了 ⇒
+    /// 最后一次（21:56 华丽猎）连实际伤害数字都查不出来。现在预演另算上限、且不计入 4000 行。
+    /// </summary>
+    internal const int MaxDryLines = 1200;
+
     private static int _lines;
+    private static int _dryLines;
     private static bool _roleLogged;
 
     internal static bool Enabled => _lines < MaxLines;
+    internal static bool DryEnabled => _dryLines < MaxDryLines;
+
+    /// <summary>「最近的真实改动」环形缓冲（预演不算）—— 不同步摘要里会把最后 24 条打出来
+    /// （v0.2.1632：两端一 diff 就知道是哪个生物/玩家的哪一笔改动先分叉的）。</summary>
+    private static readonly List<string> _recent = new();
+    private const int RecentCap = 80;
+
+    private static string? _clock;
+    private static int _clockFrame = -1;
+
+    internal static void LogDry(string body)
+    {
+        if (Core.LogLoudness.Verbose && _dryLines < MaxDryLines) { _dryLines++; }
+        Log(body, dry: true);
+    }
+
+    internal static void Log(string body, bool dry = false)
+    {
+        // ★ v0.2.805：手机上不打（实测 3,671 行，纯诊断；抓不同步时用 PC 端日志即可）
+        if (!Core.LogLoudness.Verbose) return;
+        if (dry)
+        {
+            if (_dryLines >= MaxDryLines) return;
+            _dryLines++;
+        }
+        else
+        {
+            if (_lines >= MaxLines) return;
+            _lines++;
+        }
+        try
+        {
+            if (!_roleLogged)
+            {
+                _roleLogged = true;
+                string role;
+                try { role = Core.NetRole.IsGuest ? "客人" : Core.NetRole.Type.ToString(); }
+                catch { role = "?"; }
+                Logger.Log($"[CharBoss] 效果追踪：本机角色={role}（两端各一份 mod_log，按时间对齐比对）");
+            }
+            Logger.Log($"[CharBoss] 效果追踪 {body}");
+            if (!dry)
+            {
+                try
+                {
+                    lock (_recent)
+                    {
+                        _recent.Add($"{Clock()} {body}");
+                        if (_recent.Count > RecentCap) _recent.RemoveAt(0);
+                    }
+                }
+                catch { /* 忽略 */ }
+            }
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>当前时刻 `HH:mm:ss`（每帧最多取一次，纯日志用）。</summary>
+    internal static string Clock()
+    {
+        try
+        {
+            int f = (int)Godot.Engine.GetFramesDrawn();
+            if (_clock == null || f != _clockFrame)
+            {
+                _clockFrame = f;
+                _clock = DateTime.Now.ToString("HH:mm:ss");
+            }
+            return _clock!;
+        }
+        catch { return "??:??:??"; }
+    }
+
+    /// <summary>把最近 <paramref name="n"/> 条**真实**改动打成一个多行字符串（不同步摘要用）。</summary>
+    internal static string RecentDump(int n)
+    {
+        try
+        {
+            lock (_recent)
+            {
+                if (_recent.Count == 0) return string.Empty;
+                int from = Math.Max(0, _recent.Count - n);
+                var sb = new System.Text.StringBuilder();
+                for (int i = from; i < _recent.Count; i++)
+                {
+                    if (sb.Length > 0) sb.Append('\n');
+                    sb.Append("    ").Append(_recent[i]);
+                }
+                return sb.ToString();
+            }
+        }
+        catch { return string.Empty; }
+    }
 
     /// <summary>本场战斗里有没有我们的 Boss（没有就整段静音，普通战斗零开销）。</summary>
     internal static bool OurFight()
@@ -53,27 +155,6 @@ internal static class Trace
         }
         catch { /* 拿不到就不记 */ }
         return false;
-    }
-
-    internal static void Log(string body)
-    {
-        // ★ v0.2.805：手机上不打（实测 3,671 行，纯诊断；抓不同步时用 PC 端日志即可）
-        if (!Core.LogLoudness.Verbose) return;
-        if (_lines >= MaxLines) return;
-        _lines++;
-        try
-        {
-            if (!_roleLogged)
-            {
-                _roleLogged = true;
-                string role;
-                try { role = Core.NetRole.IsGuest ? "客人" : Core.NetRole.Type.ToString(); }
-                catch { role = "?"; }
-                Logger.Log($"[CharBoss] 效果追踪：本机角色={role}（两端各一份 mod_log，按时间对齐比对）");
-            }
-            Logger.Log($"[CharBoss] 效果追踪 {body}");
-        }
-        catch { /* 忽略 */ }
     }
 
     /// <summary>叫她一个短名字（怪物 id 优先 / 角色名 / NetId），两端必须一致。</summary>
@@ -158,16 +239,19 @@ internal static class LoseHpTracePatch
     {
         try
         {
-            if (!Trace.Enabled) return;
             if (!Trace.OurFight()) return;
+            if (dryRun ? !Trace.DryEnabled : !Trace.Enabled) return;
 
             // ★ v0.2.1630：**预演（dryRun）要标出来**。`LoseHpInternal(decimal, bool dryRun = false)`
             //   被我们的伤害预览/意图预测大量调用（一次预演一次），日志里和真伤害长得一模一样
             //   ⇒ 查不同步时全是刷屏、看不出谁真的改了血量（2026-12-22 那次就是被这层盖住的）。
-            Trace.Log($"HP  {Trace.NameOf(__instance)} −{amount:0.##}" +
-                      $"（格挡 {__instance.Block} HP {__instance.CurrentHp}/{__instance.MaxHp}）" +
-                      (dryRun ? "（预演·不改状态）" : string.Empty) +
-                      $"← {Trace.Hint()}");
+            // ★ v0.2.1632：预演改走**独立预算**（`LogDry`），不再吃真实改动那 4000 行；
+            //   真实改动同时进「最近改动」环形缓冲，会写进不同步摘要。
+            string line = $"HP  {Trace.NameOf(__instance)} −{amount:0.##}" +
+                          $"（格挡 {__instance.Block} HP {__instance.CurrentHp}/{__instance.MaxHp}）" +
+                          (dryRun ? "（预演·不改状态）" : string.Empty) +
+                          $"← {Trace.Hint()}";
+            if (dryRun) Trace.LogDry(line); else Trace.Log(line);
         }
         catch { /* 忽略 */ }
     }
