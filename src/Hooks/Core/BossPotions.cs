@@ -189,12 +189,17 @@ internal static class BossPotions
             try
             {
                 Patches.HittableEnemiesSidePatch.ForceRelativeSide = true;
+                // ★★★ v0.2.1631（2026-12-25 21:39 联机不同步）：药水是「她自己出手、且不是牌」⇒
+                //   这段窗口里把残留的「真人出牌登记」压过去（否则「对所有敌方生效」的药水会被
+                //   解析成她自己那一侧 —— 实机就是束缚药水打到了 4 只 Boss 而不是 4 名玩家）。
+                Patches.HittableEnemiesSidePatch.PushBossOwnAction();
                 // ★ v0.2.529：翻侧生效**之后**再把这份列表打出来（这时候看到的才是它真正结算的对象）
                 LogHittableEnemies(shadow, potion);
                 await potion.OnUseWrapper(ctx, target);
             }
             finally
             {
+                Patches.HittableEnemiesSidePatch.PopBossOwnAction();
                 Patches.HittableEnemiesSidePatch.ForceRelativeSide = prevForceSide;
                 Patches.PotionThrowAtPlayerPatch.Disarm();
             }
@@ -301,10 +306,25 @@ internal static class BossPotions
                 catch { who = "?"; }
                 names.Add(who);
             }
+            int bossSide = 0;
+            try
+            {
+                foreach (var c in combat.HittableEnemies)
+                {
+                    if (c == null) continue;
+                    if (c.Monster != null) bossSide++;
+                }
+            }
+            catch { bossSide = 0; }
             Logger.Log($"[CharBoss] 药水命中列表：{SafeName(potion)} ⇒ {names.Count} 只 " +
                        $"[{string.Join(",", names)}]" +
                        (dup > 0 ? $"　⚠ 其中有 {dup} 个**重复条目**（这就是效果翻倍的原因）" : string.Empty) +
-                       $"（强制翻侧={Patches.HittableEnemiesSidePatch.ForceRelativeSide}）");
+                       $"（强制翻侧={Patches.HittableEnemiesSidePatch.ForceRelativeSide}｜药水侧锁深度={Patches.HittableEnemiesSidePatch.BossOwnActionDepth}" +
+                       $"｜真人出牌登记={Patches.HittableEnemiesSidePatch.RealPlayerCardDepth}）" +
+                       // ★ v0.2.1631：解成「全是怪」= 打到自己那一侧了（v0.2.1630 之前会静默发生 ⇒ 联机分叉）
+                       (bossSide > 0 && bossSide == names.Count
+                        ? $"　⚠ **整份列表都是 Boss 自己那一侧**（不是玩家）—— 这一瓶会打到她自己人身上"
+                        : string.Empty));
         }
         catch (Exception e) { Logger.Log("[CharBoss] 药水命中列表打印失败（忽略）: " + e.Message); }
     }

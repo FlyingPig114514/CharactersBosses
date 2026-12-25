@@ -1442,6 +1442,9 @@ public static partial class BossHookBridge
         }
         catch (Exception e) { Logger.Log("[CharBoss] 锚的格挡补给失败（不影响战斗）: " + e.Message); }
         HittableEnemiesSidePatch.ForceRelativeSide = true;
+        // ★ v0.2.1631：遗物钩子也是「她自己出手、不是牌」⇒ 与药水同样压过残留的「真人出牌登记」
+        //   （否则弹珠袋 / 手工课那类「对敌方生效」的遗物效果会被解析成她自己那一侧）。
+        HittableEnemiesSidePatch.PushBossOwnAction();
         try
         {
             if (relics != null)
@@ -1472,6 +1475,7 @@ public static partial class BossHookBridge
         }
         finally
         {
+            HittableEnemiesSidePatch.PopBossOwnAction();
             HittableEnemiesSidePatch.ForceRelativeSide = false;
             try
             {

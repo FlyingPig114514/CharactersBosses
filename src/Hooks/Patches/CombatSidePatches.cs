@@ -129,6 +129,34 @@ public static class HittableEnemiesSidePatch
     /// </summary>
     internal static int PlayerEffectDepth;
 
+    /// <summary>
+    /// ★★★ v0.2.1631（2026-12-25 21:39 四人联机不同步 —— RitsuLib 包定位到「束缚药水」）：
+    /// 「**她自己**在做一件不是牌的事（喝药水）」的嵌套深度 —— 这段窗口里 `HittableEnemies`
+    /// **必须**按玩家侧解析，优先级高于 ①a「这张牌谁在打」与 ①b「真人出牌登记」。
+    ///
+    /// 为什么：`真人出牌登记`（<see cref="RealPlayerCardDepth"/>）**天生会残留**（玩家那些牌常常等不到
+    /// `Hook.AfterCardPlayed`，原因见那儿的注释）；只要残留还在 15 秒内，①b 就成立
+    /// ⇒ 她喝的「对所有敌方生效」的药水被解析成**她自己那一侧**。
+    /// 实机日志（客机 214027）：
+    ///   `翻侧状态（出牌前 NIGHTMARE）：BossActingDepth=1 … 真人出牌登记=2/自动=0 … 最近登记=2.1s前`
+    ///   `药水命中列表：SHACKLING_POTION ⇒ 4 只 [静默猎手(怪),故障机器人(怪),愚者(怪),铁甲战士(怪)]`
+    /// 那 4 只是**Boss**，不是 4 名玩家 ⇒ 房主/另一台客机是「4 名玩家掉 7 力量」，
+    /// 这一台是「4 只 Boss 掉 7 力量」⇒ 力量与后续伤害当场分叉。
+    /// 药水不是牌 ⇒ 这段窗口里残留的「真人出牌登记」一定与药水无关，必须压过去。
+    /// </summary>
+    internal static int BossOwnActionDepth;
+
+    internal static void PushBossOwnAction()
+    {
+        if (BossOwnActionDepth > 16) BossOwnActionDepth = 0;      // 兜底：异常时不让它永久卡住
+        BossOwnActionDepth++;
+    }
+
+    internal static void PopBossOwnAction()
+    {
+        if (BossOwnActionDepth > 0) BossOwnActionDepth--;
+    }
+
     internal static void PushPlayerEffect()
     {
         // 兜底：万一某次 postfix 没跑到（异常），不让深度永久卡住把翻侧整场关掉
@@ -310,6 +338,9 @@ public static class HittableEnemiesSidePatch
     private static readonly List<(MegaCrit.Sts2.Core.Entities.Cards.CardPlay play, double at)> _activePlays = new();
 
     private static int _cardOwnerLogs;
+
+    /// <summary>「她自己喝药水 ⇒ 按玩家侧解析」那条日志的条数上限（v0.2.1631）。</summary>
+    private static int _ownActionLogs;
 
     /// <summary>登记「这张牌开始结算」（由 `Hook.BeforeCardPlayed` 前缀调，**所有**牌都登记）。</summary>
     internal static void NoteActiveCardPlay(MegaCrit.Sts2.Core.Entities.Cards.CardPlay? cardPlay)
@@ -723,6 +754,29 @@ public static class HittableEnemiesSidePatch
             // ① 豁免优先：「玩家施加、在她回合结算」的效果要打她，不能翻
             if (PlayerEffectDepth > 0) return true;
             if (ConsumeVanillaOnce()) return true;
+
+            // ①-0 ★★★ v0.2.1631：**她自己喝药水**那些窗口里，残留的「真人出牌登记」不算数。
+            //   药水不是牌 ⇒ 那段登记一定与药水无关；不压过去的话，`HittableEnemies` 会被
+            //   ①a/①b 判成原版语义（= 她自己那一侧）⇒ 「对所有敌方生效」的药水打到自己人身上
+            //   （2026-12-25 21:39 联机不同步就是这个）。这里与 ①a 用同一套写法（空表铁律照旧）。
+            if (BossOwnActionDepth > 0)
+            {
+                var ownTargets = PlayerCharacters(__instance);
+                if (ownTargets.Count == 0) ownTargets = PlayerCharacters(__instance, requireHittable: false);
+                if (ownTargets.Count == 0)
+                {
+                    __result = Array.Empty<Creature>();
+                    if (_ownActionLogs++ < 40)
+                        Logger.Log("[CharBoss] 可命中敌人（她自己喝药水）：玩家侧已无活人 ⇒ 返回空表（打空，不打她自己）");
+                    return false;
+                }
+                if (VanillaEmptyNow()) return true;          // 原版此刻是空表 ⇒ 不许我们造出非空
+                __result = ownTargets;
+                if (_ownActionLogs++ < 40)
+                    Logger.Log($"[CharBoss] 可命中敌人（她自己喝药水）：按**玩家侧**解析 {ownTargets.Count} 名" +
+                               $"（压过残留的真人出牌登记={RealPlayerCardDepth}）");
+                return false;
+            }
 
             // ①a ★★ v0.2.1005（玩家 2026-11-29 实测「亡灵契约师给队友上了灾厄」）：
             //     **正在结算的这张牌是谁的** —— 唯一完全由**联机同步数据**决定的判据，放在**所有豁免之前**。
