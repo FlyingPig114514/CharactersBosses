@@ -154,15 +154,19 @@ internal static class LoseHpTracePatch
     //   （现在签名是 `LoseHpInternal(decimal amount, bool dryRun)`）⇒ 这里再声明 props 会让整类补丁挂不上
     //   （Harmony：`Parameter "props" not found in method`）。纯诊断补丁，直接按新签名收窄。
     [HarmonyPrefix]
-    public static void Prefix(Creature __instance, decimal amount)
+    public static void Prefix(Creature __instance, decimal amount, bool dryRun)
     {
         try
         {
             if (!Trace.Enabled) return;
             if (!Trace.OurFight()) return;
 
+            // ★ v0.2.1630：**预演（dryRun）要标出来**。`LoseHpInternal(decimal, bool dryRun = false)`
+            //   被我们的伤害预览/意图预测大量调用（一次预演一次），日志里和真伤害长得一模一样
+            //   ⇒ 查不同步时全是刷屏、看不出谁真的改了血量（2026-12-22 那次就是被这层盖住的）。
             Trace.Log($"HP  {Trace.NameOf(__instance)} −{amount:0.##}" +
                       $"（格挡 {__instance.Block} HP {__instance.CurrentHp}/{__instance.MaxHp}）" +
+                      (dryRun ? "（预演·不改状态）" : string.Empty) +
                       $"← {Trace.Hint()}");
         }
         catch { /* 忽略 */ }

@@ -71,8 +71,32 @@ internal static class AutoPlayTargetForRealPlayerPatch
                     MarkAutoPlay("BOMBARDMENT 已唤醒 ⇒ 目标改成她自己（反噬）");
                     return;
                 }
-                // 还没醒：目标照旧交给下面的「玩家侧兜底」，但先把这一发记下来（两端可对比）
-                NoteBombardTarget(bombardBoss, "待定（未唤醒 ⇒ 走下面的玩家侧兜底）");
+                // ★★★ v0.2.1630（2026-12-22 四人联机不同步，RitsuLib 诊断包实证）：**未唤醒的轰击我们
+                //   不再自己填目标**，一律交还原版。
+                //
+                //   现场（第二回合 `After enemy turn end`，checksum 44）：
+                //     · 三端的动作序列逐字一致，`RandomTarget` 只差 **1 次**（客机 83 / 房主 82）；
+                //     · 三端都记着「补成玩家侧 <故障机器人>（依据=她锁定的那位）」，可**故障机器人自己
+                //       那台机器**上 `Hook.BeforeCardPlayed` 里的 `cardPlay.Target` 已经是**收藏家**
+                //       ⇒ 那一发轰击打到了收藏家（收藏家 30 格挡 → 16、故障机器人 12 格挡一点没掉），
+                //       房主那边打的是被锁定的故障机器人（12 格挡吃光 + 2 血）。
+                //     · 也就是说：**我们替它填上的目标在中途被换成了随机挑的那位，还多滚了一次**
+                //       `Rng.CombatTargets` —— 而这只发生在「她锁定的那位正好是本机玩家」的那一端。
+                //
+                //   所以改成：**不再填** ⇒ 原版 `CardCmd.AutoPlay` 自己滚 1 次 `CombatTargets`
+                //   （每端都是 1 次，随机数次数天然一致，不需要 `BurnIfWeSupplied` 补偿）；
+                //   真正的落点改到 `Hook.BeforeCardPlayed` 前缀里统一钉成「她锁定的那位」
+                //   （见 `BombardVictimPinPatch`）—— 无论中间谁动过 `target`，落点都必然一致。
+                //   ⚠ 唤醒（`Awake`）那条「掉头打她自己」不走这里，仍由上面那一支负责（它填的是她本人，
+                //     不是随机挑的，必须自己补掉原版那一次滚 —— 见 `BurnIfWeSupplied`）。
+                NoteBombardTarget(bombardBoss, "未唤醒 ⇒ 目标交还原版随机（不填），落点由 BeforeCardPlayed 钉成她锁定的那位");
+                if (_bombardHandoverLogs++ < 6)
+                {
+                    Logger.Log("[CharBoss] 轰击（未唤醒）：目标**不再由我们填** ⇒ 交还原版 `Rng.CombatTargets` 滚一次" +
+                               "（每端各 1 次 ⇒ 次数恒等），落点稍后在 `Hook.BeforeCardPlayed` 钉成「她锁定的那位」" +
+                               $"｜锁定={SafeName(LockedPlayer(bombardBoss))}");
+                }
+                return;
             }
 
             if (target != null || card == null) return;                  // 已经有目标：一律不碰
@@ -180,6 +204,33 @@ internal static class AutoPlayTargetForRealPlayerPatch
     /// 两份 mod_log 对齐同一回合一比即可定性。
     /// </summary>
     private static int _bombardLogs;
+
+    /// <summary>「轰击交还原版随机」那条日志的条数上限（v0.2.1630）。</summary>
+    private static int _bombardHandoverLogs;
+
+    /// <summary>
+    /// ★★★ v0.2.1630：**轰击（未唤醒）该打谁** —— 「她锁定的那位」，拿不到就退回
+    /// `BossLockOn.StableFirstAlivePlayer`（读 `RunState` 花名册、按 NetId 升序，两端必然同一个人）。
+    /// 两处共用同一份判据：`CardCmd.AutoPlay` 前缀（已不再填）与 `Hook.BeforeCardPlayed` 前缀
+    /// （真正把 `cardPlay.Target` 钉成它，见 <see cref="BombardVictimPinPatch"/>）。
+    /// </summary>
+    internal static Creature? BombardVictim(Monsters.CharBossMonster? boss)
+    {
+        if (boss == null) return null;
+        var locked = LockedPlayer(boss);
+        if (locked != null) return locked;
+        try
+        {
+            var combat = boss.Creature?.CombatState;
+            if (combat != null)
+            {
+                var stable = Core.BossLockOn.StableFirstAlivePlayer(combat);
+                if (stable?.Creature != null) return stable.Creature;
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
 
     /// <summary>「自动出牌目标」面包屑的条数上限（同步落盘，别无限写）。</summary>
     private static int _marks;
@@ -414,3 +465,114 @@ internal static class BombardTargetProbeAttackPatch
         catch { /* 纯诊断 */ }
     }
 }
+
+/// <summary>
+/// ★★★ v0.2.1630：**把「轰击（未唤醒）」的落点钉死成「她锁定的那位」**（`Hook.BeforeCardPlayed` 前缀）。
+///
+/// 为什么非在这里不可 —— 2026-12-22 四人联机的 RitsuLib 诊断包（checksum 44，
+/// `After enemy turn end`）逐字段比对的结论：
+///   · 我们在 `CardCmd.AutoPlay` 前缀里**确实**把 target 填成了故障机器人（三端都记着那行）；
+///   · 可**故障机器人自己那台机器**上，`Hook.BeforeCardPlayed` 拿到的 `cardPlay.Target`
+///     已经是**收藏家**（随机挑的），而且 `Rng.CombatTargets` 多滚了 1 次（83 vs 82）；
+///   · 结果那一发轰击打到收藏家（30 格挡 → 16）、故障机器人的 12 格挡一点没掉；
+///     房主与另一台客机打的是故障机器人（12 格挡吃光 + 2 血）⇒ 当场不同步。
+///
+/// ⇒ 改成两步：
+///   ① `AutoPlay` 前缀**不再替它填目标**（交还原版滚 1 次，每端次数恒等）；
+///   ② 这里在 `OnPlayWrapper` 刚建好 `CardPlay`、`card.OnPlay(...)` **之前**，把
+///      `cardPlay.Target`（和 `CardModel.CurrentTarget`）统一钉成
+///      <see cref="AutoPlayTargetForRealPlayerPatch.BombardVictim"/> 算出来的那个人。
+///      即使中间有谁把 target 换过，落点也必然一致。
+///
+/// 只碰「我们的轰击储 · 未唤醒 · 关卡 BOMBARDMENT」；醒着（`Awake`）打她自己那条由
+/// `BombardBacklashCardPlayTargetPatch` 负责；其它角色 / 真人玩家自己的「轰击」一个字节都不动。
+/// </summary>
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Hooks.Hook), nameof(MegaCrit.Sts2.Core.Hooks.Hook.BeforeCardPlayed))]
+internal static class BombardVictimPinPatch
+{
+    private static int _logs;
+    private static bool _resolved;
+    private static System.Reflection.PropertyInfo? _targetProp;
+    private static System.Reflection.FieldInfo? _targetField;
+
+    private static void Resolve()
+    {
+        if (_resolved) return;
+        _resolved = true;
+        try
+        {
+            var t = typeof(MegaCrit.Sts2.Core.Entities.Cards.CardPlay);
+            const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            _targetProp = t.GetProperty("Target", F);
+            _targetField = t.GetField("<Target>k__BackingField", F);
+        }
+        catch { /* 纯反射 */ }
+    }
+
+    private static void SetTarget(MegaCrit.Sts2.Core.Entities.Cards.CardPlay play, Creature value)
+    {
+        try
+        {
+            if (_targetProp != null && _targetProp.CanWrite) { _targetProp.SetValue(play, value); return; }
+        }
+        catch { /* 退回字段 */ }
+        try { _targetField?.SetValue(play, value); } catch { /* 忽略 */ }
+    }
+
+    [HarmonyPrefix]
+    public static void Prefix(MegaCrit.Sts2.Core.Entities.Cards.CardPlay? cardPlay)
+    {
+        try
+        {
+            var card = cardPlay?.Card;
+            if (card == null) return;
+            if (BombardTargetProbeBeforePlayPatch.SafeEntryOf(card) != "BOMBARDMENT") return;
+            var owner = card.Owner?.Creature;
+            if (owner?.Monster is not Monsters.CharBossMonster boss) return;      // 真人玩家自己的轰击不动
+            string? variant = null;
+            try { variant = boss.SpawnVariantKey; } catch { variant = null; }
+            if (!string.Equals(variant, "REGENT_BOMBARD", StringComparison.Ordinal)) return;
+            if (CharacterBosses.Powers.BossOrbitalBombardPower.Awake) return;     // 醒着 = 打她自己（另一条补丁）
+
+            var want = AutoPlayTargetForRealPlayerPatch.BombardVictim(boss);
+            if (want == null) return;
+
+            var cur = cardPlay!.Target;
+            bool changed = !ReferenceEquals(cur, want);
+            if (changed)
+            {
+                Resolve();
+                SetTarget(cardPlay, want);
+                // 顺带把 `CardModel.CurrentTarget` 也改过来（power / 遗物读的是这一份）。
+                // ⚠ 编译期它是只读属性 ⇒ 只能反射写；写不进也不影响伤害落点（落点看 `cardPlay.Target`）。
+                try
+                {
+                    var cp = typeof(CardModel).GetProperty("CurrentTarget",
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
+                        | System.Reflection.BindingFlags.NonPublic);
+                    if (cp != null && cp.CanWrite) cp.SetValue(card, want);
+                }
+                catch { /* 忽略 */ }
+            }
+
+            if (_logs++ < 24)
+            {
+                int counter = -1;
+                try
+                {
+                    var rng = card.Owner?.RunState?.Rng?.CombatTargets;
+                    if (rng != null) counter = AutoPlayTargetRngParity.Counter(rng);
+                }
+                catch { counter = -1; }
+                Logger.Log($"[CharBoss] 轰击落点钉定（未唤醒）：cardPlay.Target 原=" +
+                           $"{BombardTargetProbeBeforePlayPatch.SafeNameOf(cur)} ⇒ 钉成 " +
+                           $"{BombardTargetProbeBeforePlayPatch.SafeNameOf(want)}" +
+                           $"（{(changed ? "**换过**：中间有人动过 target" : "本来就对")}）" +
+                           $"｜CombatTargets 计数={counter}｜按她锁定的那位");
+            }
+        }
+        catch { /* 纯兜底：判不了就交还原版 */ }
+    }
+}
+

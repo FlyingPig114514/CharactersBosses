@@ -120,6 +120,9 @@ internal static class AutoPlayTargetRngParity
         catch { /* 纯兜底：出错就不补，绝不打断出牌 */ }
     }
 
+    /// <summary>读 <c>Rng</c> 的计数器（给别的诊断补丁用，v0.2.1630）。</summary>
+    internal static int Counter(object rng) => CounterOf(rng);
+
     /// <summary>读 <c>Rng</c> 的计数器（反射，跨版本稳；读不到返回 -1）。</summary>
     private static int CounterOf(object rng)
     {
