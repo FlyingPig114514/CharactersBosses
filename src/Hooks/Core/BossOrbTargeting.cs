@@ -120,9 +120,20 @@ internal static class BossOrbTargeting
                     }
                     if (!seen.Add(c)) return;
 
+                    // ★★★ v0.2.1627（用户 2026-12-25：「异鸟宝宝（还有佩尔的士兵）肯定不应该被电球和黑球
+                    //   索敌啊（它们是**装饰性随从，不承伤**）；只有有『为你而死』和『瓦皮的忠诚』的宠物
+                    //   才应该有护卫、才会被电球和黑球索敌」）：
+                    //   **原来那第三档「其它宠物」删掉了** —— 以前只要 `PetOwner` 对得上就收进 `tierOther`
+                    //   并当索敌目标 ⇒ 收藏家的**异鸟宝宝**（活体盾牌的 9999 血装饰随从）被电球打了 33 下
+                    //   （日志 14:20:37 起：`优先打它的召唤物 异鸟宝宝（瓦皮 0 / 护卫 0 / 其它 1）`）。
+                    //   现在只认两类「承伤宠物」：
+                    //     ① **瓦皮**（原版 0.113 宠物，「瓦皮的忠诚」＝替主人顶伤害）；
+                    //     ② 有**「护卫」**或**「为你而死」**的宠物（奥斯提 / 双尾鼠 / 火炬头 …）。
+                    //   两类都没有 ⇒ 落到③打被锁定的玩家本人。
                     if (Patches.PetOrbGuard.IsWuppy(c)) tierWuppy.Add(c);
-                    else if (Patches.PetOrbGuard.HasGuard(c)) tierGuard.Add(c);
-                    else tierOther.Add(c);
+                    else if (Patches.PetOrbGuard.HasGuard(c)
+                             || c.GetPower<MegaCrit.Sts2.Core.Models.Powers.DieForYouPower>() != null) tierGuard.Add(c);
+                    else tierOther.Add(c);      // 只计数、**绝不选**（装饰性随从）
                 }
 
                 foreach (var c in combat.Creatures) Consider(c);
@@ -131,8 +142,7 @@ internal static class BossOrbTargeting
 
                 var firstPet = tierWuppy.Count > 0 ? tierWuppy[0]
                              : tierGuard.Count > 0 ? tierGuard[0]
-                             : tierOther.Count > 0 ? tierOther[0]
-                             : null;
+                             : null;      // ★ v0.2.1627：`tierOther`（装饰性随从）不再参与选靶
                 if (firstPet != null)
                 {
                     if (DiagCount < 40)
@@ -150,19 +160,19 @@ internal static class BossOrbTargeting
                         catch { /* 纯诊断 */ }
                         Core.LogLoudness.Diag($"[CharBoss] 球目标：{SafeName(boss!.Creature)} 锁定={SafeName(victimCreature)}" +
                                               $" ⇒ 优先打它的召唤物 {SafeName(firstPet)}（{petState}）" +
-                                              $"（瓦皮 {tierWuppy.Count} / 护卫 {tierGuard.Count} / 其它 {tierOther.Count}）");
+                                              $"（瓦皮 {tierWuppy.Count} / 承伤 {tierGuard.Count} / 装饰性随从 {tierOther.Count}（不选））");
                     }
                     return firstPet;
                 }
             }
             catch { /* 忽略：退回玩家本人 */ }
 
-            // ③ 没有召唤物 ⇒ 打玩家本人
+            // ③ 没有「承伤宠物」 ⇒ 打玩家本人（★ v0.2.1627：装饰性随从不算，见上面 `Consider` 的注释）
             if (DiagCount < 40)
             {
                 DiagCount++;
                 Core.LogLoudness.Diag($"[CharBoss] 球目标：{SafeName(boss!.Creature)} 锁定={SafeName(victimCreature)}" +
-                                      " ⇒ 没有召唤物，打玩家本人");
+                                      " ⇒ 没有可承伤的宠物（瓦皮 / 为你而死），打玩家本人");
             }
             return victimCreature;
         }

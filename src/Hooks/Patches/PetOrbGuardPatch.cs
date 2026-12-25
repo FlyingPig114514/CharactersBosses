@@ -78,15 +78,19 @@ internal static class PetOrbGuard
         return false;
     }
 
-    /// <summary>该拿「护卫」的：**我方任何宠物**（瓦皮 / 奥斯提 / 双尾鼠 / 别的模组的替伤宠物）。
+    /// <summary>该拿「护卫」的：**我方「承伤宠物」** —— 即
+    /// ① 瓦皮（`WUPPY`，靠「瓦皮的忠诚」替主人顶伤害）；② 有「为你而死」（`DieForYouPower`）的
+    /// （奥斯提 / 双尾鼠 / 收藏家的**火炬头** …）。
     ///
-    /// ★★★ v0.2.1626（用户 2026-12-25：「收藏家的火炬头不具有『护卫』buff」）：
-    ///   以前只认瓦皮 / 奥斯提 ⇒ 收藏家那套（**火炬头**、异鸟宝宝…）一颗「护卫」都没有，
-    ///   可它们**同样是替主人挡伤害的玩家宠物**，而且坏消息是行为上充能球本来就优先打它们
-    ///   （`BossOrbTargeting` 的第三档「其它宠物」）⇒ 出现「球明明在打它、它身上却没有护卫」这种
-    ///   说不通的情况。现在凡是我方宠物一律发（索敌顺序不变：瓦皮 ＞ 双尾鼠 ＞ 有护卫 ＞ 其它）。
+    /// ★★★ v0.2.1627（用户 2026-12-25）：
+    /// > 「这异鸟宝宝（还有佩尔的士兵）肯定不应该被电球和黑球索敌啊（它们是**装饰性随从，不承伤**）。
+    /// >    **只有有为你而死和瓦皮的忠诚的宠物**才应该有护卫，才会被故障机器人 boss 的电球和黑球索敌」
+    ///   ⇒ v0.2.1626 那条「我方宠物一律发」是错的，会把**装饰性随从**也标成护卫、还被球打。
+    ///   现在收回来：只发「瓦皮 / 为你而死」这两类（`IsOsty` 判据里 `DieForYouPower` 那条正好覆盖
+    ///   奥斯提、双尾鼠、火炬头这类替伤宠物；没有「为你而死」的纯装饰随从不发）。
     /// </summary>
-    internal static bool IsGuardedPet(Creature? creature) => IsOurSidePet(creature);
+    internal static bool IsGuardedPet(Creature? creature)
+        => IsOurSidePet(creature) && (IsWuppy(creature) || IsOsty(creature));
 
     private static bool EntryContainsWuppy(string? entry)
         => !string.IsNullOrEmpty(entry) &&
@@ -131,11 +135,12 @@ internal static class PetOrbGuard
         try
         {
             if (combat == null || ctx == null) return;
-            // ★ v0.2.1626：**不再只在「本场有故障机器人 Boss」时发**（用户 2026-12-25 报
+            // ★ v0.2.1626 / v0.2.1627：**不再只在「本场有故障机器人 Boss」时发**（用户 2026-12-25 报
             //   「收藏家的火炬头不具有『护卫』buff」——他那一局打的是易伤战（铁甲战士），
             //   按旧口径这颗 buff 只在有电球/黑球的战斗里才挂 ⇒ 平时看不到）。
-            //   这层 buff 本身不做任何事（纯标记，行为在 `OrbPrefersDieForYouPetPatch`），
-            //   所以「我方宠物一律带护卫」既诚实又不改数值；`HasDefectBoss` 仍留给下面日志用。
+            //   这层 buff 本身不做任何事（纯标记，行为在 `OrbPrefersDieForYouPetPatch`）；
+            //   发**给谁**仍由 `IsGuardedPet` 卡死（只给「瓦皮 / 为你而死」的承伤宠物，
+            //   装饰性随从如异鸟宝宝、佩尔的士兵不发）。`hasDefectBoss` 只留给下面的日志。
             bool hasDefectBoss = HasDefectBoss(combat);
 
             var seen = new HashSet<Creature>();
