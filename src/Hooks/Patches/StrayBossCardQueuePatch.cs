@@ -44,6 +44,13 @@ internal static class StrayBossCardQueuePatch
     private static int _removed;
 
     /// <summary>
+    /// 「挂在出牌队列上、但 `Model` 已经空了」的卡面，挂多久就认定是滞留（v0.2.1626）。
+    /// 正常出牌期间 `Model` 一直在（真人玩家的牌更是），一旦被清空说明那一手结算被打断了
+    /// （例：`ImbalancedPower.AfterDamageGiven` 的 NRE）⇒ 原版再也不会来收它。
+    /// </summary>
+    private const long ModelLessStrayMs = 1500;
+
+    /// <summary>
     /// 暂停 <see cref="Reap"/>（「抉择，抉择」/「通晓万物」预见 在等玩家选牌期间置上）。
     /// 只影响这一个时间窗，其它时候照旧收她的卡面。
     ///
@@ -135,11 +142,31 @@ internal static class StrayBossCardQueuePatch
                 // 认出来一次就永久记住（牌的 Model 出牌后可能被清掉，见 KnownOurs 的注释）
                 if (IsOurBossCard(card)) KnownOurs.Add(card);
 
+                if (!FirstSeenMs.ContainsKey(card)) FirstSeenMs[card] = nowMs;
+                long seenAge = nowMs - FirstSeenMs[card];
+
                 bool mine = KnownOurs.Contains(card);
+                // ★★ v0.2.1626（用户 2026-12-25：「和易伤战打的时候有一张打击卡在了空中」）：
+                //   `IsOurBossCard` 必须读得到 `card.Model`，可一手牌结算被打断之后 **Model 会被清空**
+                //   ⇒ 认不出是自己的牌 ⇒ `KnownOurs` 里没有它 ⇒ 永远不收 ⇒ 那张卡面一直吊在屏幕中间
+                //   （日志实证：这一局从头到尾**一条**「出牌队列：… 已从队列里摘掉」都没有）。
+                //   而「挂在出牌队列上、Model 却是空的」本身就不正常（真人玩家的牌带 Model）
+                //   ⇒ 空 Model 且已经挂了 1.5 秒以上，一律当滞留卡面收掉。
+                if (!mine && seenAge >= ModelLessStrayMs)
+                {
+                    bool modelless = false;
+                    try { modelless = card.Model == null; } catch { modelless = true; }
+                    if (modelless)
+                    {
+                        mine = true;
+                        KnownOurs.Add(card);
+                        Logger.Log($"[CharBoss] 出牌队列：有一张**认不出主人**（Model 已清空）的卡面滞留 " +
+                                   $"{seenAge}ms ⇒ 当滞留卡面收掉（多半是上一手结算被打断留下的）");
+                    }
+                }
                 if (!mine) continue;
 
-                if (!FirstSeenMs.ContainsKey(card)) FirstSeenMs[card] = nowMs;
-                long age = nowMs - FirstSeenMs[card];
+                long age = seenAge;
 
                 // ⚠ 仍然**立刻**摘（和以前一样）：这条队列路径是给「远程玩家正在出牌」用的，
                 //   我们跟着把她的牌留在屏幕中上方反而更难看。这里唯一的变化是：

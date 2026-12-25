@@ -27,6 +27,9 @@ namespace CharacterBosses.Patches;
 ///
 /// 只有**本场战斗里有故障机器人 Boss**（`DEFECT_*`）时才发 —— 敌方闪电 / 暗黑充能球只有他有
 /// （行为在 <see cref="OrbPrefersDieForYouPetPatch"/>），别的 Boss 战里挂这层 buff 只会让人误会。
+///
+/// ★ v0.2.1626（用户 2026-12-25）：「收藏家的火炬头不具有『护卫』buff」⇒ 上面这条口径改了：
+///   **我方宠物一律发**（含收藏家的火炬头 / 异鸟宝宝等别的模组的替伤宠物），不再看对手是不是故障机器人。
 /// </summary>
 internal static class PetOrbGuard
 {
@@ -75,9 +78,15 @@ internal static class PetOrbGuard
         return false;
     }
 
-    /// <summary>该拿「护卫」的：**我方**的瓦皮 / 奥斯提（其他宠物一律不发）。</summary>
-    internal static bool IsGuardedPet(Creature? creature)
-        => IsOurSidePet(creature) && (IsWuppy(creature) || IsOsty(creature));
+    /// <summary>该拿「护卫」的：**我方任何宠物**（瓦皮 / 奥斯提 / 双尾鼠 / 别的模组的替伤宠物）。
+    ///
+    /// ★★★ v0.2.1626（用户 2026-12-25：「收藏家的火炬头不具有『护卫』buff」）：
+    ///   以前只认瓦皮 / 奥斯提 ⇒ 收藏家那套（**火炬头**、异鸟宝宝…）一颗「护卫」都没有，
+    ///   可它们**同样是替主人挡伤害的玩家宠物**，而且坏消息是行为上充能球本来就优先打它们
+    ///   （`BossOrbTargeting` 的第三档「其它宠物」）⇒ 出现「球明明在打它、它身上却没有护卫」这种
+    ///   说不通的情况。现在凡是我方宠物一律发（索敌顺序不变：瓦皮 ＞ 双尾鼠 ＞ 有护卫 ＞ 其它）。
+    /// </summary>
+    internal static bool IsGuardedPet(Creature? creature) => IsOurSidePet(creature);
 
     private static bool EntryContainsWuppy(string? entry)
         => !string.IsNullOrEmpty(entry) &&
@@ -122,7 +131,12 @@ internal static class PetOrbGuard
         try
         {
             if (combat == null || ctx == null) return;
-            if (!HasDefectBoss(combat)) return;
+            // ★ v0.2.1626：**不再只在「本场有故障机器人 Boss」时发**（用户 2026-12-25 报
+            //   「收藏家的火炬头不具有『护卫』buff」——他那一局打的是易伤战（铁甲战士），
+            //   按旧口径这颗 buff 只在有电球/黑球的战斗里才挂 ⇒ 平时看不到）。
+            //   这层 buff 本身不做任何事（纯标记，行为在 `OrbPrefersDieForYouPetPatch`），
+            //   所以「我方宠物一律带护卫」既诚实又不改数值；`HasDefectBoss` 仍留给下面日志用。
+            bool hasDefectBoss = HasDefectBoss(combat);
 
             var seen = new HashSet<Creature>();
             var candidates = new List<Creature>();
@@ -149,7 +163,8 @@ internal static class PetOrbGuard
                 Creature applier = pet.PetOwner?.Creature ?? pet;
                 await PowerCmd.Apply<Powers.PetOrbGuardPower>(ctx, pet, 1m, applier, null, false);
                 if (_logs++ < 20)
-                    Logger.Log($"[CharBoss] 「护卫」：我方 {pet.Name} 获得「敌方的闪电充能球和暗黑充能球会优先攻击它」");
+                    Logger.Log($"[CharBoss] 「护卫」：我方 {pet.Name} 获得「敌方的闪电充能球和暗黑充能球会优先攻击它」" +
+                               (hasDefectBoss ? string.Empty : "（本场对手不是故障机器人 ⇒ 这层只是标记，没有电球/黑球会用到）"));
             }
         }
         catch (Exception e)

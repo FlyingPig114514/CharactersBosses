@@ -138,8 +138,18 @@ internal static class BossOrbTargeting
                     if (DiagCount < 40)
                     {
                         DiagCount++;
+                        // ★ v0.2.1626：把选中那只的**血量 / 是否活着 / 是不是「为你而死」**一起打出来 ——
+                        //   用户 2026-12-25 报「火炬头死后电球和黑球似乎还是会索敌火炬头」，有这几个数
+                        //   下次一眼就能看出到底挑没挑到尸体（挑到 = 我们这边还有洞；没挑到 = 别处）。
+                        string petState = "?";
+                        try
+                        {
+                            petState = $"HP {firstPet.CurrentHp}/{firstPet.MaxHp} 活={firstPet.IsAlive}" +
+                                       $" 为你而死={(firstPet.GetPower<MegaCrit.Sts2.Core.Models.Powers.DieForYouPower>() != null)}";
+                        }
+                        catch { /* 纯诊断 */ }
                         Core.LogLoudness.Diag($"[CharBoss] 球目标：{SafeName(boss!.Creature)} 锁定={SafeName(victimCreature)}" +
-                                              $" ⇒ 优先打它的召唤物 {SafeName(firstPet)}" +
+                                              $" ⇒ 优先打它的召唤物 {SafeName(firstPet)}（{petState}）" +
                                               $"（瓦皮 {tierWuppy.Count} / 护卫 {tierGuard.Count} / 其它 {tierOther.Count}）");
                     }
                     return firstPet;

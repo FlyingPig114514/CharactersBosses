@@ -8,6 +8,10 @@ using CharacterBosses.Monsters;
 namespace CharacterBosses.Patches;
 
 /// <summary>
+/// ⚠⚠ **`CreatureCmd.Stun` 返回 `Task` ⇒ 这个前缀里 `return false` 必须同时给 `__result`**
+/// （v0.2.1626 修的就是这个：以前漏了 ⇒ 原版 `await CreatureCmd.Stun(Owner)` 等着一个 null Task
+///   ⇒ `ImbalancedPower.AfterDamageGiven` 抛 NRE ⇒ 当场那一手牌结算被打断、卡面留在出牌队列里）。
+///
 /// **她在自己回合里被击晕时，把击晕推迟到下一回合**（用户 2026-11-24）。
 ///
 /// 用户原话：
@@ -42,7 +46,7 @@ public static class BossStunWhileExecutingPatch
     private static int _logs;
 
     [HarmonyPrefix]
-    public static bool Prefix(Creature creature, ref string nextMoveId)
+    public static bool Prefix(Creature creature, ref string nextMoveId, ref Task __result)
     {
         try
         {
@@ -51,6 +55,16 @@ public static class BossStunWhileExecutingPatch
 
             // 她在自己回合里 ⇒ 压住这次击晕，等她把这回合的牌打完再补
             boss.PendingStun = true;
+            // ★★★ v0.2.1626（用户 2026-12-25：「和易伤战打的时候有一张打击卡在了空中（似乎是因为失衡的击晕）」）：
+            //   `CreatureCmd.Stun` 是 **async Task** 方法 ⇒ 前缀 `return false` 时必须自己给 `__result`。
+            //   以前没给 ⇒ `__result` 是 null ⇒ 反编译的 `ImbalancedPower.AfterDamageGiven` 里那句
+            //   `await CreatureCmd.Stun(Owner)` 变成 `await null` ⇒ **NullReferenceException**（日志实证：
+            //   `✅ 在自己回合里被击晕（失衡一类）` 之后紧跟
+            //     `情感芯片：第 1 颗球的被动触发失败: NullReferenceException at ImbalancedPower.AfterDamageGiven`
+            //     `PLAY 结算自身抛异常（已吞掉，继续这一手）: NullReferenceException`）
+            //   ⇒ 这一手牌（日志里是 STRIKE_IRONCLAD）的结算被打断在中途 ⇒ 它的卡面留在出牌队列里没人收
+            //   ⇒ 屏幕上就是「一张打击卡在空中」。
+            __result = Task.CompletedTask;
             if (_logs++ < 20)
             {
                 Logger.Log($"[CharBoss] {boss.SafeEntryName()} 在自己回合里被击晕（失衡一类）⇒ " +
