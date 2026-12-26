@@ -13998,3 +13998,8 @@ Chronological action log.
 | 2026-12-26 22:23 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | ok | 0 |
 | 2026-12-26 22:24 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-26 22:24 | write | `.tmp/prepend-changenote-1695.py` | ok | 0 |
+| 2026-12-26 22:26 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | ok | 0 |
+| 2026-12-26 22:27 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | ok | 0 |
+| 2026-12-26 22:27 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | ok | 0 |
+| 2026-12-26 22:27 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-26 22:27 | write | `.tmp/prepend-changenote-1696.py` | ok | 0 |

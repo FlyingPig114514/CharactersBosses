@@ -580,6 +580,35 @@ public static class DownfallCollectibleCompat
                                "（技能/攻击牌再加消耗；能力牌只有虚无）");
                 }
             }
+
+            // ★★ v0.2.1696（用户：「能解决很久之前出现的联机不同步问题吗（收藏家方有虚无消耗、
+            //   其它玩家方没有 ⇒ 打出/回合结束时去处不同）」）：给一条**两端可以直接对账**的指纹行。
+            //   同一时刻各端打出来的这一行必须一模一样；只要有一张牌两边标的词不同，
+            //   这行就是差异定位点（而不是等 `LOCAL STATE DUMP` 报 keywords 差异）。
+            try
+            {
+                var fp = new System.Text.StringBuilder();
+                foreach (var card in __result)
+                {
+                    if (card == null) continue;
+                    string e;
+                    try { e = card.Id.Entry; } catch { continue; }
+                    if (!ours.Contains(e)) continue;
+                    bool et = false, ex = false;
+                    try
+                    {
+                        et = card.Keywords.Contains(MegaCrit.Sts2.Core.Entities.Cards.CardKeyword.Ethereal);
+                        ex = card.Keywords.Contains(MegaCrit.Sts2.Core.Entities.Cards.CardKeyword.Exhaust);
+                    }
+                    catch { /* 忽略 */ }
+                    fp.Append(fp.Length > 0 ? " | " : "")
+                      .Append(e).Append(et ? "+虚无" : "-虚无").Append(ex ? "+消耗" : "");
+                }
+                string text = fp.ToString();
+                if (text.Length > 0 && GrowLogged.Add("fp:" + text))
+                    Logger.Log($"[CharBoss] 藏品关键词指纹（联机时两端这一行必须完全相同）：{text}");
+            }
+            catch { /* 纯日志 */ }
         }
         catch (Exception e)
         {
@@ -906,10 +935,21 @@ public static class DownfallCollectibleCompat
 
     private static HashSet<string>? _lootEntries;
 
-    /// <summary>掉落表里那 9 张牌的 `Id.Entry`（只算一次）。</summary>
+    /// <summary>★ v0.2.1696：算这张表时的程序集数量（变了就重建，见 `LootEntries`）。</summary>
+    private static int _lootEntriesAsmCount = -2;
+
+    /// <summary>掉落表里所有可能掉的藏品的 `Id.Entry`（缓存到「程序集数量」变化为止）。</summary>
     private static HashSet<string> LootEntries()
     {
-        if (_lootEntries != null) return _lootEntries;
+        // ★ v0.2.1696（用户：「能解决很久之前出现的联机不同步问题吗」）：**程序集数量变了就重建这张表**。
+        //   表里有两批是运行期反射解出来的（观者模组的 7 张、蕾忍那 6 张）—— 要是某端在那些模组还没加载时
+        //   先算过一次并被缓存住，两端这张表就不一样 ⇒ `IsOurCollectible` 答案不一样 ⇒ 关键词/存档标记分叉。
+        //   组装数变化就重建，这条风险直接消掉。
+        int asmCount = 0;
+        try { asmCount = AppDomain.CurrentDomain.GetAssemblies().Length; } catch { asmCount = -1; }
+        if (_lootEntries != null && _lootEntriesAsmCount == asmCount) return _lootEntries;
+        _lootEntriesAsmCount = asmCount;
+
         var set = new HashSet<string>();
         foreach (var loot in LootTable.Values)
         {
