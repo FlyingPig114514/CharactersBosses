@@ -279,7 +279,7 @@ internal static class ArenaCompat
             if (CricketArena)
             {
                 var fromCricket = CricketDuelCompat.OpponentsOf(self);
-                if (fromCricket.Count > 0) return fromCricket[0];
+                if (fromCricket.Count > 0) return AvoidIntangible(boss, fromCricket[0]);
             }
 
             Creature? best = null;
@@ -304,9 +304,63 @@ internal static class ArenaCompat
                     bestId = id;
                 }
             }
-            return best;
+            return AvoidIntangible(boss, best);
         }
         catch { return null; }
+    }
+
+    private static int _intangibleSwaps;
+
+    /// <summary>
+    /// ★★ v0.2.1683（用户 2026-12-26：「让炼药猎在敌方有多个单位且自己锁定的单位获得无实体时暂时攻击其它敌方单位
+    ///   （现在似乎炼药猎会固定攻击先被召唤出来的怪物，仍然默认让其默认锁定该怪物）」）：
+    ///
+    /// 默认目标身上有「无实体」（`IntangiblePower`：每一下最多掉 1 血）时，**临时**换打另一只没有无实体的敌方单位；
+    /// 默认目标没有无实体、或者对面全都有无实体时，照旧打默认目标。
+    ///
+    /// ⚠ 只影响「这一次挑靶」——**锁定关系本身一个字节都不碰**
+    /// （`ArenaFocus.Focused` / `BossLockOn.Locks` 都不写）⇒ 无实体一到期就自动回到原来锁定的那只。
+    /// 选谁：对面没有无实体的那些里 `CombatId` 最小的（确定性，两端/多帧一致）。
+    /// </summary>
+    internal static Creature? AvoidIntangible(CharBossMonster? boss, Creature? primary)
+    {
+        try
+        {
+            if (primary == null) return primary;
+            if (boss?.Creature == null) return primary;
+            if (primary.GetPower<MegaCrit.Sts2.Core.Models.Powers.IntangiblePower>() == null) return primary;
+
+            var opponents = ArenaOpponents(boss.Creature);
+            if (opponents == null || opponents.Count <= 1) return primary;      // 对面只有一只 ⇒ 没得换
+
+            Creature? best = null;
+            uint bestId = uint.MaxValue;
+            foreach (var c in opponents)
+            {
+                if (c == null || c.IsDead || !c.IsAlive) continue;
+                if (ReferenceEquals(c, primary)) continue;
+                try
+                {
+                    if (c.GetPower<MegaCrit.Sts2.Core.Models.Powers.IntangiblePower>() != null) continue;
+                }
+                catch { /* 判不出来就当它没有无实体 */ }
+                uint id = c.CombatId ?? 0u;
+                if (best == null || id < bestId) { best = c; bestId = id; }
+            }
+            if (best == null) return primary;                                  // 对面全都有无实体 ⇒ 还是打默认那只
+
+            if (_intangibleSwaps++ < 20)
+            {
+                string who = "?", from = "?", to = "?";
+                try { who = boss.Def?.Key ?? "?"; } catch { /* 忽略 */ }
+                try { from = primary.Name ?? "?"; } catch { /* 忽略 */ }
+                try { to = best.Name ?? "?"; } catch { /* 忽略 */ }
+                Logger.Log($"[CharBoss] 竞技场挑靶：{who} 锁定的 {from} 有无实体 ⇒ 这次先打没有无实体的 {to}" +
+                           "（锁定关系不动，无实体到期就回到原来那只）");
+            }
+            return best;
+        }
+        catch { return primary; }
     }
 
     /// <summary>集火优先级：数值越小越优先（见 <see cref="FocusTargetOf"/>）。</summary>
