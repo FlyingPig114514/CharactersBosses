@@ -161,14 +161,13 @@ public static class DownfallCollectibleCompat
                 null, new[] { typeof(MegaCrit.Sts2.Core.Entities.Players.Player) }, null);
             if (getMethod != null)
             {
+                // ★ v0.2.1654：**只挂后置**（前缀那个只是给「战斗中」计数器开门用的，已删）。
                 harmony.Patch(getMethod,
-                    prefix: new HarmonyLib.HarmonyMethod(
-                        typeof(DownfallCollectibleCompat).GetMethod(nameof(BeforeGetCollectibles),
-                            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!),
                     postfix: new HarmonyLib.HarmonyMethod(
                         typeof(DownfallCollectibleCompat).GetMethod(nameof(AfterGetCollectibles),
                             System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!));
-                Logger.Log("[CharBoss] 收藏家兼容：已挂上 GetCollectibles → 藏品册里我们的牌也会显示虚无/消耗");
+                Logger.Log("[CharBoss] 收藏家兼容：已挂上 GetCollectibles → 重建出来的藏品会补回虚无/消耗" +
+                           "（只在这一点补，不再全局挂 AfterDeserialized）");
             }
 
             // **藏品册里的「遗传算法」打出后要把成长写回去**（用户 2026-10-30：
@@ -513,39 +512,34 @@ public static class DownfallCollectibleCompat
         }
     }
 
-    /// <summary>挂在 `CollectiblesModel.GetCollectibles` 之后：给「我们掉落表里那几张」补上虚无/消耗。</summary>
     /// <summary>
-    /// ★★★ v0.2.1636：**从藏品堆重建出来的牌也要带虚无 / 消耗**。
+    /// ★★★ v0.2.1654（用户 2026-12-26：「收藏家联机时……收藏家方认为这张牌带有虚无和消耗，
+    ///   其它玩家方不这么认为 ⇒ 不同步……现在还会有这个问题吗？」）：**关键词只在「收藏家的藏品列表重建」
+    ///   这一个点上补**（`GetCollectibles` 的后置），并把 v0.2.1636 那个「战斗中任意重建都补」的
+    ///   全局后置删掉。
     ///
-    /// 背景：`SerializableCard` 只存 id / 升级 / 附魔 / Props / 楼层，**不存关键词**
-    /// （`CardModel.LocalKeywords` 不在里面）⇒ `CardModel.FromSerializable` 重建出来的牌
-    /// 只剩 `CanonicalKeywords`。作者自己那批藏品牌靠 `Collectible.AfterDeserialized()` 每次重建
-    /// 都补一遍（反编译：没虚无就加虚无；`Type != Power` 再加消耗）—— 我们的藏品是原版牌、
-    /// 没有那个基类 ⇒ 重建后关键词就丢了（藏品册里看不到、从藏品堆打出来的那份也没有）。
+    /// 为什么以前那样写会重新变成不同步的风险（反编译 Downfall 0.115 得到的三条事实）：
+    ///   ① `SerializableCard` **不存关键词**（只有 id / 升级 / 附魔 / Props / 楼层）⇒ 关键词是
+    ///      「实例上的本地变更」，却会进 `LOCAL STATE DUMP` 的 `Keywords:` 行、参与两端比对；
+    ///   ② `GetCollectibles` 只有两个调用方：`CollectorModel.BeforeCombatStart()`（**两端都跑**，
+    ///      它的结果 `MutableClone()` 后进 `CollectorPile.Collected` ⇒ 会进校验和）与
+    ///      `NTopBarCollectorButton`（顶栏数字 / 藏品册界面，**只有本机**，实例随手丢掉）；
+    ///   ③ v0.2.1636 的写法是给 `CardModel.AfterDeserialized` 挂**全局**后置、靠「战斗中」这个门
+    ///      决定加不加 ⇒ 门开着的时候**任何**我们掉落表里那几个 id 的重建（包括玩家自己那张同名
+    ///      原版牌的重建）都会被打上虚无/消耗，而门是前缀 ++ / 后置 -- 的计数器（抛异常会残留），
+    ///      且「战斗中」比「同步路径」宽（战斗中打开藏品册也会开门）⇒ 只要哪次只在一端加了，
+    ///      就是用户遇到的这种 divergence。
     ///
-    /// 这里照作者的写法补，但只在「**战斗中**的 `GetCollectibles`」里生效（`BeforeCombatStart`
-    /// 那条路两端都会跑；而地图上翻藏品册是纯本地界面实例，不改任何状态）。
-    /// 之前 v0.2.239 之所以出过联机不同步，就是因为无条件在 getter 里加关键词 —— 现在有这层门。
+    /// 现在：**只在 `GetCollectibles` 的返回值上补**（那批实例就是收藏家自己的藏品份），没有计数器、
+    /// 没有全局门；进藏品堆那一步另有 `CollectibleKeywordReapplyPatch` 的 `CollectorPile.AddInternal`
+    /// 兜底（那条是两端都会跑的同步路径）。藏品册能显示虚无/消耗、藏品堆里的那份带关键词，
+    /// 而玩家的同名原版牌再也碰不到。
     /// </summary>
-    internal static int RebuildForCombatDepth;
-
-    private static void BeforeGetCollectibles(MegaCrit.Sts2.Core.Entities.Players.Player player)
-    {
-        try
-        {
-            if (RebuildForCombatDepth > 6) RebuildForCombatDepth = 0;      // 兜底：异常时不让它卡住
-            if (player?.PlayerCombatState == null) return;                  // 不在战斗里（地图上翻册子）⇒ 不加
-            RebuildForCombatDepth++;
-        }
-        catch { /* 忽略 */ }
-    }
-
     private static void AfterGetCollectibles(MegaCrit.Sts2.Core.Entities.Players.Player player,
                                              List<CardModel> __result)
     {
         try
         {
-            if (RebuildForCombatDepth > 0) RebuildForCombatDepth--;
             if (__result == null) return;
 
             // ★ 先记下「卡实例 → CollectorDeck 里的下标」——`GetCollectibles` 是**按下标顺序**重建的
@@ -565,17 +559,9 @@ public static class DownfallCollectibleCompat
             catch { /* 映射失败不影响关键词那条 */ }
 
             var ours = LootEntries();
-            // ★★ v0.2.239（联机不同步，玩家 2026-10-30 的小怪关 divergence 就是它）：
-            //   **绝对不许在这里给牌加关键词**。以前这里会对「我们掉落表里那几张」调
-            //   `ApplyCollectibleKeywords(card)`，而这些卡是 `GetCollectibles` **重建出来的实例**，
-            //   这个 getter 是**收藏家藏品册的界面路径** ⇒ 只有「恰好渲染了那个册子」的客户端
-            //   会把 `Exhaust`/`Ethereal` 加到自己的实例上，别的客户端没有。
-            //   而关键词是**会被序列化、会进校验和**的（原版 LOCAL STATE DUMP 里每张牌都有
-            //   `Keywords:` 那一行；玩家日志里 `CARD.AGGRESSION … Keywords: Ethereal` /
-            //   `CARD.SNEAKY … Keywords: Ethereal,Sly` 就是同一张牌在两端关键词不一样）。
-            //   关键词不一样 ⇒ 打出时「进消耗堆还是弃牌堆」不同 ⇒ 任何一场战斗都会 divergence。
-            //   现在改成：关键词只在**造牌**时加（`CreateCard` / `CreateRewardCard`，两端跑同一套同步流程），
-            //   这里只保留「卡实例 → 藏品册下标」的记账（纯本地映射，不改任何状态）。
+            // ★★★ v0.2.1654：**在这里补关键词**（见方法头注释）——
+            //   这批实例就是「收藏家自己的藏品份」：两端都会跑的 `BeforeCombatStart` 用它装藏品堆，
+            //   本机的顶栏数字 / 藏品册界面用它显示。补完两端口径一致，界面也照旧能看到虚无/消耗。
             foreach (var card in __result)
             {
                 if (card == null) continue;
@@ -583,11 +569,11 @@ public static class DownfallCollectibleCompat
                 try { entry = card.Id.Entry; } catch { continue; }
                 if (!ours.Contains(entry)) continue;
 
-                if (GrowLogged.Add($"nokw:{entry}"))
+                ApplyCollectibleKeywords(card);
+                if (GrowLogged.Add($"kw:{entry}"))
                 {
-                    Logger.Log($"[CharBoss] 收藏家兼容：藏品「{entry}」**不再在 GetCollectibles 里改关键词**" +
-                               "（改了会让各客户端的同一张牌关键词不一致 ⇒ 联机不同步；" +
-                               "关键词仍在造牌时加，见我掉落那几条日志）");
+                    Logger.Log($"[CharBoss] 收藏家兼容：藏品「{entry}」重建后补回虚无" +
+                               "（技能/攻击牌再加消耗；能力牌只有虚无）");
                 }
             }
         }

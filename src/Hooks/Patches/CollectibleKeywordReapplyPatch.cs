@@ -11,44 +11,32 @@ namespace CharacterBosses.Patches;
 /// **从藏品堆重建出来的藏品也要带虚无 / 消耗**（能力牌只有虚无）。
 ///
 /// `SerializableCard` 只存 id / 升级 / 附魔 / Props / 楼层，**不存关键词**
-/// ⇒ `CardModel.FromSerializable` → `AfterDeserialized` 重建出来的实例只剩 `CanonicalKeywords`。
+/// ⇒ `CardModel.FromSerializable` 重建出来的实例只剩 `CanonicalKeywords`。
 /// 作者自己那批藏品牌（`Collector.CollectorCode.Cards.Token.Collectible`）在
 /// `AfterDeserialized()` 里每次重建都补一遍（反编译：
 /// `if (!Keywords.Contains(Ethereal)) AddKeyword(Ethereal);`
 /// `if (Type != Power && !Keywords.Contains(Exhaust)) AddKeyword(Exhaust);`）
 /// —— 这正是「藏品牌都有虚无、非能力牌再加消耗」的出处。
-/// 我们的藏品是**原版牌**、没有那个基类 ⇒ 重建后关键词就没了（藏品册里看不到、
-/// 从藏品堆打出来的那份也没有；只有刚从 Boss 手里掉出来那张有）。
+/// 我们的藏品是**原版牌**、没有那个基类 ⇒ 重建后关键词就丢了。
 ///
-/// 这里照作者的写法补上，并且**只在战斗中**补（门在
-/// <see cref="Core.DownfallCollectibleCompat.RebuildForCombatDepth"/>：
-/// 由 `CollectiblesModel.GetCollectibles` 的前缀在 `player.PlayerCombatState != null` 时打开）。
-///   · `CollectorModel.BeforeCombatStart` 里那条 GetCollectibles → `FromSerializable` 是
-///     **两端都会跑**的同步路径 ⇒ 加完两端一致（不会再出现 v0.2.239 那种
-///     「只有渲染了藏品册的那一端才加」⇒ 关键词不一致 ⇒ 联机不同步）；
-///   · 地图上翻藏品册那一次是纯本地界面实例，不会碰任何会进校验和的状态。
-///
-/// 另外还在 `CardPile.AddInternal` 上兜一层：真被放进收藏家的「藏品堆」（Downfall 的
-/// `CollectorPile.Collected`）时再确认一次（`MutableClone` 万一没带上关键词也不会漏）。
+/// ★★★ v0.2.1654（用户 2026-12-26 追问联机不同步）：**「重建后补词」统一收到
+/// `CollectiblesModel.GetCollectibles` 的后置里**（见
+/// <see cref="Core.DownfallCollectibleCompat"/> 里 `AfterGetCollectibles` 的注释），
+/// 这里**只留「进藏品堆」这一层兜底**：
+///   · 以前这里给 `CardModel.AfterDeserialized` 挂**全局**后置、靠「战斗中」这个门决定加不加 ⇒
+///     门开着时**任何**我们掉落表里那几个 id 的重建都会被打上虚无/消耗（包括玩家自己那张同名
+///     原版牌的重建），而门是前缀 ++ / 后置 -- 的计数器（`GetCollectibles` 抛异常会残留）、
+///     「战斗中」又比「同步路径」宽（战斗中打开藏品册一样开门）⇒ 只要哪次只在一端加了，
+///     就会重现用户报的那种 divergence（一端 `Keywords: Ethereal`、另一端没有）。
+///   · 现在「重建后补词」只在 `GetCollectibles` 那一个点做（那批实例就是收藏家的藏品份），
+///     全局后置整条删除。
+///   · 底下这条 `CollectorPile.AddInternal` 留着：牌真被放进收藏家的藏品堆时再确认一次
+///     （`MutableClone` 万一没带上关键词也不会漏；这条是两端都会跑的同步路径）。
 /// </summary>
 [HarmonyPatch]
 internal static class CollectibleKeywordReapplyPatch
 {
     private static int _logs;
-
-    /// <summary>`CardModel.FromSerializable` 末尾会调 `AfterDeserialized()`（protected virtual）。</summary>
-    [HarmonyPatch(typeof(CardModel), "AfterDeserialized")]
-    [HarmonyPostfix]
-    public static void AfterDeserializedPostfix(CardModel __instance)
-    {
-        try
-        {
-            if (__instance == null) return;
-            if (Core.DownfallCollectibleCompat.RebuildForCombatDepth <= 0) return;   // 不在战斗内的重建 ⇒ 不动
-            Reapply(__instance, "重建");
-        }
-        catch { /* 纯兜底 */ }
-    }
 
     /// <summary>把牌放进藏品堆时再确认一次（Downfall 的 `CollectorPile.Collected`）。</summary>
     [HarmonyPatch(typeof(CardPile), nameof(CardPile.AddInternal))]
