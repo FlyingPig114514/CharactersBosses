@@ -47,6 +47,13 @@ public sealed class BossDevourLifePower : PowerModel
         try { return power?.Id.Entry ?? "?"; } catch { return "?"; }
     }
 
+    /// <summary>诊断用：她身上「血肉戏法」的层数（读不到就 "-"）。</summary>
+    private static string SafeSleight(Creature? owner)
+    {
+        try { return Math.Max(0, owner!.GetPowerAmount<SleightOfFleshPower>()).ToString(); }
+        catch { return "-"; }
+    }
+
     /// <summary>每次她给目标上负面 ⇒ 自己获得 4 点格挡（并补血肉戏法的伤害）。</summary>
     public override async Task AfterPowerAmountChanged(PlayerChoiceContext choiceContext, PowerModel power,
                                                       decimal amount, Creature? applier, CardModel? cardSource)
@@ -68,7 +75,8 @@ public sealed class BossDevourLifePower : PowerModel
                            $"钩子施加者={(applier == null ? "null" : applier.Name)}(是我={ReferenceEquals(applier, owner)}) " +
                            $"power.Applier={(power?.Applier == null ? "null" : power.Applier.Name)}" +
                            $"(是我={ReferenceEquals(power?.Applier, owner)}) " +
-                           $"类型={kindNow} temp={power is ITemporaryPower}");
+                           $"类型={kindNow} temp={power is ITemporaryPower} " +
+                           $"血肉戏法层数={SafeSleight(owner)}");
             }
 
             if (power == null || amount == 0m) return;
@@ -85,9 +93,20 @@ public sealed class BossDevourLifePower : PowerModel
             // 「临时降集中」那类（ITemporaryPower）不算 —— 与血肉戏法同一口径
             if (power is ITemporaryPower) return;
 
-            // 目标必须是**真人玩家**（从她视角的敌人）；别的 Boss 的影子玩家不算
+            // 目标必须是**对面那一边**：
+            //   · 正常对局 = 真人玩家（`Monster == null`）；别的 Boss 的影子玩家不算。
+            //   · ★ v0.2.1666（用户 2026-12-26：「血肉骨开了血肉戏法之后施加负面效果怎么不会造成伤害」）：
+            //     **竞技场 / 斗蛐蛐**里对面是怪物（乐加维林族母，`monster=有`）⇒ 以前这里一律 `return`
+            //     ⇒ 那一发 13 点和 4 点格挡一次都没结算过（日志里只剩 `吞噬生命钩子：… 类型=Debuff`）。
+            //     竞技场里改判「**异阵营**」（`ArenaCompat.SameFaction`：斗蛐蛐按它的左右两边算）。
             var target = power.Owner;
-            if (target == null || target.Monster != null) return;
+            if (target == null) return;
+            if (Core.ArenaCompat.NoRealPlayers)
+            {
+                if (ReferenceEquals(target, owner)) return;                 // 她自己：不算（命运同担那一半）
+                if (Core.ArenaCompat.SameFaction(target, owner)) return;    // 队友：也不算
+            }
+            else if (target.Monster != null) return;
 
             // ★★ 2026-11-10 第三刀（用户：「还是没修好，你自己读日志吧」）：
             //   **必须只用钩子参数里的 `applier`，不能回退到 `power.Applier`**。
