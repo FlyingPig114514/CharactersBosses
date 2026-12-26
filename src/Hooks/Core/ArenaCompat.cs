@@ -635,6 +635,19 @@ internal static class ArenaCompat
             }
         }
         catch { /* 忽略 */ }
+
+        // ★★ v0.2.1659：**斗蛐蛐**没有斗兽场那个 `CurrentActorId` ⇒ 改问它自己的
+        //   `CricketArena.IsPerforming(creature)`（它在每招前后 `MarkPerforming`）。
+        //   拿不到就还是 null（调用方会退回原版语义）。
+        try
+        {
+            if (CricketArena && combat != null)
+            {
+                var actor = CricketDuelCompat.PerformingActor(combat);
+                if (actor != null) return actor;
+            }
+        }
+        catch { /* 忽略 */ }
         return null;
     }
 

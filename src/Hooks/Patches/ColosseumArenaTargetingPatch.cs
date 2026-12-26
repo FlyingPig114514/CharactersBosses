@@ -131,7 +131,18 @@ internal static class ColosseumArenaTargetingPatch
                 //   （按 CombatId 升序取第一，两端/多帧都拿同一个，不会分叉）。
                 bool actorIsOurBoss = false;
                 try { actorIsOurBoss = actor?.Monster is Monsters.CharBossMonster; } catch { actorIsOurBoss = false; }
-                if (!actorIsOurBoss && targets.Count > 1)
+                // ★★★ v0.2.1659（用户 2026-12-26）：**斗蛐蛐**里再细一档 ——
+                //   「只限制攻势：本回合意图含攻势的怪，攻击与策略一起收窄成一只；纯策略的保持群攻；
+                //     用户点名的几招（仪式兽横冲直撞等）算群攻」。角色 Boss 不走这条（它按打出的牌算）。
+                //   斗兽场（mvm）那条老口径不动（仍然「原版怪一律单体」）。
+                bool shouldNarrow = !actorIsOurBoss;
+                try
+                {
+                    if (Core.ArenaCompat.CricketArena)
+                        shouldNarrow = CricketSingleTargetPatch.ShouldNarrow(actor?.Monster);
+                }
+                catch { /* 判不了就按老口径 */ }
+                if (shouldNarrow && targets.Count > 1)
                 {
                     // ★ v0.2.1164（用户 2026-12-09 #7「仆从储 vs 无厌沙虫」）：
                     //   「让沙虫**优先打储君**但吃他的仆从」—— 原版怪收窄成一只时，

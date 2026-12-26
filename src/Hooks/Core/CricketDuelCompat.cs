@@ -148,6 +148,36 @@ internal static class CricketDuelCompat
     private static PropertyInfo? _leftSlotProp;
     private static PropertyInfo? _rightSlotProp;
 
+    /// <summary>
+    /// ★ v0.2.1659：**此刻正在出手的那只怪** —— 斗蛐蛐自己的 `CricketArena.IsPerforming(creature)`
+    /// （它在每一招前后 `MarkPerforming`）。斗兽场有 `CurrentActorId`，斗蛐蛐没有 ⇒ `ArenaCompat.CurrentActor`
+    /// 在斗蛐蛐里走这条。
+    /// </summary>
+    internal static Creature? PerformingActor(object? combat)
+    {
+        try
+        {
+            Probe();
+            if (_isPerformingMethod == null || combat == null) return null;
+            var creatures = combat.GetType().GetProperty("Creatures")?.GetValue(combat) as System.Collections.IEnumerable;
+            if (creatures == null) return null;
+            foreach (var item in creatures)
+            {
+                if (item is not Creature c) continue;
+                if (c.Monster == null) continue;
+                try
+                {
+                    if (_isPerformingMethod.Invoke(null, new object?[] { c }) is bool on && on) return c;
+                }
+                catch { /* 换下一只 */ }
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
+
+    private static MethodInfo? _isPerformingMethod;
+
     /// <summary>斗蛐蛐的「哪一边」：`0` = `DuelSide.Left`、`1` = `Right`、`-1` = 认不出。</summary>
     internal static int SideOf(Creature? creature)
     {
@@ -352,6 +382,8 @@ internal static class CricketDuelCompat
                         new[] { typeof(Creature) }, null);
                     _leftSlotProp = _arenaType?.GetProperty("Left", pub);
                     _rightSlotProp = _arenaType?.GetProperty("Right", pub);
+                    _isPerformingMethod = _arenaType?.GetMethod("IsPerforming", pub, null,
+                        new[] { typeof(Creature) }, null);
                 }
                 catch { /* 忽略 */ }
 
