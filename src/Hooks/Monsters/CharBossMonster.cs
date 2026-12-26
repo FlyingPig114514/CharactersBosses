@@ -4351,6 +4351,13 @@ public abstract partial class CharBossMonster : MonsterModel
         get
         {
             if (PreviewAscensionOverride >= 0) return PreviewAscensionOverride;
+            // ★★★ v0.2.1662（用户 2026-12-26：「为什么恐惧模式下愤怒战的坚毅未升级？（应当在进阶8升级）」）：
+            //   **斗蛐蛐的对局里按最高进阶（10）算** —— 斗蛐蛐自己把 `AscensionHelper.HasAscension`
+            //   强制成 true（`CricketFight.Patches.AscensionA10Patch` ⇒ 原版怪吃的是 A10 那一档），
+            //   可它造的那一局 `RunState.AscensionLevel` 是 0 ⇒ 我们自己的进阶升级表
+            //   （`AscensionUpgradeTypes`：愤怒战 A8 升「坚毅」、A9 升「烙印」……）一条都不生效。
+            //   这里补上：对局里一律按 10 算，和我们自己那套进阶升级表对齐原版怪的口径。
+            try { if (Core.CricketDuelCompat.ActiveNow) return 10; } catch { /* 忽略 */ }
             try
             {
                 var run = Shadow?.RunState ?? CombatState?.RunState;
