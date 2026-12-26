@@ -83,6 +83,15 @@ public class NinjaBladeBoss : CharBossMonster
 {
     public override BossDefinition DefSource => LexBladeNinjaDef.Def;
 
+    // ★★ v0.2.1680（用户 2026-12-26：「怎么选择不了蕾忍boss（没有）」）：
+    //   斗蛐蛐的选怪列表只登记**自己钉死了设计**的类（`PinnedVariantKey` 非空，见
+    //   `CricketDuelCompat.RegisterAll`）—— 6 只蕾忍原来一个都没写 ⇒ 全被跳过
+    //   （日志：`已把 42 只角色 Boss 登记进选怪列表（跳过 13 个…）` = 7 个基类 + 这 6 只）。
+    //   `TierAct` 同理：斗蛐蛐里遭遇恒为 `CricketEncounter`（问不到档位）⇒ 必须自己带幕数，
+    //   数值照各自的 Boss 遭遇（`NinjaBladeBossEncounter.TierAct = 0` 等）。
+    public override string? PinnedVariantKey => "NINJA_BLADE";
+    public override int? TierAct => 0;
+
     public override bool HasDeathSfx => false;
 
     public override int MinInitialHp => NinjaBossRules.HpFor(this);
@@ -100,6 +109,10 @@ public class NinjaBladeBoss : CharBossMonster
 public class NinjaJiahaoBoss : CharBossMonster
 {
     public override BossDefinition DefSource => LexJiahaoNinjaDef.Def;
+
+    // ★ v0.2.1680：钉死设计 + 幕数（否则斗蛐蛐的选怪列表会跳过她，见 NinjaBladeBoss 的注释）
+    public override string? PinnedVariantKey => "NINJA_JIAHAO";
+    public override int? TierAct => 2;
 
     public override bool HasDeathSfx => false;
 
@@ -119,6 +132,10 @@ public class NinjaHandBoss : CharBossMonster
 {
     public override BossDefinition DefSource => LexHandNinjaDef.Def;
 
+    // ★ v0.2.1680：钉死设计 + 幕数（否则斗蛐蛐的选怪列表会跳过她，见 NinjaBladeBoss 的注释）
+    public override string? PinnedVariantKey => "NINJA_HAND";
+    public override int? TierAct => 1;
+
     public override bool HasDeathSfx => false;
 
     public override int MinInitialHp => NinjaBossRules.HpFor(this);
@@ -136,6 +153,10 @@ public class NinjaHandBoss : CharBossMonster
 public class NinjaMuBoss : CharBossMonster
 {
     public override BossDefinition DefSource => LexMuNinjaDef.Def;
+
+    // ★ v0.2.1680：钉死设计 + 幕数（否则斗蛐蛐的选怪列表会跳过她，见 NinjaBladeBoss 的注释）
+    public override string? PinnedVariantKey => "NINJA_MU";
+    public override int? TierAct => 1;
 
     public override bool HasDeathSfx => false;
 
@@ -155,6 +176,10 @@ public class NinjaMuBoss : CharBossMonster
 public class NinjaChefBoss : CharBossMonster
 {
     public override BossDefinition DefSource => ChefNinjaDef.Def;
+
+    // ★ v0.2.1680：钉死设计 + 幕数（否则斗蛐蛐的选怪列表会跳过她，见 NinjaBladeBoss 的注释）
+    public override string? PinnedVariantKey => "NINJA_CHEF";
+    public override int? TierAct => 2;
 
     public override bool HasDeathSfx => false;
 
@@ -177,6 +202,10 @@ public class NinjaChefBoss : CharBossMonster
 public class NinjaSandBoss : CharBossMonster
 {
     public override BossDefinition DefSource => SandNinjaDef.Def;
+
+    // ★ v0.2.1680：钉死设计 + 幕数（否则斗蛐蛐的选怪列表会跳过她，见 NinjaBladeBoss 的注释）
+    public override string? PinnedVariantKey => "NINJA_SAND";
+    public override int? TierAct => 2;
 
     public override bool HasDeathSfx => false;
 

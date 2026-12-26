@@ -600,6 +600,9 @@ internal static class CricketDuelCompat
                 if (string.IsNullOrEmpty(key)) { skipped++; continue; }
 
                 string name = DisplayNameOf(key!);
+                // ★ v0.2.1680：蕾忍 / 观者那几家的 `CharacterType` 编译期只是**占位符**（要等对方的模组加载后
+                //   才解析）⇒ 先解析一次再取预览图，否则选怪列表里她们的头像是占位的那个角色。
+                try { Monsters.CharBossMonster.ResolveCharacterTypeForVisuals(probe.Def); } catch { /* 忽略 */ }
                 var preview = PreviewFor(probe);
                 if (preview == null)
                 {
