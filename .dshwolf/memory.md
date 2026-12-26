@@ -14016,3 +14016,9 @@ Chronological action log.
 | 2026-12-26 23:11 | write | `.tmp/check-wiki-stamp.py` | ok | 0 |
 | 2026-12-26 23:12 | edit | `docs/plans/workshop-upload-charbosses.md` | error | 0 |
 | 2026-12-26 23:12 | edit | `docs/plans/workshop-upload-charbosses.md` | ok | 0 |
+| 2026-12-26 23:24 | write | `workshop/changenote.txt` | error | 0 |
+| 2026-12-26 23:24 | write | `workshop/changenote.txt` | ok | 0 |
+| 2026-12-26 23:24 | edit | `tools/mk-workshop-json.ps1` | ok | 0 |
+| 2026-12-26 23:26 | edit | `AGENTS.md` | ok | 0 |
+| 2026-12-26 23:26 | edit | `AGENTS.md` | ok | 0 |
+| 2026-12-26 23:26 | edit | `docs/plans/workshop-upload-charbosses.md` | ok | 0 |

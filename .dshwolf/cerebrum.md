@@ -61,6 +61,7 @@ Learned preferences, project conventions, and corrections.
 - 本 mod 里 Boss 的影子 Player 也满足 Creature.IsPlayer（Creature.Player != null）⇒ 会出现在 CombatState.Players 里；凡「玩家」判定必须用 BossLockOn.RealPlayers（Creature.Monster == null 过滤），判断是否多人要用 MultiBossPlan.WantsSecondBoss（读 RunState.Players）。
 ## Do-Not-Repeat
 
+- 创意工坊更新说明（workshop\changenote.txt）**不要一版本写一条**：用户可能隔几十个版本才上传一次，逐版本流水账会涨到 100KB+ 导致 Steam 页面只显示出几个版本。规则：一次上传 = 一段概括（3~5 个板块、每块 2~4 条玩家向短句），≤ 4000 字节 UTF-8（约 1300 汉字）；逐版本细节写进 docs\plans\changenote-full-archive.md 和 git 提交信息。写之前先问「上次发的是哪一版」（见 docs\plans\workshop-upload-charbosses.md 的已发布版本表）。tools\mk-workshop-json.ps1 已硬拦 >8000 字节。
 - 想在战斗外造一只 `MonsterModel`：`Activator.CreateInstance` 必炸——`AbstractModel` 的构造函数会往 `ModelDb` 登记自己的 Id，已注册的 Id 直接抛 `DuplicateModelException`。要用 `RuntimeHelpers.GetUninitializedObject(type)`（不跑构造函数的空壳），再自己补需要的字段/静态覆盖。
 - Godot `Control.set_size()` 只会把 Size 顶到最小尺寸、**不会自动缩回来**；而 `RichTextLabel(FitContent)` 在宽度还是 0 时报的最小高度是「一个字一行」（3600+）。所以自绘面板必须：构造时只给 CustomMinimumSize，进树排过版之后再拿 `GetCombinedMinimumSize()`（带合理性检查）把 Size **改回去**。
 - 本模组自己的 Godot 节点类拿不到虚函数派发：`_Process` 和 `_Draw` 都不会被调（实测：子节点都画出来了、`_Draw` 里画的图标/箭头一个没有）。要画东西就用引擎原生节点（Line2D / Polygon2D / TextureRect / MegaRichTextLabel）。

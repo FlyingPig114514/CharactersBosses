@@ -39,6 +39,24 @@ if ($descBytes -gt 8000) {
 }
 Write-Host ("description.txt = {0} bytes (limit 8000)" -f $descBytes)
 
+# v0.2.1698 (user 2026-12-26): the change note is NOT a per-version log any more.
+# The user uploads with dozens of intermediate versions in between, so a
+# "one entry per version" note grows to 100+ KB and the Steam page then shows
+# only fragmentary text. Rule: ONE condensed block per upload, <= 4000 bytes UTF-8
+# (about 1300 Chinese characters). Per-version details go to
+# docs/plans/changenote-full-archive.md and the git history instead.
+$noteBytes = [System.Text.Encoding]::UTF8.GetByteCount($note)
+if ($noteBytes -gt 8000) {
+    Write-Host ("changenote.txt = {0} bytes -> way over the 4000-byte style cap (Steam page shows it truncated)" -f $noteBytes) -ForegroundColor Red
+    Write-Host "  rewrite it as ONE condensed block per upload (see docs/plans/workshop-upload-charbosses.md) and re-run." -ForegroundColor Yellow
+    exit 1
+}
+if ($noteBytes -gt 4000) {
+    Write-Host ("changenote.txt = {0} bytes > the 4000-byte style cap -> please condense it" -f $noteBytes) -ForegroundColor Yellow
+} else {
+    Write-Host ("changenote.txt = {0} bytes (cap 4000) OK" -f $noteBytes)
+}
+
 # Only the keys that MUST be machine-controlled live here: title / description /
 # changeNote / dependencies.
 #
