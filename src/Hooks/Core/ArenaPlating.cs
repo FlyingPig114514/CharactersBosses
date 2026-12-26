@@ -60,9 +60,6 @@ internal static class ArenaPlating
             int round = 0;
             try { round = combat.RoundNumber; } catch { round = 0; }
 
-            bool selfClone;
-            try { selfClone = ArenaCompat.IsCloneMonster(actor); } catch { selfClone = false; }
-
             foreach (var c in combat.Creatures)
             {
                 if (c == null || !c.IsAlive || c.IsDead) continue;
@@ -70,8 +67,12 @@ internal static class ArenaPlating
                 if (c.Monster == null) continue;
                 try { if (c.PetOwner != null) continue; } catch { /* 忽略 */ }
 
+                // ★ v0.2.1665：同阵营判据统一走 `ArenaCompat.SameFaction`（斗蛐蛐按它自己的 `DuelSlot`）。
+                //   以前这里拿 `IsCloneMonster(a) == IsCloneMonster(b)` 判 —— 斗蛐蛐里两只怪都是 `false`，
+                //   `false == false` 恒成立 ⇒ **每一次都被当成队友跳过** ⇒ 覆甲格挡一次都没补过
+                //   （用户 2026-12-26：「乐加维林族母的覆甲不给予她格挡」，日志里只有「跳过」没有「补」）。
                 bool sameFaction;
-                try { sameFaction = ArenaCompat.IsCloneMonster(c) == selfClone; } catch { sameFaction = false; }
+                try { sameFaction = ArenaCompat.SameFaction(c, actor); } catch { sameFaction = false; }
                 if (sameFaction) continue;                             // 只补对面阵营
 
                 var plating = c.GetPower<PlatingPower>();

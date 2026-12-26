@@ -114,6 +114,24 @@ internal static class ParryingShieldTurnStartPatch
             // 目标：她锁定的那位玩家（多人只打他）；拿不到锁定对象时退回原版口径（随机一个敌方）
             Creature? target = null;
             try { target = BossLockOn.TargetFor(boss)?.Creature; } catch { target = null; }
+
+            // ★ v0.2.1665：**竞技场 / 斗蛐蛐里「随机一个敌方」会随到她自己**。
+            //   原因：竞技场里两只怪都在 `CombatSide.Enemy` ⇒ `HittableEnemies` 就是「敌方整边」，
+            //   里面包含血肉骨本人（用户 2026-12-26 实测日志：
+            //   `招架盾：… ⇒ 对她锁定的 血肉骨 造成 6 点无来源伤害`）；
+            //   而 `BossLockOn.TargetFor` 在 `NoRealPlayers` 下只认「对面那只角色 Boss 的影子玩家」，
+            //   对面是原版怪（乐加维林族母）时返回 null ⇒ 落进原版那条随机分支。
+            //   竞技场里她的对手就是「异阵营的那一只」，直接问 `ArenaCompat.ArenaOpponents`（斗蛐蛐按 duel side）。
+            if (target == null && ArenaCompat.NoRealPlayers)
+            {
+                try
+                {
+                    var pool = ArenaCompat.ArenaOpponents(owner);
+                    if (pool.Count > 0) target = pool[0];
+                }
+                catch { target = null; }
+            }
+
             if (target == null)
             {
                 try
@@ -125,6 +143,9 @@ internal static class ParryingShieldTurnStartPatch
                 }
                 catch { target = null; }
             }
+
+            // ★ v0.2.1665：无论走哪条路，**绝不能打自己**（竞技场里她自己也在 `HittableEnemies` 里）。
+            if (target != null && ReferenceEquals(target, owner)) target = null;
             if (target == null || !target.IsAlive) return;
 
             var ctx = new BlockingPlayerChoiceContext();
