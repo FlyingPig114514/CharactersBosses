@@ -984,6 +984,21 @@ public static class BossIntentBuilder
                 //   ⇒ 按多段意图画成「8×2」（每段都走原版伤害管道，吃力量/虚弱/易伤，和真实结算同源）。
                 if (string.Equals(entry, "BLIGHT_STRIKE", StringComparison.Ordinal))
                     totalHits = Math.Max(2, hits) * plays;
+                // ★★ v0.2.1692（用户 2026-12-26：「让塔罗愚开死神形态后，攻击牌的伤害预览的段数翻倍」）：
+                //   死神形态（`ReaperFormPower`）= 「每当你的攻击造成伤害时，同时给予等量的灾厄」
+                //   （反编译 `ReaperFormPower.AfterDamageGiven`：
+                //    `Apply<DoomPower>(target, result.TotalDamage * Amount)`）
+                //   ⇒ 她开出它之后，每一手的「攻势总量」= 伤害 + 等量灾厄 = **伤害 ×2**
+                //   ⇒ 照同一套「荒疫打击」的画法把段数翻一倍（`hits * 2`，多段牌 4 → 8 同理）。
+                //   只在真正挂上这层 power 之后才翻（她本回合还没打出来 ⇒ 段数照牌面）。
+                if (totalHits > 0 && BossDamagePredictor.HasReaperForm(card.Owner?.Creature))
+                {
+                    int reaperBefore = totalHits;
+                    totalHits *= 2;
+                    if (ReaperHitsLogs++ < 24)
+                        Logger.Log($"[CharBoss] 死神形态：{entry} 的攻势段数 {reaperBefore} → {totalHits}" +
+                                   "（每段伤害同时施加等量灾厄 ⇒ 攻势总量翻倍，同荒疫打击的画法）");
+                }
                 if (isGoldAxe)
                 {
                     // 每帧现算：基础值 = 战斗历史里已打完的牌数 + 她本回合还差的那几张（见上面 v0.2.388 说明）
@@ -2787,6 +2802,8 @@ public static class BossIntentBuilder
 
     /// <summary>灾厄意图的日志计数器。</summary>
     private static int DoomIntentLogs;
+    /// <summary>★ v0.2.1692：死神形态把段数翻倍的日志计数器（最多 24 条）。</summary>
+    private static int ReaperHitsLogs;
     /// <summary>★ v0.2.1598：黑字斩（厨忍）意图诊断的日志计数器（最多 8 条）。</summary>
     private static int _darkSoulLogs;
     /// <summary>「姿态诊断」已打条数（上限 40；只在姿态倍率 &gt; 1 时递增）。</summary>

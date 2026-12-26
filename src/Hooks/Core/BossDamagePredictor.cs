@@ -93,6 +93,24 @@ public static class BossDamagePredictor
         return Math.Max(1, hits) * ReplayMultiplier(card);
     }
 
+    /// <summary>
+    /// ★★ v0.2.1692（用户 2026-12-26：「让塔罗愚开死神形态后，攻击牌的伤害预览的段数翻倍」）：
+    /// 这只生物身上有没有「死神形态」（`ReaperFormPower`）。
+    ///
+    /// 反编译：`ReaperFormPower.AfterDamageGiven` —— 她（或她的宠物）的**攻击**造成伤害后
+    /// `PowerCmd.Apply&lt;DoomPower&gt;(ctx, target, result.TotalDamage * Amount, Owner, null)`
+    /// ⇒ 每一段伤害同时施加等量灾厄 ⇒ 这一手的「攻势总量」= 伤害 + 等量灾厄 = **伤害 ×2**。
+    /// </summary>
+    public static bool HasReaperForm(Creature? creature)
+    {
+        try
+        {
+            if (creature == null) return false;
+            return creature.GetPower<MegaCrit.Sts2.Core.Models.Powers.ReaperFormPower>() != null;
+        }
+        catch { return false; }
+    }
+
     /// <summary>目标身上有没有易伤（拆卸的「攻击两次」条件）。</summary>
     public static bool HasVulnerable(Creature? target)
     {
