@@ -67,7 +67,7 @@
     "BOSS_SUPPRESSION_POWER.description":  "The Silent first plays [gold]Grand Finale[/gold] on turn 9.\nWhenever the Silent plays [gold]Grand Finale[/gold], put a [gold]Void[/gold] on top of every player\u0027s draw pile.",
     "BOSS_SUPPRESSION_POWER.description_v113":  "The Silent first plays [gold]Grand Finale[/gold] on turn 9.\nWhenever the Silent plays [gold]Grand Finale[/gold], put a [gold]Void[/gold] on top of every player\u0027s draw pile.\nWarning: the Silent\u0027s [gold]Memento mori[/gold] attacks the player with the lowest HP (pets are ignored), not necessarily the player she is locked onto.",
     "BOSS_VOID_CALL_POWER.title":  "Call of the Void",
-    "BOSS_VOID_CALL_POWER.description":  "Call of the Void\nWhen the Necrobinder plays [gold]Banshee\u0027s Cry[/gold] for the first time, all of your cards gain [gold]Ethereal[/gold] until the Necrobinder dies.",
+    "BOSS_VOID_CALL_POWER.description":  "When the Necrobinder plays [gold]Banshee\u0027s Cry[/gold] for the first time, all of your cards gain [gold]Ethereal[/gold] until the Necrobinder dies.",
     "BOSS_VOID_CALL_POWER.hexText":  "While the Necrobinder lives, all of your cards have [gold]Ethereal[/gold].",
     "BOSS_DEVOUR_LIFE_POWER.description":  "Whenever the Necrobinder applies a debuff, she gains [gold]4[/gold] Block.\nSon [gold]Bouclier paré[/gold] se résout désormais au début de son tour, selon les points de Blocage qu'elle a à ce moment.\nWarning: « Sleight of Flesh » et « Bouclier paré » deals unpowered damage from no source: pets with « Die for You ou Loyauté de Vapi » will not absorb it for you.",
     "BOSS_DEVOUR_LIFE_POWER.title":  "Devour Life",

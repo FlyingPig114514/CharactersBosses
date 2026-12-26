@@ -13988,3 +13988,6 @@ Chronological action log.
 | 2026-12-26 19:48 | edit | `src/Hooks/Core/BossIntentBuilder.cs` | ok | 0 |
 | 2026-12-26 19:49 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-26 19:49 | write | `.tmp/prepend-changenote-1692.py` | ok | 0 |
+| 2026-12-26 20:50 | write | `.tmp/fix-special-name-duplication.py` | ok | 0 |
+| 2026-12-26 20:50 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-26 20:50 | write | `.tmp/prepend-changenote-1693.py` | ok | 0 |

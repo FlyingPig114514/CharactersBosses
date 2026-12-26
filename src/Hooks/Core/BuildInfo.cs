@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1692 / 2026-12-26（用户）：塔罗愚开出死神形态（ReaperFormPower）后，攻击牌伤害预览的段数翻倍（每段伤害同时施加等量灾厄 ⇒ 攻势总量 ×2）";
+    public const string Tag = "v0.2.1693 / 2026-12-26（用户截图）：powers.json 里两条说明正文重复写了能力名（群情激奋的恐惧版 / 虚空之唤的普通版）⇒ 删掉首行（17 语言）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
