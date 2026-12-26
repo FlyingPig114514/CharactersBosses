@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "Pael’in Ordusu",
+    "PAELS_LEGION_COLLECTIBLE.description":  "Her turda bir karttan ilk kez [gold]Blok[/gold] elde ettiğinde bu miktarı ikiye katla.",
     "OSTIE_COLLECTIBLE.title":  "Osti",
-    "OSTIE_COLLECTIBLE.description":  "[gold]Çağır[/gold] {Summon}.\nTurunun başında [gold]Çağır[/gold] {Unbound}.\nTurunun başında eline 1 [gold]Yarıcı Bakış[/gold] ekle.",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Çağır[/gold] {Summon:diff()}.\nTurunun başında [gold]Çağır[/gold] {Unbound:diff()}.\nTurunun başında eline 1 [gold]Yarıcı Bakış[/gold] ekle.",
     "WAPPY_COLLECTIBLE.title":  "Vupi",
     "WAPPY_COLLECTIBLE.description":  "30/30 bir Vupi [gold]Çağır[/gold].\nZaten bir Vupi'n varsa, bunun yerine onu [gold]dirilt[/gold] ve canını tamamen doldur.",
     "TAROT_FASTING.title":  "Oruç",

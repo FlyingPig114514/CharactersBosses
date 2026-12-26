@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "Legion Paela",
+    "PAELS_LEGION_COLLECTIBLE.description":  "Gdy zyskasz [gold]Blok[/gold] po raz pierwszy w tej turze, podwój liczbę zyskanych pkt. [gold]Bloku[/gold].",
     "OSTIE_COLLECTIBLE.title":  "Kostek",
-    "OSTIE_COLLECTIBLE.description":  "[gold]Przywołaj[/gold] {Summon}.\nNa początku swojej tury [gold]Przywołaj[/gold] {Unbound}.\nNa początku swojej tury dodaj 1 kartę [gold]Ogarniające spojrzenie[/gold] do ręki.",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Przywołaj[/gold] {Summon:diff()}.\nNa początku swojej tury [gold]Przywołaj[/gold] {Unbound:diff()}.\nNa początku swojej tury dodaj 1 kartę [gold]Ogarniające spojrzenie[/gold] do ręki.",
     "WAPPY_COLLECTIBLE.title":  "Glutek",
     "WAPPY_COLLECTIBLE.description":  "[gold]Przywołaj[/gold] Glutka 30/30.\nJeżeli masz już Glutka, zamiast tego [gold]wskrześ[/gold] go i przywróć mu pełne życie.",
     "TAROT_FASTING.title":  "Post",

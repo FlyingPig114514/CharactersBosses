@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "パエルの肉兵",
+    "PAELS_LEGION_COLLECTIBLE.description":  "毎ターン、最初にカードから[gold]ブロック[/gold]を得る時、その値が2倍になる。",
     "OSTIE_COLLECTIBLE.title":  "オスティ",
-    "OSTIE_COLLECTIBLE.description":  "[gold]召喚[/gold] {Summon}。\nターン開始時、[gold]召喚[/gold] {Unbound}。\nターン開始時、[gold]索敵の眼差し[/gold]1枚を手札に加える。",
+    "OSTIE_COLLECTIBLE.description":  "[gold]召喚[/gold] {Summon:diff()}。\nターン開始時、[gold]召喚[/gold] {Unbound:diff()}。\nターン開始時、[gold]索敵の眼差し[/gold]1枚を手札に加える。",
     "WAPPY_COLLECTIBLE.title":  "ワッピー",
     "WAPPY_COLLECTIBLE.description":  "30/30のワッピーを[gold]召喚[/gold]する。\nすでにワッピーがいる場合、代わりにそれを[gold]復活[/gold]させ、HPを全回復する。",
     "TAROT_FASTING.title":  "断食",

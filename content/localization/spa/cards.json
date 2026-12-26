@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "Legión de Pael",
+    "PAELS_LEGION_COLLECTIBLE.description":  "La primera vez que ganes [gold]Bloqueo[/gold] mediante una carta cada turno, duplica la cantidad obtenida.",
     "OSTIE_COLLECTIBLE.title":  "Nudillos",
-    "OSTIE_COLLECTIBLE.description":  "[gold]Vincula[/gold] {Summon}.\nAl inicio de tu turno, [gold]Vincula[/gold] {Unbound}.\nAl inicio de tu turno, añade 1 [gold]Barrido ocular[/gold] a tu mano.",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Vincula[/gold] {Summon:diff()}.\nAl inicio de tu turno, [gold]Vincula[/gold] {Unbound:diff()}.\nAl inicio de tu turno, añade 1 [gold]Barrido ocular[/gold] a tu mano.",
     "WAPPY_COLLECTIBLE.title":  "Wuppy",
     "WAPPY_COLLECTIBLE.description":  "[gold]Vincula[/gold] un Wuppy de 30/30.\nSi ya tienes un Wuppy, en su lugar [gold]revívelo[/gold] y restaura todos sus PV.",
     "TAROT_FASTING.title":  "Ayuno",

@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "Pael's Legion",
+    "PAELS_LEGION_COLLECTIBLE.description":  "ครั้งแรกที่คุณได้รับ[gold]บล็อก[/gold]จากการ์ดในแต่ละเทิร์น จะได้รับเป็น 2 เท่า",
     "OSTIE_COLLECTIBLE.title":  "น้าผี",
-    "OSTIE_COLLECTIBLE.description":  "[gold]อัญเชิญ[/gold] {Summon}\nเมื่อเริ่มเทิร์นของคุณ [gold]อัญเชิญ[/gold] {Unbound}\nเมื่อเริ่มเทิร์นของคุณ เพิ่ม [gold]กวาดสายตา[/gold] 1 ใบลงในมือ",
+    "OSTIE_COLLECTIBLE.description":  "[gold]อัญเชิญ[/gold] {Summon:diff()}\nเมื่อเริ่มเทิร์นของคุณ [gold]อัญเชิญ[/gold] {Unbound:diff()}\nเมื่อเริ่มเทิร์นของคุณ เพิ่ม [gold]กวาดสายตา[/gold] 1 ใบลงในมือ",
     "WAPPY_COLLECTIBLE.title":  "Wuppy",
     "WAPPY_COLLECTIBLE.description":  "[gold]อัญเชิญ[/gold] Wuppy 30/30\nหากคุณมี Wuppy อยู่แล้ว ให้[gold]ชุบชีวิต[/gold]และฟื้นฟู HP ทั้งหมด",
     "TAROT_FASTING.title":  "การอดอาหาร",

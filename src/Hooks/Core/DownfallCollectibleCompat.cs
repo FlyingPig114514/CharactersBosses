@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -417,6 +417,12 @@ public static class DownfallCollectibleCompat
     {
         // ★★★ v0.2.1638：本场死掉的**敌方**奥斯提 / 瓦皮各掉一张藏品（同一只死多次也只掉一张）
 #if STS2_113
+        // ★ v0.2.1647：本场出现过「佩尔的士兵」且**确实打死了我们的 Boss** ⇒ 补一张它的藏品
+        if (_paelSeen)
+        {
+            if (Defeated.Count > 0) _petDrops.Add("PAEL");
+            _paelSeen = false;
+        }
         if (_petDrops.Count > 0)
         {
             try
@@ -425,8 +431,12 @@ public static class DownfallCollectibleCompat
                 {
                     foreach (var kind in _petDrops)
                     {
+                        // ★ v0.2.1647：「佩尔的士兵」只在**我们自己的 Boss 确实被打死**这一场掉
+                        //   （本场只是出现过它、但 Boss 没死 ⇒ 不掉）。
+                        if (kind == "PAEL" && Defeated.Count == 0) continue;
                         Type? cardType = kind == "OSTY" ? typeof(CharacterBosses.Cards.OstieCollectible)
                                       : kind == "WUPPY" ? typeof(CharacterBosses.Cards.WappyCollectible)
+                                      : kind == "PAEL" ? typeof(CharacterBosses.Cards.PaelsLegionCollectible)
                                       : null;
                         if (cardType == null) continue;
                         foreach (var creature in room.CombatState.PlayerCreatures.ToArray())
@@ -837,6 +847,20 @@ public static class DownfallCollectibleCompat
 
     private static readonly HashSet<int> _petDeathHooked = new();
 
+    /// <summary>v0.2.1647：本场是否见过敌方的「佩尔的士兵」（`PaelsLegion`）——用来决定掉不掉那张藏品。</summary>
+    private static bool _paelSeen;
+
+    private static void NotePaelsLegionSeen(string typeName)
+    {
+        try
+        {
+            if (_paelSeen) return;
+            _paelSeen = true;
+            Logger.Log($"[CharBoss] 收藏家藏品：本场出现「佩尔的士兵」（{typeName}）⇒ 若带它的 Boss 被打死，结算时掉那张藏品");
+        }
+        catch { /* 忽略 */ }
+    }
+
     /// <summary>v0.2.1638：敌方奥斯提 / 瓦皮死掉 ⇒ 记下来（结算时给收藏家一张藏品）。</summary>
     internal static void NoteEnemyPetDied(string kind)
     {
@@ -864,8 +888,17 @@ public static class DownfallCollectibleCompat
                 string kind = t.IndexOf("Osty", StringComparison.OrdinalIgnoreCase) >= 0 ? "OSTY"
                             : (t.IndexOf("Wuppy", StringComparison.OrdinalIgnoreCase) >= 0
                                || t.IndexOf("Wappy", StringComparison.OrdinalIgnoreCase) >= 0) ? "WUPPY"
+                            : t.IndexOf("PaelsLegion", StringComparison.OrdinalIgnoreCase) >= 0 ? "PAEL"
                             : string.Empty;
                 if (kind.Length == 0) continue;
+
+                // ★ v0.2.1647（用户 2026-12-26）：佩尔的士兵**不掉自己的藏品**，掉的是「有它的 Boss 被打死」
+                //   ⇒ 这里只记「本场出现过」，死亡监听由 Boss 那边记进 `Defeated`。
+                if (kind == "PAEL")
+                {
+                    NotePaelsLegionSeen(t);
+                    continue;
+                }
                 int id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(c);
                 if (!_petDeathHooked.Add(id)) continue;
                 string captured = kind;

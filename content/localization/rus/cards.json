@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "Легион Паэля",
+    "PAELS_LEGION_COLLECTIBLE.description":  "[gold]Защита[/gold], получаемая от карты первый раз за ход, удваивается.",
     "OSTIE_COLLECTIBLE.title":  "Костя",
-    "OSTIE_COLLECTIBLE.description":  "[gold]Призывает[/gold] {Summon}.\nВ начале вашего хода [gold]призывает[/gold] {Unbound}.\nВ начале вашего хода добавьте 1 карту [gold]Всевидящее око[/gold] в руку.",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Призывает[/gold] {Summon:diff()}.\nВ начале вашего хода [gold]призывает[/gold] {Unbound:diff()}.\nВ начале вашего хода добавьте 1 карту [gold]Всевидящее око[/gold] в руку.",
     "WAPPY_COLLECTIBLE.title":  "Вопс",
     "WAPPY_COLLECTIBLE.description":  "[gold]Призывает[/gold] Вопса 30/30.\nЕсли Вопс уже есть, вместо этого [gold]воскресите[/gold] его и восстановите всё здоровье.",
     "TAROT_FASTING.title":  "Пост",

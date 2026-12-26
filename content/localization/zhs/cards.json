@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "佩尔的士兵",
+    "PAELS_LEGION_COLLECTIBLE.description":  "翻倍你每回合第一次从卡牌中获得的[gold]格挡[/gold]。",
     "OSTIE_COLLECTIBLE.title":  "奥斯提",
-    "OSTIE_COLLECTIBLE.description":  "[gold]召唤[/gold]{Summon}。\n在你的回合开始时，[gold]召唤[/gold]{Unbound}。\n在你的回合开始时，将1张[gold]扫荡凝视[/gold]加入你的手牌。",
+    "OSTIE_COLLECTIBLE.description":  "[gold]召唤[/gold]{Summon:diff()}。\n在你的回合开始时，[gold]召唤[/gold]{Unbound:diff()}。\n在你的回合开始时，将1张[gold]扫荡凝视[/gold]加入你的手牌。",
     "WAPPY_COLLECTIBLE.title":  "瓦皮",
     "WAPPY_COLLECTIBLE.description":  "[gold]召唤[/gold]一只30/30的瓦皮。\n若你已有瓦皮，改为将其[gold]复活[/gold]并恢复其全部生命值。",
     "TAROT_FASTING.title":  "斋戒",

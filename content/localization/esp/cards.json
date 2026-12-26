@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "Legión de Pael",
+    "PAELS_LEGION_COLLECTIBLE.description":  "La primera vez que obtengas [gold]bloqueo[/gold] de una carta en cada turno, se duplica la cantidad obtenida.",
     "OSTIE_COLLECTIBLE.title":  "Puro Hueso",
-    "OSTIE_COLLECTIBLE.description":  "Aplica [gold]invocación[/gold] {Summon}.\nAl inicio de tu turno, aplica [gold]invocación[/gold] {Unbound}.\nAl inicio de tu turno, agrega 1 [gold]Mirada amenazante[/gold] a tu mano.",
+    "OSTIE_COLLECTIBLE.description":  "Aplica [gold]invocación[/gold] {Summon:diff()}.\nAl inicio de tu turno, aplica [gold]invocación[/gold] {Unbound:diff()}.\nAl inicio de tu turno, agrega 1 [gold]Mirada amenazante[/gold] a tu mano.",
     "WAPPY_COLLECTIBLE.title":  "Camakrilito",
     "WAPPY_COLLECTIBLE.description":  "Aplica [gold]invocación[/gold] de un Camakrilito 30/30.\nSi ya tienes uno, en su lugar [gold]revívelo[/gold] y restaura toda su vida.",
     "TAROT_FASTING.title":  "Ayuno",

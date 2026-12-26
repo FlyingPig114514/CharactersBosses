@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "Pael's Legion",
+    "PAELS_LEGION_COLLECTIBLE.description":  "The first time you gain [gold]Block[/gold] from a card each turn, double the amount gained.",
     "OSTIE_COLLECTIBLE.title":  "Osty",
-    "OSTIE_COLLECTIBLE.description":  "[gold]Summon[/gold] {Summon}.\nAt the start of your turn, [gold]Summon[/gold] {Unbound}.\nAt the start of your turn, add 1 [gold]Sweeping Gaze[/gold] to your hand.",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Summon[/gold] {Summon:diff()}.\nAt the start of your turn, [gold]Summon[/gold] {Unbound:diff()}.\nAt the start of your turn, add 1 [gold]Sweeping Gaze[/gold] to your hand.",
     "WAPPY_COLLECTIBLE.title":  "Wappy",
     "WAPPY_COLLECTIBLE.description":  "[gold]Summon[/gold] a 30/30 Wappy.\nIf you already have Wappy, instead [gold]revive[/gold] it and restore its HP to full.",
     "TAROT_FASTING.title":  "Fasting",

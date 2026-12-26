@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "Legione di Pael",
+    "PAELS_LEGION_COLLECTIBLE.description":  "La prima volta che ottieni [gold]Blocco[/gold] da una carta in ogni turno, raddoppi la quantità ottenuta.",
     "OSTIE_COLLECTIBLE.title":  "Osty",
-    "OSTIE_COLLECTIBLE.description":  "[gold]Invocazione[/gold]: {Summon}.\nAll'inizio del tuo turno, [gold]Invocazione[/gold]: {Unbound}.\nAll'inizio del tuo turno, aggiungi 1 [gold]Sguardo Minaccioso[/gold] alla tua mano.",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Invocazione[/gold]: {Summon:diff()}.\nAll'inizio del tuo turno, [gold]Invocazione[/gold]: {Unbound:diff()}.\nAll'inizio del tuo turno, aggiungi 1 [gold]Sguardo Minaccioso[/gold] alla tua mano.",
     "WAPPY_COLLECTIBLE.title":  "Wuppy",
     "WAPPY_COLLECTIBLE.description":  "[gold]Invocazione[/gold] di un Wuppy 30/30.\nSe hai già un Wuppy, invece [gold]rianimalo[/gold] e ripristina tutti i suoi PS.",
     "TAROT_FASTING.title":  "Digiuno",

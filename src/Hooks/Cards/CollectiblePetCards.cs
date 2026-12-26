@@ -74,7 +74,10 @@ internal static class CollectiblePetArt
     private static readonly HashSet<Type> _officiallyAdded = new();
     private static bool _officialLogged;
 
-    private static readonly Type[] OurCardTypes = { typeof(OstieCollectible), typeof(WappyCollectible) };
+    private static readonly Type[] OurCardTypes =
+    {
+        typeof(OstieCollectible), typeof(WappyCollectible), typeof(PaelsLegionCollectible),
+    };
 
     /// <summary>
     /// ★★★ v0.2.1641（用户 2026-12-25「没在衍生里看到它们」）：**走官方接口把两张藏品挂进「衍生」池**
@@ -176,7 +179,7 @@ internal static class CollectiblePetArt
             fCards.SetValue(pool, merged);
             try { fIds?.SetValue(pool, null); } catch { /* 让它自己重算 */ }
             _poolRegistered = true;
-            Logger.Log($"[CharBoss] 藏品卡池：已把 {need.Count} 张新藏品（奥斯提 / 瓦皮）手动补进「衍生」池" +
+            Logger.Log($"[CharBoss] 藏品卡池：已把 {need.Count} 张新藏品（奥斯提 / 瓦皮 / 佩尔的士兵）手动补进「衍生」池" +
                        $"（成员 {cur.Count} → {merged.Length}）");
         }
         catch (Exception e)
@@ -209,6 +212,7 @@ internal static class CollectiblePetArt
             {
                 try { ids.Add(ModelDb.GetId(x)); } catch { /* 忽略 */ }
             }
+            int want = OurCardTypes.Length;
             if (list != null)
             {
                 foreach (var o in list)
@@ -225,8 +229,8 @@ internal static class CollectiblePetArt
                     if (o is ModelId id && ids.Contains(id)) inUnlocked++;
                 }
             }
-            Logger.Log($"[CharBoss] 藏品卡池：图鉴列的牌共 {total} 张，其中我们的藏品 {inList}/2（已解锁表 {inUnlocked}/2）" +
-                       $" ⇒ {(inList == 2 ? "「衍生」页应能看到奥斯提 / 瓦皮" : "★ 还是缺 —— 看上面的登记日志")}");
+            Logger.Log($"[CharBoss] 藏品卡池：图鉴列的牌共 {total} 张，其中我们的藏品 {inList}/{want}（已解锁表 {inUnlocked}/{want}）" +
+                       $" ⇒ {(inList == want ? "「衍生」页应能看到它们" : "★ 还是缺 —— 看上面的登记日志")}");
         }
         catch (Exception e)
         {
@@ -312,7 +316,15 @@ public sealed class WappyCollectible : CardModel
 
     protected override void OnUpgrade()
     {
-        // 3 费 → 2 费：`CardEnergyCost._base` 是私有的，只能反射改（改完刷一次面板）
+        // 3 费 → 2 费。★ v0.2.1646：走官方 `CardEnergyCost.UpgradeBy(-1)` —— 它会置 `WasJustUpgraded`，
+        //   图鉴「显示升级版」时耗能才会像原版那样标绿。上一版是反射硬改私有 `_base`，
+        //   数值对、但那个标志没置 ⇒ 卡面上看不出耗能被升级降过。
+        try
+        {
+            EnergyCost.UpgradeBy(-1);
+            return;
+        }
+        catch { /* 走下面的兜底 */ }
         try
         {
             var f = typeof(CardEnergyCost).GetField("_base",
@@ -394,6 +406,61 @@ public sealed class WappyCollectible : CardModel
                    || t.Contains("Wappy", StringComparison.OrdinalIgnoreCase);
         }
         catch { return false; }
+    }
+}
+
+/// <summary>
+/// **佩尔的士兵 · 藏品**（2 费 · 能力 · 衍生，升级 1 费）：虚无。
+/// 效果 = 原版「坚定不移」(`Unmovable`)：翻倍你每回合第一次从卡牌中获得的格挡。
+///
+/// ★★★ v0.2.1647（用户 2026-12-26）：
+///   「给佩尔的士兵也加上，其藏品的效果和坚定不移相同，但是多了一条虚无；
+///     只在**有佩尔的士兵的** boss 死亡时掉落」。
+///   ⇒ 掉落在 `Core.DownfallCollectibleCompat`：本场若出现过敌方的「佩尔的士兵」（`PaelsLegion`），
+///     并且确实打死了我们的 Boss，结算时给收藏家这张牌。
+///   关键词照藏品统一规则：能力牌只带**虚无**（不加消耗）。
+/// </summary>
+public sealed class PaelsLegionCollectible : CardModel
+{
+    public override string PortraitPath => CollectiblePetArt.ExistingOrMissing(CollectiblePetArt.OstyPng);
+    protected override string PortraitPngPath => CollectiblePetArt.ExistingOrMissing(CollectiblePetArt.OstyPng);
+    public override CardPoolModel Pool { get { CollectiblePetArt.EnsureInTokenPool(); return CollectiblePetArt.TokenPool()!; } }
+
+    public PaelsLegionCollectible() : base(2, CardType.Power, CardRarity.Token, TargetType.Self) { }
+
+    /// <summary>能力牌：只有**虚无**（和另两张宠物藏品一致）。</summary>
+    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Ethereal };
+
+    protected override void OnUpgrade()
+    {
+        // 2 费 → 1 费（和原版「坚定不移」一样），走官方接口才会置 WasJustUpgraded
+        try { EnergyCost.UpgradeBy(-1); }
+        catch { try { EnergyCost.SetThisCombat(1, true); } catch { /* 忽略 */ } }
+    }
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        try
+        {
+            var owner = Owner;
+            var me = owner?.Creature;
+            if (owner == null || me == null) return;
+
+            // 和原版 `Unmovable.OnPlay` 一字不差（VFX / 受击动画 / 能力本体）
+            try
+            {
+                MegaCrit.Sts2.Core.Nodes.Vfx.NPowerUpVfx.CreateNormal(me);
+                await CreatureCmd.TriggerAnim(me, "PowerUp", owner.Character.PowerUpAnimDelay);
+            }
+            catch { /* 纯表现 */ }
+
+            await PowerCmd.Apply<UnmovablePower>(choiceContext, me, 1m, me, this);
+            Logger.Log("[CharBoss] 藏品·佩尔的士兵：已获得「坚定不移」效果（每回合第一次从卡牌获得的格挡翻倍）");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 藏品·佩尔的士兵 打出失败: " + e.Message);
+        }
     }
 }
 #endif

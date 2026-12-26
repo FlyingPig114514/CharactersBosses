@@ -1,6 +1,8 @@
 {
+    "PAELS_LEGION_COLLECTIBLE.title":  "Legião de Pael",
+    "PAELS_LEGION_COLLECTIBLE.description":  "Na primeira vez que você receber [gold]Proteção[/gold] de uma carta a cada turno, dobre a quantidade recebida.",
     "OSTIE_COLLECTIBLE.title":  "Ostheo",
-    "OSTIE_COLLECTIBLE.description":  "[gold]Vincule[/gold] {Summon}.\nNo início do seu turno, [gold]Vincule[/gold] {Unbound}.\nNo início do seu turno, adicione 1 [gold]Varredura Ocular[/gold] à sua mão.",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Vincule[/gold] {Summon:diff()}.\nNo início do seu turno, [gold]Vincule[/gold] {Unbound:diff()}.\nNo início do seu turno, adicione 1 [gold]Varredura Ocular[/gold] à sua mão.",
     "WAPPY_COLLECTIBLE.title":  "Guppi",
     "WAPPY_COLLECTIBLE.description":  "[gold]Vincule[/gold] um Guppi 30/30.\nSe você já tiver um Guppi, em vez disso [gold]reviva-o[/gold] e restaure todo o PV dele.",
     "TAROT_FASTING.title":  "Jejum",
