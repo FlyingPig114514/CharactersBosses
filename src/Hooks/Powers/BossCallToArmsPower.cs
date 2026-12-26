@@ -47,7 +47,22 @@ public sealed class BossCallToArmsPower : PowerModel
     /// 补丁 `MinionSummonPatch` 与规划器 `BossScriptPlanner` 都读同一个 <see cref="MinionCapNow"/>，
     /// 所以「预告会召唤的回合」与「真的召唤」永远一致。
     /// </summary>
-    internal static int MinionCapNow => Core.DreadMode.IsActive ? 1 : MinionCap;
+    internal static int MinionCapNow
+    {
+        get
+        {
+            // ★★ v0.2.1675（用户 2026-12-26：「仆从储怎么不招仆从？」）：
+            //   **斗蛐蛐里按普通模式的上限（2）算**。v0.2.1656 让斗蛐蛐的对局一律按恐惧模式跑
+            //   （恐惧版剧本 / 恐惧版特殊效果 / 恐惧升级），于是这里的恐惧上限（1）也跟着生效
+            //   ⇒ 他整场只能召出一只仆从、后面的「仆从俯冲 / 仆从捐躯」全都只结算原版效果
+            //   （日志：`打出 MINION_DIVE_BOMB 但场上已有 1 只仆从（上限 1；恐惧模式上限=1、普通=2）⇒ 不召唤`）
+            //   ⇒ 玩家看到的就是「怎么不招仆从了」。斗蛐蛐本来就没有真人玩家、也不吃恐惧那套削弱，
+            //   所以这里回到普通上限。
+            try { if (Core.CricketDuelCompat.InDuel) return MinionCap; }
+            catch { /* 忽略 */ }
+            return Core.DreadMode.IsActive ? 1 : MinionCap;
+        }
+    }
 
     private int _logs;
 

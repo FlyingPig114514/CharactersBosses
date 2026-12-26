@@ -107,6 +107,36 @@ public abstract class BossMinionMonster : MonsterModel
         catch { return 0; }
     }
 
+    /// <summary>
+    /// ★ v0.2.1675（用户 2026-12-26：「让无厌沙虫优先吃他的仆从（1次只吃1个单位）」）：
+    /// 当前还活着的**一只**仆从（按 CombatId 最小的那只 —— 确定性，两端/多次调用拿到同一只）。
+    /// 没有就返回 null。也用于「沙虫吃谁」这种要**一只一只**结算的场合。
+    /// </summary>
+    public static Creature? FirstAlive(CharBossMonster? summoner)
+    {
+        try
+        {
+            if (summoner == null) return null;
+            var combat = summoner.CombatState;
+            if (combat == null) return null;
+            Creature? best = null;
+            long bestId = long.MaxValue;
+            var all = combat.Creatures;
+            if (all == null) return null;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var c = all[i];
+                if (c == null) continue;
+                if (c.Monster is not BossMinionMonster) continue;
+                if (!c.IsAlive || c.IsDead) continue;
+                long id = c.CombatId ?? long.MaxValue;
+                if (best == null || id < bestId) { best = c; bestId = id; }
+            }
+            return best;
+        }
+        catch { return null; }
+    }
+
     /// <summary>储君死亡时把它的仆从一起清掉（用户：只有储君死了才会连带死）。</summary>
     internal static async Task KillAllOf(CharBossMonster summoner)
     {
@@ -323,6 +353,17 @@ public abstract class BossMinionMonster : MonsterModel
     {
         try
         {
+            // ★★ v0.2.1675（用户 2026-12-26：「保证招出来的仆从是他那一边的，会打沙虫」）：
+            //   **竞技场 / 斗蛐蛐里没有真人玩家** ⇒ 下面那条 `HittableEnemies` 里带 `.Player != null`
+            //   的兜底永远挑不出东西 ⇒ 目标 null ⇒ 仆从一次都没打过人
+            //   （日志实证：`打击仆从出手：目标 null，6 点`）。
+            //   竞技场里目标改成「**储君对面那一只**」（斗蛐蛐按左右两边、斗兽场按克隆方）。
+            if (Core.ArenaCompat.NoRealPlayers && Summoner != null)
+            {
+                var arenaOpp = Core.ArenaCompat.OpponentOf(Summoner);
+                if (arenaOpp != null && arenaOpp.IsAlive) return arenaOpp;
+            }
+
             var target = Summoner != null ? Core.BossLockOn.TargetFor(Summoner)?.Creature : null;
             if (target != null && target.IsAlive) return target;
             var combat = CombatState;
