@@ -72,6 +72,10 @@ internal static class BossPowerIcons
         try
         {
             if (power is GoForTheEyesAimPower) return "res://CharacterBosses/images/powers/go_for_the_eyes.png";
+            // v0.2.1638：藏品「奥斯提」给的 buff —— 图标就用原版遗物「无界命匣」那张
+#if STS2_113
+            if (power is PhylacteryUnboundPower) return "res://CharacterBosses/images/icons/phylactery_unbound.png";
+#endif
 #if STS2_111
         // Ω观「不惧妖邪」的预示 buff（用户 2026-11-16：用 1 代崩坠那个 buff 的图标）
         if (power is Powers.WatcherFearNoEvilAimPower) return "res://CharacterBosses/images/powers/watcher_fear_no_evil.png";
