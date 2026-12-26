@@ -83,13 +83,24 @@ internal static class ArenaCompat
     ///   所以现在：**是**就按战斗记住；**不是**则最多每 0.3 秒重算一次，
     ///   并把前几次「为什么不是」打进日志（`AutoMode=… 克隆方=… 怪物=…`）。
     /// </summary>
+    /// <summary>
+    /// ★★ v0.2.1653：**这一场是哪一个「怪物互殴」模式**。
+    /// 斗兽场（mvm）与斗蛐蛐（CricketFight）是**两个不同的模组**，判据也完全不同 ——
+    /// 上面那张「半场站位」表、回合顺序接管、看台遗物那几条都是**斗兽场独占**的，
+    /// 不能因为斗蛐蛐里 `NoRealPlayers` 也为真就跟着跑（斗蛐蛐自己按 `DuelSide` 摆位置）。
+    /// </summary>
+    internal static bool ColosseumArena { get; private set; }
+
+    /// <summary>★ v0.2.1653：这一场是**斗蛐蛐**的对局（`CricketFight.Api.CricketApi.IsActive`）。</summary>
+    internal static bool CricketArena { get; private set; }
+
     public static bool NoRealPlayers
     {
         get
         {
             try
             {
-                if (!ColosseumCompat.Installed) return false;
+                if (!ColosseumCompat.Installed && !CricketDuelCompat.Installed) return false;
 
                 var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
                 if (combat == null) return false;
@@ -123,25 +134,40 @@ internal static class ArenaCompat
                 //   斗兽场会在玩家身上留 `MVM_*` 标记遗物（启动日志：
                 //   `markers=MVM_CLASSIC_MODE_MARKER,MVM_TARGET_SINGLE_MARKER`），那个从**进局**就在，
                 //   所以拿它当「这是斗兽场的一局」的早期信号。
-                bool arena = markers > 0 || ((auto || clones) && monsters >= 2);
+                bool mvmArena = markers > 0 || ((auto || clones) && monsters >= 2);
+                // ★★ v0.2.1653：斗蛐蛐（CricketFight）里也「没有会行动的真人玩家」——
+                //   它造一个假 Ironclad 玩家并把它藏起来、每回合 `PlayerCmd.EndTurn` 秒掉玩家侧，
+                //   两只斗士都在 `CombatSide.Enemy`（敌我只看它自己的 `DuelSlot`）。
+                //   ⇒ 这里一并算作「怪物互殴」，让下面所有既有分支（目标解析 / 对手解析 / 特殊效果框 /
+                //     飞出牌动画）自动生效；**斗兽场独占**的那几条（回合顺序 / 看台遗物 / 半场站位）
+                //     只在 `mvmArena` 里跑。
+                bool cricketArena = false;
+                try { cricketArena = CricketDuelCompat.Active; } catch { cricketArena = false; }
+                ColosseumArena = mvmArena;
+                CricketArena = cricketArena;
+                bool arena = mvmArena || cricketArena;
 
                 if (arena)
                 {
                     _cachedNoRealPlayers = true;
                     try
                     {
-                        Logger.Log($"[CharBoss] 竞技场模式：斗兽场判据成立（AutoMode={auto} 克隆方非空={clones} 怪物={monsters} 模式标记={markers}）" +
+                        Logger.Log($"[CharBoss] 竞技场模式：{(cricketArena ? "斗蛐蛐（CricketFight）" : "斗兽场（mvm）")}判据成立" +
+                                   $"（AutoMode={auto} 克隆方非空={clones} 怪物={monsters} 模式标记={markers} 斗蛐蛐={cricketArena}）" +
                                    "⇒ 走「怪物互殴」分支（目标解析改吃同场怪物；特殊效果框不再自绘；飞出牌动画打开）");
                         LogArenaFactions(null);
-                        ArenaIntentCost.SelfCheck();       // 意图「费用」纯计算的自检（只算不显示）
-                        // 接管斗兽场的回合顺序：以 `mvsfirst` 为准，不再每回合交换先后
-                        // （否则第 2 回合的后手会紧接着第 3 回合的先手 = 同一只怪连动两次）
-                        try { CharacterBosses.Patches.ColosseumTurnOrderPatch.TryInstall(); } catch { /* 忽略 */ }
-                        // ★ v0.2.1189（用户 2026-12-09：「关掉斗兽场自己给双方的增强或削弱（包括水银沙漏）」）：
-                        //   它按看台玩家的遗物给双方套 buff/debuff 的入口是 `ApplySupportRelicEffects()`
-                        //   （在 `OnVoted` 里、投票之后才跑）⇒ 这里装上就赶得上；`BossFrameTick` 慢车道还会重试。
-                        try { CharacterBosses.Patches.ColosseumNoForcedBuffs.InstallForArena(); } catch { /* 忽略 */ }
-                        try { CharacterBosses.Patches.ColosseumLocCompat.LogOnce(); } catch { /* 忽略 */ }
+                        if (mvmArena)
+                        {
+                            ArenaIntentCost.SelfCheck();       // 意图「费用」纯计算的自检（只算不显示）
+                            // 接管斗兽场的回合顺序：以 `mvsfirst` 为准，不再每回合交换先后
+                            // （否则第 2 回合的后手会紧接着第 3 回合的先手 = 同一只怪连动两次）
+                            try { CharacterBosses.Patches.ColosseumTurnOrderPatch.TryInstall(); } catch { /* 忽略 */ }
+                            // ★ v0.2.1189（用户 2026-12-09：「关掉斗兽场自己给双方的增强或削弱（包括水银沙漏）」）：
+                            //   它按看台玩家的遗物给双方套 buff/debuff 的入口是 `ApplySupportRelicEffects()`
+                            //   （在 `OnVoted` 里、投票之后才跑）⇒ 这里装上就赶得上；`BossFrameTick` 慢车道还会重试。
+                            try { CharacterBosses.Patches.ColosseumNoForcedBuffs.InstallForArena(); } catch { /* 忽略 */ }
+                            try { CharacterBosses.Patches.ColosseumLocCompat.LogOnce(); } catch { /* 忽略 */ }
+                        }
                     }
                     catch { /* 忽略 */ }
                 }
@@ -247,6 +273,14 @@ internal static class ArenaCompat
 
             bool selfClone;
             try { selfClone = IsCloneMonster(self); } catch { selfClone = false; }
+            // ★★ v0.2.1653：斗蛐蛐里没有「克隆方」这个概念 ⇒ 下面 `IsCloneMonster(c) == selfClone`
+            //   会把对面那只也判成同阵营跳过（全员 false）⇒ 集火目标永远找不到。
+            //   这里先问斗蛐蛐「对面是谁」（它那边一般就一只，多个召唤物时按它的排序取第一个）。
+            if (CricketArena)
+            {
+                var fromCricket = CricketDuelCompat.OpponentsOf(self);
+                if (fromCricket.Count > 0) return fromCricket[0];
+            }
 
             Creature? best = null;
             int bestRank = int.MaxValue;
@@ -307,6 +341,13 @@ internal static class ArenaCompat
             var self = boss?.Creature;
             var combat = boss?.CombatState;
             if (self == null || combat == null) return null;
+
+            // ★★ v0.2.1653：斗蛐蛐里直接问它「对面 slot 谁还活着」（见 `CricketDuelCompat`）
+            if (CricketArena)
+            {
+                var fromCricket = CricketDuelCompat.OpponentOf(self);
+                if (fromCricket != null) return fromCricket;
+            }
 
             Creature? best = null;
             foreach (var creature in combat.Creatures)
@@ -405,6 +446,15 @@ internal static class ArenaCompat
         {
             var combat = self?.CombatState;
             if (self == null || combat == null) return list;
+
+            // ★★ v0.2.1653：**斗蛐蛐**里「对手」由它自己的 `CricketArena.HostileTargetsOf` 说了算
+            //   （对面那个 `DuelSlot` 里还活着的成员，蜈蚣段 / 召唤物按它自己的规矩合并）。
+            //   直接问它，比按 `ClonedCreatureIds` 猜准得多。
+            if (CricketArena)
+            {
+                var fromCricket = CricketDuelCompat.OpponentsOf(self);
+                if (fromCricket.Count > 0) return fromCricket;
+            }
 
             bool selfClone = IsCloneMonster(self);
             foreach (var c in combat.Creatures)

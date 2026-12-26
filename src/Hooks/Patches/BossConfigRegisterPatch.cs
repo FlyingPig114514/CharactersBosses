@@ -48,6 +48,12 @@ public static class BossConfigRegisterMainMenuPatch
         try { CharacterBosses.UI.TelemetryConsentPrompt.MaybeAsk(); }
         catch (Exception e) { Logger.Log("[CharBoss] 数据记录询问（补丁）失败（忽略）: " + e.Message); }
 
+        // ★★ v0.2.1653（用户 2026-12-26：「你试着进行一下适配」）：**斗蛐蛐（CricketFight）**的选怪列表
+        //   **在主菜单就登记**（幂等；没装它 / 已登记就立刻早退）。放这里而不是只放帧回调：
+        //   帧回调挂在战斗 UI 节点上（主菜单不跳），而斗蛐蛐一进战斗房就要拿选怪列表。
+        try { Core.CricketDuelCompat.TryInstall(); }
+        catch { /* 纯兼容，失败不影响本体 */ }
+
         // ★ v0.2.587：没装前置 BaseLib 时，用同一个原版弹窗**提醒一次**哪些功能不可用
         //（用户：「改成软依赖，但要在玩家没装 baselib 时警告玩家有的功能不可用」）
         try { CharacterBosses.UI.BaseLibMissingNotice.MaybeWarn(); }

@@ -54,7 +54,9 @@ public static class BossEnemySpreadPatch
             //   「右侧一方的站位与玩家联机时遇到的 boss 站位差不多，但是左右压缩到**战场宽度的一半并靠右**，
             //     然后镜像到左边就是左边 boss 的站位」
             //   ⇒ 竞技场里走单独一套「半场站位」：我们自己这一侧（克隆方=左 / 原版方=右）只占半边。
-            if (Core.ArenaCompat.NoRealPlayers)
+            // ⚠ v0.2.1653：这一条「半场站位」是**斗兽场独占**的（它把两边都塞进敌方侧、按克隆方分阵营）。
+            //   斗蛐蛐有自己的站位（`CricketArena.SpotFor(side)`）⇒ 不能在它那里也套一遍。
+            if (Core.ArenaCompat.ColosseumArena)
             {
                 try { if (SpreadForArena(creatures, ours)) return; }
                 catch (Exception e) { Logger.Log("[CharBoss] 竞技场半场站位失败（退回原逻辑）: " + e.Message); }

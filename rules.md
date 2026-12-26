@@ -77,6 +77,19 @@ public static void Postfix()
   两份实现 DLL 的版本串。
 - 同理：`git push` 前确认要推的提交都在本机、工作区干净；推送后回读 `origin/main` 与 `HEAD` 是否一致。
 
+### 9. Agent 自测只许用「不抢焦点」的通道（不动鼠标、不抢窗口）
+- **优先走进程内通道**：`STS2_MCP`（`http://localhost:15526`，战斗 / 地图 / 奖励 / 主菜单 `menu_select`）、
+  菜单控制（`http://localhost:8081`）与我们的开发控制台通道 —— 它们不抢焦点、也不动鼠标。
+- **看画面**只用 `GetWindowRect` / `GetClientRect` + `PrintWindow(hwnd, hdc, PW_RENDERFULLCONTENT)`：
+  **不抢焦点、不动鼠标**。禁止 `SetForegroundWindow` / `WScript.Shell.AppActivate` 把游戏顶到前台，
+  禁止 `SetCursorPos` / `mouse_event` 真点鼠标，禁止用全屏 `CopyFromScreen` 截图 ——
+  用户在同一台机器上干活，这样做会把鼠标点到他的窗口上去（2026-12-26 实际发生过）。
+- **截不到 / 拿不准就停下来交用户验收**，不许换一种会抢焦点的手段硬来。
+- 真正需要模拟键鼠时（例：开发控制台 `fight <id>` 没有 MCP 等价物）：**先问用户**，
+  并且只在游戏窗口内做，用完立刻收手。
+- **结论只出日志与量化数据**（`mod_log.txt` / `godot.log` / 渲染后的 wav 分析）；
+  画面与手感是否通过由用户拍板。
+
 ## 禁止事项
 
 - 禁止修改 `ModEntry.cs` 的 `Initialize()` 方法和 `Logger` 类
@@ -85,6 +98,7 @@ public static void Postfix()
 - 禁止添加 NuGet 包引用 Harmony（使用游戏自带的 `0Harmony.dll`）
 - 禁止在代码中包含恶意逻辑
 - 禁止将所有 Hook 堆积在单个文件中（必须按功能拆分）
+- 禁止用抢焦点 / 抢鼠标的手段测试（见 §9：`SetForegroundWindow`、`AppActivate`、`SetCursorPos`、`mouse_event`、全屏 `CopyFromScreen`）
 
 ## Hook 分类表
 

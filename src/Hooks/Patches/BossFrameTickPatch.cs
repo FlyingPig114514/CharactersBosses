@@ -1293,6 +1293,10 @@ public static class BossFrameTick
         try { Core.DownfallCollectibleCompat.TryInstall(); } catch { /* 忽略 */ }
             // Ω观的三处接管（欧米伽隔回合触发 / 点穴可被格挡 / 不惧妖邪进平静）：同样幂等、同样要重试
             try { Core.WatcherOmegaMechanics.TryInstall(); } catch { /* 忽略 */ }
+            // ★★ v0.2.1653（用户 2026-12-26：「你试着进行一下适配」）：**斗蛐蛐（CricketFight）**——
+            //   把我们钉死了设计的档位 Boss 登记进它的选怪列表（幂等；没装它 / 已登记就立刻早退）。
+            //   放慢车道的理由同上：它可能比我们晚加载。
+            try { Core.CricketDuelCompat.TryInstall(); } catch { /* 忽略 */ }
             // ★ v0.2.686（用户实测：「怎么tm是愚者，这是观者boss」）：
             //   `BossDefs.Watcher.CharacterType` 是**愚者占位**，靠 `RefreshWatcherCharacterType()` 在运行期换成
             //   真正的观者角色；而那个函数只在 `BossDefValidator` 里**跑一次** —— 那一跑常常**早于**观者 mod
