@@ -168,6 +168,24 @@ internal static class CricketSingleTargetPatch
             if (!Core.CricketDuelCompat.ActiveNow) return;          // 只在斗蛐蛐里
             if (__result == null || __result.Count == 0) return;
             Resolve();
+            // ★★★ v0.2.1660（用户 2026-12-26：「仪式兽 20 的伤害还是打掉瓦皮 40 血……瓦皮不是应该
+            //   不能被索敌吗？」）：**宠物从目标表里剔掉** —— 斗蛐蛐的对手表不筛宠物，
+            //   而宠物（瓦皮）在原版是「替主人扛伤」的，从来不是可选中目标
+            //   （`ShadowPetNotHittablePatch` 就是在 `HittableEnemies` 上摘它们的）。
+            //   不剔的话：横冲直撞（点名算群攻）会「打主人 20（被忠诚转给瓦皮）+ 直接打瓦皮 20」= 40。
+            try
+            {
+                var cleaned = Core.CricketDuelCompat.WithoutPets(__result);
+                if (cleaned != null)
+                {
+                    __result = cleaned;
+                    if (_logs++ < 24)
+                        Logger.Log($"[CharBoss] 斗蛐蛐单体：{SafeName(_attackerProp == null ? null : (_attackerProp.GetValue(__instance) as Creature))} " +
+                                   "这一击的目标里有宠物 ⇒ 已剔掉（宠物只替主人扛伤，不该被索敌）");
+                }
+            }
+            catch { /* 纯兜底 */ }
+            if (__result == null || __result.Count == 0) return;
             var attacker = _attackerProp?.GetValue(__instance) as Creature;
             if (attacker?.Monster == null) return;
 

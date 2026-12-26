@@ -149,6 +149,51 @@ internal static class CricketDuelCompat
     private static PropertyInfo? _rightSlotProp;
 
     /// <summary>
+    /// ★★★ v0.2.1660（用户 2026-12-26：「仪式兽 20 的伤害还是打掉瓦皮 40 血，虽然横冲直撞会被判成群攻，
+    ///   但是瓦皮不是应该不能被索敌吗？」）：
+    /// **这只生物是不是「宠物」（瓦皮 / 我们的影子随从）—— 它们不许被索敌。**
+    ///
+    /// 为什么 40 血：把瓦皮搬回主人那侧之后，`CricketArena.HostileTargetsOf(仪式兽)`（= 右侧**全部**活人）
+    /// 就变成 `[轰击储, 瓦皮]` —— 斗蛐蛐的对手表**不筛宠物**。于是 仪式兽 的「横冲直撞」（我们按用户要求
+    /// 保留成群攻）一发打两个人：打轰击储那 20 被「瓦皮的忠诚」转给瓦皮，**直接打瓦皮那一份再 20**
+    /// ⇒ 瓦皮一共掉 40。
+    /// 原版里瓦皮是「替主人扛伤」的（`WuppysLoyaltyPower.ModifyPreBlockDamageTarget`），**从来不是可选中目标**
+    /// （`ShadowPetNotHittablePatch` 就是在 `HittableEnemies` 上把它们摘掉的）⇒ 斗蛐蛐这条链也得摘。
+    /// </summary>
+    internal static bool IsDuelPet(Creature? creature)
+    {
+        try
+        {
+            if (creature == null) return false;
+            try { if (creature.PetOwner != null) return true; } catch { /* 忽略 */ }
+            try { if (CharacterBosses.Core.BossWuppy.IsBossWuppy(creature)) return true; } catch { /* 忽略 */ }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    /// <summary>把一串目标里的「宠物」剔掉；剔空了就原样返回（绝不制造空列表）。</summary>
+    internal static List<Creature>? WithoutPets(IReadOnlyList<Creature>? source)
+    {
+        try
+        {
+            if (source == null) return null;
+            var keep = new List<Creature>();
+            bool dropped = false;
+            for (int i = 0; i < source.Count; i++)
+            {
+                var c = source[i];
+                if (c == null) continue;
+                if (IsDuelPet(c)) { dropped = true; continue; }
+                keep.Add(c);
+            }
+            if (!dropped) return null;          // 没剔到东西 ⇒ 让调用方保持原表
+            return keep.Count > 0 ? keep : null;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
     /// ★ v0.2.1659：**此刻正在出手的那只怪** —— 斗蛐蛐自己的 `CricketArena.IsPerforming(creature)`
     /// （它在每一招前后 `MarkPerforming`）。斗兽场有 `CurrentActorId`，斗蛐蛐没有 ⇒ `ArenaCompat.CurrentActor`
     /// 在斗蛐蛐里走这条。
@@ -421,6 +466,10 @@ internal static class CricketDuelCompat
             {
                 if (item is Creature c) list.Add(c);
             }
+            // ★ v0.2.1660：**宠物不算对手**（斗蛐蛐自己的对手表不筛宠物 ⇒ 瓦皮会被当成可索敌目标，
+            //   见 `IsDuelPet` 的注释：仪式兽的群攻一发打掉瓦皮 40 血就是这么来的）。
+            var cleaned = WithoutPets(list);
+            if (cleaned != null) return cleaned;
         }
         catch { /* 忽略 */ }
         return list;
