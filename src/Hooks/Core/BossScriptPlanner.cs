@@ -979,9 +979,7 @@ public static class BossScriptPlanner
                     //   别的故障 Boss（状态机 / 能力机 / 电球机）也打全息影像，但它们没有这条特殊效果 ⇒
                     //   以前这里无条件 +1 ⇒ 意图里后面的攻击凭空高 1 点（`StrengthGainOf` 里本来就自查了，
                     //   这里漏了同一道闸门）。
-                    bool hasOneForAll = false;
-                    try { hasOneForAll = boss?.Creature?.GetPower<Powers.BossAllForOnePower>() != null; }
-                    catch { hasOneForAll = false; }
+                    bool hasOneForAll = BossDamagePredictor.HasOneForAll(boss);
                     int returnStrength = hasOneForAll
                         ? BossDamagePredictor.DiscardReturnStrengthOf(card, boss)
                         : 0;

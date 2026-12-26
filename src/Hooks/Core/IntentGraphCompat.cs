@@ -1847,6 +1847,12 @@ internal static partial class IntentGraphCompat
 
         // ★ v0.2.1444：图里的「钙化」推演值先清一次（上一次调用万一中途抛异常也不会漏下来）
         BossDamagePredictor.VirtualCalcifyBonus = 0;
+        // ★★ v0.2.1652：这一格的**虚弱推演值**（上一回合结束时还留在手里的「疑虑」给的）与
+        //   **状态牌张数推演值**（散射炮的段数）—— 两个都由 `ComputeTurnBuffs` 按剧本推。
+        try { BossDamagePredictor.SimulatedSelfWeak = buffs?.Weak ?? 0; }
+        catch { BossDamagePredictor.SimulatedSelfWeak = 0; }
+        try { BossIntentBuilder.StatusCardsOverride = buffs?.StatusCards ?? -1; }
+        catch { BossIntentBuilder.StatusCardsOverride = -1; }
         // ★ v0.2.1446：图构建期间，`IntentsFor` 不许再从 `boss.Plan` 里数「猛晃」的奥斯提攻击次数
         //   （图里自己按剧本顺序数过一遍了，双算会让段数多 1）。
         BossIntentBuilder.InGraphBuild = true;
@@ -2567,6 +2573,9 @@ internal static partial class IntentGraphCompat
         }
         // ★ v0.2.1444：推演值用完必须清掉（否则实战预览会跟着多吃一份钙化 / 雷霆）
         BossDamagePredictor.VirtualCalcifyBonus = 0;
+        // ★★ v0.2.1652：虚弱推演值 / 状态牌推演值同样必须清掉（否则实战预览会白吃一层虚弱 / 数错段数）
+        BossDamagePredictor.SimulatedSelfWeak = 0;
+        BossIntentBuilder.StatusCardsOverride = -1;
         if (orbSim != null) orbSim.VirtualThunder = 0;
         BossIntentBuilder.InGraphBuild = false;      // ★ v0.2.1446
         return specs;
@@ -3280,6 +3289,25 @@ internal static partial class IntentGraphCompat
         /// 本回合的 `boss.Plan`，后续回合两样都不满足）。
         /// </summary>
         internal int Lethality;
+
+        /// <summary>
+        /// ★★ v0.2.1652（用户 2026-12-26：「状态机里的第四回合和它实际的第四回合不一样（散射炮的伤害）」
+        ///   +「散射炮前一回合固定疑虑，把这个虚弱算上」）：
+        /// **她这一回合开始时带着几层虚弱**（0 = 没有）。来源只有一个：上一回合**打完牌之后手里还留着**
+        /// 「疑虑」（`Doubt`，Unplayable 诅咒）⇒ 原版 `Doubt.OnTurnEndInHand` 给她自己挂 1 层
+        /// （`SkipNextDurationTick = true` ⇒ 正好盖住这一回合），她的攻击每段 ×0.75。
+        /// 由 `Aggregate` 经 `BossDamagePredictor.SimulatedSelfWeak` 乘进伤害（见 `Core.WeakLookahead`）。
+        /// </summary>
+        internal int Weak;
+
+        /// <summary>
+        /// ★★ v0.2.1652：**她这一回合开始时牌堆里有几张状态牌**（含「此刻」现场已有的那张底）——
+        /// 散射炮（`FLAK_CANNON`）的段数。状态牌是**跨回合攒的**（强撑 2 / 超频 1 / 内核加速 1 /
+        /// 高速脱离 1 / 污秽攻击 1 / 洗牌时大抱抱塞的煤灰 1），而**打完散射炮会把它们全部消耗掉**。
+        /// 图里以前只数「现场 + 本回合新生成的」⇒ 状态机 T4 数成 4，实战是 8。
+        /// `-1` = 推不出来（照现场数）。
+        /// </summary>
+        internal int StatusCards = -1;
     }
 
     /// <summary>这张牌会给多少层 <paramref name="powerType"/>（读牌面的 `PowerVar&lt;T&gt;`，读不到 0）。</summary>
@@ -3326,6 +3354,12 @@ internal static partial class IntentGraphCompat
             int calcify = 0, accuracy = 0, phantom = 0, thunder = 0, smoke = 0;
             int bladeDamage = 0, bladeHits = 0;
             int starsRun = 0;
+            // ★★ v0.2.1652（散射炮段数 / 虚弱）：两条**跨回合账**
+            //   · `statusRun` = 她这一回合**开始时**牌堆里的状态牌张数（散射炮的段数，现场已有的当底）
+            //   · `weakRun`   = 她这一回合**开始时**带着几层虚弱（上一回合结束时还留在手里的「疑虑」给的）
+            int statusRun = -1;
+            try { statusRun = BossIntentBuilder.CountOwnStatusCards(boss); } catch { statusRun = -1; }
+            int weakRun = 0;
             // ★★ v0.2.1510：**永久力量账**（跨回合，可为负）+ 每回合固定增长。
             //   `strengthPerTurn` = 每回合**开始**固定 +N（恶魔形态 / 烘焙手套 / 迷你储君）；
             //   `strengthDelta` = 到今天为止累计到的净值（这一回合开始时她比「此刻」多多少力量）。
@@ -3567,6 +3601,13 @@ internal static partial class IntentGraphCompat
                 }
                 if (sandWall >= 0 && _sandWallLogs++ < 60)
                     Logger.Log($"[CharBoss] 砂忍沙壁账 T{i + 1}：{sandWall} 层（跨回合推演：衰减 + 本回合忍术）");
+                // ★★ v0.2.1652：这一回合的剧本标了洗牌 ⇒ 「大抱抱」往她的抽牌堆塞 1 张煤灰（状态牌）
+                //   ⇒ 散射炮的段数 +1（反编译 `BiiigHug.AfterShuffle`：`shuffler == Owner` 时生成 1 张）。
+                if (statusRun >= 0 && resolvedTurns[i].ShuffleDrawPile)
+                {
+                    try { if (BossScriptPlanner.HasRelicOf(boss, "BIIIG_HUG")) statusRun += 1; }
+                    catch { /* 忽略 */ }
+                }
                 list.Add(new TurnBuffs
                 {
                     Serpent = serpent, StanceMul = mul, Corruption = corrupt, Hailstorm = hail,
@@ -3574,6 +3615,7 @@ internal static partial class IntentGraphCompat
                     Smokestack = smoke, BladeDamage = bladeDamage, BladeHits = bladeHits,
                     Stars = starsRun, Strength = strengthDelta, FocusDecay = i > 0 ? focusDecay : 0,
                     Lethality = lethalityPct, SandWall = sandWall, OmegaDamage = omegaThisTurn,
+                    Weak = weakRun, StatusCards = statusRun,
                 });
                 // ★ v0.2.1509：这一回合的难度升级（循环 + 进阶 + 恐惧）要作用到剧本牌副本上 ——
                 //   不然「钙化」在进阶 9~10 / 恐惧下也按基础值 +4 累，其实应该是 +6（钙化+）。
@@ -3584,6 +3626,21 @@ internal static partial class IntentGraphCompat
                     if (upsT.Length > 0) upsHere = upsT;
                 }
                 catch { upsHere = null; }
+                // ★★ v0.2.1652：散射炮的段数账要用**同一本能量账**（`Aggregate` 用的就是 `TrySpend`）——
+                //   不然 T1 那张「付不起所以不会打出」的散射炮也会把状态牌账清零
+                //   （实测第一版：T4 基数算成 2，最终 4 段；实战 8 段）。
+                var statusLedger = new TurnLedger
+                {
+                    Energy = TurnEnergyOf(boss, resolvedTurns[i]),
+                    Stars = TurnStarsOf(boss),
+                };
+                try { statusLedger.Kela = NinjaKela.ReadKela(boss.Shadow); } catch { statusLedger.Kela = -1; }
+                try { statusLedger.WatcherCalm = WatcherCards.InCalm(boss.Shadow); } catch { statusLedger.WatcherCalm = false; }
+                try { statusLedger.IvoryTile = BossScriptPlanner.HasIvoryTile(boss); } catch { statusLedger.IvoryTile = false; }
+                try { statusLedger.Subroutine = BossScriptPlanner.HasPower<MegaCrit.Sts2.Core.Models.Powers.SubroutinePower>(boss); }
+                catch { statusLedger.Subroutine = false; }
+                try { statusLedger.Corruption = BossScriptPlanner.HasPower<MegaCrit.Sts2.Core.Models.Powers.CorruptionPower>(boss); }
+                catch { statusLedger.Corruption = false; }
                 foreach (var sc in resolvedTurns[i].Cards)
                 {
                     if (sc?.Card == null) continue;
@@ -3612,6 +3669,27 @@ internal static partial class IntentGraphCompat
                             // 烟囱：从它打出的那一回合起，后面每个回合都生效
                             if (Core.StatusBossMath.IsSmokestackCard(card))
                                 smoke = Math.Max(smoke, Core.StatusBossMath.CardSmokestackDamage(card));
+                            // ★★ v0.2.1652（用户 2026-12-26：「状态机里的第四回合和它实际的第四回合不一样
+                            //   （散射炮的伤害）」）：散射炮的段数账（跨回合）。
+                            //   · 打完散射炮 ⇒ 她牌堆里的状态牌**全部被消耗**（`FlakCannon.OnPlay` 先算段数
+                            //     再把状态牌逐张 Exhaust）⇒ 归零；
+                            //   · 其它会生成状态牌的牌（强撑 2 / 超频 1 / 内核加速 1 / 高速脱离 1 / 污秽攻击 1）
+                            //     往上加（和 `Aggregate` 里的 `pendingStatusCards` 同一把尺子）。
+                            //   ⚠ 「压缩」（`Compact`）把**手牌里**的状态牌变成「燃料」（Skill）——
+                            //     手里到底有几张状态牌这里推不出来，按 0 计（实测 T3 打压缩后她牌堆里的
+                            //     状态牌数没变：T4 开局现场 6 张 = 2 煤灰 + 强撑 2 + 污秽 1 + 高速脱离 1）。
+                            if (statusRun >= 0)
+                            {
+                                // ⚠ 只算**这一回合真付得起、真会打出**的牌（和 `Aggregate` 同一本能量账）
+                                bool payable = TrySpend(boss, sc, card, statusLedger, out _, out _);
+                                if (payable)
+                                {
+                                    if (string.Equals(SafeEntryOf(card), "FLAK_CANNON", StringComparison.Ordinal))
+                                        statusRun = 0;
+                                    else
+                                        statusRun += Core.StatusBossMath.StatusCardsGenerated(card);
+                                }
+                            }
                             // ★ v0.2.1461：辉星跨回合累计（花掉的扣、赚到的加）—— 彗星要 5 颗星
                             try
                             {
@@ -3697,6 +3775,23 @@ internal static partial class IntentGraphCompat
                     }
                     catch { /* 忽略 */ }
                 }
+                // ★★ v0.2.1652（用户 2026-12-26：「散射炮前一回合固定疑虑，把这个虚弱算上」）：
+                //   这一回合**打完之后**还留在手里的「疑虑」（`Doubt`，Unplayable 诅咒）⇒
+                //   原版 `Doubt.OnTurnEndInHand` 给她自己挂 1 层虚弱（`SkipNextDurationTick` 让它撑过
+                //   本次回合末结算）⇒ **下一回合**她的攻击每段 ×0.75。
+                weakRun = 0;
+                try
+                {
+                    foreach (var scW in resolvedTurns[i].Cards)
+                    {
+                        if (scW?.Card == null) continue;
+                        if (WillBePlayed(scW, boss, i)) continue;      // 打得出去的牌不留手里
+                        var cW = ResolveCard(scW, boss);
+                        int stW = Core.WeakLookahead.SelfWeakStacksOf(cW);
+                        if (stW > 0) weakRun = Math.Max(weakRun, stW);
+                    }
+                }
+                catch { weakRun = 0; }
             }
         }
         catch { /* 推不出来就空着（各回合按现场值） */ }
@@ -3811,7 +3906,12 @@ internal static partial class IntentGraphCompat
             // 临时力量：这张牌给自己多少力量（预备打击 / 疯狂进食…）+ 一心化万返手（`BossScriptPlanner` :885-909）
             int add = Math.Max(0, BossDamagePredictor.StrengthGainOf(card));
             if (add > 0) s.InTurnStrength += add * Math.Max(1, echoPlayCount);
-            int ret = BossDamagePredictor.DiscardReturnStrengthOf(card, boss);
+            // ★★ v0.2.1652（用户 2026-12-26：「状态机里的第四回合和它实际的第四回合不一样（散射炮的伤害）」）：
+            //   v0.2.1651 只给规划器（`BossScriptPlanner`）/`StrengthGainOfPlanned` 补了「一心化万」闸门，
+            //   **图里这一条漏了** ⇒ 状态机 / 能力机 / 电球机打一张全息影像，图里后面的攻击凭空 +1
+            //   （状态机 T4 散射炮因此显示 9×N，实战牌面就是 8）。
+            bool oneForAll = BossDamagePredictor.HasOneForAll(boss);
+            int ret = oneForAll ? BossDamagePredictor.DiscardReturnStrengthOf(card, boss) : 0;
             if (ret > 0) s.InTurnStrength += ret;
             // 手里剑：每 3 张攻击牌 +1 力量（第 3 张打完才到账 ⇒ 第 4 张吃得到）
             if (card.Type == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack

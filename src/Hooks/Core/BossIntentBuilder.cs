@@ -382,7 +382,12 @@ public static class BossIntentBuilder
             try
             {
                 var cannonBoss = card.Owner?.Creature?.Monster as Monsters.CharBossMonster;
-                int statuses = CountOwnStatusCards(cannonBoss) + Math.Max(0, pendingStatusCards);
+                // ★★ v0.2.1652：图里推演（`TurnBuffs.StatusCards`）时用推演值当基数
+                //   （现场数 + 本回合新生成的 `pendingStatusCards` 只是「此刻」的口径，跨回合会少算）。
+                int statuses = (StatusCardsOverride >= 0
+                                   ? StatusCardsOverride
+                                   : CountOwnStatusCards(cannonBoss))
+                               + Math.Max(0, pendingStatusCards);
                 if (statuses > 0)
                 {
                     if (hits != statuses)
@@ -3839,8 +3844,17 @@ public static class BossIntentBuilder
     /// <summary>上次记过日志的「显示伤害」（按牌名），用来去重，避免每次重算都刷一行。</summary>
     private static readonly System.Collections.Generic.Dictionary<string, int> SpecialDamageLogged = new();
 
+    /// <summary>
+    /// ★★ v0.2.1652：图里推演出来的「她这一回合牌堆里有几张状态牌」（`-1` = 不覆盖，照现场数）。
+    /// 只由 `IntentGraphCompat.Aggregate` 每一格设置、算完立刻清回 -1；平时 -1 ⇒ 实战预览一个字节都不动。
+    /// 为什么需要：散射炮的段数 = 她那**一刻**牌堆里的状态牌张数，而状态牌是**跨回合攒的**
+    /// （强撑 2 / 超频 1 / 内核加速 1 / 高速脱离 1 / 污秽攻击 1，打完散射炮又全部消耗掉）——
+    /// 图里以前只数「此刻现场 + 本回合新生成」⇒ T4 数成 4，实战是 8。
+    /// </summary>
+    internal static int StatusCardsOverride = -1;
+
     /// <summary>她自己（影子玩家）牌堆里的**状态牌**数量（不含消耗牌堆）——「散射炮」的段数。</summary>
-    private static int CountOwnStatusCards(Monsters.CharBossMonster? boss)
+    internal static int CountOwnStatusCards(Monsters.CharBossMonster? boss)
     {
         try
         {

@@ -1124,7 +1124,7 @@ public static class BossDamagePredictor
             int extra = PrintStrengthOf(card, boss) + FocusToStrengthOf(card, boss);
             try
             {
-                if (boss?.Creature?.GetPower<CharacterBosses.Powers.BossAllForOnePower>() != null)
+                if (HasOneForAll(boss))
                     extra += DiscardReturnStrengthOf(card, boss);
             }
             catch { /* 忽略 */ }
@@ -1208,7 +1208,7 @@ public static class BossDamagePredictor
         //   打一张全息影像，意图里后面的攻击也会凭空 +1（它们根本没有这条特殊效果）。
         try
         {
-            if (boss?.Creature?.GetPower<CharacterBosses.Powers.BossAllForOnePower>() != null)
+            if (HasOneForAll(boss))
                 gain += DiscardReturnStrengthOf(card, boss);
         }
         catch { /* 忽略 */ }
@@ -1256,11 +1256,39 @@ public static class BossDamagePredictor
         if (card == null || boss == null) return 0;
         try
         {
-            if (boss.Def == null || boss.Def.Key != "DEFECT_BOSS" || boss.ActIndex != 2) return 0;
+            // ★★ v0.2.1652（用户 2026-12-26：「状态机里的第四回合和它实际的第四回合不一样（散射炮的伤害）」）：
+            //   以前这里判 `Def.Key == "DEFECT_BOSS" && ActIndex == 2`，可三层那三套故障设计
+            //   （能力机 / 事件机 / **状态机**）**共用同一个 Def.Key**（变体只换剧本与特殊效果）⇒
+            //   状态机也被当成能力机：T5「热修复」的 +2 集中被算成 +2 力量 ⇒ T6 起每张攻击凭空高 2 点
+            //   （实测图里 T6 污秽攻击 7×3，实战 5×3）。只有**特殊效果是「力量与集中恒等」**
+            //   （`DeviationPower`）的那一套才算 —— 和别处一样走 `SpecialPowerForAct`（变体感知）。
+            if (!HasSpecialPower<CharacterBosses.Powers.DeviationPower>(boss)) return 0;
             int delta = FocusDeltaOf(card);
             return delta > 0 ? delta : 0;
         }
         catch { return 0; }
+    }
+
+    /// <summary>
+    /// ★★ v0.2.1652：她**这一场**是不是带着「一心化万」（<c>BossAllForOnePower</c>，事件机的特殊效果）。
+    /// 判定走 `SpecialPowerForAct`（变体感知，预览里没有生物也能答）+ 身上的真 power 兜底。
+    /// 同一幕的三套故障设计共用 `Def.Key` ⇒ **不能**靠 Key 区分（v0.2.1651 用的是身上的 power，
+    /// 预览里没生物会漏 ⇒ 统一挪到这里）。
+    /// </summary>
+    internal static bool HasOneForAll(Monsters.CharBossMonster? boss)
+        => HasSpecialPower<CharacterBosses.Powers.BossAllForOnePower>(boss);
+
+    /// <summary>她这一场的特殊效果 Power 是不是 <typeparamref name="TPower"/>（变体感知 + 身上的真 power 兜底）。</summary>
+    internal static bool HasSpecialPower<TPower>(Monsters.CharBossMonster? boss) where TPower : MegaCrit.Sts2.Core.Models.PowerModel
+    {
+        try
+        {
+            if (boss == null) return false;
+            if (boss.Def?.SpecialPowerForAct(boss.ActIndex) == typeof(TPower)) return true;
+        }
+        catch { /* Def 拿不到就往下看身上的 power */ }
+        try { return boss?.Creature?.GetPower<TPower>() != null; }
+        catch { return false; }        // 预览里 `Creature` 会抛异常
     }
 
     private static int PrintStrengthOf(CardModel? card, Monsters.CharBossMonster? boss)
@@ -1649,6 +1677,12 @@ public static class BossDamagePredictor
             try { value *= CharacterBosses.Core.VulnerableLookahead.MultiplierFor(dealer, victim, cardSource); }
             catch { /* 前瞻失败绝不影响原数字 */ }
 
+            // ★★ v0.2.1652（用户 2026-12-26：「散射炮前一回合固定疑虑，把这个虚弱算上」）：
+            //   图里推演的「她这一回合带着虚弱」（上一回合结束时还留在手里的「疑虑」给的 1 层）⇒ ×0.75。
+            //   她此刻真带着虚弱时原版管道已经乘过了 ⇒ `WeakLookahead` 一律返回 1.0，绝不双算。
+            try { value *= CharacterBosses.Core.WeakLookahead.MultiplierFor(dealer, victim, cardSource); }
+            catch { /* 前瞻失败绝不影响原数字 */ }
+
             // ★★ v0.2.1354（用户 2026-12-17，刀忍三条预览 —— 上一版加在 `BossIntentBuilder.ViewDamage` 里，
             //   但**单段攻击意图走的是 `LiveSingleAttackIntent` → 这里**，根本不经过那里 ⇒ 岚刀/磨刀都没生效）：
             //   ① 磨刀我杀他去 → 计划里排在前面的、会给 `BladePowerUp` 的牌，给刀系忍术加伤害；
@@ -1665,7 +1699,8 @@ public static class BossDamagePredictor
                 // 一眼就能看出是虚弱(×0.75)、摧残(DEBILITATE：虚弱/易伤效果翻倍 ⇒ ×0.5)、
                 // 还是易伤(×1.5)/力量在起作用（用户 2026-10-27 的彗星 33→16 就是 虚弱+摧残）。
                 Logger.Log($"[CharBoss] 意图伤害管道 {entry}: 牌面 {baseDamage} → {result}" +
-                           $"（力量={StrengthOf(dealer)}，她虚弱={PowerOf(dealer, "WEAK_POWER")}，" +
+                           $"（力量={StrengthOf(dealer)}，她虚弱={PowerOf(dealer, "WEAK_POWER")}" +
+                           (SimulatedSelfWeak > 0 ? $"/图推演{SimulatedSelfWeak}" : string.Empty) + "，" +
                            $"她摧残={PowerOf(dealer, "DEBILITATE_POWER")}，" +
                            $"目标易伤={PowerOf(victim, "VULNERABLE_POWER")}，目标={SafeName(victim)}）");
             }
@@ -1901,6 +1936,20 @@ public static class BossDamagePredictor
     ///   平时是 0 ⇒ 不影响任何实战预览。
     /// </summary>
     internal static int VirtualCalcifyBonus;
+
+    /// <summary>
+    /// ★★ v0.2.1652（用户 2026-12-26：「状态机里的第四回合和它实际的第四回合不一样（散射炮的伤害）」
+    ///   +「散射炮前一回合固定疑虑，把这个虚弱算上」）：
+    ///   **图里推演的「她这一回合带着几层虚弱」**（只由 `IntentGraphCompat.ComputeTurnBuffs` 按剧本推出来、
+    ///   `Aggregate` 每一格设进来，用完清 0；平时是 0 ⇒ 不影响任何实战预览）。
+    ///
+    /// 为什么需要：剧本里的「疑虑」（`Doubt`，Unplayable 诅咒）**打不出去** ⇒ 回合结束时还在手里 ⇒
+    ///   原版 `Doubt.OnTurnEndInHand` 给她自己挂 1 层虚弱（`SkipNextDurationTick = true`，
+    ///   这一层会撑过本次回合末结算）⇒ **下一回合**她的攻击每段 ×0.75
+    ///   （实测 T4 散射炮：牌面 8 → 6，`她虚弱=1`）。而图是提前把后面几个回合一起算的，
+    ///   那时她身上还没有这层虚弱 ⇒ 图里还是 8。判定与倍率见 `Core.WeakLookahead`。
+    /// </summary>
+    internal static int SimulatedSelfWeak;
 
     private static int CalcifyOf(CardModel? card)
     {
