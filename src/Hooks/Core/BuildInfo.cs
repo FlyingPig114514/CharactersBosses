@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1635 / 2026-12-25（用户）：愤怒战/放血战打「烙印」时玩家屏幕上也弹「选择烧牌」界面 —— FromHand 里对影子玩家再兜一层（直接用自动选择器作答，不弹界面）";
+    public const string Tag = "v0.2.1636 / 2026-12-25（用户）：收藏家藏品重建后关键词丢失 —— 照作者 Collectible.AfterDeserialized 的写法，在战斗中重建（及进藏品堆）时补回「虚无」与非能力牌的「消耗」";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

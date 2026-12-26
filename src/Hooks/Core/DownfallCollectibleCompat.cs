@@ -162,6 +162,9 @@ public static class DownfallCollectibleCompat
             if (getMethod != null)
             {
                 harmony.Patch(getMethod,
+                    prefix: new HarmonyLib.HarmonyMethod(
+                        typeof(DownfallCollectibleCompat).GetMethod(nameof(BeforeGetCollectibles),
+                            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!),
                     postfix: new HarmonyLib.HarmonyMethod(
                         typeof(DownfallCollectibleCompat).GetMethod(nameof(AfterGetCollectibles),
                             System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!));
@@ -464,11 +467,38 @@ public static class DownfallCollectibleCompat
     }
 
     /// <summary>挂在 `CollectiblesModel.GetCollectibles` 之后：给「我们掉落表里那几张」补上虚无/消耗。</summary>
+    /// <summary>
+    /// ★★★ v0.2.1636：**从藏品堆重建出来的牌也要带虚无 / 消耗**。
+    ///
+    /// 背景：`SerializableCard` 只存 id / 升级 / 附魔 / Props / 楼层，**不存关键词**
+    /// （`CardModel.LocalKeywords` 不在里面）⇒ `CardModel.FromSerializable` 重建出来的牌
+    /// 只剩 `CanonicalKeywords`。作者自己那批藏品牌靠 `Collectible.AfterDeserialized()` 每次重建
+    /// 都补一遍（反编译：没虚无就加虚无；`Type != Power` 再加消耗）—— 我们的藏品是原版牌、
+    /// 没有那个基类 ⇒ 重建后关键词就丢了（藏品册里看不到、从藏品堆打出来的那份也没有）。
+    ///
+    /// 这里照作者的写法补，但只在「**战斗中**的 `GetCollectibles`」里生效（`BeforeCombatStart`
+    /// 那条路两端都会跑；而地图上翻藏品册是纯本地界面实例，不改任何状态）。
+    /// 之前 v0.2.239 之所以出过联机不同步，就是因为无条件在 getter 里加关键词 —— 现在有这层门。
+    /// </summary>
+    internal static int RebuildForCombatDepth;
+
+    private static void BeforeGetCollectibles(MegaCrit.Sts2.Core.Entities.Players.Player player)
+    {
+        try
+        {
+            if (RebuildForCombatDepth > 6) RebuildForCombatDepth = 0;      // 兜底：异常时不让它卡住
+            if (player?.PlayerCombatState == null) return;                  // 不在战斗里（地图上翻册子）⇒ 不加
+            RebuildForCombatDepth++;
+        }
+        catch { /* 忽略 */ }
+    }
+
     private static void AfterGetCollectibles(MegaCrit.Sts2.Core.Entities.Players.Player player,
                                              List<CardModel> __result)
     {
         try
         {
+            if (RebuildForCombatDepth > 0) RebuildForCombatDepth--;
             if (__result == null) return;
 
             // ★ 先记下「卡实例 → CollectorDeck 里的下标」——`GetCollectibles` 是**按下标顺序**重建的
@@ -1480,7 +1510,18 @@ case "REGENT_STAR_BOSS_ENCOUNTER":         // 三层 辉星储
     /// **所有**藏品牌都带 **虚无（Ethereal）**；**技能 / 攻击**牌再额外带 **消耗（Exhaust）**，
     /// **能力牌只有虚无、不带消耗**。
     /// </summary>
-    private static void ApplyCollectibleKeywords(CardModel card)
+    /// <summary>藏品掉落表里有没有这张牌（按 `Id.Entry`）。</summary>
+    internal static bool IsOurCollectible(string? entry)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(entry)) return false;
+            return LootEntries().Contains(entry!);
+        }
+        catch { return false; }
+    }
+
+    internal static void ApplyCollectibleKeywords(CardModel card)
     {
         AddKeywordIfMissing(card, MegaCrit.Sts2.Core.Entities.Cards.CardKeyword.Ethereal);
 
