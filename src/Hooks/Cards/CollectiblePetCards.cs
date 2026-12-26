@@ -31,8 +31,10 @@ namespace CharacterBosses.Cards;
 /// </summary>
 internal static class CollectiblePetArt
 {
-    internal const string OstyPng = "res://CharacterBosses/images/cards/collectible_osty.png";
-    internal const string WappyPng = "res://CharacterBosses/images/cards/collectible_wappy.png";
+    // ★ v0.2.1639：卡面改成「紫底 + 怪物本体（会动）」的 overlay（见 Patches/CollectibleCardOverlayPatch）；
+    //   这里的静态图只是叠不上时的兜底 ⇒ 用那张紫色漩涡，不要再拿别的牌的原版卡图。
+    internal const string OstyPng = "res://CharacterBosses/images/cards/collectible_purple_swirl.png";
+    internal const string WappyPng = "res://CharacterBosses/images/cards/collectible_purple_swirl.png";
 
     internal static string ExistingOrMissing(string path)
     {
@@ -45,22 +47,18 @@ internal static class CollectiblePetArt
     }
 
     /// <summary>
-    /// 卡池：**优先用崩坠的「藏品池」**（藏品牌那套紫色框就是它画的）；
-    /// 拿不到就退回原版 token 池（至少不空指针）。
+    /// **卡池 = 原版的「衍生」池**（`TokenCardPool`）。
+    /// 崩坠自己的藏品牌挂的是它自家的 `CollectibleCardPool`，而玩家翻的那一页「衍生」
+    /// 列的是 `TokenCardPool` 的成员 ⇒ 只有放进这个池，图鉴里才找得到（用户 2026-12-25 反馈）。
+    /// 拿不到就退回「皇帝」那张牌所在的池（同样是 token）。
     /// </summary>
-    internal static CardPoolModel? CollectiblePool()
+    internal static CardPoolModel? TokenPool()
     {
         try
         {
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                Type? t = null;
-                try { t = asm.GetType("Collector.CollectorCode.Core.CollectibleCardPool", false); }
-                catch { t = null; }
-                if (t == null) continue;
-                var inst = ModelDb.AllCardPools?.FirstOrDefault(p => p != null && p.GetType() == t);
-                if (inst != null) return inst;
-            }
+            var t = typeof(MegaCrit.Sts2.Core.Models.CardPools.TokenCardPool);
+            var inst = ModelDb.AllCardPools?.FirstOrDefault(p => p != null && p.GetType() == t);
+            if (inst != null) return inst;
         }
         catch { /* 走下面的兜底 */ }
         try
@@ -70,6 +68,66 @@ internal static class CollectiblePetArt
             return emperor?.Pool;
         }
         catch { return null; }
+    }
+
+    private static bool _poolRegistered;
+
+    /// <summary>
+    /// ★★★ v0.2.1639：**把两张新藏品塞进「衍生」池的成员表**。
+    /// `CardPoolModel.AllCardIds` 是从私有 `_allCards`（`CardModel[]`）现算的
+    /// ⇒ 直接追加这两张的 canonical 实例进 `_allCards`、再把 `_allCardIds` 清掉让它重算。
+    /// 只做一次；失败只记一行日志，绝不影响战斗。
+    /// </summary>
+    internal static void EnsureInTokenPool()
+    {
+        if (_poolRegistered) return;
+        _poolRegistered = true;
+        try
+        {
+            var pool = TokenPool();
+            if (pool == null)
+            {
+                Logger.Log("[CharBoss] 藏品卡池：找不到「衍生」(TokenCardPool) ⇒ 图鉴里看不到这两张");
+                return;
+            }
+            const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
+            var fCards = typeof(CardPoolModel).GetField("_allCards", F);
+            var fIds = typeof(CardPoolModel).GetField("_allCardIds", F);
+            if (fCards == null)
+            {
+                Logger.Log("[CharBoss] 藏品卡池：反射不到 _allCards ⇒ 放弃登记");
+                return;
+            }
+
+            var add = new List<CardModel>();
+            foreach (var t in new[] { typeof(OstieCollectible), typeof(WappyCollectible) })
+            {
+                try
+                {
+                    var id = ModelDb.GetId(t);
+                    var inst = id == null ? null : ModelDb.GetById<CardModel>(id);
+                    if (inst != null) add.Add(inst);
+                }
+                catch { /* 忽略这一张 */ }
+            }
+            if (add.Count == 0)
+            {
+                Logger.Log("[CharBoss] 藏品卡池：ModelDb 里拿不到我们的藏品实例 ⇒ 跳过登记");
+                return;
+            }
+
+            var cur = fCards.GetValue(pool) as CardModel[] ?? Array.Empty<CardModel>();
+            if (cur.Any(c => c != null && add.Any(a => a != null && a.Id == c.Id))) return;
+            var merged = cur.Concat(add).ToArray();
+            fCards.SetValue(pool, merged);
+            try { fIds?.SetValue(pool, null); } catch { /* 让它自己重算 */ }
+            Logger.Log($"[CharBoss] 藏品卡池：已把 {add.Count} 张新藏品（奥斯提 / 瓦皮）加进「衍生」池" +
+                       $"（成员 {cur.Length} → {merged.Length}）");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 藏品卡池：登记失败（忽略）: " + e.Message);
+        }
     }
 }
 
@@ -82,7 +140,7 @@ public sealed class OstieCollectible : CardModel
 {
     public override string PortraitPath => CollectiblePetArt.ExistingOrMissing(CollectiblePetArt.OstyPng);
     protected override string PortraitPngPath => CollectiblePetArt.ExistingOrMissing(CollectiblePetArt.OstyPng);
-    public override CardPoolModel Pool => CollectiblePetArt.CollectiblePool()!;
+    public override CardPoolModel Pool { get { CollectiblePetArt.EnsureInTokenPool(); return CollectiblePetArt.TokenPool()!; } }
 
     public OstieCollectible() : base(1, CardType.Power, CardRarity.Token, TargetType.Self) { }
 
@@ -139,7 +197,7 @@ public sealed class WappyCollectible : CardModel
 {
     public override string PortraitPath => CollectiblePetArt.ExistingOrMissing(CollectiblePetArt.WappyPng);
     protected override string PortraitPngPath => CollectiblePetArt.ExistingOrMissing(CollectiblePetArt.WappyPng);
-    public override CardPoolModel Pool => CollectiblePetArt.CollectiblePool()!;
+    public override CardPoolModel Pool { get { CollectiblePetArt.EnsureInTokenPool(); return CollectiblePetArt.TokenPool()!; } }
 
     public WappyCollectible() : base(3, CardType.Skill, CardRarity.Token, TargetType.Self) { }
 

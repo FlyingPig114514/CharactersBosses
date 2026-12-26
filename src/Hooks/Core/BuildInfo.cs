@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1638 / 2026-12-25（用户）：为敌方奥斯提 / 瓦皮各加一张收藏家藏品（卡本体 + 无界命匣 buff + 死亡掉落，同一只死多次只掉一张）";
+    public const string Tag = "v0.2.1639 / 2026-12-25（用户）：两张宠物藏品进「衍生」卡池（图鉴可见）+ 卡面改成崩坠那样（紫底漩涡 + 怪物本体 NCreatureVisuals，会播待机动画）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
