@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Костя",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Призывает[/gold] {Summon}.\nВ начале вашего хода [gold]призывает[/gold] {Unbound}.\nВ начале вашего хода добавьте 1 карту [gold]Всевидящее око[/gold] в руку.",
+    "WAPPY_COLLECTIBLE.title":  "Вопс",
+    "WAPPY_COLLECTIBLE.description":  "[gold]Призывает[/gold] Вопса 30/30.\nЕсли Вопс уже есть, вместо этого [gold]воскресите[/gold] его и восстановите всё здоровье.",
     "TAROT_FASTING.title":  "Пост",
     "TAROT_FASTING.description":  "Получите {MagicNumber} [gold]Силы[/gold].\nПолучите {MagicNumber} [gold]Ловкости[/gold].\nВ начале каждого хода вы получаете на 1 [gold]энергии[/gold] меньше.",
     "TAROT_DEVA_FORM.title":  "Облик дэвы",

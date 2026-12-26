@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Osti",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Çağır[/gold] {Summon}.\nTurunun başında [gold]Çağır[/gold] {Unbound}.\nTurunun başında eline 1 [gold]Yarıcı Bakış[/gold] ekle.",
+    "WAPPY_COLLECTIBLE.title":  "Vupi",
+    "WAPPY_COLLECTIBLE.description":  "30/30 bir Vupi [gold]Çağır[/gold].\nZaten bir Vupi'n varsa, bunun yerine onu [gold]dirilt[/gold] ve canını tamamen doldur.",
     "TAROT_FASTING.title":  "Oruç",
     "TAROT_FASTING.description":  "{MagicNumber} [gold]Güç[/gold] kazan.\n{MagicNumber} [gold]Çeviklik[/gold] kazan.\nHer turun başında 1 daha az [gold]Enerji[/gold] kazan.",
     "TAROT_DEVA_FORM.title":  "Deva Formu",

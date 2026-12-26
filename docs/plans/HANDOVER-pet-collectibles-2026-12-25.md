@@ -4,15 +4,15 @@
 
 ---
 
-## 0. 一句话现状
+## 0. 一句话现状（★ 2026-12-26 更新：**已解决，v0.2.1645**）
 
 用户 2026-12-25 要求「仿照崩坠藏品的做法，为**敌方奥斯提 / 瓦皮**各加一张收藏家藏品」。
-**牌本体 / 数值 / 掉落 / 卡面 overlay 都已写好、已装机**，但**卡牌图鉴「衍生」页里看不到这两张牌**，
-连续两版（v0.2.1639 / v0.2.1640）都没解决 —— **新会话就从这里接手**。
+**v0.2.1640 之前**的两个坑（图鉴看不到、卡面是 BETA 占位图）**已在 v0.2.1641 ~ v0.2.1645 解决**，
+根因与实证见 §6 —— **不要再按 §3 的老思路重试**。
 
-- 仓库：`D:\Sts2ModProject\Downfall Expansion Vanilla Characters as Bosses`
-- 已部署版本：**v0.2.1640**（`install-mod.bat` 的 `[verify] 3 份实现的版本串都是 v0.2.1640 OK`）
-- 本地提交：`ff518cf`（v0.2.1640）；**本地领先 `origin/main` 7 个提交，没 push**
+- 已部署版本：**v0.2.1645**（`[verify] 3 份实现的版本串都是 v0.2.1645 OK`）
+- 仍需用户验收：卡面观感（立绘占比 0.68 是不是「和其它藏品牌一样大」）、两张牌**实战**效果
+
 - **⚠ 用户明确交代：`我不说你不要打包`** ⇒ 不要跑 `pack-dist.ps1` / `install-mod.bat pack`，只有用户说「打包」才打
 - 上一版打包产物：`.dist\CharacterBosses-v0.2.1639.zip`（150.48 MB；v0.2.1640 **未打包**）
 - 创意工坊最后上传的是 **v0.2.1635**；GitHub 最后推送 `8284149` + tag `v0.2.1635`
@@ -106,6 +106,8 @@
 ---
 
 ## 3. ⚠ 当前唯一的未解问题：**图鉴「衍生」页看不到这两张牌**
+
+> ★★ 2026-12-26：**本节已作废（问题已解决，根因与修法见 §6）**。留着只为对照「当年的猜测」。
 
 ### 3.1 已经做过的两次尝试，都失败了
 
@@ -256,3 +258,77 @@ PhylacteryUnbound（无界命匣遗物，AfterSideTurnStart 里 OstyCmd.Summon�
 - `src\Hooks\Patches\CollectibleKeywordReapplyPatch.cs`（v0.2.1636，藏品重建后补虚无/消耗）
 - `tools\art\pck_extras.txt`（+4 张 PNG）
 - `src\Hooks\Core\BuildInfo.cs`、`src\CharacterBosses.json`、`workshop\changenote.txt`
+
+---
+
+## 6. ★ 2026-12-26：图鉴 + 卡面这两个坑的根因与修法（v0.2.1641 ~ v0.2.1645 已落地）
+
+### 6.1 图鉴「衍生」页看不到（v0.2.1641 解决）
+
+**根因**（反编译 0.115 实证）：
+
+1. 列牌的是 **`NCardLibraryGrid._Ready()`**（不是 `NCardLibrary` —— 它只是那个屏幕壳，
+   私有字段 `_allCards` / `_seenCards` / `_unlockedCards` 都在**网格**上）：
+   `foreach (CardModel c in ModelDb.AllCards) if (c.ShouldShowInCardLibrary) _allCards.Add(c);`
+2. `ModelDb.AllCards` = **各卡池 `AllCards` 拼起来** + 角色初始卡组 ⇒ **牌必须先进某个卡池**。
+3. 图鉴那个「衍生」页的筛选器 `_miscPoolFilter` 其实是**按稀有度**筛 (`(uint)(rarity-6) <= 4`)，
+   `Token`(7) 天然在里面 ⇒ 稀有度没问题，**只差进池子**。
+4. 上一版把「塞进池子」放在 `BossFrameTickPatch` 的帧回调里 —— 而那条帧回调
+   **只在进了存档之后才跑**（日志里 `帧驱动源已生效` 是进局之后才出现），图鉴是从**主菜单**打开的
+   ⇒ 一次都没执行过（mod_log 里连一条 `藏品卡池：…` 都没有）。
+
+**修法**（`src\Hooks\Patches\CollectibleTokenPoolPatch.cs` + `CollectiblePetCards.RegisterInTokenPoolOfficially`）：
+
+- **正门**：`ModelDb.Init(Type[])` 前缀里调 `ModHelper.AddModelToPool(typeof(TokenCardPool), typeof(我们的牌))`
+  —— 这是游戏的官方接口（`CardPoolModel.AllCards` 里的 `ConcatModelsFromMods` 读它，
+  崩坠的 `[Pool(...)]` 也走这条）。**必须早于卡池第一次被枚举**（那次会 `isFrozen = true`，之后再调会抛）。
+  实测成功日志：`藏品卡池：已用 ModHelper.AddModelToPool 登记 2 张新藏品进「衍生」(TokenCardPool)`，
+  池子成员 **117**（= 原版 39 + 其它模组 + 我们 2）。
+- **兜底**：`NCardLibraryGrid._Ready` 前缀里手动往 `TokenCardPool._allCards` 追加。
+  ⚠ 手动改私有字段**必须先 `pool.AllCards` 让它自己生成一遍**，否则 `_allCards == null` 时会被写成
+  「只剩这两张」，把原版 39 张衍生牌（含哨卫模式要用的扫荡凝视）整批冲掉。
+- **体检日志**（`_Ready` 后置）：`藏品卡池：图鉴列的牌共 1606 张，其中我们的藏品 2/2（已解锁表 2/2）`。
+
+### 6.2 卡面（v0.2.1642 ~ v0.2.1645 解决）
+
+- **BETA 占位图**：`CardModel.Portrait` 是**非 virtual** 的 `ResourceLoader.Load<Texture2D>(PortraitPath)`；
+  我们随 PCK 打的是**原始 PNG（没有 .import）** ⇒ `ResourceLoader.Exists` 为 false ⇒ 退回
+  `MissingPortraitPath`（那张 BETA 图）。⇒ 只能自己按字节 `Image.LoadPngFromBuffer` 建 ImageTexture。
+- **两处设肖像的地方都要盖**：`NCard.UpdatePortrait()`（普通卡面）**和** `NCard.SetPortraitTexture()`
+  —— 大图查看界面 `NInspectCardScreen.UpdateCardDisplay` 走的是后者（`_card.SetPortraitTexture(model.BigPortrait)`），
+  只挂 `UpdatePortrait` 的话点开大图还是 BETA。
+- **立绘别挂 `NCard.OverlayContainer`**（那是**普通 `Node`**，`FullRect` 锚点没参照、坐标变成卡面本地坐标
+  ⇒ 怪物飞到卡框外）。要挂成**卡面 `NCard`（Control）的直接子节点**并 `ClipContents = true`。
+- **肖像格尺寸**：卡面本地坐标 **250×190**（实测）。
+- **放立绘用骨架自己的包围盒**：`NCreatureVisuals.SpineBody.GetSkeleton().GetBounds()`（骨架单位，
+  再乘 `body.BoundObject` 那个 SpineSprite 节点相对 pet 的变换）。**不要用场景里的 `Bounds`（Control）**
+  —— 它把火焰挂点/特效也算进去，比真怪物大好几倍。
+- **刚进树那一帧量到的是 setup pose** ⇒ 瓦皮的 setup 姿态和 idle 差很远，会摆飞/看不见。
+  现在**摆完再等 0.05s / 0.45s 按真实姿态重摆**（`Tree.CreateTimer` + `Timeout` 回调）。
+  实测两次数字差很多：瓦皮 `137×82 @(-68,-80)` → `118×165 @(-59,-160)`。
+- **待机动画**：`NCreatureVisuals.SpineAnimation.SetAnimation("idle_loop", true, 0)`（两个场景的 preview 都是 `idle_loop`）。
+- **卡面节点是复用的**：同一张 `NCard` 会在不同牌之间切换 ⇒ ① 换成非我们的牌要把我们的图层拆掉；
+  ② 在奥斯提 ⇄ 瓦皮之间切换要换立绘（用 node meta `cbKind` 记种类）。
+- **立绘占比 `Fill`**：`0.68`（用户拿崩坠的藏品牌对比：人家只占肖像格 6~7 成、四周留紫底；0.92 顶到卡框显大）。
+- **紫底配色**（照崩坠藏品牌实机取色）：亮部 `(194,130,251)` 星芒 + `(113,78,143)~(135,90,176)` 放射条纹，
+  **硬边色块**（不要高斯糊）。生成脚本：`tools\art\make-collectible-bg.py`。
+
+### 6.3 本地化（v0.2.1642）
+
+我们自己新做的牌，16 种语言的 `content\localization\<lang>\cards.json` 都要有
+`OSTIE_COLLECTIBLE.title/.description` 与 `WAPPY_COLLECTIBLE.title/.description`（键里**不带 `cards.`**）。
+官方译名从游戏 PCK 的 `res://localization/<lang>/{cards,monsters}.json` 抄
+（工具：`tools\art\dump_loc_keys.gd`）：
+Osty = 奥斯提/奧斯提/Osty/オスティ/골골이/Titos/Nudillos/Puro Hueso/Ostheo/Kostek/Костя/Osti/น้าผี；
+Wuppy = 瓦皮/Wuppy/ワッピー/워피/Wuppi/Woupi/Camakrilito/Guppi/Glutek/Вопс/Vupi；
+SweepingGaze = 扫荡凝视/掃蕩凝視/Sweeping Gaze/索敵の眼差し/훑어보기/Fegender Blick/Balayage optique/
+Barrido ocular/Mirada amenazante/Varredura Ocular/Sguardo Minaccioso/Ogarniające spojrzenie/Всевидящее око/
+Yarıcı Bakış/Tatapan Menyapu/กวาดสายตา。
+
+### 6.4 顺手记下的工具
+
+- `tools\art\dump_loc_keys.gd` —— 从游戏 PCK 按语言打印指定本地化键（抄官方译名用）。
+- `tools\art\find_in_pck_paths.gd` —— 在 PCK 里按关键词找文件路径。
+- `tools\art\dump_res_text.gd` —— 直接打印 PCK 里的文本资源（`.tscn` / `.tres`）。
+- `tools\art\dump_scene_info.gd` —— 打印场景节点树（Spine 场景在 headless 下**加载不了**，只能读文本）。
+- `tools\art\make-collectible-bg.py` —— 生成紫底星芒（需要 `python -m pip install pillow`，本机已装）。

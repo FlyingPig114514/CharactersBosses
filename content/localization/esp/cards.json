@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Puro Hueso",
+    "OSTIE_COLLECTIBLE.description":  "Aplica [gold]invocación[/gold] {Summon}.\nAl inicio de tu turno, aplica [gold]invocación[/gold] {Unbound}.\nAl inicio de tu turno, agrega 1 [gold]Mirada amenazante[/gold] a tu mano.",
+    "WAPPY_COLLECTIBLE.title":  "Camakrilito",
+    "WAPPY_COLLECTIBLE.description":  "Aplica [gold]invocación[/gold] de un Camakrilito 30/30.\nSi ya tienes uno, en su lugar [gold]revívelo[/gold] y restaura toda su vida.",
     "TAROT_FASTING.title":  "Ayuno",
     "TAROT_FASTING.description":  "Obtienes {MagicNumber} de [gold]Fuerza[/gold].\nObtienes {MagicNumber} de [gold]Destreza[/gold].\nAl inicio de cada turno obtienes 1 [gold]Energía[/gold] menos.",
     "TAROT_DEVA_FORM.title":  "Forma Deva",

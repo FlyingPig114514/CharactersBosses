@@ -1,4 +1,4 @@
-﻿#if STS2_113
+#if STS2_113
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -71,17 +71,59 @@ internal static class CollectiblePetArt
     }
 
     private static bool _poolRegistered;
+    private static readonly HashSet<Type> _officiallyAdded = new();
+    private static bool _officialLogged;
+
+    private static readonly Type[] OurCardTypes = { typeof(OstieCollectible), typeof(WappyCollectible) };
 
     /// <summary>
-    /// ★★★ v0.2.1639：**把两张新藏品塞进「衍生」池的成员表**。
-    /// `CardPoolModel.AllCardIds` 是从私有 `_allCards`（`CardModel[]`）现算的
-    /// ⇒ 直接追加这两张的 canonical 实例进 `_allCards`、再把 `_allCardIds` 清掉让它重算。
-    /// 只做一次；失败只记一行日志，绝不影响战斗。
+    /// ★★★ v0.2.1641（用户 2026-12-25「没在衍生里看到它们」）：**走官方接口把两张藏品挂进「衍生」池**
+    /// —— `ModHelper.AddModelToPool` 就是游戏的「模组卡牌进卡池」正门
+    /// （`CardPoolModel.AllCards` 里的 `ConcatModelsFromMods` 读它；崩坠的 `[Pool(...)]` 也走这里）。
+    /// 必须在卡池第一次被枚举（= 冻结）之前调用 ⇒ 挂在 `ModelDb.Init` 前缀上
+    /// （见 `Patches/CollectibleTokenPoolPatch`）。失败不抛，还有 `EnsureInTokenPool` 手动补登记兜底。
+    /// </summary>
+    internal static void RegisterInTokenPoolOfficially()
+    {
+        try
+        {
+            int ok = 0;
+            foreach (var t in OurCardTypes)
+            {
+                if (_officiallyAdded.Contains(t)) { ok++; continue; }
+                try
+                {
+                    MegaCrit.Sts2.Core.Modding.ModHelper.AddModelToPool(
+                        typeof(MegaCrit.Sts2.Core.Models.CardPools.TokenCardPool), t);
+                    _officiallyAdded.Add(t);
+                    ok++;
+                }
+                catch (Exception e)
+                {
+                    Logger.Log($"[CharBoss] 藏品卡池：官方登记 {t.Name} 失败: {e.GetType().Name}: {e.Message}");
+                }
+            }
+            if (!_officialLogged && ok > 0)
+            {
+                _officialLogged = true;
+                Logger.Log($"[CharBoss] 藏品卡池：已用 ModHelper.AddModelToPool 登记 {ok} 张新藏品进「衍生」(TokenCardPool)");
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 藏品卡池：官方登记整体失败（忽略）: " + e.GetType().Name + ": " + e.Message);
+        }
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1639/1641：**保底把两张新藏品塞进「衍生」池的成员表**。
+    /// 图鉴 `NCardLibrary._Ready` 是从 `ModelDb.AllCards` 现列牌的，而 `ModelDb.AllCards` 又是
+    /// 各卡池 `AllCards` 拼出来的 ⇒ 塞进 `TokenCardPool._allCards` 就看得见（`_allCardIds` 清掉让它重算）。
+    /// 只做一次；失败**不置位**（下个时机还能重试），绝不影响战斗。
     /// </summary>
     internal static void EnsureInTokenPool()
     {
         if (_poolRegistered) return;
-        _poolRegistered = true;
         try
         {
             var pool = TokenPool();
@@ -99,36 +141,100 @@ internal static class CollectiblePetArt
                 return;
             }
 
-            var add = new List<CardModel>();
-            foreach (var t in new[] { typeof(OstieCollectible), typeof(WappyCollectible) })
+            // ⚠ v0.2.1641 修：**必须先让池子自己生成一遍**。`_allCards` 为 null 时 `AllCards` getter 才去调
+            //   `GenerateAllCards()`；上一版直接读私有字段拿到 null ⇒ 写成「只有这两张」，
+            //   39 张原版衍生牌（含「哨卫模式」要用的扫荡凝视）会被整批冲掉。
+            var cur = new List<CardModel>();
+            var all = pool.AllCards;
+            if (all != null) cur.AddRange(all.Where(c => c != null));
+
+            var ours = new List<CardModel>();
+            int missing = 0;
+            foreach (var t in OurCardTypes)
             {
-                try
-                {
-                    var id = ModelDb.GetId(t);
-                    var inst = id == null ? null : ModelDb.GetById<CardModel>(id);
-                    if (inst != null) add.Add(inst);
-                }
-                catch { /* 忽略这一张 */ }
+                CardModel? inst = null;
+                try { inst = ModelDb.GetByIdOrNull<CardModel>(ModelDb.GetId(t)); }
+                catch { inst = null; }
+                if (inst == null) missing++;
+                else ours.Add(inst);
             }
-            if (add.Count == 0)
+            if (ours.Count == 0)
             {
-                Logger.Log("[CharBoss] 藏品卡池：ModelDb 里拿不到我们的藏品实例 ⇒ 跳过登记");
+                Logger.Log($"[CharBoss] 藏品卡池：ModelDb 里拿不到我们的藏品实例（缺 {missing} 张）⇒ 跳过登记");
                 return;
             }
 
-            var cur = fCards.GetValue(pool) as CardModel[] ?? Array.Empty<CardModel>();
-            if (cur.Any(c => c != null && add.Any(a => a != null && a.Id == c.Id))) return;
-            var merged = cur.Concat(add).ToArray();
+            var need = ours.Where(o => !cur.Any(c => c.Id == o.Id)).ToList();
+            if (need.Count == 0)
+            {
+                _poolRegistered = true;
+                Logger.Log($"[CharBoss] 藏品卡池：「衍生」池里已经有这两张了（当前成员 {cur.Count}）⇒ 无需补登记");
+                return;
+            }
+
+            var merged = cur.Concat(need).ToArray();
             fCards.SetValue(pool, merged);
             try { fIds?.SetValue(pool, null); } catch { /* 让它自己重算 */ }
-            Logger.Log($"[CharBoss] 藏品卡池：已把 {add.Count} 张新藏品（奥斯提 / 瓦皮）加进「衍生」池" +
-                       $"（成员 {cur.Length} → {merged.Length}）");
+            _poolRegistered = true;
+            Logger.Log($"[CharBoss] 藏品卡池：已把 {need.Count} 张新藏品（奥斯提 / 瓦皮）手动补进「衍生」池" +
+                       $"（成员 {cur.Count} → {merged.Length}）");
         }
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 藏品卡池：登记失败（忽略）: " + e.Message);
         }
     }
+
+    /// <summary>
+    /// 图鉴**网格** `NCardLibraryGrid._Ready` 之后的体检：从它的 `_allCards` / `_unlockedCards`
+    /// 数一下我们的两张牌到底有没有被列进去、会不会被判成「锁住」。只记一次日志 ——
+    /// 没截图也能从 mod_log 判断修没修好。
+    /// </summary>
+    internal static void LogLibraryProbe(object? libraryNode)
+    {
+        if (_libraryProbeLogged || libraryNode == null) return;
+        _libraryProbeLogged = true;
+        try
+        {
+            const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
+            var t = libraryNode.GetType();
+            var fList = t.GetField("_allCards", F);
+            var fUnlocked = t.GetField("_unlockedCards", F);
+            var list = fList?.GetValue(libraryNode) as System.Collections.IEnumerable;
+            var unlocked = fUnlocked?.GetValue(libraryNode) as System.Collections.IEnumerable;
+
+            int inList = 0, inUnlocked = 0, total = 0;
+            var ids = new HashSet<ModelId>();
+            foreach (var x in OurCardTypes)
+            {
+                try { ids.Add(ModelDb.GetId(x)); } catch { /* 忽略 */ }
+            }
+            if (list != null)
+            {
+                foreach (var o in list)
+                {
+                    if (o is not CardModel c) continue;
+                    total++;
+                    if (ids.Contains(c.Id)) inList++;
+                }
+            }
+            if (unlocked != null)
+            {
+                foreach (var o in unlocked)
+                {
+                    if (o is ModelId id && ids.Contains(id)) inUnlocked++;
+                }
+            }
+            Logger.Log($"[CharBoss] 藏品卡池：图鉴列的牌共 {total} 张，其中我们的藏品 {inList}/2（已解锁表 {inUnlocked}/2）" +
+                       $" ⇒ {(inList == 2 ? "「衍生」页应能看到奥斯提 / 瓦皮" : "★ 还是缺 —— 看上面的登记日志")}");
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 藏品卡池：图鉴体检失败（忽略）: " + e.Message);
+        }
+    }
+
+    private static bool _libraryProbeLogged;
 }
 
 /// <summary>

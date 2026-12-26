@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Titos",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Invoquez[/gold] pour {Summon}.\nAu début de votre tour, [gold]Invoquez[/gold] pour {Unbound}.\nAu début de votre tour, ajoutez 1 [gold]Balayage optique[/gold] à votre main.",
+    "WAPPY_COLLECTIBLE.title":  "Woupi",
+    "WAPPY_COLLECTIBLE.description":  "[gold]Invoquez[/gold] un Woupi 30/30.\nSi vous avez déjà Woupi, [gold]réanimez[/gold]-le plutôt et restaurez tous ses PV.",
     "TAROT_FASTING.title":  "Jeûne",
     "TAROT_FASTING.description":  "Gagnez {MagicNumber} de [gold]Force[/gold].\nGagnez {MagicNumber} de [gold]Dextérité[/gold].\nAu début de chaque tour, gagnez 1 [gold]Énergie[/gold] de moins.",
     "TAROT_DEVA_FORM.title":  "Forme Deva",

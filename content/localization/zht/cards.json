@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "奧斯提",
+    "OSTIE_COLLECTIBLE.description":  "[gold]召喚[/gold]{Summon}。\n在你的回合開始時，[gold]召喚[/gold]{Unbound}。\n在你的回合開始時，將1張[gold]掃蕩凝視[/gold]加入你的手牌。",
+    "WAPPY_COLLECTIBLE.title":  "瓦皮",
+    "WAPPY_COLLECTIBLE.description":  "[gold]召喚[/gold]一隻30/30的瓦皮。\n若你已有瓦皮，改為將其[gold]復活[/gold]並恢復其全部生命值。",
     "TAROT_FASTING.title":  "齋戒",
     "TAROT_FASTING.description":  "獲得{MagicNumber}點[gold]力量[/gold]。\n獲得{MagicNumber}點[gold]敏捷[/gold]。\n每回合開始時少獲得1點[gold]能量[/gold]。",
     "TAROT_DEVA_FORM.title":  "天人形態",

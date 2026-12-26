@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Osty",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Invocazione[/gold]: {Summon}.\nAll'inizio del tuo turno, [gold]Invocazione[/gold]: {Unbound}.\nAll'inizio del tuo turno, aggiungi 1 [gold]Sguardo Minaccioso[/gold] alla tua mano.",
+    "WAPPY_COLLECTIBLE.title":  "Wuppy",
+    "WAPPY_COLLECTIBLE.description":  "[gold]Invocazione[/gold] di un Wuppy 30/30.\nSe hai già un Wuppy, invece [gold]rianimalo[/gold] e ripristina tutti i suoi PS.",
     "TAROT_FASTING.title":  "Digiuno",
     "TAROT_FASTING.description":  "Ottieni {MagicNumber} di [gold]Forza[/gold].\nOttieni {MagicNumber} di [gold]Destrezza[/gold].\nAll'inizio di ogni turno ottieni 1 [gold]Energia[/gold] in meno.",
     "TAROT_DEVA_FORM.title":  "Forma Deva",

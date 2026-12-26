@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "オスティ",
+    "OSTIE_COLLECTIBLE.description":  "[gold]召喚[/gold] {Summon}。\nターン開始時、[gold]召喚[/gold] {Unbound}。\nターン開始時、[gold]索敵の眼差し[/gold]1枚を手札に加える。",
+    "WAPPY_COLLECTIBLE.title":  "ワッピー",
+    "WAPPY_COLLECTIBLE.description":  "30/30のワッピーを[gold]召喚[/gold]する。\nすでにワッピーがいる場合、代わりにそれを[gold]復活[/gold]させ、HPを全回復する。",
     "TAROT_FASTING.title":  "断食",
     "TAROT_FASTING.description":  "[gold]筋力[/gold]を{MagicNumber}得る。\n[gold]敏捷[/gold]を{MagicNumber}得る。\nターン開始時に得る[gold]エネルギー[/gold]が1少なくなる。",
     "TAROT_DEVA_FORM.title":  "天人形態",

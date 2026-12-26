@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Osty",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Beschwöre[/gold] {Summon}.\nZu Beginn deines Zuges: [gold]Beschwöre[/gold] {Unbound}.\nZu Beginn deines Zuges: Füge deiner Hand 1 [gold]Fegender Blick[/gold] hinzu.",
+    "WAPPY_COLLECTIBLE.title":  "Wuppi",
+    "WAPPY_COLLECTIBLE.description":  "[gold]Beschwöre[/gold] einen 30/30 Wuppi.\nHast du bereits Wuppi, [gold]belebst[/gold] du ihn stattdessen wieder und füllst seine LP vollständig auf.",
     "TAROT_FASTING.title":  "Fasten",
     "TAROT_FASTING.description":  "Erhalte {MagicNumber} [gold]Stärke[/gold].\nErhalte {MagicNumber} [gold]Geschick[/gold].\nZu Beginn jedes Zuges erhältst du 1 [gold]Energie[/gold] weniger.",
     "TAROT_DEVA_FORM.title":  "Deva-Form",

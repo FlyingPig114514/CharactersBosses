@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "골골이",
+    "OSTIE_COLLECTIBLE.description":  "[gold]소환[/gold] {Summon}.\n턴 시작 시 [gold]소환[/gold] {Unbound}.\n턴 시작 시 [gold]훑어보기[/gold] 1장을 손으로 가져옵니다.",
+    "WAPPY_COLLECTIBLE.title":  "워피",
+    "WAPPY_COLLECTIBLE.description":  "30/30 워피를 [gold]소환[/gold]합니다.\n이미 워피가 있다면 대신 [gold]부활[/gold]시키고 체력을 모두 회복합니다.",
     "TAROT_FASTING.title":  "단식",
     "TAROT_FASTING.description":  "[gold]힘[/gold]을 {MagicNumber} 얻습니다.\n[gold]민첩[/gold]을 {MagicNumber} 얻습니다.\n매 턴 시작 시 얻는 [gold]에너지[/gold]가 1 줄어듭니다.",
     "TAROT_DEVA_FORM.title":  "천인 형태",

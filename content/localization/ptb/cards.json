@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Ostheo",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Vincule[/gold] {Summon}.\nNo início do seu turno, [gold]Vincule[/gold] {Unbound}.\nNo início do seu turno, adicione 1 [gold]Varredura Ocular[/gold] à sua mão.",
+    "WAPPY_COLLECTIBLE.title":  "Guppi",
+    "WAPPY_COLLECTIBLE.description":  "[gold]Vincule[/gold] um Guppi 30/30.\nSe você já tiver um Guppi, em vez disso [gold]reviva-o[/gold] e restaure todo o PV dele.",
     "TAROT_FASTING.title":  "Jejum",
     "TAROT_FASTING.description":  "Ganhe {MagicNumber} de [gold]Força[/gold].\nGanhe {MagicNumber} de [gold]Destreza[/gold].\nNo início de cada turno, ganhe 1 de [gold]Energia[/gold] a menos.",
     "TAROT_DEVA_FORM.title":  "Forma Deva",

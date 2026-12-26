@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Nudillos",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Vincula[/gold] {Summon}.\nAl inicio de tu turno, [gold]Vincula[/gold] {Unbound}.\nAl inicio de tu turno, añade 1 [gold]Barrido ocular[/gold] a tu mano.",
+    "WAPPY_COLLECTIBLE.title":  "Wuppy",
+    "WAPPY_COLLECTIBLE.description":  "[gold]Vincula[/gold] un Wuppy de 30/30.\nSi ya tienes un Wuppy, en su lugar [gold]revívelo[/gold] y restaura todos sus PV.",
     "TAROT_FASTING.title":  "Ayuno",
     "TAROT_FASTING.description":  "Obtienes {MagicNumber} de [gold]Fuerza[/gold].\nObtienes {MagicNumber} de [gold]Destreza[/gold].\nAl inicio de cada turno obtienes 1 [gold]Energía[/gold] menos.",
     "TAROT_DEVA_FORM.title":  "Forma Deva",

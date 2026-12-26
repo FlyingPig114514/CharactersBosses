@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "น้าผี",
+    "OSTIE_COLLECTIBLE.description":  "[gold]อัญเชิญ[/gold] {Summon}\nเมื่อเริ่มเทิร์นของคุณ [gold]อัญเชิญ[/gold] {Unbound}\nเมื่อเริ่มเทิร์นของคุณ เพิ่ม [gold]กวาดสายตา[/gold] 1 ใบลงในมือ",
+    "WAPPY_COLLECTIBLE.title":  "Wuppy",
+    "WAPPY_COLLECTIBLE.description":  "[gold]อัญเชิญ[/gold] Wuppy 30/30\nหากคุณมี Wuppy อยู่แล้ว ให้[gold]ชุบชีวิต[/gold]และฟื้นฟู HP ทั้งหมด",
     "TAROT_FASTING.title":  "การอดอาหาร",
     "TAROT_FASTING.description":  "ได้รับ [gold]พละกำลัง[/gold] {MagicNumber}\nได้รับ [gold]ความว่องไว[/gold] {MagicNumber}\nเมื่อเริ่มเทิร์นจะได้รับ [gold]พลังงาน[/gold] น้อยลง 1",
     "TAROT_DEVA_FORM.title":  "ร่างเทวะ",

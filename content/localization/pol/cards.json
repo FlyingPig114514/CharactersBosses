@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Kostek",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Przywołaj[/gold] {Summon}.\nNa początku swojej tury [gold]Przywołaj[/gold] {Unbound}.\nNa początku swojej tury dodaj 1 kartę [gold]Ogarniające spojrzenie[/gold] do ręki.",
+    "WAPPY_COLLECTIBLE.title":  "Glutek",
+    "WAPPY_COLLECTIBLE.description":  "[gold]Przywołaj[/gold] Glutka 30/30.\nJeżeli masz już Glutka, zamiast tego [gold]wskrześ[/gold] go i przywróć mu pełne życie.",
     "TAROT_FASTING.title":  "Post",
     "TAROT_FASTING.description":  "Zyskaj {MagicNumber} [gold]Siły[/gold].\nZyskaj {MagicNumber} [gold]Zręczności[/gold].\nNa początku każdej tury zyskujesz o 1 [gold]Energii[/gold] mniej.",
     "TAROT_DEVA_FORM.title":  "Postać Dewy",

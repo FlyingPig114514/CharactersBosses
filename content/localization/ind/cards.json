@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Osty",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Panggil[/gold] {Summon}.\nDi awal giliranmu, [gold]Panggil[/gold] {Unbound}.\nDi awal giliranmu, tambahkan 1 [gold]Tatapan Menyapu[/gold] ke tanganmu.",
+    "WAPPY_COLLECTIBLE.title":  "Wuppy",
+    "WAPPY_COLLECTIBLE.description":  "[gold]Panggil[/gold] Wuppy 30/30.\nJika kamu sudah punya Wuppy, [gold]hidupkan[/gold] kembali dan pulihkan seluruh HP-nya.",
     "TAROT_FASTING.title":  "Puasa",
     "TAROT_FASTING.description":  "Dapatkan {MagicNumber} [gold]Kekuatan[/gold].\nDapatkan {MagicNumber} [gold]Ketangkasan[/gold].\nPada awal setiap giliran, dapatkan 1 [gold]Energi[/gold] lebih sedikit.",
     "TAROT_DEVA_FORM.title":  "Wujud Deva",

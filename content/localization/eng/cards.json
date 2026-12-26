@@ -1,4 +1,8 @@
 {
+    "OSTIE_COLLECTIBLE.title":  "Osty",
+    "OSTIE_COLLECTIBLE.description":  "[gold]Summon[/gold] {Summon}.\nAt the start of your turn, [gold]Summon[/gold] {Unbound}.\nAt the start of your turn, add 1 [gold]Sweeping Gaze[/gold] to your hand.",
+    "WAPPY_COLLECTIBLE.title":  "Wappy",
+    "WAPPY_COLLECTIBLE.description":  "[gold]Summon[/gold] a 30/30 Wappy.\nIf you already have Wappy, instead [gold]revive[/gold] it and restore its HP to full.",
     "TAROT_FASTING.title":  "Fasting",
     "TAROT_FASTING.description":  "Gain {MagicNumber} [gold]Strength[/gold].\nGain {MagicNumber} [gold]Dexterity[/gold].\nAt the start of each turn, gain 1 less [gold]Energy[/gold].",
     "TAROT_DEVA_FORM.title":  "Deva Form",
