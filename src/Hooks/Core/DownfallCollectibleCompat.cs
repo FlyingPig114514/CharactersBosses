@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -415,6 +415,43 @@ public static class DownfallCollectibleCompat
     private static void AfterCollectorModelCombatEnd(object __instance,
                                                     MegaCrit.Sts2.Core.Rooms.CombatRoom room)
     {
+        // ★★★ v0.2.1638：本场死掉的**敌方**奥斯提 / 瓦皮各掉一张藏品（同一只死多次也只掉一张）
+#if STS2_113
+        if (_petDrops.Count > 0)
+        {
+            try
+            {
+                if (room?.CombatState != null)
+                {
+                    foreach (var kind in _petDrops)
+                    {
+                        Type? cardType = kind == "OSTY" ? typeof(CharacterBosses.Cards.OstieCollectible)
+                                      : kind == "WUPPY" ? typeof(CharacterBosses.Cards.WappyCollectible)
+                                      : null;
+                        if (cardType == null) continue;
+                        foreach (var creature in room.CombatState.PlayerCreatures.ToArray())
+                        {
+                            var player = creature?.Player;
+                            if (player == null || creature!.Monster != null) continue;
+                            if (!IsCollectorCharacter(player.Character)) continue;
+                            var card = CreateRewardCard(player, cardType, false);
+                            if (card == null) continue;
+                            var reward = CreateCollectibleReward(card, player);
+                            if (reward == null) continue;
+                            room.AddExtraReward(player, reward);
+                            Logger.Log($"[CharBoss] 收藏家兼容：敌方{kind}已死 → 「{card.Title}」已作为藏品奖励加到结算界面");
+                        }
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.Log("[CharBoss] 收藏家兼容：宠物藏品奖励挂载失败: " + e.Message);
+            }
+            _petDrops.Clear();
+        }
+#endif
+
         // 重入闸：`room.AddExtraReward(...)` 可能又回到这里，重入一次就多发一遍（用户实测发了 53 个魂粹）
         if (_handlingCombatEnd) return;
 
@@ -793,6 +830,55 @@ public static class DownfallCollectibleCompat
         {
             Logger.Log("[CharBoss] 收藏家兼容：祸不单行补正失败: " + e.Message);
         }
+    }
+
+    /// <summary>本场死掉的敌方宠物（"OSTY" / "WUPPY"）——按种类去重：同一只死多次也只掉一张。</summary>
+    private static readonly HashSet<string> _petDrops = new(StringComparer.Ordinal);
+
+    private static readonly HashSet<int> _petDeathHooked = new();
+
+    /// <summary>v0.2.1638：敌方奥斯提 / 瓦皮死掉 ⇒ 记下来（结算时给收藏家一张藏品）。</summary>
+    internal static void NoteEnemyPetDied(string kind)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(kind)) return;
+            if (_petDrops.Add(kind))
+                Logger.Log($"[CharBoss] 收藏家藏品：敌方 {kind} 死亡 ⇒ 本场结算时会给收藏家一张对应藏品");
+        }
+        catch { /* 忽略 */ }
+    }
+
+    /// <summary>v0.2.1638：给场上所有「敌方奥斯提 / 瓦皮」挂上死亡监听（每帧调，按实例去重）。</summary>
+    internal static void EnsurePetDeathHooks()
+    {
+        try
+        {
+            var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (combat == null) return;
+            foreach (var c in combat.Enemies)
+            {
+                if (c == null) continue;
+                string t = string.Empty;
+                try { t = c.Monster?.GetType().Name ?? string.Empty; } catch { t = string.Empty; }
+                string kind = t.IndexOf("Osty", StringComparison.OrdinalIgnoreCase) >= 0 ? "OSTY"
+                            : (t.IndexOf("Wuppy", StringComparison.OrdinalIgnoreCase) >= 0
+                               || t.IndexOf("Wappy", StringComparison.OrdinalIgnoreCase) >= 0) ? "WUPPY"
+                            : string.Empty;
+                if (kind.Length == 0) continue;
+                int id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(c);
+                if (!_petDeathHooked.Add(id)) continue;
+                string captured = kind;
+                try { c.Died += _ => NoteEnemyPetDied(captured); } catch { /* 忽略 */ }
+                Logger.Log($"[CharBoss] 收藏家藏品：已挂上「敌方{captured}（{t}）死亡 → 掉藏品」的监听");
+            }
+        }
+        catch { /* 忽略 */ }
+    }
+
+    internal static void ResetPetDeathHooks()
+    {
+        try { _petDeathHooked.Clear(); } catch { /* 忽略 */ }
     }
 
     private static HashSet<string>? _lootEntries;

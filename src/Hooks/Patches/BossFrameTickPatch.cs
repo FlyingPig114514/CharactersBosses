@@ -1006,6 +1006,8 @@ public static class BossFrameTick
                     //   尸体遗物引发的那个 NRE 由 `Patches/HookIterateNullCombatStatePatch`
                     //   与 `GainEnergyWithoutCombatStatePatch` 两处兜底挡住，不需要动这个开关。
                     CharacterBosses.Core.BossOsty.EnsureDeathHook(each);   // 一次性：挂「死→带走奥斯提」
+                    // v0.2.1638：敌方奥斯提 / 瓦皮死亡监听（收藏家藏品掉落用；按实例去重，每帧调无妨）
+                    try { Core.DownfallCollectibleCompat.EnsurePetDeathHooks(); } catch { /* 忽略 */ }
                     CharacterBosses.Core.BossOsty.RemoveOnBossDeath(each);
                     // 无界命匣的「战斗开始召唤 5」：战斗真的开始了的第一帧补一次（用户 2026-11-04）
                     CharacterBosses.Core.BossOsty.TryCombatStartSummon(each);
