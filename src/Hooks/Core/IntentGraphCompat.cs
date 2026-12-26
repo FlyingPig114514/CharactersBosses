@@ -1672,6 +1672,17 @@ internal static partial class IntentGraphCompat
         int smStackThisTurn = 0;    // 烟囱：本回合打出去之后，每生成 1 张状态牌打多少
         int statusesThisTurn = 0;   // 本回合已经/将要生成的状态牌张数
         int skillsThisTurn = 0;     // 本回合已经打出的技能牌张数（开信刀的计数）
+        // ★ v0.2.1650：她回合进行中时，起点补上原版遗物已经数过的那几张（回合中途重规划也不会错位）。
+        try
+        {
+            var csNow = boss?.Creature?.CombatState;
+            if (boss != null && csNow != null && boss.Creature != null && csNow.CurrentSide == boss.Creature.Side)
+            {
+                int realLo = Core.StatusBossMath.RealLetterOpenerCount(boss);
+                if (realLo > 0) skillsThisTurn = realLo;
+            }
+        }
+        catch { /* 忽略 */ }
         int loDamage = Core.StatusBossMath.LetterOpenerDamage(boss);
 
         // ★ v0.2.1429（用户 2026-12-19）：**非当前回合**也要把规划器那几个「本回合累计」量算上。
@@ -2355,7 +2366,13 @@ internal static partial class IntentGraphCompat
             try
             {
                 statusesThisTurn += Core.StatusBossMath.StatusCardsGenerated(card);
-                if (Core.StatusBossMath.IsSkill(card)) skillsThisTurn++;
+                if (Core.StatusBossMath.IsSkill(card))
+                {
+                    // ★ v0.2.1649：开信刀对账诊断（图的「第几张技能牌」vs 遗物真实计数）
+                    try { Core.StatusBossMath.NoteLetterOpenerCounted(boss, "图", turnIndex + 1, card, skillsThisTurn); }
+                    catch { /* 纯诊断 */ }
+                    skillsThisTurn++;
+                }
                 // 虚无牌 / 本回合获得的辉星（照 `BossScriptPlanner` :866-875 / :1001-1005）
                 try
                 {

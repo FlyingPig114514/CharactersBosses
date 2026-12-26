@@ -32,6 +32,20 @@ public static class BossScriptPlanner
         //   用来把烟囱 / 开信刀的伤害挂到**触发它的那张牌**底下，并让散射炮算上本回合将生成的状态牌。
         int statusesThisTurn = 0;
         int skillsThisTurn = 0;
+        // ★ v0.2.1650：**回合中途重规划**（能量/手牌变了会再调一次本函数）时，把已经打出去的
+        //   技能牌数补进起点 —— 否则计数从 0 重来，开信刀那 5 点又会往后错位（和刚修的 off-by-one 同一类）。
+        //   取的是原版遗物自己的计数器（此刻就是「本回合她真的打出过几张技能牌」）；
+        //   只在**她的回合进行中**才采信：玩家回合里那个数还是她上一回合留下的。
+        try
+        {
+            var csNow = boss?.Creature?.CombatState;
+            if (boss != null && csNow != null && boss.Creature != null && csNow.CurrentSide == boss.Creature.Side)
+            {
+                int real = Core.StatusBossMath.RealLetterOpenerCount(boss);
+                if (real > 0) skillsThisTurn = real;
+            }
+        }
+        catch { /* 忽略：拿不到就按 0 起算 */ }
         int smStack = Core.StatusBossMath.SmokestackDamage(boss);
         // ★ v0.2.411（用户实测截图：第 1 回合「强撑」没有 5×2）：
         //   意图是**规划期**算的，而第 1 回合「烟囱」是她这一回合的第一张牌 ——
@@ -734,6 +748,14 @@ public static class BossScriptPlanner
                 : (SafeEntry(card) == "LEX_NINJA2_CARD_MONK_HAND" ? simBlock
                 // ★ v0.2.1406：砂忍「水之砂暴」同理 —— 伤害 = 打出去那一刻的**沙壁层数**
                 : (SafeEntry(card) == "LEX_NINJA2_CARD_WATER_SAND_STORM" ? simSandWall : -1));
+            // ★★★ v0.2.1650（用户 2026-12-26：「状态机的开信刀有时不能正确造成伤害」）：
+            //   **这一个布尔只算一次**（此刻 `skillsThisTurn` 还没把本张牌算进去）。
+            //   以前 769 行（给 `IntentsFor` 的）用「未自增」、848 行（存进 `PlannedPlay` 供每帧重算用的）
+            //   用「已自增」⇒ 存下来那份永远多算 1 张 ⇒ 每帧重算把 5 点挂到第 2/5/8 张技能牌上。
+            //   实机（第 8 回合 = 火箭飞拳 / 防御 / 压缩 / 疑虑，只有 2 张技能牌）：压缩被标 5 点，
+            //   而原版遗物只数到 2 张 ⇒ 那 5 点一次都没打出来（日志：`COMPACT → 5 点（开信刀）`
+            //   与 `她的真实计数 = 2`）。
+            bool letterOpenerNow = Core.StatusBossMath.IsSkillForLetterOpener(card, skillsThisTurn);
             var intents = BossIntentBuilder.IntentsFor(card, target, pendingDrop, pendingRise,
                 // ⚠ v0.2.362：**她自己的力量**单独走 `strengthBonus`（奥斯提的牌不吃）
                 extraDamage: (IsBlade(card) ? pendingBladeDamage : 0)
@@ -766,7 +788,7 @@ public static class BossScriptPlanner
                 //   散射炮把「本回合排在它前面、会生成状态牌的牌」也算进段数。
                 smokePerHit: smStackThisTurn,
                 smokeHits: Core.StatusBossMath.StatusCardsGenerated(card),
-                letterOpenerHit: Core.StatusBossMath.IsSkillForLetterOpener(card, skillsThisTurn) ? loDamage : 0,
+                letterOpenerHit: letterOpenerNow ? loDamage : 0,
                 pendingStatusCards: statusesThisTurn,
                 aoeFromCaller: true,
                 // ★ v0.2.691：这张牌**打出时**的姿态倍率 / 本回合前面点穴叠的印记（见上面 plannedStanceMul）
@@ -790,7 +812,13 @@ public static class BossScriptPlanner
                 etherealBefore: etherealPlanned);
             // ★ 2026-11-05：累加「本回合已生成的状态牌 / 已打出的技能牌」，供后面几张牌的意图用
             statusesThisTurn += Core.StatusBossMath.StatusCardsGenerated(card);
-            if (Core.StatusBossMath.IsSkill(card)) skillsThisTurn++;
+            if (Core.StatusBossMath.IsSkill(card))
+            {
+                // ★ v0.2.1649：开信刀对账诊断（预测用的「第几张技能牌」vs 遗物真实计数）
+                try { Core.StatusBossMath.NoteLetterOpenerCounted(boss, "计划", turnNumber, card, skillsThisTurn); }
+                catch { /* 纯诊断 */ }
+                skillsThisTurn++;
+            }
             // ★ v0.2.411：她这一回合打到「烟囱」了 ⇒ 后面的牌开始按烟囱的卡面数值挂全体伤害
             if (smStackThisTurn <= 0 && Core.StatusBossMath.IsSmokestackCard(card))
             {
@@ -839,7 +867,7 @@ public static class BossScriptPlanner
                 // ★ v0.2.412：这三个数存下来，供「每帧重算」原样再用（否则序号会随出牌漂移）
                 SmokePerHit = smStackThisTurn,
                 SmokeHits = Core.StatusBossMath.StatusCardsGenerated(card),
-                LetterOpenerHit = Core.StatusBossMath.IsSkillForLetterOpener(card, skillsThisTurn) ? loDamage : 0,
+                LetterOpenerHit = letterOpenerNow ? loDamage : 0,   // ★ v0.2.1650：与上面同一个判定（别在自增后再算一遍）
                 PendingStatusCards = statusesThisTurn,
                 // ★ 2026-11-10：星尘/辐射的段数（辉星口径）在这里定死，重算路径原样再用
                 StarHits = starHits,

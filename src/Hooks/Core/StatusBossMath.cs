@@ -179,6 +179,57 @@ internal static class StatusBossMath
         catch { /* 纯诊断，失败无所谓 */ }
     }
 
+    /// <summary>她遗物上那个**真实计数器**（`_skillsPlayedThisTurn`）；没有这件遗物 / 读不到 ⇒ -1。</summary>
+    internal static int RealLetterOpenerCount(CharBossMonster? boss)
+    {
+        try
+        {
+            var relics = boss?.Shadow?.Relics;
+            if (boss == null || relics == null) return -1;
+            foreach (var r in relics)
+            {
+                if (r == null) continue;
+                string entry;
+                try { entry = r.Id.Entry; } catch { continue; }
+                if (entry != "LETTER_OPENER") continue;
+                var field = r.GetType().GetField("_skillsPlayedThisTurn",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                return field?.GetValue(r) is int c ? c : -1;
+            }
+        }
+        catch { /* 忽略 */ }
+        return -1;
+    }
+
+    // ───────── ★ v0.2.1649：开信刀「预测 vs 真实」对照诊断 ─────────
+    // 用户 2026-12-26：「状态机的开信刀有时不能正确造成伤害」（实机日志：第 8 回合意图把 5 点挂在
+    // COMPACT 底下，可遗物那边只数到 2 张技能牌 ⇒ 一次都没打出来）。
+    // 意图是按「剧本里第几张技能牌」算的，遗物是按「真的打出过几张技能牌」数的 ——
+    // 只要有一张被我们当成「本回合会打出的技能牌」而实际上没打出去（或多打），两边就错位。
+    // 这里把**两张账各自记了什么**都打一行（每个「来源/回合/牌名」只打一次，最多 LO_DIAG_MAX 行）。
+    private static readonly System.Collections.Generic.HashSet<string> LoDiagSeen = new(StringComparer.Ordinal);
+    private const int LoDiagMax = 80;
+
+    internal static void NoteLetterOpenerCounted(CharBossMonster? boss, string where, int turn,
+                                                 CardModel? card, int skillsBefore)
+    {
+        try
+        {
+            if (LoDiagSeen.Count >= LoDiagMax) return;
+            string entry = "?";
+            try { entry = card?.Id?.Entry ?? "?"; } catch { entry = "?"; }
+            string key = where + "|" + turn + "|" + entry + "|" + skillsBefore;
+            if (!LoDiagSeen.Add(key)) return;
+            int real = RealLetterOpenerCount(boss);
+            bool fire = IsSkillForLetterOpener(card, skillsBefore);
+            Logger.Log($"[CharBoss] 开信刀·对账（{where}）第 {turn} 回合 {entry}：" +
+                       $"排在它之前的技能牌 {skillsBefore} 张 ⇒ 预测{(fire ? "【触发 5 点】" : "不触发")}" +
+                       $"｜遗物真实计数 = {real}" +
+                       (real >= 0 && skillsBefore > real ? "  ★ 我们比遗物多算了" : string.Empty));
+        }
+        catch { /* 纯诊断 */ }
+    }
+
     /// <summary>这张牌是不是「技能牌」（开信刀按技能牌计数）。</summary>
     internal static bool IsSkill(CardModel? card)
     {

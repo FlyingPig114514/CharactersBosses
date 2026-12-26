@@ -46,8 +46,14 @@ internal static class CollectibleCardArtPatch
     /// 立绘最多占肖像格的多少。★ v0.2.1645：0.92 → 0.68 —— 用户拿崩坠的藏品牌对比
     /// （蛇行扼杀者 / 盛碗虫 / 树叶史莱姆），人家的立绘只占肖像格 6~7 成、四周留紫底边，
     /// 我们 0.92 顶到卡框、显得「有点大」。
+    /// ★ v0.2.1648：**佩尔的士兵单独再小一档**（0.55）—— 它骨架本身是个实心大肉团，
+    ///   同样 0.68 的占比看着比奥斯提 / 瓦皮大一圈（用户实机反馈「有点大了」）。
     /// </summary>
     private const float Fill = 0.68f;
+
+    private const float FillPael = 0.55f;
+
+    private static float FillOf(string kind) => kind == KindPael ? FillPael : Fill;
 
     private static Texture2D? _swirl;
     private static FieldInfo? _fPortrait;
@@ -213,8 +219,9 @@ internal static class CollectibleCardArtPatch
                 content = new Rect2(natCenter - natSize * 0.5f, natSize);
             }
 
-            float s = Mathf.Min(boxSize.X * Fill / Mathf.Max(1f, content.Size.X),
-                                boxSize.Y * Fill / Mathf.Max(1f, content.Size.Y));
+            float fill = FillOf(kind);
+            float s = Mathf.Min(boxSize.X * fill / Mathf.Max(1f, content.Size.X),
+                                boxSize.Y * fill / Mathf.Max(1f, content.Size.Y));
             pet.Scale = new Vector2(s, s);
             pet.Position = boxSize * 0.5f - content.GetCenter() * s;
 
