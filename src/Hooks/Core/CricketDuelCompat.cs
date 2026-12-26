@@ -107,6 +107,43 @@ internal static class CricketDuelCompat
     private static long _activeUntil;
     private static bool _loggedOn;
 
+    /// <summary>同 <see cref="Active"/> 但**不带缓存**（给 `AscensionHelper.IsDread` 那条前缀用：
+    /// 怪物血量/招式是在进战斗房那一刻算的，不能踩在 200ms 的缓存窗口上）。</summary>
+    internal static bool ActiveNow
+    {
+        get
+        {
+            try
+            {
+                Probe();
+                if (_isActiveProp == null) return false;
+                return _isActiveProp.GetValue(null) is bool b && b;
+            }
+            catch { return false; }
+        }
+    }
+
+    /// <summary>
+    /// 斗蛐蛐自己的「按 A0 评估」开关（`CricketArena.ForceA0Evaluation`，public static 属性）——
+    /// 它自己在 `AscensionA10Patch` 里就照这个口径放行：正在按 A0 评估时不要 override 难度判定。
+    /// </summary>
+    internal static bool ForceA0Evaluation
+    {
+        get
+        {
+            try
+            {
+                Probe();
+                var p = _forceA0Prop;
+                if (p == null) return false;
+                return p.GetValue(null) is bool b && b;
+            }
+            catch { return false; }
+        }
+    }
+
+    private static PropertyInfo? _forceA0Prop;
+
     /// <summary>
     /// ★★ v0.2.1656（用户 2026-12-26：「能不能把怪物都调成恐惧模式的？—— 这里是说斗蛐蛐模式」）：
     /// **斗蛐蛐的对局里一律当「恐惧模式」跑**（`Core.DreadMode.IsActive` 会先看这一条）。
@@ -147,6 +184,8 @@ internal static class CricketDuelCompat
                         new[] { typeof(Creature) }, null);
                 }
                 catch { _hostileTargetsMethod = null; }
+                try { _forceA0Prop = _arenaType?.GetProperty("ForceA0Evaluation", pub); }
+                catch { _forceA0Prop = null; }
 
                 try
                 {
