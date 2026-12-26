@@ -292,7 +292,7 @@ internal static class ArenaCompat
                 if (c.Monster == null) continue;
                 try { if (c.PetOwner != null) continue; } catch { /* 忽略 */ }
                 bool sameFaction;
-                try { sameFaction = IsCloneMonster(c) == selfClone; } catch { sameFaction = false; }
+                try { sameFaction = SameFaction(c, self); } catch { sameFaction = false; }   // ★ v0.2.1658：斗蛐蛐按 duel side
                 if (sameFaction) continue;                       // 只集火敌方阵营
 
                 int rank = RankOf(c.Monster);
@@ -484,6 +484,59 @@ internal static class ArenaCompat
         }
         catch { /* 忽略 */ }
         return list;
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1658（用户 2026-12-26：「仪式兽 vs 轰击储时，储君的轰击怎么会打自己的瓦皮啊？」）：
+    /// **「这两只生物是不是同一边」的统一判据** —— 斗兽场按克隆方、斗蛐蛐按它自己的 `DuelSlot`。
+    ///
+    /// 为什么必须统一：斗兽场那套「同阵营 = `IsCloneMonster(a) == IsCloneMonster(b)`」在**斗蛐蛐**里
+    /// 全员都是 `false` ⇒ `false == false` 恒成立 ⇒ **所有人都是「同阵营」** ⇒
+    ///   · `ArenaFriendlyFirePatch` 的「剔掉同阵营目标」把整张列表剔空 → 直接放行（等于没拦）；
+    ///   · `ColosseumArenaTargetingPatch` 的 `HittableEnemies` 一个候选都挑不出来 → 退回「玩家侧」；
+    ///   · `FocusTargetOf` 集火目标直接返回 null。
+    /// 现在两条路分开问：斗蛐蛐里问 duel side（宠物跟主人同一边，认不出再退回克隆方那套）。
+    /// </summary>
+    internal static bool SameFaction(Creature? a, Creature? b)
+    {
+        try
+        {
+            if (a == null || b == null) return false;
+            if (ReferenceEquals(a, b)) return true;
+
+            if (CricketArena)
+            {
+                int sa = SideOfInDuel(a), sb = SideOfInDuel(b);
+                if (sa >= 0 && sb >= 0) return sa == sb;
+                // 认不出（多半是宠物还没被收编）⇒ 退回「主人是谁」比对
+                var pa = PetOwnerOf(a); var pb = PetOwnerOf(b);
+                if (pa != null && ReferenceEquals(pa, b)) return true;
+                if (pb != null && ReferenceEquals(pb, a)) return true;
+                if (pa != null && pb != null) return ReferenceEquals(pa, pb);
+            }
+            return IsCloneMonster(a) == IsCloneMonster(b);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>斗蛐蛐的 duel side（认不出 -1）；宠物跟着主人问。</summary>
+    internal static int SideOfInDuel(Creature? c)
+    {
+        try
+        {
+            if (c == null) return -1;
+            int side = CricketDuelCompat.SideOf(c);
+            if (side >= 0) return side;
+            var owner = PetOwnerOf(c);
+            return owner != null ? CricketDuelCompat.SideOf(owner) : -1;
+        }
+        catch { return -1; }
+    }
+
+    private static Creature? PetOwnerOf(Creature? c)
+    {
+        // ⚠ `Creature.PetOwner` 是 **Player**（不是 Creature）⇒ 取它的 `.Creature` 才和别的生物可比。
+        try { return c?.PetOwner?.Creature; } catch { return null; }
     }
 
     /// <summary>这只怪是不是斗兽场那边的「克隆方」（读它自己的 `ClonedCreatureIds`）。</summary>

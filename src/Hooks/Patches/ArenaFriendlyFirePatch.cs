@@ -47,16 +47,17 @@ internal static class ArenaFriendlyFirePatch
             var dealer = __args[4] as Creature;
             if (dealer?.Monster is not CharBossMonster) return;        // 只认我们 Boss 出的伤
 
-            bool dealerClone;
-            try { dealerClone = ArenaCompat.IsCloneMonster(dealer); } catch { return; }
-
+            // ★★★ v0.2.1658：**同阵营判据换成 `ArenaCompat.SameFaction`** —— 斗兽场按克隆方，
+            //   斗蛐蛐按它自己的 `DuelSlot`。以前这里写的是 `IsCloneMonster(c) == IsCloneMonster(dealer)`，
+            //   而斗蛐蛐里全员都是 `false` ⇒ **每条目标都被判成同阵营** ⇒ 全剔空 ⇒ 「全被剔掉就放行」
+            //   那一支生效 ⇒ 这条补丁在斗蛐蛐里等于不存在（用户实测：轰击储的轰击打到自家瓦皮）。
             var keep = new List<Creature>();
             int dropped = 0;
             foreach (var c in targets)
             {
                 if (c == null) continue;
                 bool sameFaction = true;
-                try { sameFaction = ArenaCompat.IsCloneMonster(c) == dealerClone; }
+                try { sameFaction = ArenaCompat.SameFaction(c, dealer); }
                 catch { sameFaction = true; }                          // 判不出来就当同阵营（保守：不动它）
                 if (sameFaction) { dropped++; continue; }
                 keep.Add(c);

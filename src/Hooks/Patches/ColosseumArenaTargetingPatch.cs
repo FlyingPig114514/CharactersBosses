@@ -113,8 +113,11 @@ internal static class ColosseumArenaTargetingPatch
                     try { if (c.IsDead || !c.IsAlive) continue; } catch { /* 忽略 */ }
                     try { if (c.PetOwner != null) continue; } catch { /* 忽略 */ }
                     if (actor != null && ReferenceEquals(c, actor)) continue;    // 不打自己
-                    if (actor != null && Core.ArenaCompat.IsCloneMonster(c) == Core.ArenaCompat.IsCloneMonster(actor))
-                        continue;                                                // 不打同阵营队友
+                    // ★ v0.2.1658：同阵营判据统一走 `ArenaCompat.SameFaction`（斗兽场按克隆方、
+                    //   斗蛐蛐按 duel side）。以前这里是 `IsCloneMonster(c) == IsCloneMonster(actor)`，
+                    //   在斗蛐蛐里全员 `false` ⇒ 每个候选都被当成同阵营跳掉 ⇒ `targets` 空 ⇒ 退回原版
+                    //   ⇒ 群攻全落到那个被藏起来的假玩家身上（伤害 0）。
+                    if (actor != null && Core.ArenaCompat.SameFaction(c, actor)) continue;
                     targets.Add(c);
                 }
 

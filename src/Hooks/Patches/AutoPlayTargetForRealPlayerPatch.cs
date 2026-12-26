@@ -217,6 +217,20 @@ internal static class AutoPlayTargetForRealPlayerPatch
     internal static Creature? BombardVictim(Monsters.CharBossMonster? boss)
     {
         if (boss == null) return null;
+        // ★★★ v0.2.1658（用户 2026-12-26：「仪式兽 vs 轰击储时，储君的轰击怎么会打自己的瓦皮啊？」）：
+        //   **怪物互殴（斗兽场 / 斗蛐蛐）里「她锁定的那位玩家」是那个被藏起来的看客** ——
+        //   照旧钉成玩家的话，这一发轰击就落在一个不参与战斗的假玩家身上（伤害结算成 0），
+        //   而真正的对手靠别的路径才吃到伤害（那一版里连自家瓦皮都被卷进去）。
+        //   ⇒ 竞技场里直接钉成「对面那只怪」（`ArenaCompat.OpponentOf`：斗兽场按克隆方、斗蛐蛐按 duel slot）。
+        try
+        {
+            if (CharacterBosses.Core.ArenaCompat.NoRealPlayers)
+            {
+                var opp = CharacterBosses.Core.ArenaCompat.OpponentOf(boss);
+                if (opp != null) return opp;
+            }
+        }
+        catch { /* 判不了就按原来的路 */ }
         var locked = LockedPlayer(boss);
         if (locked != null) return locked;
         try

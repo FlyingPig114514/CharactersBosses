@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1657 / 2026-12-26（用户）：斗蛐蛐里原版怪也按恐惧模式算 —— 给 AscensionHelper.IsDread / RunManager.IsDread 加前缀，对局内返回 true（例：仪式兽血量 +30、横冲直撞力量 2→3）";
+    public const string Tag = "v0.2.1658 / 2026-12-26（用户）：斗蛐蛐友伤修正 —— 我方宠物被对面「收编」的搬回主人那侧（轰击储的轰击不再打自家瓦皮）；同阵营判据改按 duel side；轰击落点在怪物互殴里钉成对面";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

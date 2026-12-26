@@ -143,6 +143,164 @@ internal static class CricketDuelCompat
     }
 
     private static PropertyInfo? _forceA0Prop;
+    private static MethodInfo? _sideOfMethod;
+    private static MethodInfo? _knownSideOfMethod;
+    private static PropertyInfo? _leftSlotProp;
+    private static PropertyInfo? _rightSlotProp;
+
+    /// <summary>斗蛐蛐的「哪一边」：`0` = `DuelSide.Left`、`1` = `Right`、`-1` = 认不出。</summary>
+    internal static int SideOf(Creature? creature)
+    {
+        try
+        {
+            if (creature == null) return -1;
+            Probe();
+            object? v = null;
+            try { if (_sideOfMethod != null) v = _sideOfMethod.Invoke(null, new object?[] { creature }); }
+            catch { v = null; }
+            if (v == null)
+            {
+                try { if (_knownSideOfMethod != null) v = _knownSideOfMethod.Invoke(null, new object?[] { creature }); }
+                catch { v = null; }
+            }
+            if (v == null) return -1;
+            return Convert.ToInt32(v);      // DuelSide.Left = 0 / Right = 1
+        }
+        catch { return -1; }
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1658（用户 2026-12-26：「仪式兽 vs 轰击储时，储君的轰击怎么会打自己的瓦皮啊？」）：
+    /// **把被对面「收编」走的我方宠物/随从搬回主人那一边**（慢车道每帧调，幂等、只碰斗蛐蛐对局）。
+    ///
+    /// 根因（godot.log 实证）：
+    /// <code>
+    /// [CricketFight] monster CEREMONIAL_BEAST performing move STAMP_MOVE
+    /// [CricketFight] adopted summoned minion WUPPY for CEREMONIAL_BEAST side=Left
+    /// </code>
+    /// 斗蛐蛐在**每一招前后**收编「这段时间里新出现的召唤物」，归到**正在出手那位**的 `DuelSlot`
+    /// （`CricketArena.BeginSummonCapture` / `AdoptSummonedMinionsAsync`）。而我们的瓦皮是在
+    /// **仪式兽那一招还在结算的时候**才被召出来的（影子玩家收不到原版遗物钩子，`BossWuppy` 是
+    /// 自己补的，时机晚了一拍）⇒ 被收编成 **Left = 仪式兽那一边**。
+    /// 于是 `CricketArena.HostileTargetsOf(轰击储)`（= 对面 slot 的活人）把瓦皮也算成对手
+    /// ⇒ 她自己的「轰击」一发打两个：仪式兽 18 + **自家瓦皮 18**，瓦皮 22/60 直接被自己人打死。
+    ///
+    /// 修法：每帧扫一遍场上我们 Boss 的宠物（`PetOwner` 指向我们 Boss 的生物），
+    /// 谁的 slot 不是主人那一边就把它从对面 `Members` 里摘掉、塞回主人这一边
+    /// （`CricketArena.Left/Right` 是 public static 的 `DuelSlot`，`Members` 是 public `List&lt;Creature&gt;`）。
+    /// </summary>
+    internal static void EnsurePetsOnOwnerSide()
+    {
+        try
+        {
+            if (!ActiveNow) return;                     // 只在对局里
+            var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (combat == null) return;
+            Probe();
+            var left = SlotOf(0);
+            var right = SlotOf(1);
+            if (left == null || right == null) return;
+            var leftMembers = MembersOf(left);
+            var rightMembers = MembersOf(right);
+            if (leftMembers == null || rightMembers == null) return;
+
+            foreach (var c in combat.Creatures)
+            {
+                if (c == null) continue;
+                if (c.Monster is not CharBossMonster) continue;
+                int side = SideOf(c);
+                if (side < 0) continue;                 // 认不出自己哪一边就别动
+                var mine = side == 0 ? leftMembers : rightMembers;
+                var theirs = side == 0 ? rightMembers : leftMembers;
+
+                foreach (var pet in combat.Creatures)
+                {
+                    if (pet == null || ReferenceEquals(pet, c)) continue;
+                    bool owned = false;
+                    // ⚠ `Creature.PetOwner` 是 **Player**（不是 Creature）⇒ 比的是 `PetOwner.Creature`
+                    try
+                    {
+                        var ownerCreature = pet.PetOwner?.Creature;
+                        owned = ownerCreature != null && ReferenceEquals(ownerCreature, c);
+                    }
+                    catch { owned = false; }
+                    // 我们的随从（`BossMinionMonster`：佩尔的士兵 / 仆从储那几个）也要归边
+                    if (!owned)
+                    {
+                        try
+                        {
+                            if (pet.Monster is BossMinionMonster minion
+                                && minion.Summoner != null
+                                && ReferenceEquals(minion.Summoner, c.Monster)) owned = true;
+                        }
+                        catch { /* 忽略 */ }
+                    }
+                    if (!owned) continue;
+
+                    int petSide = SideOf(pet);
+                    if (petSide == side && ContainsRef(mine, pet)) continue;   // 已经对了
+
+                    // 从对面摘掉（`FindSlotOf` 同时看 `Members` 与 `Creature`，成员表是主战场）
+                    try { theirs.RemoveAll(x => ReferenceEquals(x, pet)); } catch { /* 忽略 */ }
+                    if (!ContainsRef(mine, pet)) mine.Add(pet);
+
+                    if (_petSideLogs++ < 12)
+                    {
+                        string who = "?";
+                        try { who = c.Name ?? "?"; } catch { /* 忽略 */ }
+                        Logger.Log($"[CharBoss] 斗蛐蛐：把 {SafeName(pet)} 从对面那一侧搬回主人（{who}）这边" +
+                                   $"（它是在对面出手的窗口里被召唤出来的 ⇒ 被 `AdoptSummonedMinionsAsync` 收编错边，" +
+                                   $"导致她自己的攻击打到自家宠物）");
+                    }
+                }
+            }
+        }
+        catch { /* 纯兜底 */ }
+    }
+
+    private static int _petSideLogs;
+
+    private static bool ContainsRef(List<Creature> list, Creature c)
+    {
+        for (int i = 0; i < list.Count; i++)
+            if (ReferenceEquals(list[i], c)) return true;
+        return false;
+    }
+
+    private static object? SlotOf(int side)
+    {
+        try
+        {
+            var p = side == 0 ? _leftSlotProp : _rightSlotProp;
+            return p?.GetValue(null);
+        }
+        catch { return null; }
+    }
+
+    private static List<Creature>? MembersOf(object? slot)
+    {
+        try
+        {
+            if (slot == null) return null;
+            var t = slot.GetType();
+            const BindingFlags F = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            object? v = null;
+            var p = t.GetProperty("Members", F);
+            if (p != null) v = p.GetValue(slot);
+            else
+            {
+                var f = t.GetField("Members", F) ?? t.GetField("<Members>k__BackingField", F);
+                if (f != null) v = f.GetValue(slot);
+            }
+            return v as List<Creature>;
+        }
+        catch { return null; }
+    }
+
+    private static string SafeName(Creature c)
+    {
+        try { return c.Name ?? "?"; } catch { return "?"; }
+    }
 
     /// <summary>
     /// ★★ v0.2.1656（用户 2026-12-26：「能不能把怪物都调成恐惧模式的？—— 这里是说斗蛐蛐模式」）：
@@ -186,6 +344,16 @@ internal static class CricketDuelCompat
                 catch { _hostileTargetsMethod = null; }
                 try { _forceA0Prop = _arenaType?.GetProperty("ForceA0Evaluation", pub); }
                 catch { _forceA0Prop = null; }
+                try
+                {
+                    _sideOfMethod = _arenaType?.GetMethod("SideOf", pub, null,
+                        new[] { typeof(Creature) }, null);
+                    _knownSideOfMethod = _arenaType?.GetMethod("KnownSideOf", pub, null,
+                        new[] { typeof(Creature) }, null);
+                    _leftSlotProp = _arenaType?.GetProperty("Left", pub);
+                    _rightSlotProp = _arenaType?.GetProperty("Right", pub);
+                }
+                catch { /* 忽略 */ }
 
                 try
                 {
@@ -384,9 +552,4 @@ internal static class CricketDuelCompat
     }
 
     private static int _registeredOpponentLogs;
-
-    private static string SafeName(Creature c)
-    {
-        try { return c.Name ?? "?"; } catch { return "?"; }
-    }
 }

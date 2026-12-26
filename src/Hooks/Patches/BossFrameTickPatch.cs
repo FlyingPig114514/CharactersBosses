@@ -1324,6 +1324,9 @@ public static class BossFrameTick
             //   仆从是战斗中陆续召出来的，`PositionEnemies` 只在进战斗/重排时跑一次 ⇒
             //   后召出来的那只没被摆过，就和前一只重叠。这里放慢车道兜一次（纯坐标，不改状态）。
             try { BossEnemySpreadPatch.PlaceMinions(); } catch { /* 忽略 */ }
+            // ★★★ v0.2.1658（用户 2026-12-26：「储君的轰击怎么会打自己的瓦皮」）：**斗蛐蛐里把被对面
+            //   「收编」走的我方宠物搬回主人那一边**（幂等、只在对局里动手，见 Core.CricketDuelCompat）。
+            try { Core.CricketDuelCompat.EnsurePetsOnOwnerSide(); } catch { /* 忽略 */ }
 
             // ★ v0.2.412：开信刀的「真实技能牌计数」诊断（值变了才打一行）——
             //   用户说「全息影像不应该标注打 5」，这一行能直接告诉我们她遗物里的计数器到底走到几。
