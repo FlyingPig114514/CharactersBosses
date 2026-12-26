@@ -975,7 +975,16 @@ public static class BossScriptPlanner
                 //   早先这里只硬编码了万物一心，于是第 7 回合「疯狂科学 → 全息影像 → 冰之长枪 …」
                 //   那两张的攻击预览一直少 1 点（用户 2026-11-04 报的「一心化万的力量还是没被提前计算」）。
                 {
-                    int returnStrength = BossDamagePredictor.DiscardReturnStrengthOf(card, boss);
+                    // ★ v0.2.1651：**先看她的特殊效果真不真**（`BossAllForOnePower` = 事件机的「一心化万」）。
+                    //   别的故障 Boss（状态机 / 能力机 / 电球机）也打全息影像，但它们没有这条特殊效果 ⇒
+                    //   以前这里无条件 +1 ⇒ 意图里后面的攻击凭空高 1 点（`StrengthGainOf` 里本来就自查了，
+                    //   这里漏了同一道闸门）。
+                    bool hasOneForAll = false;
+                    try { hasOneForAll = boss?.Creature?.GetPower<Powers.BossAllForOnePower>() != null; }
+                    catch { hasOneForAll = false; }
+                    int returnStrength = hasOneForAll
+                        ? BossDamagePredictor.DiscardReturnStrengthOf(card, boss)
+                        : 0;
                     if (returnStrength > 0)
                     {
                         inTurnStrength += returnStrength;

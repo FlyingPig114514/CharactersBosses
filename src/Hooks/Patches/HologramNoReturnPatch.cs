@@ -82,6 +82,69 @@ public static class HologramReturnWindowPatch
         try { return boss.Creature?.GetPower<CharacterBosses.Powers.BossAllForOnePower>() != null; }
         catch { return false; }
     }
+
+    /// <summary>
+    /// 「一心化万」的记账（只 ++，真正的加力量在 `CharBossMonster.PlayOne` 的同一条 await 链里结算）。
+    /// ★ v0.2.1651：捞牌那一步现在整个被拦掉（见 <see cref="HologramNoPickPatch"/>），
+    ///   原来记在「搬运」那个补丁里的账改由这里统一记 —— 只记一次。
+    /// </summary>
+    internal static void CreditOneForAllReturn(CharBossMonster boss, string entry, string why)
+    {
+        try
+        {
+            if (!HasOneForAll(boss)) return;
+            boss.PendingReturnStrength++;
+            Logger.Log($"[CharBoss] 一心化万：全息影像这次返手照样算（{why}）⇒ 待结算 +1 力量" +
+                       $"（累计待结算 {boss.PendingReturnStrength}；{entry}）");
+        }
+        catch { /* 忽略 */ }
+    }
+}
+
+/// <summary>
+/// ★★★ v0.2.1651（用户 2026-12-26：「**拦掉它的原版的捞牌**」）：
+/// 只拦「搬运」（`CardPileCmd.Add`）不够 —— 反编译 `Hologram.OnPlay` 的第 ② 步是
+/// `CardSelectCmd.FromCombatPile(Discard, count 1)`，那一步**照样会跑**：
+/// 实机日志里就是 `自动选择: 候选 17 个（min=1 max=1）→ 选 [BURN]`，
+/// 还顺手把自动选牌器那轮的「点名」消耗掉（后面的牌点名可能因此挑错人）。
+/// 剧本早就把该捞的那张牌摆进她手上了 ⇒ 这里在 `Hologram` 的窗口里直接让这次选牌**返回空**。
+/// </summary>
+// ⚠ `FromCombatPile` 有两个重载（4 参 / 5 参带 filter）⇒ **钉死参数类型**（别用 nameof 碰运气）
+[HarmonyPatch(typeof(CardSelectCmd), nameof(CardSelectCmd.FromCombatPile),
+              new[] { typeof(MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext),
+                      typeof(CardPile),
+                      typeof(MegaCrit.Sts2.Core.Entities.Players.Player),
+                      typeof(MegaCrit.Sts2.Core.CardSelection.CardSelectorPrefs) })]
+public static class HologramNoPickPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix(CardPile pile,
+                              MegaCrit.Sts2.Core.Entities.Players.Player player,
+                              ref Task<System.Collections.Generic.IEnumerable<CardModel>> __result)
+    {
+        try
+        {
+            var boss = HologramReturnWindowPatch.SuppressFor;
+            if (boss == null) return true;
+            if (player == null || !ReferenceEquals(player, boss.Shadow)) return true;
+            bool discard;
+            try { discard = pile != null && pile.Type == PileType.Discard; }
+            catch { discard = false; }
+            if (!discard) return true;
+
+            Logger.Log("[CharBoss] 全息影像：拦掉原版「从弃牌堆挑 1 张」（剧本已把该捞的牌摆在手上）");
+            // 效果上算返手了一张 ⇒ 「一心化万」照给（账只记这一次，搬运那步已经不会再发生）
+            HologramReturnWindowPatch.CreditOneForAllReturn(boss, "HOLOGRAM", "拦掉捞牌");
+
+            __result = Task.FromResult<System.Collections.Generic.IEnumerable<CardModel>>(
+                Array.Empty<CardModel>());
+            return false;
+        }
+        catch
+        {
+            return true;    // 任何异常都退回原版行为
+        }
+    }
 }
 
 /// <summary>真正拦下那一步搬运（只在她打出全息影像的窗口内、只对她的牌、只拦「弃牌堆 → 手牌」）。</summary>

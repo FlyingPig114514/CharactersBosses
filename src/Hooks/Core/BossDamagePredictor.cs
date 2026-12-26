@@ -1203,7 +1203,15 @@ public static class BossDamagePredictor
         //   现在并进这个共同入口 ⇒ 规划期 / 重算期 / 打出去后的「撤回」三处同一把尺子
         //   （撤回变准了才不会双算：辣翅真打出去之后临时力量已经在身上，预补必须撤掉）。
         gain += FlexPotionStrengthOf(card);
-        gain += DiscardReturnStrengthOf(card, boss);
+        // ★ v0.2.1651：「一心化万」的返手力量**只有事件机才有**（`BossAllForOnePower`）。
+        //   以前这里无条件加（`StrengthGainOf` 里那道闸门漏在外层），于是状态机 / 能力机 / 电球机
+        //   打一张全息影像，意图里后面的攻击也会凭空 +1（它们根本没有这条特殊效果）。
+        try
+        {
+            if (boss?.Creature?.GetPower<CharacterBosses.Powers.BossAllForOnePower>() != null)
+                gain += DiscardReturnStrengthOf(card, boss);
+        }
+        catch { /* 忽略 */ }
         gain += PrintStrengthOf(card, boss);
         gain += FocusToStrengthOf(card, boss);   // 能力机：本回合还没打出的加集中牌 ⇒ 等量力量
         return gain;

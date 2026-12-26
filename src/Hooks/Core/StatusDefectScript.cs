@@ -46,8 +46,10 @@ public static class StatusDefectScript
             Turn("火箭飞拳（0 费）、防御、压缩、疑虑", 3, false,
                 Zero<RocketPunch>(), C<DefendDefect>(), C<Compact>(), C<Doubt>()),
 
+            // ★ v0.2.1651（用户 2026-12-26）：「**全难度升级其全息影像**」⇒ 第 4 / 9 回合那张全息影像
+            //   一律写死升级版（不挂进阶表；3 格挡 → 5 格挡、去掉消耗）。
             Turn("超频、内核加速、全息影像（捞散射炮）、散射炮、防御、防御（没费）", 4, false,
-                C<Overclock>(), C<Turbo>(), C<Hologram>(),
+                C<Overclock>(), C<Turbo>(), C<Hologram>(true),
                 C<FlakCannon>(false, "hologram"), C<DefendDefect>(), C<DefendDefect>()),
 
             Turn("冰寒、电击、热修复", 5, false,
@@ -63,8 +65,9 @@ public static class StatusDefectScript
             Turn("火箭飞拳（0 费）、防御、压缩、疑虑", 8, false,
                 Zero<RocketPunch>(), C<DefendDefect>(), C<Compact>(), C<Doubt>()),
 
+            // ★ v0.2.1651：同上（全息影像一律升级版）。
             Turn("超频、内核加速、全息影像（捞高速脱离）、高速脱离、散射炮、防御", 9, false,
-                C<Overclock>(), C<Turbo>(), C<Hologram>(),
+                C<Overclock>(), C<Turbo>(), C<Hologram>(true),
                 C<BoostAway>(false, "hologram"), C<FlakCannon>(), C<DefendDefect>()),
         };
 
