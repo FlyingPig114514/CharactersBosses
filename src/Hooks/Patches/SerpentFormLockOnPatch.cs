@@ -225,6 +225,15 @@ internal static class SerpentFormLockOnPatch
                 catch { /* 忽略 */ }
             }
 
+            // ★★ v0.2.1684（用户 2026-12-26：「把群蛇形态的攻击目标也暂时改过去」）：
+            //   跟 v0.2.1683 的「竞技场挑靶」同一条规矩 —— 对面那只身上有「无实体」时，
+            //   群蛇形态这次也**临时**打对面另一只没有无实体的单位（锁定关系不动，到期就回去）。
+            if (Core.ArenaCompat.NoRealPlayers)
+            {
+                try { locked = Core.ArenaCompat.AvoidIntangible(boss, locked); }
+                catch { /* 判不出来就按原目标 */ }
+            }
+
             // ② 兜底（用户 2026-10-27 让核对「会不会打到史莱姆/奥斯提/火炬头」时补的）：
             //    锁定目标缺失（还没锁 / 那位已经死了）时**不要**退回去让它走原版随机 ——
             //    那样 `HittableEnemies` 会退回「敌方阵营」（= 她自己那一侧），
