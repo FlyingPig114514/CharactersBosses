@@ -565,7 +565,9 @@ public static partial class BossHookBridge
             if (def == null) return false;
 
             int asc = 0;
-            try { asc = boss!.Shadow?.RunState?.AscensionLevel ?? 0; } catch { asc = 0; }
+            // ★ v0.2.1670：走 `boss.AscensionLevel`（它对斗蛐蛐对局返回最高进阶 10）——
+            //   以前直接读 `Shadow.RunState.AscensionLevel`，对局里那局是 0 ⇒ 进阶遗物兜底判不出来。
+            try { asc = boss!.AscensionLevel; } catch { asc = 0; }
             int act = Math.Clamp(boss!.ActIndex, 0, 2) + 1;      // 幕号从 1 起
 
             // ★ 2026-11-06（用户：「削弱事件机，进阶 9 不再获得数据磁盘」）：

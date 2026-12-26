@@ -1703,6 +1703,10 @@ public static class BossScriptRunner
     /// <summary>当前局的进阶等级（拿不到按 0 算），给「按张升级」（<c>ScriptCard.UpgradeMinAscension</c>）用。</summary>
     internal static int AscensionOf(Player? shadow)
     {
+        // ★ v0.2.1670：斗蛐蛐对局里一律按最高进阶（10）算（与 `CharBossMonster.AscensionLevel` 同口径）——
+        //   否则剧本里「按张升级」（`ScriptCard.UpgradeMinAscension`，例：精确切击+ / 拳斗+）在对局里全都不升级。
+        try { if (Core.CricketDuelCompat.DuelAscensionOverride() is int duelAsc) return duelAsc; }
+        catch { /* 忽略 */ }
         try
         {
             var run = shadow?.RunState;

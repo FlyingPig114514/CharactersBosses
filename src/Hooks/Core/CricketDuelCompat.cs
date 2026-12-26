@@ -124,6 +124,24 @@ internal static class CricketDuelCompat
     }
 
     /// <summary>
+    /// ★ v0.2.1670（用户 2026-12-26：「涂毒猎的进阶增强呢（异蛇头骨）？」）：
+    /// **斗蛐蛐对局里「本局进阶」一律按最高（10）算**；不是对局就返回 null（照旧读真 runState）。
+    ///
+    /// 为什么：斗蛐蛐造的那一局 `RunState.AscensionLevel` 是 0，而它自己把原版怪的
+    /// `AscensionHelper.HasAscension` 强制成 true（`AscensionA10Patch`）⇒ **原版怪吃 A10**，
+    /// 我们自己的角色 Boss 却吃 A0。v0.2.1662 只改了 `CharBossMonster.AscensionLevel`，
+    /// 而「卡组升级 / 进阶遗物」那条链（`ShadowPlayerFactory.SafeAscension`）、
+    /// 「剧本按张升级」（`BossScript.AscensionOf`）都还在直接读 `runState.AscensionLevel`
+    /// ⇒ 涂毒猎在斗蛐蛐里既没有「连续反弹+ / 中和+」也没有异蛇头骨。
+    /// 现在这几处统一先问这里。
+    /// </summary>
+    internal static int? DuelAscensionOverride()
+    {
+        try { return ActiveNow ? 10 : (int?)null; }
+        catch { return null; }
+    }
+
+    /// <summary>
     /// 斗蛐蛐自己的「按 A0 评估」开关（`CricketArena.ForceA0Evaluation`，public static 属性）——
     /// 它自己在 `AscensionA10Patch` 里就照这个口径放行：正在按 A0 评估时不要 override 难度判定。
     /// </summary>

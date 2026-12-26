@@ -337,6 +337,13 @@ public static class ShadowPlayerFactory
     /// <summary>当前局的进阶等级（拿不到按 0 算）。</summary>
     private static int SafeAscension(CharBossMonster boss, MegaCrit.Sts2.Core.Runs.IRunState? runState)
     {
+        // ★★ v0.2.1670（用户 2026-12-26：「涂毒猎的进阶增强呢（异蛇头骨）？」）：
+        //   斗蛐蛐那局的 `RunState.AscensionLevel` 是 0 ⇒ 这里以前拿到 0 ⇒
+        //   卡组不按进阶升级（连续反弹+/中和+ 全没有）、`AscensionRelicsByAct` 的进阶遗物
+        //   （涂毒猎进阶 9 的**异蛇头骨**）一件都不发。
+        //   v0.2.1662 只改了 `CharBossMonster.AscensionLevel`（对局里一律 10），这条链没跟着改。
+        try { if (Core.CricketDuelCompat.DuelAscensionOverride() is int duelAsc) return duelAsc; }
+        catch { /* 忽略 */ }
         try { if (runState != null) return runState.AscensionLevel; }
         catch { /* 忽略 */ }
         try

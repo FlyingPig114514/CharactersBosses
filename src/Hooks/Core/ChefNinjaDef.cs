@@ -64,7 +64,8 @@ public static class ChefNinjaDef
 
     private static int AscensionOf(CharBossMonster boss)
     {
-        try { return boss.Shadow?.RunState?.AscensionLevel ?? 0; }
+        // ★ v0.2.1670：走 `boss.AscensionLevel`（斗蛐蛐对局里返回最高进阶 10）
+        try { return boss.AscensionLevel; }
         catch { return 0; }
     }
 
