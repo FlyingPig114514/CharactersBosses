@@ -1584,6 +1584,34 @@ internal static class ArtifactIgnoresMonsterDebuffPatch
             catch { fromPlayer = false; }
             if (fromPlayer) return true;      // 玩家的遗物/牌/药水 ⇒ 照原版被挡
 
+            // ★★ v0.2.1682（用户 2026-12-26 截图：「炼药猎上的debuff怎么无视人工制品？」）：
+            //   **竞技场 / 斗蛐蛐里施加者也是怪物**（对面那只角色 Boss），它既不在 `CombatSide.Player`
+            //   那一侧、也不是「自己给自己上」那一类（`BowlbugRock` 那种）⇒ 会被下面这道前缀一律放行
+            //   ⇒ 对面的人工制品一层都不掉、负面照样生效（玩家看到的就是「无视人工制品」）。
+            //   竞技场里把「异阵营施加的负面」当作原版的「玩家施加的负面」：
+            //   **照旧被人工制品挡掉**；只有同阵营 / 自己给自己上的那种才放行。
+            bool opposing = false;
+            try
+            {
+                opposing = Core.ArenaCompat.NoRealPlayers
+                        && _ != null
+                        && !Core.ArenaCompat.SameFaction(_, target);
+            }
+            catch { opposing = false; }
+            if (opposing)
+            {
+                if (_logs++ < 40)
+                {
+                    string w = "?", wt = "?", b = "?";
+                    try { w = target.Name ?? "?"; } catch { /* 忽略 */ }
+                    try { wt = canonicalPower?.Id.Entry ?? "?"; } catch { /* 忽略 */ }
+                    try { b = _.Name ?? "?"; } catch { /* 忽略 */ }
+                    Logger.Log($"[CharBoss] 人工制品（竞技场）：{b} 给对面的 {w} 上「{wt}」⇒ 照原版**被人工制品挡掉**" +
+                               "（竞技场里对面那只就相当于原版的玩家方；只有自己/同阵营上的负面才放行）");
+                }
+                return true;
+            }
+
             // 怪物自己/怪物之间/无来源 ⇒ 不吃这一层
             modifiedAmount = amount;
             __result = false;
