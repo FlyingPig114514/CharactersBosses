@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1655 / 2026-12-26（用户）：藏品份加持久标记 —— 写进 SerializableCard.Props，读档/收包时据此补回虚无/消耗（存档后不再掉关键词，也不会误伤玩家自己那张同名原版牌）";
+    public const string Tag = "v0.2.1656 / 2026-12-26（用户）：斗蛐蛐对局里一律按恐惧模式跑（角色 Boss 换恐惧版剧本 / 恐惧版特殊效果 / 恐惧升级）；斗蛐蛐的 Active 加 200ms 缓存";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

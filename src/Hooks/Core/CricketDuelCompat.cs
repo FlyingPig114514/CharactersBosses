@@ -66,20 +66,56 @@ internal static class CricketDuelCompat
         }
     }
 
-    /// <summary>**此刻正在斗蛐蛐对局里**（它自己的 `CricketApi.IsActive`）。</summary>
+    /// <summary>**此刻正在斗蛐蛐对局里**（它自己的 `CricketApi.IsActive`）。
+    /// ★ v0.2.1656：加了 200ms 缓存 —— `DreadMode.IsActive` 会每帧问它（全仓 124 处调用点），
+    /// 没必要每帧做一次反射属性读；对局开始/结束各只差一帧，用户看不出。</summary>
     internal static bool Active
     {
         get
         {
             try
             {
+                long now = System.Environment.TickCount64;
+                if (now < _activeUntil) return _activeNow;
                 Probe();
-                if (_isActiveProp == null) return false;
-                return _isActiveProp.GetValue(null) is bool on && on;
+                bool on = false;
+                if (_isActiveProp != null)
+                {
+                    try { on = _isActiveProp.GetValue(null) is bool b && b; } catch { on = false; }
+                }
+                _activeNow = on;
+                _activeUntil = now + 200;
+                if (on != _loggedOn)
+                {
+                    _loggedOn = on;
+                    try
+                    {
+                        Logger.Log(on
+                            ? "[CharBoss] 斗蛐蛐：对局开始 ⇒ 本场按「怪物互殴」跑，且角色 Boss 一律用**恐惧模式**的版本" +
+                              "（恐惧版剧本 / 恐惧版特殊效果 / 恐惧升级）"
+                            : "[CharBoss] 斗蛐蛐：对局结束 ⇒ 回到正常判定");
+                    }
+                    catch { /* 纯日志 */ }
+                }
+                return on;
             }
             catch { return false; }
         }
     }
+
+    private static bool _activeNow;
+    private static long _activeUntil;
+    private static bool _loggedOn;
+
+    /// <summary>
+    /// ★★ v0.2.1656（用户 2026-12-26：「能不能把怪物都调成恐惧模式的？—— 这里是说斗蛐蛐模式」）：
+    /// **斗蛐蛐的对局里一律当「恐惧模式」跑**（`Core.DreadMode.IsActive` 会先看这一条）。
+    /// 斗蛐蛐它自己造的那个假 run 是**标准模式**（`GameMode` 不是 Dread），所以角色 Boss 默认走的是
+    /// 普通版剧本；这里把它掰成恐惧版 —— 恐惧版剧本 / 恐惧版特殊效果（`SpecialPowerDread`）/
+    /// 恐惧升级（`DreadUpgrades`）就都按同一套判定自动生效，不用一处一处改。
+    /// ⚠ 只在**对局进行中**为真：正常对局、地图上、图鉴里一律不受影响。
+    /// </summary>
+    internal static bool InDuel => Active;
 
     private static void Probe()
     {

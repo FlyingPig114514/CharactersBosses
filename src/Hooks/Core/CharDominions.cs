@@ -38,6 +38,13 @@ internal static class DreadMode
         get
         {
             if (PreviewOverride >= 0) return PreviewOverride != 0;
+            // ★★ v0.2.1656（用户 2026-12-26：「能不能把怪物都调成恐惧模式的？—— 这里是说斗蛐蛐模式」）：
+            //   **斗蛐蛐的对局里一律按恐惧模式跑**。它造的那个假 run 是标准模式（`GameMode` 不是 Dread）
+            //   ⇒ 不掰这一下的话，角色 Boss 在斗蛐蛐里走的全是**普通版**剧本。
+            //   这一条只在对局进行中为真（`CricketDuelCompat.InDuel` 自带 200ms 缓存），
+            //   正常对局 / 地图 / 图鉴一概不受影响。
+            try { if (CricketDuelCompat.InDuel) return true; }
+            catch { /* 忽略：斗蛐蛐没装时这里永远为假 */ }
 #if STS2_113
             // ⚠ 107 的 `GameMode` 里根本没有 `Dread`（恐惧模式是 0.113.0 才有的）⇒ 只在 111 构建里判定。
             try
