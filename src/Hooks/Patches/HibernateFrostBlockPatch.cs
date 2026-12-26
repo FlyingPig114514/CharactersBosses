@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
@@ -163,7 +163,9 @@ public static class HibernateFrostBlockPatch
             if (!Core.ArenaCompat.NoRealPlayers) return true;
             var src = HibernateOwner;
             if (src == null) return true;
-            return Core.ArenaCompat.IsCloneMonster(other) == Core.ArenaCompat.IsCloneMonster(src);
+            // ★ v0.2.1691：斗蛐蛐里没有「克隆方」⇒ 旧的 `IsCloneMonster(a)==IsCloneMonster(b)` 恒等，
+            //   会把对面也判成同阵营队友（休眠的冰霜格挡会漏到对面那一侧）。
+            return Core.ArenaCompat.SameFaction(other, src);
         }
         catch { return true; }
     }

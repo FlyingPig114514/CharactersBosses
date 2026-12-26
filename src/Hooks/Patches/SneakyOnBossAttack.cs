@@ -83,8 +83,10 @@ internal static class SneakyOnBossAttack
                 //   ⚠ 正常对局 `NoRealPlayers` 恒 false ⇒ 一个字节都不变。
                 try
                 {
+                    // ★ v0.2.1691：斗蛐蛐里两只斗士都不是斗兽场的「克隆方」⇒ `IsCloneMonster` 双方都 false、
+                    //   恒等 ⇒ 旧判据在斗蛐蛐里永远判成「同阵营」，于是对面 Boss 的攻击也会触发她的鬼祟。
                     if (Core.ArenaCompat.NoRealPlayers
-                        && Core.ArenaCompat.IsCloneMonster(creature) != Core.ArenaCompat.IsCloneMonster(self))
+                        && !Core.ArenaCompat.SameFaction(creature, self))
                     {
                         continue;
                     }

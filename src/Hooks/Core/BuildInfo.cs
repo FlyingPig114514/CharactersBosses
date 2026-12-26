@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1690 / 2026-12-26（用户）：魂缚锁链消失的真凶＝斗蛐蛐 QueenBindingPatch（3 次攻击后 Stun+Remove）⇒ 前掉它，我们的 Boss 不再被扣层/击晕/摘锁链";
+    public const string Tag = "v0.2.1691 / 2026-12-26（用户）：斗兽场的阵营判据 `IsCloneMonster` 在斗蛐蛐里恒等 ⇒ 红蓝观节制多发 +2 力量给对面、时间扭曲满 12 打不到对面、鬼祟/休眠也漏到对面（统一改走 SameFaction）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

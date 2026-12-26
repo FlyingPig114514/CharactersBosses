@@ -103,17 +103,17 @@ internal static class ArenaTimeWarpIntentsPatch
             var combat = self?.CombatState;
             if (combat == null) return;
 
-            bool selfClone = false;
-            try { selfClone = ArenaCompat.IsCloneMonster(self); } catch { selfClone = false; }
-
             int stunned = 0, interrupted = 0;
             foreach (var c in combat.Creatures)
             {
                 if (c == null || !c.IsAlive || c.IsDead) continue;
                 if (c.Monster == null) continue;                       // 只处理怪物
                 try { if (c.PetOwner != null) continue; } catch { /* 忽略 */ }
+                // ★ v0.2.1691：斗蛐蛐里两只斗士都不是斗兽场的「克隆方」⇒ 旧的 `IsCloneMonster` 比对恒等
+                //   ⇒ 对面全被当成「同阵营」跳过 ⇒ 满 12 张只剩她自己被 `RequestInterrupt`，
+                //   对面既不眩晕也不被打断。改走 `SameFaction`（斗蛐蛐按 duel side）。
                 bool sameSide = false;
-                try { sameSide = ArenaCompat.IsCloneMonster(c) == selfClone; } catch { sameSide = false; }
+                try { sameSide = ArenaCompat.SameFaction(c, self); } catch { sameSide = false; }
                 if (sameSide && !ReferenceEquals(c, self)) continue;    // 只打敌方阵营
 
                 if (c.Monster is Monsters.CharBossMonster boss)

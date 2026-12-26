@@ -88,15 +88,17 @@ public sealed class BossTemperancePower : PowerModel
                 // ★ v0.2.1122（斗兽场）：`Enemies` 在正常对局里 = 「她 + 其它 Boss（同一侧的队友）」，
                 //   所以原样全给是对的；但**竞技场里两侧都在 `Enemies`**（斗兽场把两方都塞进同一个列表），
                 //   原样全给会把 +2 力量发给**对手**（用户实测：「红蓝观的特殊效果也给愚者加了力量」）。
-                //   ⇒ 竞技场里按斗兽场自己的克隆方/原版方过滤掉异阵营。
+                //   ★★ v0.2.1691（用户 2026-12-26：「斗兽场时期给这三只做的机制适配，在斗蛐蛐里是否同样生效」）：
+                //   斗蛐蛐里两只斗士都不是斗兽场的「克隆方」⇒ 旧的 `IsCloneMonster(e) != selfClone` 恒不成立
+                //   ⇒ 这条过滤在斗蛐蛐里等于没写，+2 力量会**连对面一起发**（就是 v0.2.1122 修过的那个坑）。
+                //   统一改走 `SameFaction`（斗兽场按克隆方、斗蛐蛐按 duel side）。
                 bool arena = false;
                 try { arena = Core.ArenaCompat.NoRealPlayers; } catch { arena = false; }
-                bool selfClone = arena && Core.ArenaCompat.IsCloneMonster(self);
 
                 foreach (var e in self.CombatState.Enemies)
                 {
                     if (e == null || ReferenceEquals(e, self) || !e.IsAlive) continue;
-                    if (arena && Core.ArenaCompat.IsCloneMonster(e) != selfClone) continue;   // 对手，不是友方
+                    if (arena && !Core.ArenaCompat.SameFaction(e, self)) continue;   // 对手，不是友方
                     allies.Add(e);
                 }
             }

@@ -13975,3 +13975,11 @@ Chronological action log.
 | 2026-12-26 19:08 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
 | 2026-12-26 19:09 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-26 19:09 | write | `.tmp/prepend-changenote-1690.py` | ok | 0 |
+| 2026-12-26 19:36 | edit | `src/Hooks/Patches/SneakyOnBossAttack.cs` | error | 0 |
+| 2026-12-26 19:36 | edit | `src/Hooks/Patches/SneakyOnBossAttack.cs` | ok | 0 |
+| 2026-12-26 19:36 | edit | `src/Hooks/Patches/HibernateFrostBlockPatch.cs` | error | 0 |
+| 2026-12-26 19:36 | edit | `src/Hooks/Patches/HibernateFrostBlockPatch.cs` | ok | 0 |
+| 2026-12-26 19:37 | edit | `src/Hooks/Powers/BossTemperancePower.cs` | ok | 0 |
+| 2026-12-26 19:37 | edit | `src/Hooks/Patches/ArenaTimeWarpIntentsPatch.cs` | ok | 0 |
+| 2026-12-26 19:37 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-26 19:37 | write | `.tmp/prepend-changenote-1691.py` | ok | 0 |
