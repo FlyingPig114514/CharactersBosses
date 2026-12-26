@@ -1327,6 +1327,9 @@ public static class BossFrameTick
             // ★★★ v0.2.1658（用户 2026-12-26：「储君的轰击怎么会打自己的瓦皮」）：**斗蛐蛐里把被对面
             //   「收编」走的我方宠物搬回主人那一边**（幂等、只在对局里动手，见 Core.CricketDuelCompat）。
             try { Core.CricketDuelCompat.EnsurePetsOnOwnerSide(); } catch { /* 忽略 */ }
+// ★ v0.2.1673（用户 2026-12-26：「能不能让火箭和碾碎爪夹击彩虹机？」）：竞技场里帝皇蟹的
+//   两只钳子要真的夹击对面 —— 把「被夹击」(`SurroundedPower`) 贴给异阵营（幂等、只在竞技场动手）。
+try { ArenaKaiserCrabSurround.EnsureAll(); } catch { /* 忽略 */ }
 
             // ★ v0.2.412：开信刀的「真实技能牌计数」诊断（值变了才打一行）——
             //   用户说「全息影像不应该标注打 5」，这一行能直接告诉我们她遗物里的计数器到底走到几。
