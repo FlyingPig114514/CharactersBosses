@@ -51,6 +51,62 @@ internal static class ArenaBindings
 
     private static int _logs;
 
+    /// <summary>这一回合的表行规则（拿不到 = 没锁链 / 不是这只 Boss ⇒ 什么都不做）。</summary>
+    private static (Type[] Unlocked, Type? Played)? RuleFor(CharBossMonster? boss, int turnNumber)
+    {
+        try
+        {
+            if (!Applies(boss)) return null;
+            int row = turnNumber <= 9 ? turnNumber : 7 + (turnNumber - 7) % 3;
+            if (!Table.TryGetValue(row, out var rule)) return null;
+            return rule;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1687（用户 2026-12-26：「剩下的牌我不是希望不显示，而是希望它们**以被魂缚侵蚀的样子继续放在
+    ///   他的手牌里**（不出），每回合出的牌中有一张也是魂缚侵蚀的，被印出来的牌上是一定没有侵蚀的」）：
+    ///
+    /// **这张剧本牌这一回合是不是被「魂缚侵蚀」**（= 表里没给它标〔不锁〕）。
+    /// 被侵蚀的牌**照样造进手牌**（原版 `Bound` 苦痛，卡面上就带着那圈锁链），
+    /// 其中表里点名「被锁，出」的那张照常打出，其余本回合留在手里不打。
+    /// 生成牌（光谱偏移 / 闪亮登场 / 发现 / 流星锤…）在表里都标了〔不锁〕⇒ 永不被侵蚀。
+    /// </summary>
+    internal static bool IsBoundEntry(CharBossMonster? boss, BossTurn? turn, ScriptCard? entry)
+    {
+        try
+        {
+            if (entry == null || turn == null) return false;
+            // 表把这一回合的牌全锁住（实际条目和表对不上）⇒ 本回合整条规则作废，一张都不挂侵蚀
+            if (AllowedEntries(boss, turn) == null) return false;
+            int turnNumber = 1;
+            try { turnNumber = Math.Max(1, boss!.TurnNumber); } catch { turnNumber = 1; }
+            var rule = RuleFor(boss, turnNumber);
+            if (rule == null) return false;
+            return Array.IndexOf(rule.Value.Unlocked, entry.Card) < 0;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>这一回合这张牌是不是「被侵蚀 ⇒ 本回合不出」（= 不在「能出」的那份集合里）。</summary>
+    internal static bool HeldByChains(CharBossMonster? boss, BossTurn? turn, ScriptCard? entry)
+    {
+        try
+        {
+            if (entry == null || turn == null) return false;
+            var allowed = AllowedEntries(boss, turn);
+            if (allowed == null) return false;
+            return !allowed.Contains(entry);
+        }
+        catch { return false; }
+    }
+
+    private static CharBossMonster? _cacheBoss;
+    private static int _cacheTurn = -1;
+    private static int _cacheTurnCount = -1;
+    private static HashSet<ScriptCard>? _cacheAllowed;
+
     /// <summary>
     /// ★★ v0.2.1171（用户 2026-12-09 斗蛐蛐实测：「魂缚锁链没有对储君生效」）：
     /// **在竞技场里主动把这层 debuff 挂到无色储身上**。
@@ -139,6 +195,14 @@ internal static class ArenaBindings
 
             int turnNumber = 1;
             try { turnNumber = Math.Max(1, boss!.TurnNumber); } catch { turnNumber = 1; }
+
+            // 同一回合内多次调用（造手牌一次 + 规划器逐张问）走缓存，别让日志和算力刷屏
+            if (ReferenceEquals(_cacheBoss, boss) && _cacheTurn == turnNumber
+                && _cacheTurnCount == turn.Cards.Count && _cacheAllowed != null)
+            {
+                return _cacheAllowed;
+            }
+
             int row = turnNumber <= 9 ? turnNumber : 7 + (turnNumber - 7) % 3;
             if (!Table.TryGetValue(row, out var rule)) return null;
 
@@ -151,7 +215,7 @@ internal static class ArenaBindings
                 bool unlocked = Array.IndexOf(rule.Unlocked, type) >= 0;
                 if (unlocked) { allowed.Add(entry); continue; }
 
-                // 被锁的牌：这一回合只放**那一张**进手牌（她于是只会打出这一张）
+                // 被锁的牌：这一回合只有表里点名的那一张会被**打出**（其余仍留在手牌里，只是不出）
                 if (!playedTaken && rule.Played != null && type == rule.Played)
                 {
                     allowed.Add(entry);
@@ -159,13 +223,29 @@ internal static class ArenaBindings
                 }
             }
 
+            _cacheBoss = boss;
+            _cacheTurn = turnNumber;
+            _cacheTurnCount = turn.Cards.Count;
+            _cacheAllowed = allowed;
+
             if (_logs++ < 20)
             {
                 var kept = new List<string>();
                 foreach (var e in allowed) { try { kept.Add(e.Card.Name); } catch { /* 忽略 */ } }
-                Logger.Log($"[CharBoss] #12 缚魂锁链：第 {turnNumber} 回合（表行 {row}）只留 " +
-                           $"{allowed.Count}/{turn.Cards.Count} 张可打 [{string.Join(",", kept)}]");
+                Logger.Log($"[CharBoss] #12 缚魂锁链：第 {turnNumber} 回合（表行 {row}）" +
+                           $"{allowed.Count}/{turn.Cards.Count} 张可打 [{string.Join(",", kept)}]" +
+                           "（其余照样留在手牌里、带「魂缚侵蚀」不出）");
             }
+            // ★ v0.2.1687：一张都没放行（表把整手牌锁死 = 实际条目和表对不上）⇒ 整条规则本回合作废，
+            //   免得她整回合不出牌（v0.2.1172 那条保全，现在收到这里，造手牌与规划器共用同一个答案）。
+            if (allowed.Count == 0)
+            {
+                Logger.Log($"[CharBoss] #12 缚魂锁链：第 {turnNumber} 回合（表行 {row}）表把整手牌都锁住了" +
+                           "（实际条目和表对不上）⇒ 本回合放弃锁牌，避免她整回合空过");
+                _cacheAllowed = null;
+                return null;
+            }
+
             return allowed;
         }
         catch { return null; }

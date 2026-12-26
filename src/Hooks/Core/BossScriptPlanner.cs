@@ -359,6 +359,17 @@ public static class BossScriptPlanner
 
             if (!IsPlayable(card)) { skipped.Add(card.Id.Entry + "(不可打出)"); continue; }
 
+            // ★★★ v0.2.1687（用户 2026-12-26：「剩下的牌我不是希望不显示，而是希望它们以被魂缚侵蚀的样子
+            //   继续放在他的手牌里（不出），每回合出的牌中有一张也是魂缚侵蚀的」）：
+            //   **被侵蚀的牌现在照样造进手牌**（卡面带 `Bound` 苦痛），所以这里要把「本回合不出」的那些
+            //   从计划里剔掉 —— 只留表里点名的那一张被锁牌 + 所有不被锁的牌（生成牌 /〔不锁〕的）。
+            if (Core.ArenaBindings.HeldByChains(boss, turn, entry))
+            {
+                used.Add(card);
+                skipped.Add(card.Id.Entry + "(魂缚侵蚀，留着不打)");
+                continue;
+            }
+
             // 「抉择储」：这张牌只有在玩家「抉择，抉择」里挑了指定那张时才打得出
             //（第 1 回合的天际钻头 —— 3 点能量被前三张花光，只有玩家选星位序列才有费）。
             // 规划期选择还不知道 ⇒ 跳过（手牌里压暗、没有意图）；选择落地后由

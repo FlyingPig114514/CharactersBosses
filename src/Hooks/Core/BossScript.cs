@@ -1031,7 +1031,14 @@ public static class BossScriptRunner
 
         foreach (var entry in turn.Cards)
         {
-            if (bindingAllowed != null && !bindingAllowed.Contains(entry)) continue;   // 被缚魂锁链锁住：这回合不打
+            // ★★★ v0.2.1687（用户 2026-12-26：「剩下的牌我不是希望不显示，而是希望它们**以被魂缚侵蚀的样子
+            //   继续放在他的手牌里**（不出），每回合出的牌中有一张也是魂缚侵蚀的，被印出来的牌上是一定没有侵蚀的」）：
+            //   以前这里直接 `continue` 把被锁的牌**整条跳过**（手牌里根本看不到它们）。
+            //   现在**一张都不跳** —— 全都造进手牌，被锁的那些挂上原版苦痛 `Bound`（卡面就带那圈魂缚侵蚀），
+            //   其中表里点名「被锁，出」的那张照常打出，其余只留在手里（规划器那头按 `ArenaBindings.HeldByChains` 跳过）。
+            bool boundByChains = false;
+            try { boundByChains = Core.ArenaBindings.IsBoundEntry(cardBoss, turn, entry); }
+            catch { boundByChains = false; }
 
             var cardType = MultiplayerCardSwap.Resolve(entry.Card, cardBoss!);
 
@@ -1453,7 +1460,21 @@ public static class BossScriptRunner
                     }
                     catch (Exception e) { Logger.Log("[CharBoss] 疯狂科学设类型失败: " + e.Message); }
                 }
-                if (!pcs.Hand.Cards.Contains(card)) pcs.Hand.AddInternal(card, -1, true);
+                // ★★★ v0.2.1687：被缚魂锁链侵蚀的牌 —— 卡面挂上原版苦痛 `Bound`（就是那圈「魂缚侵蚀」），
+            //   它照常**显示在手牌里**，只是这一回合不出（表里点名要出的那一张也带着侵蚀，照样会被打出）。
+            //   ⚠ 必须在 `Hand.AddInternal` **之前**挂：手牌节点是按当时的卡面建的。
+            if (boundByChains)
+            {
+                try
+                {
+                    MegaCrit.Sts2.Core.Commands.CardCmd.Afflict(
+                        MegaCrit.Sts2.Core.Models.ModelDb
+                            .Affliction<MegaCrit.Sts2.Core.Models.Afflictions.Bound>().ToMutable(), card, 1m);
+                }
+                catch (Exception e) { Logger.Log("[CharBoss] 缚魂锁链：给 " + card.Id.Entry + " 挂「魂缚侵蚀」失败: " + e.Message); }
+            }
+
+            if (!pcs.Hand.Cards.Contains(card)) pcs.Hand.AddInternal(card, -1, true);
                 // 「保留不出」的牌（DisplayOnly + Retain，且本回合不会被打出）记一份，整手建完挪到最右
                 // v0.2.522：不再要求 Retain（华丽猎的「保留不出」不加保留关键字，靠计划妥当）\r\n                if (entry.DisplayOnly && !entry.AutoPlayed) keptToRight.Add(card);
             }
