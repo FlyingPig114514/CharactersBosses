@@ -14013,3 +14013,6 @@ Chronological action log.
 | 2026-12-26 22:35 | edit | `src/Hooks/Patches/CollectibleCopyMarker.cs` | ok | 0 |
 | 2026-12-26 22:36 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
 | 2026-12-26 22:36 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-26 23:11 | write | `.tmp/check-wiki-stamp.py` | ok | 0 |
+| 2026-12-26 23:12 | edit | `docs/plans/workshop-upload-charbosses.md` | error | 0 |
+| 2026-12-26 23:12 | edit | `docs/plans/workshop-upload-charbosses.md` | ok | 0 |
