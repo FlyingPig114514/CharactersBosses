@@ -824,6 +824,13 @@ public static class BossFrameTick
         try
         {
             CharacterBosses.Core.BuildInfo.LogOnce();
+#if STS2_113
+            // ★ v0.2.1640（用户 2026-12-25：「没在衍生里看到它们」）：**必须在启动时就登记**。
+            //   上一版只在两张牌自己的 `Pool` getter 里登记 —— 而图鉴是**先枚举池子**才知道有哪些牌
+            //   ⇒ 没人摸过这两张牌 ⇒ getter 从不执行 ⇒ 池子里永远没有它们（日志里真的一条
+            //   `藏品卡池：…` 都没有）。这里每帧试着调一次（内部 `_poolRegistered` 命中后就是一次 bool）。
+            try { CharacterBosses.Cards.CollectiblePetArt.EnsureInTokenPool(); } catch { /* 忽略 */ }
+#endif
 
             // 「这个来源到底有没有在跑」——每个来源只报一次，用来定位驱动源
             if (Announced.Add(source))
