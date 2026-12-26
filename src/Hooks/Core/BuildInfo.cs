@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1667 / 2026-12-26（用户）：斗蛐蛐里灵魂异鱼在左边（先手）时，每次「强化」只给 1 层无实体";
+    public const string Tag = "v0.2.1668 / 2026-12-26（用户）：预见观/观者 Boss 的模型又变回愚者 —— 占位符角色类型解析被 CreateVisuals 绕过";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

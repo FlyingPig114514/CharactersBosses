@@ -200,6 +200,60 @@ public abstract partial class CharBossMonster
     }
 
     /// <summary>
+    /// **把「占位符角色类型」当场解析一次** —— 凡是要拿立绘的地方都得先跑这一趟（v0.2.1668）。
+    ///
+    /// 为什么必须抽成一个公用方法：观者 Boss（`WATCHER_*`）与蕾忍 / 厨忍 / 砂忍那几家 Boss 的
+    /// `BossDefinition.CharacterType` 编译期只能填**占位符**（愚者 / 铁甲），真正类型要等对方的模组
+    /// 程序集加载后才知道。这段解析原来**只长在 `VisualsPath` 的 getter 里** ——
+    /// 而 v0.2.1481 起立绘改走 `Patches/BossCharacterVisualsPatch`（拦 `MonsterModel.CreateVisuals()`，
+    /// 直接问角色模型要一个实例，为的是让皮肤 mod 能替换），**`VisualsPath` 从此不再被读**
+    /// ⇒ 解析一次都没跑 ⇒ `CreateVisuals()` 问到的还是占位符那个角色 ⇒ 立绘变错人。
+    /// 用户 2026-12-26 截图实证：「预见观的模型怎么变愚者了？」（日志：
+    /// `WATCHER_DIVINITY 立绘实例来自角色模型 CreateVisuals()` 后面**没有**「观者战斗骨架＝…」
+    /// 那一行 ⇒ 拿到的角色类名里根本没有 `Watcher` 字样，即愚者）。
+    /// </summary>
+    internal static void ResolveCharacterTypeForVisuals(Core.BossDefinition? def)
+    {
+#if STS2_111
+        try
+        {
+            if (def?.Key != null && def.Key.StartsWith("WATCHER_", StringComparison.Ordinal)
+                && def.CharacterType == Core.BossDefs.PlaceholderCharacterType)
+            {
+                Core.BossDefs.RefreshWatcherCharacterType();
+                Core.BossDefs.RefreshWatcherExtras();
+                // ★ v0.2.688（用户实测「我用观者打，boss 还是愚者」；日志 11:16:41：`Ω观：角色类型已换成 …`
+                //   紧跟着 `WATCHER_DIVINITY 立绘… fool.tscn`）：**变体（`ExtraVariants`）拿到的是
+                //   BossDefinition 的副本**，而 `RefreshWatcherCharacterType()` 只改正本 ⇒
+                //   副本里那个「愚者占位」没人改。这里把**这只怪物自己的 Def** 也改掉。
+                var watcherType = Core.WatcherModPresence.CharacterType();
+                if (watcherType != null && def.CharacterType != watcherType)
+                {
+                    def.CharacterType = watcherType;
+                    Logger.Log($"[CharBoss] {def.Key} 的 BossDefinition 副本角色类型 → {watcherType.Name}");
+                }
+            }
+        }
+        catch { /* 解析不了就按占位符走 */ }
+#endif
+        // ★ v0.2.1382（厨忍，native port 阶段 A）：同一趟 —— 蕾忍角色类型也在这里当场解析一次
+        //   （蕾忍模组的角色模型给立绘；没装就保持占位符，而没装时这只 Boss 也根本不在候选池里）
+        try { Core.LexBladeNinjaDef.EnsureCharacterType(); }
+        catch { /* 解析不了就按占位符走 */ }
+        try { Core.LexMuNinjaDef.EnsureCharacterType(); }
+        catch { /* 解析不了就按占位符走 */ }
+        try { Core.LexHandNinjaDef.EnsureCharacterType(); }
+        catch { /* 解析不了就按占位符走 */ }
+        try { Core.LexJiahaoNinjaDef.EnsureCharacterType(); }
+        catch { /* 解析不了就按占位符走 */ }
+        try { Core.ChefNinjaDef.EnsureCharacterType(); }
+        catch { /* 解析不了就按占位符走 */ }
+        // ★ v0.2.1406：砂忍（第六只蕾忍，native port 阶段 F）
+        try { Core.SandNinjaDef.EnsureCharacterType(); }
+        catch { /* 解析不了就按占位符走 */ }
+    }
+
+    /// <summary>
     /// 立绘场景。**优先问角色模型自己的 <c>VisualsPath</c>**，而不是拼死路径。
     ///
     /// 为什么（用户 2026-10-24：兼容「绯刃战姬」这类铁甲战士**皮肤 mod**）：
@@ -222,43 +276,13 @@ public abstract partial class CharBossMonster
                     //   观者角色 —— 而它原来只在 `BossDefValidator` 里跑一次，那一跑常常早于观者 mod 的程序集加载
                     //   （那时 `WatcherModPresence` 返回 null）⇒ 占位符原地保留，立绘就成了 fool.tscn。
                     //   慢车道重试是「迟早会好」，但**立绘只取一次并缓存** ⇒ 必须在这里、算路径之前当场解析一次。
-#if STS2_111
-                    try
-                    {
-                        if (Def.Key != null && Def.Key.StartsWith("WATCHER_", StringComparison.Ordinal)
-                            && Def.CharacterType == Core.BossDefs.PlaceholderCharacterType)
-                        {
-                            Core.BossDefs.RefreshWatcherCharacterType();
-                            Core.BossDefs.RefreshWatcherExtras();
-                            // ★ v0.2.688（用户实测「我用观者打，boss 还是愚者」；日志 11:16:41：`Ω观：角色类型已换成 …`
-                            //   紧跟着 `WATCHER_DIVINITY 立绘… fool.tscn`）：**变体（`ExtraVariants`）拿到的是
-                            //   BossDefinition 的副本**，而 `RefreshWatcherCharacterType()` 只改正本 ⇒
-                            //   副本里那个「愚者占位」没人改。这里把**这只怪物自己的 Def** 也改掉。
-                            var watcherType = Core.WatcherModPresence.CharacterType();
-                            if (watcherType != null && Def.CharacterType != watcherType)
-                            {
-                                Def.CharacterType = watcherType;
-                                Logger.Log($"[CharBoss] {Def.Key} 的 BossDefinition 副本角色类型 → {watcherType.Name}");
-                            }
-                        }
-                    }
-                    catch { /* 解析不了就按占位符走 */ }
-#endif
-                    // ★ v0.2.1382（厨忍，native port 阶段 A）：同一趟 —— 蕾忍角色类型也在这里当场解析一次
-                    //   （蕾忍模组的角色模型给立绘；没装就保持占位符，而没装时这只 Boss 也根本不在候选池里）
-                    try { Core.LexBladeNinjaDef.EnsureCharacterType(); }
-                    catch { /* 解析不了就按占位符走 */ }
-                    try { Core.LexMuNinjaDef.EnsureCharacterType(); }
-                    catch { /* 解析不了就按占位符走 */ }
-                    try { Core.LexHandNinjaDef.EnsureCharacterType(); }
-                    catch { /* 解析不了就按占位符走 */ }
-                    try { Core.LexJiahaoNinjaDef.EnsureCharacterType(); }
-                    catch { /* 解析不了就按占位符走 */ }
-                    try { Core.ChefNinjaDef.EnsureCharacterType(); }
-                    catch { /* 解析不了就按占位符走 */ }
-                    // ★ v0.2.1406：砂忍（第六只蕾忍，native port 阶段 F）
-                    try { Core.SandNinjaDef.EnsureCharacterType(); }
-                    catch { /* 解析不了就按占位符走 */ }
+                    //
+                    // ★ v0.2.1668（用户截图：「预见观的模型怎么变愚者了？」）：这一整段原来**只**长在这个 getter 里，
+                    //   而 v0.2.1481 起立绘改走 `BossCharacterVisualsPatch`（拦 `MonsterModel.CreateVisuals`，
+                    //   直接问角色模型要实例）⇒ **`VisualsPath` 再也不会被读** ⇒ 这段解析一次都没跑
+                    //   ⇒ `CreateVisuals()` 拿到的是**愚者**那个 `CharacterModel` ⇒ 立绘变愚者。
+                    //   现在整段搬进 `ResolveCharacterTypeForVisuals`，两个入口都调它。
+                    ResolveCharacterTypeForVisuals(Def);
                     // ★★ v0.2.1481（玩家「雨烟」实证 + 皮肤切换器作者的口径，2026-12-19）：
                     //   `CharacterModel.CreateVisuals()` 这个入口被 **ATA-Silent / SkinChanger 一起改写**，
                     //   而且 ATA 的 PCK **默认不全局挂载**（`[622] 已隔离皮肤提供者 忍者"阿塔": … 原 PCK 未全局挂载`）——

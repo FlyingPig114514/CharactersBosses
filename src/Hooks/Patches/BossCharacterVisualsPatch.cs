@@ -31,6 +31,15 @@ public static class BossCharacterVisualsPatch
             var def = boss.Def;
             if (def?.CharacterType == null) return true;
 
+            // ★ v0.2.1668（用户 2026-12-26 截图：「预见观的模型怎么变愚者了？」）：
+            //   观者 / 蕾忍那几家的 `CharacterType` 编译期只能填**占位符**（愚者 / 铁甲），
+            //   真正类型要等对方模组加载后才知道；而那段解析原来只长在 `CharBossMonster.VisualsPath`
+            //   的 getter 里 —— 这个前缀把 `CreateVisuals` 整条接管了 ⇒ 那个 getter 再也不会被读
+            //   ⇒ 解析一次都没跑 ⇒ 下面问到的是**愚者**的 `CharacterModel`（日志：
+            //   `立绘实例来自角色模型 CreateVisuals()` 之后没有「观者战斗骨架＝…」那一行）。
+            //   ⇒ 取角色模型**之前**先把占位符解析一次。
+            Monsters.CharBossMonster.ResolveCharacterTypeForVisuals(def);
+
             var character = ModelDb.GetById<CharacterModel>(ModelDb.GetId(def.CharacterType));
             if (character == null) return true;
 

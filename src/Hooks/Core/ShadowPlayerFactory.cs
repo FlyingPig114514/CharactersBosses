@@ -34,6 +34,15 @@ public static class ShadowPlayerFactory
         var def = boss.Def;
         var act = boss.ActIndex;
 
+        // ★ v0.2.1668（用户 2026-12-26 截图「预见观的模型怎么变愚者了？」的连带发现）：
+        //   观者 / 蕾忍那几家的 `CharacterType` 编译期只有**占位符**（愚者 / 铁甲），要等对方模组加载后
+        //   才能解析 —— 而那段解析原来只长在 `CharBossMonster.VisualsPath` 的 getter 里，
+        //   立绘改走 `CreateVisuals` 之后那个 getter 不再被读 ⇒ 这一步也没跑
+        //   ⇒ 影子玩家是**按愚者那个角色**建出来的（日志实证 `手牌归属探针 … WATCHER_NIRVANA@FOOL`）
+        //   ⇒ 立绘、卡池、角色 Id 全是愚者的。取角色模型**之前**先把占位符解析一次。
+        try { Monsters.CharBossMonster.ResolveCharacterTypeForVisuals(def); }
+        catch { /* 解析不了就按占位符走 */ }
+
         var character = ModelDb.GetById<CharacterModel>(ModelDb.GetId(def.CharacterType));
         if (character == null)
         {
