@@ -112,6 +112,16 @@ public sealed class BossCallToArmsPower : PowerModel
                 //   写死按阵营过滤，是因为这条链路唯一可信的判据就是 `Side`：万一 `Enemies` 里
                 //   混进了玩家侧的东西（阴影玩家/宠物错绑），力量就会落到玩家头上。
                 try { if (ally.Side != owner.Side) continue; } catch { /* 读不到就不拦 */ }
+                // ★★ v0.2.1679（用户 2026-12-26：「怎么沙虫也会被仆从储加力量」）：
+                //   **竞技场 / 斗蛐蛐里两只斗士都在 `CombatSide.Enemy`** ⇒ 上面那条 `Side` 判据恒成立
+                //   ⇒ 对面那只（无厌沙虫）也被当成「友方」吃到力量（日志实证：
+                //   `其它 3 个友方各获得 1 点力量（THE_INSATIABLE(Enemy)、MINION_STRIKE_MONSTER(Enemy)、…）`）。
+                //   竞技场里再按**同阵营**过一道（`ArenaCompat.SameFaction`：斗蛐蛐按左右两边、斗兽场按克隆方）。
+                try
+                {
+                    if (Core.ArenaCompat.NoRealPlayers && !Core.ArenaCompat.SameFaction(ally, owner)) continue;
+                }
+                catch { /* 判不出来就照旧只按 Side */ }
                 await PowerCmd.Apply<StrengthPower>(choiceContext, ally, delta, owner, null, false);
                 given++;
                 if (who.Count < 6) who.Add(SafeName(ally));
