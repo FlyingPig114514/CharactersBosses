@@ -1,6 +1,6 @@
 {
   "generatedFrom": "CharacterBosses.Impl113.dll",
-  "generatedAt": "2026-12-25 23:08",
+  "generatedAt": "2026-12-26 23:06",
   "cardNameMisses": [],
   "runtimeLoc": {
     "NINJA_CHEF_BOSS.name": "蕾忍",
@@ -3926,7 +3926,7 @@
                 "疑虑",
                 "超频",
                 "内核加速",
-                "全息影像",
+                "全息影像+",
                 "防御",
                 "防御",
                 "冰寒",
@@ -3994,7 +3994,7 @@
                   "疑虑",
                   "超频",
                   "内核加速",
-                  "全息影像",
+                  "全息影像+",
                   "防御",
                   "防御",
                   "冰寒",
@@ -4168,6 +4168,7 @@
                         "type": "Hologram",
                         "cost": 1,
                         "cardType": "Skill",
+                        "Upgraded": true,
                         "DamageOverride": 0,
                         "BlockOverride": 0,
                         "ExtraAoe": 0,
@@ -4417,6 +4418,7 @@
                         "type": "Hologram",
                         "cost": 1,
                         "cardType": "Skill",
+                        "Upgraded": true,
                         "DamageOverride": 0,
                         "BlockOverride": 0,
                         "ExtraAoe": 0,
@@ -22378,7 +22380,7 @@
                 ]
               },
               {
-                "note": "8. 防御、防御",
+                "note": "8. 防御、防御；愧疚（不出的诅咒）",
                 "energy": 2,
                 "shuffle": false,
                 "cards": [
@@ -22403,6 +22405,18 @@
                     "ExtraAoe": 0,
                     "UpgradeMinAscension": 0,
                     "played": true
+                  },
+                  {
+                    "name": "愧疚",
+                    "type": "Guilty",
+                    "cost": -1,
+                    "cardType": "Curse",
+                    "DamageOverride": 0,
+                    "BlockOverride": 0,
+                    "ExtraAoe": 0,
+                    "UpgradeMinAscension": 0,
+                    "played": false,
+                    "reason": "打不出·诅咒或状态"
                   }
                 ]
               },
