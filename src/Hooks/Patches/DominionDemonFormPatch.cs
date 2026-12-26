@@ -88,6 +88,8 @@ internal static class EnemyDemonFormPlayerTurnStartPatch
             //   （她要是自己打出了恶魔形态，就照原版「她自己的回合开始」加力量）
             if (owner.Monster is Monsters.CharBossMonster) return;
             if (!Core.DreadMode.IsActive) return;              // 非恐惧模式：原版
+            // ★ v0.2.1669：斗蛐蛐对局里没有支配（那条支配本来就不该挂上去）
+            if (Core.DreadMode.SkipBecauseCricketDuel("铁甲战士的支配（恶魔形态时机）")) return;
 
             if (side == CombatSide.Player)
             {

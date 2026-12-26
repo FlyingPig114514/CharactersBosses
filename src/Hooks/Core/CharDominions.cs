@@ -122,11 +122,45 @@ internal static class DreadMode
     }
 
     /// <summary>
+    /// ★ v0.2.1669（用户 2026-12-26 截图：斗蛐蛐里「灵魂异鱼」血条下出现**恶魔形态**，
+    ///   「怎么战士的支配都来了？」）：
+    /// **斗蛐蛐对局里一律没有支配**。
+    ///
+    /// 为什么：支配是「整幕给真人玩家的敌人上 buff/debuff」的东西，而斗蛐蛐里
+    ///   · 那个 run 是 CricketFight 现造的假 run（玩家是个被藏起来的假铁甲），
+    ///   · 我们的「本幕 Boss 槽」在假 run 里也被替换成了自己的 Boss ⇒
+    ///     `支配对齐` 解析出 **IRONCLAD_DOMINION**（日志：`本幕支配 无 → IRONCLAD_DOMINION（Boss槽替换(生成房间)；来源=本机槽位）`），
+    ///   · 于是「进战斗给敌人挂 1 层恶魔形态」落到了**对面那只斗士**（原版怪 灵魂异鱼）身上，
+    ///     而且每回合还在「玩家回合开始」给它加力量（日志：
+    ///     `P#ee67d0的支配：灵魂异鱼 的恶魔形态在**玩家回合开始**加力量（1 层）` 连刷）。
+    /// ⇒ 两只斗士都不是谁的下属，这一局也没有真人玩家，支配整条都不该存在。
+    /// 判据与「本幕 Boss 房」同级：命中就直接 return（所有支配入口都过这两个闸门之一）。
+    /// </summary>
+    internal static bool SkipBecauseCricketDuel(string who)
+    {
+        bool inDuel;
+        try { inDuel = CricketDuelCompat.InDuel; } catch { inDuel = false; }
+        if (!inDuel) return false;
+
+        try
+        {
+            if (_duelLogged.Add(who))
+                Logger.Log($"[CharBoss] 恐惧模式·{who}：这是**斗蛐蛐对局** ⇒ 不生效" +
+                           "（对局里没有真人玩家，支配是给真人玩家那一局用的：挂上去只会让对面那只斗士白白变强）");
+        }
+        catch { /* 纯日志 */ }
+        return true;
+    }
+
+    private static readonly HashSet<string> _duelLogged = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// 「本幕 Boss 房 ⇒ 这个支配不该生效」的**统一闸门**：是 Boss 房就返回 true（调用方直接 return），
     /// 并给每个支配各打一行日志，方便核对。
     /// </summary>
     internal static bool SkipBecauseActBossRoom(MegaCrit.Sts2.Core.Rooms.AbstractRoom? room, string who)
     {
+        if (SkipBecauseCricketDuel(who)) return true;
         if (!IsActBossRoom(room)) return false;
         try
         {
@@ -150,6 +184,9 @@ internal static class DreadMode
     {
         try
         {
+            // ★ v0.2.1669：斗蛐蛐对局里没有支配（见 SkipBecauseCricketDuel 的注释）
+            if (SkipBecauseCricketDuel(who)) return true;
+
             // ★★ v0.2.948（2026-11-25 联机不同步，客人 mod_log 实证）：
             //   客人侧 21:27:51 在**我们的 Boss 战**里给 4 只刚召唤出来的奥斯提挂了「恶魔形态」：
             //     `铁甲战士的支配：给一只敌人挂恶魔形态失败: This creature has no form holder to put this form vfx`
@@ -1191,6 +1228,11 @@ internal static class DreadDominionSync
                 return;
             }
 
+            // ★ v0.2.1669：**斗蛐蛐对局里不设支配**（用户 2026-12-26：「怎么战士的支配都来了？」）。
+            //   斗蛐蛐造的是个假 run，我们的 Boss 槽替换把它解析成 IRONCLAD_DOMINION ⇒
+            //   对面那只原版斗士被挂上恶魔形态。这里跟「本幕 Boss 房」同一处理：清成 null、不猜。
+            if (CricketDuelNoDominion(run, why)) return;
+
             var want = ResolveWant(act, out string source);
             if (want == null)
             {
@@ -1295,6 +1337,43 @@ internal static class DreadDominionSync
             }
         }
         catch (Exception e) { Logger.Log("[CharBoss] Boss 房清支配失败（忽略）: " + e.Message); }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1669：**斗蛐蛐对局里把支配清成「无」**（RunState 与当前 CombatState 两份都清）。
+    /// 命中（确实是对局、且当时有支配）返回 true ⇒ 调用方直接 return，不再往下解析本幕支配。
+    /// </summary>
+    private static bool CricketDuelNoDominion(MegaCrit.Sts2.Core.Runs.RunState run, string why)
+    {
+        try
+        {
+            bool inDuel;
+            try { inDuel = CricketDuelCompat.InDuel; } catch { inDuel = false; }
+            if (!inDuel) return false;
+
+            MegaCrit.Sts2.Core.Models.Dread.DominionModel? runDom = null;
+            try { runDom = run.Dominion; } catch { /* 忽略 */ }
+
+            MegaCrit.Sts2.Core.Combat.CombatState? combat = null;
+            try { combat = (run.CurrentRoom as MegaCrit.Sts2.Core.Rooms.CombatRoom)?.CombatState; }
+            catch { /* 忽略 */ }
+            MegaCrit.Sts2.Core.Models.Dread.DominionModel? combatDom = null;
+            try { combatDom = combat?.Dominion; } catch { /* 忽略 */ }
+
+            try { run.SetDominion(null); } catch { /* 忽略 */ }
+            try { combat?.SetDominion(null); } catch { /* 忽略 */ }
+
+            string line = $"duel:{EntryOf(runDom)}/{EntryOf(combatDom)}";
+            if (_lastLogged != line)
+            {
+                _lastLogged = line;
+                Logger.Log($"[CharBoss] 恐惧模式·支配对齐：这是**斗蛐蛐对局** ⇒ 本幕支配 " +
+                           $"本幕={EntryOf(runDom)} 战斗={EntryOf(combatDom)} ⇒ **清成「无」**（{why}）" +
+                           "—— 对局里没有真人玩家，支配只会让对面那只斗士白白吃到（例：战士的支配 ⇒ 恶魔形态）");
+            }
+            return true;
+        }
+        catch { return false; }
     }
 
     /// <summary>
