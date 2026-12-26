@@ -51,6 +51,43 @@ internal static class ArenaBindings
 
     private static int _logs;
 
+    /// <summary>「这一回合为什么没按锁牌表走」的诊断（每回合最多一行，见 v0.2.1689 的说明）。</summary>
+    private static void LogWhyNotApplied(CharBossMonster? boss)
+    {
+        try
+        {
+            int turnNo = 1;
+            try { turnNo = Math.Max(1, boss!.TurnNumber); } catch { turnNo = 1; }
+            if (ReferenceEquals(_diagBoss, boss) && _diagTurn == turnNo) return;   // 同一回合只说一次
+            _diagBoss = boss;
+            _diagTurn = turnNo;
+            if (_diagLogs++ >= 12) return;
+
+            string design = "-", spawn = "-", pinned = "-", key2 = "-";
+            bool hasChain = false, alive = false;
+            int hp = 0;
+            try { design = DesignKeyOf(boss); } catch { /* 忽略 */ }
+            try { spawn = boss?.SpawnVariantKey ?? "<null>"; } catch { /* 忽略 */ }
+            try { pinned = boss?.PinnedVariantKey ?? "<null>"; } catch { /* 忽略 */ }
+            try { key2 = boss?.Def?.Key ?? "<null>"; } catch { /* 忽略 */ }
+            try { hasChain = boss?.Creature?.GetPower<ChainsOfBindingPower>() != null; } catch { /* 忽略 */ }
+            try { alive = boss?.Creature?.IsAlive ?? false; } catch { /* 忽略 */ }
+            try { hp = boss?.Creature?.CurrentHp ?? 0; } catch { /* 忽略 */ }
+
+            Logger.Log($"[CharBoss] #12 缚魂锁链 诊断：第 {turnNo} 回合**没走锁牌表** —— " +
+                       $"设计key={design}｜SpawnVariant={spawn}｜PinnedVariant={pinned}｜Def.Key={key2}｜" +
+                       $"身上有锁链={hasChain}｜活着={alive} hp={hp}｜" +
+                       "（判据是「设计key==REGENT_COLORLESS 且 这一场拿到过锁链」；" +
+                       "若这里 hasChain=True 却仍判不中 ⇒ 是设计 key 的问题；" +
+                       "若 hasChain=False ⇒ 那层锁链真的不在了）");
+        }
+        catch { /* 纯诊断 */ }
+    }
+
+    private static CharBossMonster? _diagBoss;
+    private static int _diagTurn = -1;
+    private static int _diagLogs;
+
     /// <summary>这一回合的表行规则（拿不到 = 没锁链 / 不是这只 Boss ⇒ 什么都不做）。</summary>
     private static (Type[] Unlocked, Type? Played)? RuleFor(CharBossMonster? boss, int turnNumber)
     {
@@ -170,12 +207,16 @@ internal static class ArenaBindings
     }
 
     /// <summary>
-    /// 本场战斗里「无色储拿到过魂缚锁链」的闩锁（★ v0.2.1688）。
-    /// 用户 2026-12-26：「怎么后面回合他的卡牌不魂缚了？」——
-    /// 因为**原版那层锁链会被回合末到期掉**（女王给的 3 层用完就没了），
-    /// 而「用不用这张表」当时是逐帧问「她此刻身上还有没有锁链」⇒ 掉光之后整张表就失效了。
-    /// 现在的口径（仍是用户那句「只有当无色储**获得**魂缚锁链才用此表」）：
-    /// **只要她这一场拿到过锁链，整场都按这张表走**（战斗结束/换战斗自动清零）。
+    /// 本场战斗里「无色储拿到过魂缚锁链」的闩锁（v0.2.1688 加，v0.2.1689 更正说明）。
+    ///
+    /// ⚠ **撤回一个错误结论**：v0.2.1688 我说「后面回合不魂缚了，是因为女王给的 3 层锁链被回合末到期掉了」——
+    ///   反编译 `ChainsOfBindingPower` 只有 `AfterCardDrawn` / `BeforeCardPlayed` / `ShouldPlay` /
+    ///   `BeforeSideTurnEnd` 四个重写，**没有任何 Decrement / TickDownDuration** ⇒
+    ///   它确实**不会衰减**（用户 2026-12-26 指出的），那条解释不成立。
+    ///   真正的原因还在查：`AllowedEntries` 里加了一行 `#12 缚魂锁链 诊断`，把「设计 key / 身上有没有锁链 /
+    ///   回合号」一次打出来（见 `LogWhyNotApplied`），下一场复现就能定性。
+    /// 这个闩锁本身保留（口径仍是用户那句「只有当无色储**获得**魂缚锁链才用此表」：
+    /// 拿到过就整场算数），但它是**兜底**，不是对上述现象的因果解释。
     /// </summary>
     private static CharBossMonster? _chainedThisFight;
     private static MegaCrit.Sts2.Core.Combat.ICombatState? _chainedCombat;
@@ -232,7 +273,17 @@ internal static class ArenaBindings
         try
         {
             if (turn == null) return null;
-            if (!Applies(boss)) return null;
+            if (!Applies(boss))
+            {
+                // ★ v0.2.1689（用户 2026-12-26：「你给出的为什么不锁的理由完全不可能成立，魂缚是一个不会衰减的
+                //   负面效果……你要找到刚刚真正出问题的原因」）：
+                //   反编译确认 `ChainsOfBindingPower` **没有任何 Decrement / TickDownDuration** ⇒ 它确实不会衰减
+                //   ⇒ 我上一版「锁链到期了」的解释是错的，已撤回。
+                //   现在把「这一回合为什么没走锁牌表」的所有输入一次打出来（每回合最多一行）：
+                //   设计 key / SpawnVariant / PinnedVariant / 身上到底有没有那层锁链 / 回合号。
+                LogWhyNotApplied(boss);
+                return null;
+            }
 
             int turnNumber = 1;
             try { turnNumber = Math.Max(1, boss!.TurnNumber); } catch { turnNumber = 1; }
