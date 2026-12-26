@@ -210,6 +210,21 @@ internal static class SerpentFormLockOnPatch
             // ① 首选「她锁定的那位玩家」
             var locked = Core.BossLockOn.TargetFor(boss)?.Creature;
 
+            // ★★ v0.2.1681（用户 2026-12-26：「群蛇不让对面掉血」）：
+            //   **竞技场 / 斗蛐蛐里没有真人玩家** ⇒ `TargetFor` 给的是 null（对面是原版怪时），
+            //   于是下面那条「退到任意活着的真人玩家」兜底就挑到了**被藏起来的假铁甲**
+            //   （日志实证：`群蛇形态：自行结算 6 点无来源伤害 → P#4d4ec4`，对面那只斗士一滴血都不掉）。
+            //   竞技场里目标改成**对面那一只**（`ArenaCompat.OpponentOf`：斗蛐蛐按左右两边、斗兽场按克隆方）。
+            if (Core.ArenaCompat.NoRealPlayers && (locked == null || !locked.IsAlive))
+            {
+                try
+                {
+                    var arenaOpp = Core.ArenaCompat.OpponentOf(boss);
+                    if (arenaOpp != null && arenaOpp.IsAlive) locked = arenaOpp;
+                }
+                catch { /* 忽略 */ }
+            }
+
             // ② 兜底（用户 2026-10-27 让核对「会不会打到史莱姆/奥斯提/火炬头」时补的）：
             //    锁定目标缺失（还没锁 / 那位已经死了）时**不要**退回去让它走原版随机 ——
             //    那样 `HittableEnemies` 会退回「敌方阵营」（= 她自己那一侧），
