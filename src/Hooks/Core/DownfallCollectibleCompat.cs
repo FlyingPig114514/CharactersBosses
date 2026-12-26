@@ -869,7 +869,8 @@ public static class DownfallCollectibleCompat
         // 二层铁甲战士（放血战）只有这一套设计，所以直接放表里最稳（不依赖读房间遭遇）。
         [("IRONCLAD_BOSS", 2)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.CrimsonMantle), false), // 放血战 → 绯红披风（用户 2026-10-29）
         [("REGENT_BOSS", 1)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.CrashLanding), false),   // 碎屑储君 → 迫降
-        [("NECROBINDER_BOSS", 1)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.Misery), false),    // 灾厄骨 → 苦难
+        // ★ v0.2.1637（用户 2026-12-25）：「灾厄骨的改成**精神过载**，血肉骨的改成**苦难**」
+        [("NECROBINDER_BOSS", 1)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.Neurosurge), false), // 灾厄骨 → 精神过载
         [("SILENT_BOSS", 2)] = (typeof(MegaCrit.Sts2.Core.Models.Cards.Envenom), true),         // 涂毒猎 → 涂毒+
         // ★★ v0.2.1532（用户 2026-12-21，黑球机重做）：「收藏家藏品改成**超临界态**」
         //   （用户原话：「是对崩坠收藏家的藏品的兼容。黑球机原本的藏品是遗传算法」）⇒ 遗传算法 → 超临界态。
@@ -1192,10 +1193,10 @@ public static class DownfallCollectibleCompat
                     upgraded = false;
                     Logger.Log("[CharBoss] 收藏家藏品：华丽猎 → 计划妥当");
                     return true;
-                case "NECROBINDER_FLESH":        // 一层 血肉骨（用户 2026-11-10：藏品 = 命运同担）
-                    cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.SharedFate);
+                case "NECROBINDER_FLESH":        // 一层 血肉骨（★ v0.2.1637 用户：藏品 = 苦难，原为「命运同担」）
+                    cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.Misery);
                     upgraded = false;
-                    Logger.Log("[CharBoss] 收藏家藏品：血肉骨 → 命运同担");
+                    Logger.Log("[CharBoss] 收藏家藏品：血肉骨 → 苦难");
                     return true;
                 case "NECROBINDER_ETHEREAL":     // 二层 虚无骨（用户 2026-11-09：藏品 = 幻景）
                     cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.Eidolon);
@@ -1250,8 +1251,8 @@ case "REGENT_STAR_BOSS_ENCOUNTER":         // 三层 辉星储
                     cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.Reanimate);      // 死者苏生
                     upgraded = false;
                     return true;
-                case "NECROBINDER_FLESH_BOSS_ENCOUNTER":       // 一层 血肉骨（用户 2026-11-10：藏品 = 命运同担）
-                    cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.SharedFate);
+                case "NECROBINDER_FLESH_BOSS_ENCOUNTER":       // 一层 血肉骨（★ v0.2.1637 用户：藏品 = 苦难）
+                    cardType = typeof(MegaCrit.Sts2.Core.Models.Cards.Misery);
                     upgraded = false;
                     return true;
                 case "NECROBINDER_ETHEREAL_BOSS_ENCOUNTER":    // 二层 虚无骨（用户 2026-11-09：藏品 = 幻景）
