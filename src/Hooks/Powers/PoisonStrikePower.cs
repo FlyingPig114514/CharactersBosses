@@ -265,7 +265,23 @@ public sealed class PoisonStrikePower : PowerModel
             // 现在只对**有牌来源**（`cardSource != null`，即真的打出攻击牌）的伤害做转移；
             // 反伤、中毒结算这类没有牌来源的伤害一律不转移。
             if (cardSource == null) return;
-            if (dealer.Side == target.Side) return;                       // 同阵营不算「对敌方」
+
+            // ★★★ v0.2.1671（用户 2026-12-26：「『带毒刺击』能把自己身上的毒转移给对方的能力
+            //   似乎有延迟、而且像是一次性的，不像涂毒那样分段」）：
+            //   **斗蛐蛐 / 竞技场里这条转移一次都没触发过** —— 因为这里判的是
+            //   `dealer.Side == target.Side`，而竞技场里两只怪都是 `CombatSide.Enemy`
+            //   ⇒ 恒等于「同阵营」⇒ 直接 return（日志里从来没有 `转移 1 点中毒` 那一行）。
+            //   于是每次攻击只看到「涂毒」逐段 +2 毒，而「她自己的毒逐段 -1 / 对面 +1」整条不见了。
+            //   现在竞技场改判阵营（`ArenaCompat.SameFaction`：斗蛐蛐按它的左右两边），正常对局照旧按 Side。
+            bool sameFaction;
+            try
+            {
+                sameFaction = Core.ArenaCompat.NoRealPlayers
+                    ? Core.ArenaCompat.SameFaction(dealer, target)
+                    : dealer.Side == target.Side;
+            }
+            catch { sameFaction = dealer.Side == target.Side; }
+            if (sameFaction) return;                                      // 同阵营不算「对敌方」
             if (result.UnblockedDamage <= 0) return;                      // 被格挡完就没得转
             if (!target.IsAlive) return;                                  // 目标已经死了，没意义
 

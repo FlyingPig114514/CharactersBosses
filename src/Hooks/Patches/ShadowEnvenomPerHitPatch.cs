@@ -33,6 +33,8 @@ namespace CharacterBosses.Patches;
 [HarmonyPatch(typeof(EnvenomPower), nameof(EnvenomPower.AfterDamageGiven))]
 public static class ShadowEnvenomPerHitPatch
 {
+    private static int _logs;
+
     [HarmonyPrefix]
     public static bool Prefix(EnvenomPower __instance, PlayerChoiceContext choiceContext, Creature dealer,
                               DamageResult result, ValueProp props, Creature target, CardModel cardSource,
@@ -56,6 +58,33 @@ public static class ShadowEnvenomPerHitPatch
 
             if (mine && unblocked > 0 && target != null && __instance.Amount > 0)
             {
+                // ★ v0.2.1671（用户 2026-12-26：「毒雾怎么同时给它们2个上毒？」的连带发现）：
+                //   她**自己身上的中毒结算**（可格挡的那种）在竞技场里是「她打她自己」的伤害事件
+                //   ⇒ 这里以前照原版口径「她造成未格挡伤害就上毒」又给她自己 +2 层
+                //   （日志：`涂毒诊断: dealer=涂毒猎 … 目标=涂毒猎 未格挡=6` 后面紧跟
+                //    `涂毒（她）：… 给 涂毒猎 +2 层中毒`）⇒ 她的毒越滚越多。
+                //   涂毒只该上给**对面**：正常对局看 Side，竞技场看阵营（斗蛐蛐按左右两边）。
+                bool opposing;
+                try
+                {
+                    opposing = ReferenceEquals(target, owner) ? false
+                             : Core.ArenaCompat.NoRealPlayers
+                                 ? !Core.ArenaCompat.SameFaction(target, owner)
+                                 : target.Side != owner.Side;
+                }
+                catch { opposing = false; }
+
+                if (!opposing)
+                {
+                    if (_logs++ < 10)
+                    {
+                        Logger.Log($"[CharBoss] 涂毒（她）：这段未格挡 {unblocked} 打在**非对面**的 {target.Name} 身上" +
+                                   "⇒ 不上毒（自己身上的中毒结算不该再给她自己叠毒）");
+                    }
+                    __result = Task.CompletedTask;
+                    return false;
+                }
+
                 __result = PowerCmd.Apply<PoisonPower>(choiceContext, target,
                     __instance.Amount, owner, null, false);
                 Logger.Log($"[CharBoss] 涂毒（她）：这段未格挡 {unblocked} → 给 {target.Name} " +
