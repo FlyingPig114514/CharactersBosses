@@ -169,7 +169,19 @@ internal static class ArenaBindings
         }
     }
 
-    /// <summary>她身上是不是挂着缚魂锁链（并且是这套设计）。</summary>
+    /// <summary>
+    /// 本场战斗里「无色储拿到过魂缚锁链」的闩锁（★ v0.2.1688）。
+    /// 用户 2026-12-26：「怎么后面回合他的卡牌不魂缚了？」——
+    /// 因为**原版那层锁链会被回合末到期掉**（女王给的 3 层用完就没了），
+    /// 而「用不用这张表」当时是逐帧问「她此刻身上还有没有锁链」⇒ 掉光之后整张表就失效了。
+    /// 现在的口径（仍是用户那句「只有当无色储**获得**魂缚锁链才用此表」）：
+    /// **只要她这一场拿到过锁链，整场都按这张表走**（战斗结束/换战斗自动清零）。
+    /// </summary>
+    private static CharBossMonster? _chainedThisFight;
+    private static MegaCrit.Sts2.Core.Combat.ICombatState? _chainedCombat;
+    private static bool _latchLogged;
+
+    /// <summary>她是不是「这套设计 + 本场拿到过缚魂锁链」。</summary>
     internal static bool Applies(CharBossMonster? boss)
     {
         try
@@ -177,7 +189,36 @@ internal static class ArenaBindings
             if (boss?.Creature == null) return false;
             string key = DesignKeyOf(boss);
             if (!string.Equals(key, BossKey, StringComparison.Ordinal)) return false;
-            return boss.Creature.GetPower<ChainsOfBindingPower>() != null;
+
+            bool has = false;
+            try { has = boss.Creature.GetPower<ChainsOfBindingPower>() != null; } catch { has = false; }
+
+            MegaCrit.Sts2.Core.Combat.ICombatState? combat = null;
+            try { combat = boss.CombatState; } catch { combat = null; }
+            if (!ReferenceEquals(combat, _chainedCombat))       // 换战斗 ⇒ 闩锁作废
+            {
+                _chainedCombat = combat;
+                _chainedThisFight = null;
+                _latchLogged = false;
+            }
+
+            if (has)
+            {
+                _chainedThisFight = boss;
+                return true;
+            }
+            // 这一场拿到过 ⇒ 整场算数（锁链被到期掉之后照样按表锁牌）
+            if (ReferenceEquals(_chainedThisFight, boss))
+            {
+                if (!_latchLogged)
+                {
+                    _latchLogged = true;
+                    Logger.Log("[CharBoss] #12 缚魂锁链：这一场她拿到过锁链 ⇒ 之后即使锁链到期，" +
+                               "锁牌表照旧生效（下一回合的手牌照样带「魂缚侵蚀」）");
+                }
+                return true;
+            }
+            return false;
         }
         catch { return false; }
     }
