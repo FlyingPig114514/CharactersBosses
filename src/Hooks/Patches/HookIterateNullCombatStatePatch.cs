@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 
@@ -163,5 +165,58 @@ internal static class GainEnergyWithoutCombatStatePatch
         {
             return true;   // 兜底自己出错就放行原版
         }
+    }
+}
+
+/// <summary>
+/// 同一条链路的**第三道**兜底：钩子广播拿到的 Task 是 null（v0.2.1664）。
+///
+/// ==================== 实测（用户 2026-12-26：斗蛐蛐 乐加维林族母 vs 血肉骨，第 1 回合双方都不动） ====================
+/// `godot.log` 原文：
+/// ```
+/// Combat #1 turn loop died while its combat is in progress; ...
+/// System.ArgumentNullException: Value cannot be null. (Parameter 'task1')
+///    at ...TaskHelper.WhenAny(Task[] tasks)
+///    at ...HookPlayerChoiceContext.AssignTaskAndWaitForPauseOrCompletion(Task task)
+///    at ...Hook+&lt;BeforeSideTurnEnd&gt;d__84.MoveNext_Patch1
+///    at ...CombatManager.EndPlayerTurnPhaseOneInternal        ← CricketOverlay 结束玩家回合
+/// ```
+/// 机制（反编译 `Hook.BeforeSideTurnEnd`）：它对每个监听者调
+/// `item.BeforeSideTurnEndVeryEarly / Early / (本体)`，把返回值原样交给
+/// `AssignTaskAndWaitForPauseOrCompletion(task)` ⇒ `TaskHelper.WhenAny(task, …)`。
+/// **`task == null` 时 `Task.WhenAny(task1, task2)` 直接抛 `ArgumentNullException("task1")`**，
+/// 异常把整条回合循环打死 ⇒ 玩家看到的就是「双方都卡住不动」。
+/// 谁给的 null 已经查到并修掉了（`ArenaPlatingTimingPatch` 拦 `PlatingPower.BeforeSideTurnEndEarly`
+/// 时忘了给 `__result`，见那个文件的注释）。这里再放一道**通用兜底**：
+/// 任何模型（原版 / 第三方模组 / 我们自己的补丁）在钩子里返回 null，都当成「这一步什么都不做」。
+/// 依据：`AssignTaskAndWaitForPauseOrCompletion` 里 null 只有「await null 崩掉」这一种可能，
+/// 没有任何「故意传 null」的合法用法 ⇒ 补 `Task.CompletedTask` 是严格优于崩回合循环的。
+/// 日志带上**返回 null 的模型名**（`HookPlayerChoiceContext.Source`）与前 10 次，便于事后追到具体那一家。
+/// </summary>
+[HarmonyPatch(typeof(HookPlayerChoiceContext), nameof(HookPlayerChoiceContext.AssignTaskAndWaitForPauseOrCompletion))]
+internal static class HookNullTaskGuardPatch
+{
+    private static int _count;
+
+    [HarmonyPrefix]
+    public static void Prefix(HookPlayerChoiceContext? __instance, ref Task? task)
+    {
+        try
+        {
+            if (task != null) return;
+            task = Task.CompletedTask;
+
+            string src = "?";
+            try { src = __instance?.Source?.GetType().Name ?? "（无 Source）"; } catch { /* 忽略 */ }
+
+            if (_count++ < 10)
+            {
+                Logger.Log($"[CharBoss] 钩子回传兜底：某个模型的钩子返回了 null Task（返回者 = {src}）" +
+                           "⇒ 按「这一步什么都不做」放行（原版 `TaskHelper.WhenAny(null, …)` 会抛 " +
+                           "ArgumentNullException('task1')，把整条回合循环打死、只能重开）。" +
+                           $"累计 {_count} 次");
+            }
+        }
+        catch { /* 兜底自己出错就原样放行 */ }
     }
 }

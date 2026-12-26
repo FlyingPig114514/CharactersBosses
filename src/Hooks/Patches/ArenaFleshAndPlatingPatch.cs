@@ -114,12 +114,21 @@ internal static class ArenaPlatingTimingPatch
     private static int _logs;
 
     [HarmonyPrefix]
-    private static bool Prefix(PlatingPower __instance)
+    private static bool Prefix(PlatingPower __instance, ref Task __result)
     {
         try
         {
             if (!ArenaCompat.NoRealPlayers) return true;       // 正常对局：原版
             if (__instance?.Owner?.Monster == null) return true;   // 只管怪物（玩家侧的覆甲照旧）
+
+            // ★ v0.2.1664：拦掉原版**必须**回一个已完成的 Task。
+            //   这个钩子由 `Hook.BeforeSideTurnEnd` 派发，原版把返回值交给
+            //   `HookPlayerChoiceContext.AssignTaskAndWaitForPauseOrCompletion(task)` → `TaskHelper.WhenAny(task, …)`；
+            //   留 null 就抛 `ArgumentNullException: Value cannot be null. (Parameter 'task1')`，
+            //   把整条回合循环打死 ⇒ 斗蛐蛐第一回合双方都永远不动（用户 2026-12-26 实测：
+            //   乐加维林族母 vs 血肉骨，日志里正好停在「覆甲（竞技场）：跳过 乐加维林族母…」那一行）。
+            __result = Task.CompletedTask;
+
             if (_logs++ < 10)
             {
                 Logger.Log($"[CharBoss] 覆甲（竞技场）：跳过 {__instance.Owner.Name} 的「回合结束发格挡」" +
