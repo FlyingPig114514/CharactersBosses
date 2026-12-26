@@ -58,9 +58,10 @@ internal static class ArenaInsatiableEatsMinionPatch
             // ⚠ 沙坑也可能直接贴在**仆从**身上（`LiquifyMove` 那回合没有攻击意图 ⇒ 竞技场里
             //   两边都会被贴上）。原版 `AllAffectedCreatures` 要读 `Target.Player.Creature`，
             //   而仆从没有 Player ⇒ 空引用。这里直接按「吃掉这只仆从」结算。
-            if (victim.Monster is BossMinionMonster)
+            if (victim.Monster is BossMinionMonster sitting)
             {
-                __result = EatMinionAsync(__instance, null, victim);
+                // 沙坑贴在仆从身上 ⇒ 吃掉它，倒计时重新挂在它主人（储君）身上。
+                __result = EatMinionAsync(__instance, sitting.Summoner, victim);
                 return false;
             }
 
@@ -85,7 +86,7 @@ internal static class ArenaInsatiableEatsMinionPatch
                     ? "（沙坑本来就贴在这只仆从身上）"
                     : $"本来要吞掉 {boss.Creature.Name}（剩下 {boss.Creature.CurrentHp} 点血）⇒ ";
                 Logger.Log($"[CharBoss] 竞技场开吃：无厌沙虫 {who}改吃仆从 {minion.Name}" +
-                           "（一次只吃 1 只；一只都没有时才吃他本人）");
+                           "（一次只吃 1 只；吃完重新挂满层沙坑，倒计时归零再吃下一只）");
             }
 
             // 原版那一下咬的动画 + 音效（拿不到节点也不影响结果）
@@ -103,7 +104,52 @@ internal static class ArenaInsatiableEatsMinionPatch
             //   （111 目标直接 CS1501）。照 `BossMinionMonster.KillAllOf` 的老办法：一发大伤害收掉。
             await CreatureCmd.Damage(new MegaCrit.Sts2.Core.GameActions.Multiplayer.ThrowingPlayerChoiceContext(),
                 new[] { minion }, 9999m, MegaCrit.Sts2.Core.ValueProps.ValueProp.Unpowered, sandpit?.Owner);
+
+            // ★★★ v0.2.1676（用户 2026-12-26：「让沙虫吃完一只后重新开始沙坑倒计时，倒计时归零后吃下一只」）：
+            //   沙坑是「倒计时归零 → 吃一次」。吃完一只仆从之后要**重新挂一份满层沙坑**（和
+            //   `TheInsatiable.LiquifyMove` 完全同一套：新建实例 + `Target = 受害者` +
+            //   `PowerCmd.Apply(ctx, power, 沙虫, 满层, 沙虫, null)`，Owner 是沙虫、Target 是被吃的那位），
+            //   于是：倒计时重新走 → 归零 → 再吃一只（此时 `FirstAlive` 会给出剩下的下一只）；
+            //   一只都不剩时，那一次归零就走原版吃储君本人。
+            //   倒计时层数照原版：普通 4 / 恐惧 3（`TheInsatiable.SandpitAmount`）；
+            //   每「敌方回合开始」减 1（`SandpitPower.AfterSideTurnStartLate`），斗蛐蛐里就是每整轮 −1。
+            try
+            {
+                var worm = sandpit?.Owner;
+                var victim = (Creature?)(boss?.Creature ?? sandpit?.Target);
+                if (worm != null && victim != null && victim.IsAlive && !victim.IsDead)
+                {
+                    int amount = SandpitAmountOf(worm);
+                    var fresh = (SandpitPower)MegaCrit.Sts2.Core.Models.ModelDb.Power<SandpitPower>().ToMutable();
+                    fresh.Target = victim;
+                    await PowerCmd.Apply(new MegaCrit.Sts2.Core.GameActions.Multiplayer.ThrowingPlayerChoiceContext(),
+                        fresh, worm, amount, worm, null);
+                    if (_logs <= 20)
+                    {
+                        Logger.Log($"[CharBoss] 竞技场开吃：沙坑倒计时重新挂上（{victim.Name}，{amount} 层）" +
+                                   "—— 归零时会再吃一只仆从，没有仆从了才吃储君本人");
+                    }
+                }
+            }
+            catch (Exception e) { Logger.Log("[CharBoss] 竞技场开吃：重挂沙坑倒计时失败（忽略）: " + e.Message); }
         }
         catch (Exception e) { Logger.Log("[CharBoss] 竞技场开吃（改吃仆从）失败: " + e.Message); }
+    }
+
+    /// <summary>沙虫的「沙坑倒计时」层数（`TheInsatiable.SandpitAmount`，private：普通 4 / 恐惧 3）。</summary>
+    private static int SandpitAmountOf(Creature? worm)
+    {
+        try
+        {
+            var monster = worm?.Monster;
+            if (monster == null) return 4;
+            var prop = monster.GetType().GetProperty("SandpitAmount",
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic);
+            if (prop != null && prop.GetValue(monster) is int n && n > 0) return n;
+        }
+        catch { /* 反射不到就用普通档 */ }
+        return 4;
     }
 }
