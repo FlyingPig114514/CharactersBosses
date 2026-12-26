@@ -80,10 +80,15 @@ internal static class CollectibleCopyMarker
     /// 登记进表。这里再自查一次：**查不到就干脆不写标记**（宁可读档后少两个关键词，也不能让序列化抛异常）。
     /// </summary>
     private static bool? _netIdOk;
+    private static int _netIdFailLogs;
+
+    /// <summary>★ v0.2.1697：慢车道里也调一次（早自查、日志里能直接看到结果）。</summary>
+    internal static void LogNetIdCheck() => _ = MarkerNameHasNetId();
 
     private static bool MarkerNameHasNetId()
     {
-        if (_netIdOk is bool known) return known;
+        // ⚠ 只缓存「成功」：失败不缓存 —— 万一这次查得太早（模型表还没建好），下次还要能查。
+        if (_netIdOk == true) return true;
         bool ok = false;
         try
         {
@@ -108,12 +113,16 @@ internal static class CollectibleCopyMarker
         catch (Exception e)
         {
             ok = false;
-            Logger.Log("[CharBoss] 收藏家藏品：⚠ 标记名 " + MarkerName + " 还不在网络的 SavedProperty 表里 ⇒ " +
-                       "这一轮不写标记（读档后关键词会掉，但绝不会让校验和抛异常）: " + e.GetType().Name);
+            if (_netIdFailLogs++ < 3)
+                Logger.Log("[CharBoss] 收藏家藏品：⚠ 标记名 " + MarkerName + " 还不在网络的 SavedProperty 表里 ⇒ " +
+                           "暂时不写标记（读档后关键词会掉，但绝不会让校验和抛异常）: " + e.GetType().Name);
         }
-        _netIdOk = ok;
-        if (ok && _logs++ < 24)
-            Logger.Log("[CharBoss] 收藏家藏品：标记名 " + MarkerName + " 已在网络 SavedProperty 表里 ⇒ 可以安全写进存档卡");
+        if (ok)
+        {
+            _netIdOk = true;
+            if (_logs++ < 24)
+                Logger.Log("[CharBoss] 收藏家藏品：标记名 " + MarkerName + " 已在网络 SavedProperty 表里 ⇒ 可以安全写进存档卡");
+        }
         return ok;
     }
 

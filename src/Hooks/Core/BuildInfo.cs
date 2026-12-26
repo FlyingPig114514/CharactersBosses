@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1697 / 2026-12-26（用户截图：思维抽取打出后卡在手牌里）：藏品标记名 CharacterBossesCollectibleCopy 不在网络的 SavedProperty 表里 ⇒ 序列化校验和抛异常；现由 CharBossMonster 的 [SavedProperty] 登记，并加「查不到就不写」自查";
+    public const string Tag = "v0.2.1698 / 2026-12-26：藏品标记名自查（查不到就不写标记、失败不缓存）挂到慢车道，日志里能直接看到是否已登记进网络的 SavedProperty 表";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

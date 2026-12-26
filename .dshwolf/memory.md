@@ -14010,3 +14010,6 @@ Chronological action log.
 | 2026-12-26 22:34 | edit | `src/Hooks/Patches/CollectibleCopyMarker.cs` | ok | 0 |
 | 2026-12-26 22:34 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-26 22:34 | write | `.tmp/prepend-changenote-1697.py` | ok | 0 |
+| 2026-12-26 22:35 | edit | `src/Hooks/Patches/CollectibleCopyMarker.cs` | ok | 0 |
+| 2026-12-26 22:36 | edit | `src/Hooks/Patches/BossFrameTickPatch.cs` | ok | 0 |
+| 2026-12-26 22:36 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |

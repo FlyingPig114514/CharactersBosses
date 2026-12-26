@@ -1301,6 +1301,9 @@ public static class BossFrameTick
             //   `QueenBindingPatch.OnAttackAsync` 会在我们 Boss 出手后扣锁链层数、末层 Stun + `PowerCmd.Remove`
             //   ⇒ 锁链整个消失（锁/不锁表跟着失效）。装上就把那条前掉（幂等；没装斗蛐蛐就不做）。
             try { CricketSoulboundKeepChainsPatch.InstallIfNeeded(); } catch { /* 忽略 */ }
+            // ★ v0.2.1697：自查一次「藏品标记名有没有进网络的 SavedProperty 表」（进不去就宁可不写标记，
+            //   否则联机校验和会抛异常 —— 用户截图那次「思维抽取打出后卡在手牌里」就是它）。
+            try { CollectibleCopyMarker.LogNetIdCheck(); } catch { /* 忽略 */ }
             // ★ v0.2.686（用户实测：「怎么tm是愚者，这是观者boss」）：
             //   `BossDefs.Watcher.CharacterType` 是**愚者占位**，靠 `RefreshWatcherCharacterType()` 在运行期换成
             //   真正的观者角色；而那个函数只在 `BossDefValidator` 里**跑一次** —— 那一跑常常**早于**观者 mod
