@@ -345,6 +345,8 @@ internal static class CricketDuelCompat
                                    $"（它是在对面出手的窗口里被召唤出来的 ⇒ 被 `AdoptSummonedMinionsAsync` 收编错边，" +
                                    $"导致她自己的攻击打到自家宠物）");
                     }
+
+                    RevealNearOwner(pet, c);
                 }
             }
         }
@@ -352,6 +354,48 @@ internal static class CricketDuelCompat
     }
 
     private static int _petSideLogs;
+
+    private static readonly HashSet<Creature> Revealed = new();
+
+    /// <summary>
+    /// ★★ v0.2.1677（用户 2026-12-26：「还是不召唤仆从」——**召唤成功了，但被藏起来了**）：
+    ///
+    /// 斗蛐蛐的 `Patches/CreatureSpawnPatch` 在后缀里做了一件事：
+    /// <code>
+    /// if (CricketArena.ShouldHideSummonedCreature(creature)) creature.SetNodeVisible(false);
+    /// // ShouldHideSummonedCreature = _summonCaptureActor != null &amp;&amp; 活着 &amp;&amp; 不是出手那只 &amp;&amp; FindSlotOf(creature) == null
+    /// </code>
+    /// 也就是说：**在「某只怪正在出手」的窗口里新出现、又还没进任何 slot 的生物会被整只隐藏**。
+    /// 我们的仆从正是被 `CreatureCmd.Add` 在**对面（无厌沙虫）出手的窗口**里召出来的
+    /// ⇒ 节点当场被隐藏；之后它虽然被我们搬回主人这一侧，**节点还是隐藏的** ⇒ 玩家看到的
+    /// 就是「仆从根本没招出来」（日志里却明明白白写着 `召出 MINION_STRIKE_MONSTER`，
+    /// 而且它下一轮就真的出手打人了）。
+    ///
+    /// 所以搬回来之后立刻：**显示节点 + 摆到主人旁边**（每只只做一次）。
+    /// 位置偏移按 CombatId 奇偶左右交替 —— 确定性，两端/多帧一致。
+    /// </summary>
+    private static void RevealNearOwner(Creature pet, Creature master)
+    {
+        try
+        {
+            if (pet == null || master == null) return;
+            if (!Revealed.Add(pet)) return;                 // 每只只做一次
+
+            try { pet.SetNodeVisible(true); } catch { /* 忽略 */ }
+
+            var petNode = pet.GetCreatureNode();
+            var masterNode = master.GetCreatureNode();
+            if (petNode == null || masterNode == null) return;
+
+            long id = pet.CombatId ?? 0u;
+            float dx = (id % 2 == 0) ? 200f : -200f;
+            petNode.Position = new Godot.Vector2(masterNode.Position.X + dx, masterNode.Position.Y + 24f);
+
+            Logger.Log($"[CharBoss] 斗蛐蛐：{SafeName(pet)} 之前在「对面出手窗口」里被斗蛐蛐藏了节点" +
+                       "（ShouldHideSummonedCreature）⇒ 搬回主人这边后重新显示、并摆到主人旁边");
+        }
+        catch { /* 纯表现，失败不影响战斗 */ }
+    }
 
     private static bool ContainsRef(List<Creature> list, Creature c)
     {
