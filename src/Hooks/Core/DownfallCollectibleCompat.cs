@@ -916,8 +916,85 @@ public static class DownfallCollectibleCompat
             try { set.Add(ModelDb.GetId(loot.Card).Entry); } catch { /* 忽略 */ }
             try { set.Add("SNEAKY"); } catch { /* 忽略 */ }
         }
+        // ★★ v0.2.1694（用户 2026-12-26 截图：藏品册里「群蛇形态」没有虚无）：
+        //   上面那张 `LootTable` 只放得下「(角色, 幕) 一格一张」的藏品，而 `ResolveLootCore` 里
+        //   **按变体 key / 遭遇名点名的**那些（群蛇形态、操控现实、炼制药水、护驾！！！…）根本不在表里
+        //   ⇒ `IsOurCollectible` 对它们判 false ⇒ 「藏品册重建」「进藏品堆」「存读档补词」三条路
+        //   全都不给它们补虚无/消耗（只有刚造出来那一张有，因为 `CreateCard` 直接调了 Apply）。
+        //   现在把这几批来源一并收进这张集合。
+        foreach (var t in ExtraLootCards)
+        {
+            try { if (t != null) set.Add(ModelDb.GetId(t).Entry); } catch { /* 忽略 */ }
+        }
+        foreach (var fullName in NinjaLootFullName.Values)
+        {
+            try
+            {
+                var t = LexNinjaCard(fullName);
+                if (t != null) set.Add(ModelDb.GetId(t).Entry);
+            }
+            catch { /* 没装蕾忍 ⇒ 解析不出来，跳过 */ }
+        }
         _lootEntries = set;
+        if (GrowLogged.Add("lootentries"))
+        {
+            try { Logger.Log($"[CharBoss] 收藏家藏品：掉落表共 {set.Count} 张（含点名变体/蕾忍那些）⇒ 藏品册重建/存读档都会补虚无（技能·攻击另加消耗）: " + string.Join("、", set)); }
+            catch { /* 纯日志 */ }
+        }
         return set;
+    }
+
+    /// <summary>
+    /// ★★ v0.2.1694：**只有点名才会掉**的那些藏品（`ResolveLootCore` 里按变体 key / 遭遇名分支给的牌）。
+    /// 它们不在 `LootTable` 里 ⇒ 得单独列一份，才能让 `IsOurCollectible` 认得出它们，
+    /// 从而在藏品册重建 / 存读档时补回「虚无（+非能力牌的消耗）」。
+    /// 新增藏品时**两个地方都要加**（`ResolveLootCore` 的分支 + 这里）。
+    /// </summary>
+    private static readonly Type[] ExtraLootCards = BuildExtraLootCards();
+
+    private static Type[] BuildExtraLootCards()
+    {
+        var list = new List<Type>
+        {
+            typeof(MegaCrit.Sts2.Core.Models.Cards.PrimalForce),      // 巨石战 / 原始力量
+            typeof(MegaCrit.Sts2.Core.Models.Cards.PactsEnd),         // 杂耍战 / 契约终结
+            typeof(MegaCrit.Sts2.Core.Models.Cards.Hellraiser),       // 打击战 / 地狱狂徒
+            typeof(MegaCrit.Sts2.Core.Models.Cards.Stoke),            // 添柴战 / 添柴
+            typeof(MegaCrit.Sts2.Core.Models.Cards.MonarchsGaze),     // 王储 / 王之凝视
+            typeof(MegaCrit.Sts2.Core.Models.Cards.Guards),           // 仆从储 / 护驾！！！
+            typeof(MegaCrit.Sts2.Core.Models.Cards.VoidForm),         // 辉星储 / 虚空形态
+            typeof(MegaCrit.Sts2.Core.Models.Cards.HeavenlyDrill),    // 抉择储 / 天际钻头
+            typeof(MegaCrit.Sts2.Core.Models.Cards.Bombardment),      // 轰击储 / 轰击
+            typeof(MegaCrit.Sts2.Core.Models.Cards.SignalBoost),      // 电球机 / 信号增强
+            typeof(MegaCrit.Sts2.Core.Models.Cards.MeteorStrike),     // 彩虹机 / 陨石打击
+            typeof(MegaCrit.Sts2.Core.Models.Cards.FlakCannon),       // 状态机 / 散射炮
+            typeof(MegaCrit.Sts2.Core.Models.Cards.AllForOne),        // 事件机 / 万物一心
+            typeof(MegaCrit.Sts2.Core.Models.Cards.WellLaidPlans),    // 华丽猎 / 计划妥当
+            typeof(MegaCrit.Sts2.Core.Models.Cards.Misery),           // 血肉骨 / 苦难
+            typeof(MegaCrit.Sts2.Core.Models.Cards.Eidolon),          // 虚无骨 / 幻景
+            typeof(MegaCrit.Sts2.Core.Models.Cards.SerpentForm),      // 蛇咬猎 / 群蛇形态 ★ 用户这次报的就是它
+            typeof(MegaCrit.Sts2.Core.Models.Cards.Alchemize),        // 炼药猎 / 炼制药水
+            typeof(MegaCrit.Sts2.Core.Models.Cards.BulletTime),       // 蛇眼猎 / 子弹时间
+            typeof(MegaCrit.Sts2.Core.Models.Cards.Reanimate),        // 养手骨 / 死者苏生
+        };
+#if STS2_111
+        // 观者模组那几张（运行时才解析得到类型，拿不到就跳过）
+        try
+        {
+            var w = new[]
+            {
+                Core.WatcherCards.MasterReality, Core.WatcherCards.Alpha, Core.WatcherCards.Establishment,
+                Core.WatcherCards.Omniscience, Core.WatcherCards.Vault, Core.WatcherCards.DeusExMachina,
+                Core.WatcherCards.ConjureBlade,
+            };
+            foreach (var t in w) if (t != null) list.Add(t!);
+        }
+        catch { /* 没装观者模组 */ }
+#endif
+#if STS2_113
+        try { list.Add(typeof(MegaCrit.Sts2.Core.Models.Cards.MythicForm)); } catch { /* 忽略 */ }
+#endif
+        return list.ToArray();
     }
 
     /// <summary>反射 new 一个 `CollectibleReward(card, player)`（它继承 sts2 的 `Reward`，可直接用）。</summary>
@@ -1631,13 +1708,20 @@ case "REGENT_STAR_BOSS_ENCOUNTER":         // 三层 辉星储
         try
         {
             if (string.IsNullOrEmpty(entry)) return false;
+            // ★ v0.2.1694：本次会话里**真的发出去过**的藏品一律认（`ApplyCollectibleKeywords` 里登记的）
+            //   ⇒ 以后再加点名藏品时，就算忘了往 `ExtraLootCards` 里补一条，也不会当次就失效。
+            if (_seenCollectibles.Contains(entry!)) return true;
             return LootEntries().Contains(entry!);
         }
         catch { return false; }
     }
 
+    /// <summary>★ v0.2.1694：本次会话里已经当成藏品发出去过的 entry（动态兜底，见 `IsOurCollectible`）。</summary>
+    private static readonly HashSet<string> _seenCollectibles = new(StringComparer.Ordinal);
+
     internal static void ApplyCollectibleKeywords(CardModel card)
     {
+        try { _seenCollectibles.Add(card.Id.Entry); } catch { /* 纯登记 */ }
         AddKeywordIfMissing(card, MegaCrit.Sts2.Core.Entities.Cards.CardKeyword.Ethereal);
 
         bool isPower;

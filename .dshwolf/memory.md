@@ -13991,3 +13991,7 @@ Chronological action log.
 | 2026-12-26 20:50 | write | `.tmp/fix-special-name-duplication.py` | ok | 0 |
 | 2026-12-26 20:50 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-26 20:50 | write | `.tmp/prepend-changenote-1693.py` | ok | 0 |
+| 2026-12-26 22:21 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | ok | 0 |
+| 2026-12-26 22:21 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | ok | 0 |
+| 2026-12-26 22:21 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-26 22:21 | write | `.tmp/prepend-changenote-1694.py` | ok | 0 |
