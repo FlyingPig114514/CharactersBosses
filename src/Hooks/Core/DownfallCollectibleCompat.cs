@@ -1702,26 +1702,28 @@ case "REGENT_STAR_BOSS_ENCOUNTER":         // 三层 辉星储
     /// **所有**藏品牌都带 **虚无（Ethereal）**；**技能 / 攻击**牌再额外带 **消耗（Exhaust）**，
     /// **能力牌只有虚无、不带消耗**。
     /// </summary>
-    /// <summary>藏品掉落表里有没有这张牌（按 `Id.Entry`）。</summary>
+    /// <summary>
+    /// 藏品掉落表里有没有这张牌（按 `Id.Entry`）。
+    ///
+    /// ★★★ v0.2.1694 联机复核：**这里必须是「静态可复算」的判据**（= 只看本机装了什么程序集 +
+    /// 两张写死的表），绝不能掺进任何「这次会话里发生过什么」的集合 ——
+    /// 它的结果会决定 `CollectibleCopyMarker.ToSerializable` 要不要往存档卡里写标记，
+    /// 两端只要有一端算出 true、另一端 false，存档 / 联机包里的 `Props.bools` 就会不一样 ⇒ 不同步。
+    /// （所以 `ApplyCollectibleKeywords` 里那张「本次发出去过」的动态表已经撤掉。）
+    /// 新增点名藏品时按 `ExtraLootCards` 的注释补一条，两端就都认得出。
+    /// </summary>
     internal static bool IsOurCollectible(string? entry)
     {
         try
         {
             if (string.IsNullOrEmpty(entry)) return false;
-            // ★ v0.2.1694：本次会话里**真的发出去过**的藏品一律认（`ApplyCollectibleKeywords` 里登记的）
-            //   ⇒ 以后再加点名藏品时，就算忘了往 `ExtraLootCards` 里补一条，也不会当次就失效。
-            if (_seenCollectibles.Contains(entry!)) return true;
             return LootEntries().Contains(entry!);
         }
         catch { return false; }
     }
 
-    /// <summary>★ v0.2.1694：本次会话里已经当成藏品发出去过的 entry（动态兜底，见 `IsOurCollectible`）。</summary>
-    private static readonly HashSet<string> _seenCollectibles = new(StringComparer.Ordinal);
-
     internal static void ApplyCollectibleKeywords(CardModel card)
     {
-        try { _seenCollectibles.Add(card.Id.Entry); } catch { /* 纯登记 */ }
         AddKeywordIfMissing(card, MegaCrit.Sts2.Core.Entities.Cards.CardKeyword.Ethereal);
 
         bool isPower;

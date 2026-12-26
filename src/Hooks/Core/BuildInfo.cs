@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1694 / 2026-12-26（用户截图）：藏品册里「群蛇形态」没有虚无 —— 掉落表只收了 LootTable 那几张，点名掉的藏品（变体/遭遇/蕾忍）不在里面 ⇒ IsOurCollectible 认不出，藏品册重建与存读档都不补词";
+    public const string Tag = "v0.2.1695 / 2026-12-26（用户：会不同步吗）：藏品判据 IsOurCollectible 保持静态可复算（撤掉 v0.2.1694 那张会话内动态表）⇒ 两端算出的关键词与存档标记一致";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
