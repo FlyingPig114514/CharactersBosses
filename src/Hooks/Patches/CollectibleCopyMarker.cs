@@ -67,6 +67,56 @@ internal static class CollectibleCopyMarker
 
     private static readonly object MarkerObject = new();
 
+    /// <summary>
+    /// ★★★ v0.2.1697：**标记名必须先在游戏的「SavedProperty 名字 → 网络 ID」表里**。
+    ///
+    /// `SavedProperties.WritePropertyName` 查 `ModelIdSerializationCache.GetNetIdForPropertyName`，
+    /// 查不到就抛 `ArgumentException` —— 而 `SavedProperties.Serialize` 在**联机校验和**与
+    /// 战斗状态入包那两条路上都会跑（日志实证：`ChecksumTracker.GenerateChecksum ←
+    /// NetFullCombatState.CardState.Serialize ← SerializableCard.Serialize ← WritePropertyName`）
+    /// ⇒ 一枚我们私造的标记名能把整条校验和炸掉（用户截图：思维抽取打出后卡在手牌里）。
+    ///
+    /// 现在这个名字由 `Monsters.CharBossMonster.CharacterBossesCollectibleCopy`（带 `[SavedProperty]`）
+    /// 登记进表。这里再自查一次：**查不到就干脆不写标记**（宁可读档后少两个关键词，也不能让序列化抛异常）。
+    /// </summary>
+    private static bool? _netIdOk;
+
+    private static bool MarkerNameHasNetId()
+    {
+        if (_netIdOk is bool known) return known;
+        bool ok = false;
+        try
+        {
+            Type? t = null;
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                try
+                {
+                    t = asm.GetType("MegaCrit.Sts2.Core.Multiplayer.Serialization.ModelIdSerializationCache", false);
+                }
+                catch { t = null; }
+                if (t != null) break;
+            }
+            var m = t?.GetMethod("GetNetIdForPropertyName",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            if (m != null)
+            {
+                m.Invoke(null, new object[] { MarkerName });
+                ok = true;
+            }
+        }
+        catch (Exception e)
+        {
+            ok = false;
+            Logger.Log("[CharBoss] 收藏家藏品：⚠ 标记名 " + MarkerName + " 还不在网络的 SavedProperty 表里 ⇒ " +
+                       "这一轮不写标记（读档后关键词会掉，但绝不会让校验和抛异常）: " + e.GetType().Name);
+        }
+        _netIdOk = ok;
+        if (ok && _logs++ < 24)
+            Logger.Log("[CharBoss] 收藏家藏品：标记名 " + MarkerName + " 已在网络 SavedProperty 表里 ⇒ 可以安全写进存档卡");
+        return ok;
+    }
+
     /// <summary>写盘 / 进网络包时给「藏品份」戳上标记。</summary>
     [HarmonyPatch(typeof(CardModel), nameof(CardModel.ToSerializable))]
     [HarmonyPostfix]
@@ -76,6 +126,8 @@ internal static class CollectibleCopyMarker
         {
             if (__instance == null || __result == null) return;
             if (!IsMarked(__instance)) return;
+            // ★ v0.2.1697：名字没进网络 SavedProperty 表就**不写**（写了会让校验和抛异常）
+            if (!MarkerNameHasNetId()) return;
             string entry;
             try { entry = __instance.Id.Entry; } catch { return; }
             if (!Core.DownfallCollectibleCompat.IsOurCollectible(entry)) return;

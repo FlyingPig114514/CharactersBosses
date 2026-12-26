@@ -14003,3 +14003,10 @@ Chronological action log.
 | 2026-12-26 22:27 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | ok | 0 |
 | 2026-12-26 22:27 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-26 22:27 | write | `.tmp/prepend-changenote-1696.py` | ok | 0 |
+| 2026-12-26 22:33 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | error | 0 |
+| 2026-12-26 22:33 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-26 22:34 | edit | `src/Hooks/Patches/CollectibleCopyMarker.cs` | ok | 0 |
+| 2026-12-26 22:34 | edit | `src/Hooks/Patches/CollectibleCopyMarker.cs` | ok | 0 |
+| 2026-12-26 22:34 | edit | `src/Hooks/Patches/CollectibleCopyMarker.cs` | ok | 0 |
+| 2026-12-26 22:34 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-26 22:34 | write | `.tmp/prepend-changenote-1697.py` | ok | 0 |

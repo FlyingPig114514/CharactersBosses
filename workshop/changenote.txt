@@ -1,3 +1,20 @@
+v0.2.1697 —— 修：思维抽取打出后卡在手牌里不动（根因是我们那枚藏品标记）
+
+· **现象**：收藏家打出「思维抽取」（或任何会碰到藏品标记的动作）后，牌直接卡在手牌里，
+  底下还一直在刷 `未观察的任务异常: SavedProperty name CharacterBossesCollectibleCopy
+  could not be mapped to any net ID!`。
+· **根因**：为了记住「这张原版牌是我们发的藏品份」，我们往存档卡的 `Props` 里塞了一个自造名字
+  `CharacterBossesCollectibleCopy`。本地存档没事，但**联机校验和 / 战斗状态入包**那条路会给每个
+  属性名换成网络 ID，而这张表只收「模型里用 `[SavedProperty]` 声明过」的名字 ——
+  我们那个名字不在表里 ⇒ 直接抛异常。异常发生在 `ChecksumTracker.GenerateChecksum ←
+  NetFullCombatState.CardState.Serialize ← SerializableCard.Serialize`，于是出牌流程中断，
+  牌就留在手里了。（上一版把「点名才掉」的藏品也纳入标记，正好把这条老毛病点着了。）
+· **现在**：在 `CharBossMonster` 上加了一个永不写入的 `[SavedProperty]` 布尔属性，让这个名字
+  正常登记进游戏的表（永不写盘：`SaveIfNotPropertyDefault` + 恒为 false）；
+  另外加了自查 —— 万一哪天这个名字又登记不上，就**宁可不写标记**（读档后少两个关键词），
+  也绝不让序列化抛异常。日志会打：
+  `收藏家藏品：标记名 CharacterBossesCollectibleCopy 已在网络 SavedProperty 表里 ⇒ 可以安全写进存档卡`。
+
 v0.2.1696 —— 收藏家藏品那条「收藏家方有虚无消耗、别人没有」的不同步，再堵两个口子
 
 · **现在的机制**（为什么它不再分叉）：关键词不进存档卡，所以一律「用同一份数据现算」——

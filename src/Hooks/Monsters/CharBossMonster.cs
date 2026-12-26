@@ -40,6 +40,26 @@ public abstract partial class CharBossMonster : MonsterModel
     public override bool HasDeathSfx => false;
 
     /// <summary>
+    /// ★★★ v0.2.1697（用户截图：思维抽取打出后卡在手牌里）：**这个属性存在的唯一目的，是让
+    /// `CharacterBossesCollectibleCopy` 这个名字进游戏的「SavedProperty 名字 → 网络 ID」表**。
+    ///
+    /// `ModelIdSerializationCache.Init()` 会遍历 `ModelDb.All` 里每个模型、把带 `[SavedProperty]`
+    /// 的属性名登记进 `_propertyNameToNetIdMap`；而 `SavedProperties.WritePropertyName` 遇到
+    /// **没登记的名字**直接抛 `ArgumentException: SavedProperty name … could not be mapped to any net ID!`
+    /// ⇒ 我们写进 `SerializableCard.Props.bools` 的那枚「藏品份」标记
+    /// （`Patches/CollectibleCopyMarker`）会让**联机校验和 / 战斗状态序列化**炸掉 ——
+    /// 日志实证：`ChecksumTracker.GenerateChecksum ← NetFullCombatState.CardState.Serialize ←
+    /// SerializableCard.Serialize ← SavedProperties.WritePropertyName`，表现就是牌打出后卡在手牌里。
+    ///
+    /// 挂在基类上是因为它三个目标构建都在（`Cards/CollectiblePetCards.cs` 那几张藏品卡是 113 才有的），
+    /// 而名字登记是**全局**的：只要有一个模型声明过就行。`SaveIfNotPropertyDefault` + 永远 false
+    /// ⇒ 这个属性本身永远不会被写进任何存档。
+    /// </summary>
+    [MegaCrit.Sts2.Core.Saves.Runs.SavedProperty(
+        MegaCrit.Sts2.Core.Saves.Runs.SerializationCondition.SaveIfNotPropertyDefault)]
+    public bool CharacterBossesCollectibleCopy { get; set; }
+
+    /// <summary>
     /// ★ v0.2.1614（用户 2026-12-24）：「**多人时 boss 战背景固定使用主 Boss 的背景**」。
     /// 多人局一场会造出 2~3 只 Boss（主 Boss + 伙伴，「主 Boss」由 <see cref="Core.BossLineups"/> 抽），
     /// 而场上按职业次序重排过 ⇒ 「列表里第一只」不等于主 Boss。这里给主 Boss 那一只打标，
