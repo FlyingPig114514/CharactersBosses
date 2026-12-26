@@ -570,6 +570,10 @@ public static class DownfallCollectibleCompat
                 if (!ours.Contains(entry)) continue;
 
                 ApplyCollectibleKeywords(card);
+                // ★ v0.2.1655：顺手登记成「藏品份」⇒ 写盘 / 进联机包时会带上标记，
+                //   读档时 `CardModel.FromSerializable` 后置据此把关键词补回来
+                //   （见 Patches/CollectibleCopyMarker）。
+                try { Patches.CollectibleCopyMarker.Mark(card); } catch { /* 纯标记 */ }
                 if (GrowLogged.Add($"kw:{entry}"))
                 {
                     Logger.Log($"[CharBoss] 收藏家兼容：藏品「{entry}」重建后补回虚无" +
@@ -1571,6 +1575,9 @@ case "REGENT_STAR_BOSS_ENCOUNTER":         // 三层 辉星储
                 catch (Exception e) { Logger.Log("[CharBoss] 收藏家兼容：升级奖励藏品牌失败: " + e.Message); }
             }
             ApplyCollectibleKeywords(card);
+            // ★ v0.2.1655：登记成「藏品份」⇒ 进存档 / 进联机包时带标记，读档后还能认出它、
+            //   把虚无/消耗补回来（玩家自己那张同名原版牌没有标记，永远不受影响）。
+            try { Patches.CollectibleCopyMarker.Mark(card); } catch { /* 纯标记 */ }
             return card;
         }
         catch (Exception e)
@@ -1602,6 +1609,8 @@ case "REGENT_STAR_BOSS_ENCOUNTER":         // 三层 辉星储
             // 用户 2026-10-23：「藏品牌应当带有**虚无**和**消耗**」，
             // 但**能力牌只带虚无、不带消耗**（技能/攻击牌两者都有）。
             ApplyCollectibleKeywords(card);
+            // ★ v0.2.1655：登记成「藏品份」（同 `CreateRewardCard`）。
+            try { Patches.CollectibleCopyMarker.Mark(card); } catch { /* 纯标记 */ }
             return card;
         }
         catch (Exception e)

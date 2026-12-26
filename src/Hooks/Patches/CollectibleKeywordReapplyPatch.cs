@@ -68,6 +68,9 @@ internal static class CollectibleKeywordReapplyPatch
         catch { /* 忽略 */ }
 
         Core.DownfallCollectibleCompat.ApplyCollectibleKeywords(card);
+        // ★ v0.2.1655：进过收藏家藏品堆的这张就是「藏品份」⇒ 打上能进存档的标记
+        //   （`MutableClone` 出来的新实例也在这里被登记上，以后写盘/读档都认得出它）。
+        CollectibleCopyMarker.Mark(card);
 
         if (_logs++ < 24 && (!hadEthereal || !hadExhaust))
         {
