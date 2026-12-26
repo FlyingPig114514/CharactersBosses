@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -62,14 +62,39 @@ internal static class ArenaBindings
     /// 这里在她**回合开始**（`CharBossMonster.PrepareTurn`）补一次：没有就挂 1 层，
     /// 挂上之后照旧由 `ArenaChainsOfBindingPatch` → `OnBindingApplied` → `RebuildForSwitch` 刷新手牌/计划/意图。
     /// </summary>
+    /// <summary>
+    /// ★★ v0.2.1686（用户 2026-12-26：「你之前兼容斗兽场时那个『女王 vs 无色储』的无色储锁牌出牌表，
+    ///   找一下，也用在这个斗蛐蛐模组里（只有当无色储获得魂缚锁链才用此表）」）：
+    ///
+    /// **这张表以前在斗蛐蛐里根本没生效** —— 三个判据拿的都是 `boss.Def?.Key`，而它是**角色级**的
+    /// `REGENT_BOSS`（`WithVariantPin` 只改 pin，不改 Key）⇒ 永远不等于这里的 `REGENT_COLORLESS`。
+    /// 斗兽场那边之所以「看起来能用」，是因为那边给 `SpawnVariantKey` 钉了设计 key 的路径走的
+    /// 是别的判据（这里从来判不出来，一条 `#12 缚魂锁链：第 N 回合` 的日志都没有）。
+    /// 现在统一取**设计 key**：先 `SpawnVariantKey`（造怪时钉的），再退 `PinnedVariantKey`（暴露类自己钉的）。
+    /// </summary>
+    private static string DesignKeyOf(CharBossMonster? boss)
+    {
+        try
+        {
+            var spawn = boss?.SpawnVariantKey;
+            if (!string.IsNullOrEmpty(spawn)) return spawn!;
+        }
+        catch { /* 忽略 */ }
+        try { return boss?.PinnedVariantKey ?? string.Empty; } catch { return string.Empty; }
+    }
+
     internal static void EnsureApplied(CharBossMonster? boss)
     {
         try
         {
             if (boss?.Creature == null || boss.Creature.IsDead) return;
             if (!ArenaCompat.NoRealPlayers) return;                 // 只在竞技场
-            string key;
-            try { key = boss.Def?.Key ?? ""; } catch { return; }
+            // ★★ v0.2.1686（用户：「**只有当无色储获得魂缚锁链才用此表**」）：
+            //   **斗蛐蛐的对局里不再主动挂锁链** —— 那边女王会真的把魂缚锁链打过来
+            //   （日志实证：无色储身上确实有 `CHAINS_OF_BINDING_POWER`）。
+            //   斗兽场（mvm）那条老口径保留：它把锁链发给真人玩家、永远落不到我们的 Boss 头上。
+            try { if (CricketDuelCompat.InDuel) return; } catch { /* 忽略 */ }
+            string key = DesignKeyOf(boss);
             if (!string.Equals(key, BossKey, StringComparison.Ordinal)) return;
             if (boss.Creature.GetPower<ChainsOfBindingPower>() != null) return;   // 已经挂上了
 
@@ -94,8 +119,7 @@ internal static class ArenaBindings
         try
         {
             if (boss?.Creature == null) return false;
-            string key;
-            try { key = boss.Def?.Key ?? ""; } catch { return false; }
+            string key = DesignKeyOf(boss);
             if (!string.Equals(key, BossKey, StringComparison.Ordinal)) return false;
             return boss.Creature.GetPower<ChainsOfBindingPower>() != null;
         }
@@ -153,8 +177,7 @@ internal static class ArenaBindings
         try
         {
             if (boss?.Creature == null) return;
-            string key;
-            try { key = boss.Def?.Key ?? ""; } catch { return; }
+            string key = DesignKeyOf(boss);
             if (!string.Equals(key, BossKey, StringComparison.Ordinal)) return;
 
             Logger.Log($"[CharBoss] #12 缚魂锁链：{key} 获得锁链 ⇒ 立刻按锁牌表重建当回合手牌与意图");

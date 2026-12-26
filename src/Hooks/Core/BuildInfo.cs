@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1685 / 2026-12-26（用户）：锁定的那只进了「实验体·三阶段」⇒ 直接改打对面别的单位";
+    public const string Tag = "v0.2.1686 / 2026-12-26（用户）：无色储的缚魂锁链锁牌表在斗蛐蛐里没生效（判的是角色 Key，不是设计 Key）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
