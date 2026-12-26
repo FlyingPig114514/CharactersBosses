@@ -1991,6 +1991,41 @@
       "fix": "v0.2.1583 三层：①BossShadowPets.ForceKilling + KillShadowPet 给「我们自己处死随从」开通行证（ShadowPetNoDamagePatch 不再把这一刀按成 0）；②ResetDiagnostics 在战斗进行中只清已经死了的随从（活着的登记留到战斗结束，以前 Known.Clear() 会在 BeforeRemovedFromRoom 那一刻把还活着的随从放回「主敌人」）；③CombatManager.IsCombatEnding 后置兜底：她已倒 + 活着的敌人只剩她的随从 + 无原版否决 ⇒ 判可结束。复发根源：v0.2.376（bug-203，2026-11-04）给 Creature.LoseHpInternal 加「装饰性随从掉血按 0」的硬闸时，忘了 BossOsty.PurgeAllOnFightEnd（2026-10-23）用的是同一个 LoseHpInternal 处死随从 ⇒ 随从从此不会随她死；当时有判定层补丁兜着没露馅。",
       "file": "src/Hooks/Core/BossShadowPets.cs + src/Hooks/Patches/CombatSidePatches.cs + src/Hooks/Core/BossOsty.cs",
       "at": "2026-12-23T10:08:03.852Z"
+    },
+    {
+      "id": "bug-303-my1oujyn",
+      "error_message": "Steam workshop upload fails: k_EItemUpdateStatusInvalid / k_EResultInvalidParam after CommittingChanges",
+      "fix": "description.txt 超过 Steam 的 8000 字节上限（ISteamUGC::SetItemDescription）。v0.2.1623 时它是 8063 字节（v0.2.1614 改致谢时越线），压到 7976 字节后上传立刻成功。changeNote 110 KB 是被 Steam 接受/截断的，不是元凶。tools\\mk-workshop-json.ps1 已加字节数检查。",
+      "file": "tools\\mk-workshop-json.ps1 / workshop\\description.txt",
+      "at": "2026-12-24T15:00:12.050Z"
+    },
+    {
+      "id": "bug-304-my2zi2ii",
+      "error_message": "多人联机不同步（checksum 44 / After enemy turn end，第 2 回合）：轰击（BOMBARDMENT，未唤醒）在「被锁定的那位正好是本机玩家」那一端打到随机挑的收藏家（收藏家 30→16 格挡，被锁定的故障机器人 43 血/12 格挡没动），并多吃一次 Rng.CombatTargets（计数 83 vs 82）",
+      "fix": "v0.2.1630：AutoPlay 前缀不再替未唤醒的轰击填 target（交还原版滚 1 次，每端次数恒等）；落点改在 Hook.BeforeCardPlayed 前缀（BombardVictimPinPatch）统一钉成「她锁定的那位」（拿不到则 StableFirstAlivePlayer）。Awake 打她自己那条不变；真人玩家自己的轰击不动。",
+      "file": "src/Hooks/Patches/AutoPlayTargetForRealPlayerPatch.cs",
+      "at": "2026-12-25T12:46:11.514Z"
+    },
+    {
+      "id": "bug-305-my31mofz",
+      "error_message": "联机不同步（第 3 层塔罗愚那场，第 4 回合 After enemy turn end）：Boss 喝的束缚药水/爆炸安瓿在一台客机上 药水命中列表 = 4 只 Boss（自己那一侧），另一台 = 4 名玩家 ⇒ 力量/伤害分叉",
+      "fix": "v0.2.1631：新增 HittableEnemiesSidePatch.BossOwnActionDepth（BossPotions 喝药水、BossHookBridge.SideTurn 替她触发遗物钩子期间 +1），在 PlayerEffectDepth 之后、①a「这张牌谁在打」/①b「真人出牌登记」之前强制按玩家侧解析 HittableEnemies（空表铁律不变）。根因是 真人出牌登记 残留（日志：真人出牌登记=2 最近登记=2.1s前）把翻侧压回原版语义。药水命中列表日志补 药水侧锁深度/真人出牌登记 + 整份都是怪时告警。",
+      "file": "src/Hooks/Core/BossPotions.cs",
+      "at": "2026-12-25T13:45:45.791Z"
+    },
+    {
+      "id": "bug-306-my32aut2",
+      "error_message": "联机不同步（第 3 层华丽猎第 1 回合）：奇巧（Sly）自动打出「翻越撑击」是 fire-and-forget ⇒ 两端结算进度不同——房主端伤害已落地/铁甲战士阵亡/牌进弃牌堆、客机端牌还在手上人还活着，同一校验点状态分叉",
+      "fix": "v0.2.1632：BossPiles.DiscardOneByPriorityWithHooks 新增 out Task slyChain（FireDiscarded 返回 AutoPlay 的 Task），InstinctReactionPower.SettleOne / AfterCardPlayed 改成 async 并 await 它（原版会 await AfterCardPlayed）⇒ 两端都在该牌结算完之前走完自动出牌。同时：Trace 给 dryRun（预演）单独预算不再吃真实改动的 4000 行；不同步摘要新增「随机数流计数」和「最近 24 条真实改动」。",
+      "file": "src/Hooks/Core/BossPiles.cs",
+      "at": "2026-12-25T14:04:33.782Z"
+    },
+    {
+      "id": "bug-307-my32exg2",
+      "error_message": "联机不同步 + 铁甲战士 36 血被一击打死：战斗历史显示 IRONCLAD dealt 9 damage to IRONCLAD/COLLECTOR/SILENT/DEFECT 连续 4 轮（36）—— 是他自己的地狱火（InfernoPower 9 层）",
+      "fix": "v0.2.1633：PlayerEffectExemption 增加 InfernoPower（AfterDamageReceived/AfterPlayerTurnStart 的状态机），它自己钩子跑的时候 HittableEnemies 走原版（= Boss 侧），地狱火只炸 Boss。BeforeSegment 在 Applier 为 null 时改按 power.Owner 是否为真人玩家判断。反编译依据：InfernoPower.AfterDamageReceived 对 CombatState.HittableEnemies 全体造成 Amount 点。",
+      "file": "src/Hooks/Patches/PlayerSideEffectPatches.cs",
+      "at": "2026-12-25T14:07:43.826Z"
     }
   ]
 }

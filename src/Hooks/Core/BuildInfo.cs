@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1689 / 2026-12-26（用户）：储君炸弹的冒烟特效连她自己一起点（整段接管，只炸对面）+ 撤回「锁链会衰减」的错误结论并加诊断行";
+    public const string Tag = "v0.2.1690 / 2026-12-26（用户）：魂缚锁链消失的真凶＝斗蛐蛐 QueenBindingPatch（3 次攻击后 Stun+Remove）⇒ 前掉它，我们的 Boss 不再被扣层/击晕/摘锁链";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

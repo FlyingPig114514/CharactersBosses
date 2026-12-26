@@ -1,134 +1,134 @@
 {
   "version": 1,
-  "scannedAt": 1797837818678,
-  "totalFiles": 1105,
-  "totalLines": 186769,
+  "scannedAt": 1798036804411,
+  "totalFiles": 1117,
+  "totalLines": 190683,
   "dirs": [
     {
       "path": "",
-      "files": 1105,
-      "lines": 186769,
-      "bytes": 24360477
+      "files": 1117,
+      "lines": 190683,
+      "bytes": 26298766
     },
     {
       "path": "content",
       "files": 112,
-      "lines": 10030,
-      "bytes": 1351773
+      "lines": 10131,
+      "bytes": 1337637
     },
     {
       "path": "content/localization",
       "files": 112,
-      "lines": 10030,
-      "bytes": 1351773
+      "lines": 10131,
+      "bytes": 1337637
     },
     {
       "path": "content/localization/deu",
       "files": 7,
-      "lines": 627,
-      "bytes": 93859
+      "lines": 632,
+      "bytes": 92425
     },
     {
       "path": "content/localization/eng",
       "files": 7,
-      "lines": 626,
-      "bytes": 86883
+      "lines": 627,
+      "bytes": 86348
     },
     {
       "path": "content/localization/esp",
       "files": 7,
-      "lines": 627,
-      "bytes": 92782
+      "lines": 632,
+      "bytes": 91524
     },
     {
       "path": "content/localization/fra",
       "files": 7,
-      "lines": 627,
-      "bytes": 95522
+      "lines": 632,
+      "bytes": 94250
     },
     {
       "path": "content/localization/ind",
       "files": 7,
-      "lines": 627,
-      "bytes": 94167
+      "lines": 632,
+      "bytes": 92728
     },
     {
       "path": "content/localization/ita",
       "files": 7,
-      "lines": 627,
-      "bytes": 93854
+      "lines": 632,
+      "bytes": 92652
     },
     {
       "path": "content/localization/jpn",
       "files": 7,
-      "lines": 627,
-      "bytes": 72068
+      "lines": 632,
+      "bytes": 71821
     },
     {
       "path": "content/localization/kor",
       "files": 7,
-      "lines": 627,
-      "bytes": 73378
+      "lines": 632,
+      "bytes": 73138
     },
     {
       "path": "content/localization/pol",
       "files": 7,
-      "lines": 627,
-      "bytes": 88994
+      "lines": 632,
+      "bytes": 88038
     },
     {
       "path": "content/localization/ptb",
       "files": 7,
-      "lines": 627,
-      "bytes": 92860
+      "lines": 632,
+      "bytes": 91626
     },
     {
       "path": "content/localization/rus",
       "files": 7,
-      "lines": 627,
-      "bytes": 88163
+      "lines": 632,
+      "bytes": 87229
     },
     {
       "path": "content/localization/spa",
       "files": 7,
-      "lines": 627,
-      "bytes": 94296
+      "lines": 632,
+      "bytes": 92896
     },
     {
       "path": "content/localization/tha",
       "files": 7,
-      "lines": 626,
-      "bytes": 88112
+      "lines": 631,
+      "bytes": 87109
     },
     {
       "path": "content/localization/tur",
       "files": 7,
-      "lines": 627,
-      "bytes": 89377
+      "lines": 632,
+      "bytes": 88245
     },
     {
       "path": "content/localization/zhs",
       "files": 7,
-      "lines": 627,
-      "bytes": 53236
+      "lines": 628,
+      "bytes": 53196
     },
     {
       "path": "content/localization/zht",
       "files": 7,
-      "lines": 627,
-      "bytes": 54222
+      "lines": 661,
+      "bytes": 54412
     },
     {
       "path": "docs",
-      "files": 320,
-      "lines": 50077,
-      "bytes": 10152215
+      "files": 322,
+      "lines": 50834,
+      "bytes": 10928109
     },
     {
       "path": "docs/plans",
-      "files": 233,
-      "lines": 48932,
-      "bytes": 5935747
+      "files": 235,
+      "lines": 49689,
+      "bytes": 5974621
     },
     {
       "path": "docs/plans/_recon",
@@ -176,7 +176,7 @@
       "path": "docs/wiki",
       "files": 3,
       "lines": 0,
-      "bytes": 869376
+      "bytes": 1606395
     },
     {
       "path": "loader",
@@ -186,15 +186,15 @@
     },
     {
       "path": "src",
-      "files": 552,
-      "lines": 110274,
-      "bytes": 7319959
+      "files": 558,
+      "lines": 113445,
+      "bytes": 7626786
     },
     {
       "path": "src/Hooks",
-      "files": 548,
-      "lines": 110060,
-      "bytes": 7311174
+      "files": 554,
+      "lines": 113231,
+      "bytes": 7618001
     },
     {
       "path": "src/Hooks/Cards",
@@ -210,21 +210,21 @@
     },
     {
       "path": "src/Hooks/Config",
-      "files": 4,
-      "lines": 1773,
-      "bytes": 362812
+      "files": 5,
+      "lines": 2736,
+      "bytes": 403939
     },
     {
       "path": "src/Hooks/Core",
-      "files": 207,
-      "lines": 47788,
-      "bytes": 3965753
+      "files": 210,
+      "lines": 48931,
+      "bytes": 4176551
     },
     {
       "path": "src/Hooks/Encounters",
       "files": 2,
       "lines": 403,
-      "bytes": 104493
+      "bytes": 105840
     },
     {
       "path": "src/Hooks/Modifiers",
@@ -235,20 +235,20 @@
     {
       "path": "src/Hooks/Monsters",
       "files": 12,
-      "lines": 2274,
-      "bytes": 465645
+      "lines": 2336,
+      "bytes": 471801
     },
     {
       "path": "src/Hooks/Patches",
-      "files": 220,
-      "lines": 32373,
-      "bytes": 1433382
+      "files": 222,
+      "lines": 33300,
+      "bytes": 1477319
     },
     {
       "path": "src/Hooks/Powers",
       "files": 65,
-      "lines": 12765,
-      "bytes": 491479
+      "lines": 12781,
+      "bytes": 492276
     },
     {
       "path": "src/Hooks/Relics",
@@ -259,14 +259,14 @@
     {
       "path": "src/Hooks/UI",
       "files": 32,
-      "lines": 11316,
-      "bytes": 433300
+      "lines": 11376,
+      "bytes": 435965
     },
     {
       "path": "tools",
-      "files": 91,
-      "lines": 12506,
-      "bytes": 1719190
+      "files": 93,
+      "lines": 12729,
+      "bytes": 2461466
     },
     {
       "path": "tools/pck_builder",
@@ -278,7 +278,7 @@
       "path": "tools/wiki",
       "files": 12,
       "lines": 4969,
-      "bytes": 748494
+      "bytes": 1480634
     },
     {
       "path": "tools/wiki-dump",
@@ -337,8 +337,8 @@
     {
       "path": "workshop",
       "files": 12,
-      "lines": 428,
-      "bytes": 3242182
+      "lines": 44,
+      "bytes": 3354100
     },
     {
       "path": "workshop/previews",
@@ -397,6 +397,30 @@
       "symbolLines": []
     },
     {
+      "path": "characterbosses_desync.txt",
+      "size": 7750,
+      "lines": 23,
+      "lang": "text",
+      "tokens": 1938,
+      "mtimeMs": 1797925297955.08,
+      "skipped": false,
+      "summary": "===== 2026-12-22 15:27:48（房主）=====",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
+      "path": "characterbosses_desync（1）.txt",
+      "size": 7760,
+      "lines": 23,
+      "lang": "text",
+      "tokens": 1940,
+      "mtimeMs": 1797925502803.149,
+      "skipped": false,
+      "summary": "===== 2026-12-22 16:18:46（客人）=====",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
       "path": "content/localization/deu/ascension.json",
       "size": 1233,
       "lines": 9,
@@ -446,11 +470,11 @@
     },
     {
       "path": "content/localization/deu/monsters.json",
-      "size": 37446,
-      "lines": 252,
+      "size": 36800,
+      "lines": 257,
       "lang": "json",
-      "tokens": 9362,
-      "mtimeMs": 1797837057657.685,
+      "tokens": 9200,
+      "mtimeMs": 1797914858389.3997,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -458,11 +482,11 @@
     },
     {
       "path": "content/localization/deu/powers.json",
-      "size": 37647,
+      "size": 36855,
       "lines": 196,
       "lang": "json",
-      "tokens": 9412,
-      "mtimeMs": 1797837057656.6855,
+      "tokens": 9214,
+      "mtimeMs": 1798007428699.2983,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -470,11 +494,11 @@
     },
     {
       "path": "content/localization/deu/relics.json",
-      "size": 1708,
+      "size": 1712,
       "lines": 17,
       "lang": "json",
-      "tokens": 427,
-      "mtimeMs": 1796189023842.2876,
+      "tokens": 428,
+      "mtimeMs": 1798036338893.1616,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -530,11 +554,11 @@
     },
     {
       "path": "content/localization/eng/monsters.json",
-      "size": 34464,
-      "lines": 252,
+      "size": 34230,
+      "lines": 253,
       "lang": "json",
-      "tokens": 8616,
-      "mtimeMs": 1797837096940.6294,
+      "tokens": 8558,
+      "mtimeMs": 1797914868708.7488,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -542,11 +566,11 @@
     },
     {
       "path": "content/localization/eng/powers.json",
-      "size": 34324,
+      "size": 34019,
       "lines": 196,
       "lang": "json",
-      "tokens": 8581,
-      "mtimeMs": 1797837096939.6155,
+      "tokens": 8505,
+      "mtimeMs": 1798007428711.8098,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -554,11 +578,11 @@
     },
     {
       "path": "content/localization/eng/relics.json",
-      "size": 1643,
+      "size": 1647,
       "lines": 17,
       "lang": "json",
-      "tokens": 411,
-      "mtimeMs": 1796189023779.739,
+      "tokens": 412,
+      "mtimeMs": 1798036338894.166,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -614,11 +638,11 @@
     },
     {
       "path": "content/localization/esp/monsters.json",
-      "size": 37003,
-      "lines": 252,
+      "size": 36385,
+      "lines": 257,
       "lang": "json",
-      "tokens": 9251,
-      "mtimeMs": 1797837057685.2097,
+      "tokens": 9097,
+      "mtimeMs": 1797914858407.4023,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -626,11 +650,11 @@
     },
     {
       "path": "content/localization/esp/powers.json",
-      "size": 37146,
+      "size": 36502,
       "lines": 196,
       "lang": "json",
-      "tokens": 9287,
-      "mtimeMs": 1797837057683.21,
+      "tokens": 9126,
+      "mtimeMs": 1798007428723.3264,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -638,11 +662,11 @@
     },
     {
       "path": "content/localization/esp/relics.json",
-      "size": 1712,
+      "size": 1716,
       "lines": 17,
       "lang": "json",
-      "tokens": 428,
-      "mtimeMs": 1796189023816.2522,
+      "tokens": 429,
+      "mtimeMs": 1798036338895.1655,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -698,11 +722,11 @@
     },
     {
       "path": "content/localization/fra/monsters.json",
-      "size": 38159,
-      "lines": 252,
+      "size": 37463,
+      "lines": 257,
       "lang": "json",
-      "tokens": 9540,
-      "mtimeMs": 1797837057696.4036,
+      "tokens": 9366,
+      "mtimeMs": 1797914858415.4292,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -710,11 +734,11 @@
     },
     {
       "path": "content/localization/fra/powers.json",
-      "size": 38431,
+      "size": 37851,
       "lines": 196,
       "lang": "json",
-      "tokens": 9608,
-      "mtimeMs": 1797837057694.8994,
+      "tokens": 9463,
+      "mtimeMs": 1798007428733.8416,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -722,11 +746,11 @@
     },
     {
       "path": "content/localization/fra/relics.json",
-      "size": 1771,
+      "size": 1775,
       "lines": 17,
       "lang": "json",
-      "tokens": 443,
-      "mtimeMs": 1796189023824.2512,
+      "tokens": 444,
+      "mtimeMs": 1798036338896.1665,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -782,11 +806,11 @@
     },
     {
       "path": "content/localization/ind/monsters.json",
-      "size": 37783,
-      "lines": 252,
+      "size": 37053,
+      "lines": 257,
       "lang": "json",
-      "tokens": 9446,
-      "mtimeMs": 1797837057711.925,
+      "tokens": 9264,
+      "mtimeMs": 1797914858423.4375,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -794,11 +818,11 @@
     },
     {
       "path": "content/localization/ind/powers.json",
-      "size": 38056,
+      "size": 37343,
       "lines": 196,
       "lang": "json",
-      "tokens": 9514,
-      "mtimeMs": 1797837057709.9265,
+      "tokens": 9336,
+      "mtimeMs": 1798007428745.3508,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -806,11 +830,11 @@
     },
     {
       "path": "content/localization/ind/relics.json",
-      "size": 1725,
+      "size": 1729,
       "lines": 17,
       "lang": "json",
-      "tokens": 432,
-      "mtimeMs": 1796189023773.7341,
+      "tokens": 433,
+      "mtimeMs": 1798036338896.1665,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -866,11 +890,11 @@
     },
     {
       "path": "content/localization/ita/monsters.json",
-      "size": 37545,
-      "lines": 252,
+      "size": 36899,
+      "lines": 257,
       "lang": "json",
-      "tokens": 9387,
-      "mtimeMs": 1797837057717.366,
+      "tokens": 9225,
+      "mtimeMs": 1797914858440.4302,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -878,11 +902,11 @@
     },
     {
       "path": "content/localization/ita/powers.json",
-      "size": 37799,
+      "size": 37239,
       "lines": 196,
       "lang": "json",
-      "tokens": 9450,
-      "mtimeMs": 1797837057715.365,
+      "tokens": 9310,
+      "mtimeMs": 1798007428756.3638,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -890,11 +914,11 @@
     },
     {
       "path": "content/localization/ita/relics.json",
-      "size": 1759,
+      "size": 1763,
       "lines": 17,
       "lang": "json",
-      "tokens": 440,
-      "mtimeMs": 1796189023753.806,
+      "tokens": 441,
+      "mtimeMs": 1798036338897.1667,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -950,11 +974,11 @@
     },
     {
       "path": "content/localization/jpn/monsters.json",
-      "size": 29096,
-      "lines": 252,
+      "size": 29316,
+      "lines": 257,
       "lang": "json",
-      "tokens": 7274,
-      "mtimeMs": 1797837057723.8748,
+      "tokens": 7329,
+      "mtimeMs": 1797914858448.4373,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -962,11 +986,11 @@
     },
     {
       "path": "content/localization/jpn/powers.json",
-      "size": 28169,
+      "size": 27702,
       "lines": 196,
       "lang": "json",
-      "tokens": 7043,
-      "mtimeMs": 1797837057721.8696,
+      "tokens": 6926,
+      "mtimeMs": 1798007428767.4065,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -978,7 +1002,7 @@
       "lines": 17,
       "lang": "json",
       "tokens": 351,
-      "mtimeMs": 1796189023760.7336,
+      "mtimeMs": 1798036338898.1653,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1034,11 +1058,11 @@
     },
     {
       "path": "content/localization/kor/monsters.json",
-      "size": 29611,
-      "lines": 252,
+      "size": 29741,
+      "lines": 257,
       "lang": "json",
-      "tokens": 7403,
-      "mtimeMs": 1797837057732.3833,
+      "tokens": 7436,
+      "mtimeMs": 1797914858464.4324,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1046,11 +1070,11 @@
     },
     {
       "path": "content/localization/kor/powers.json",
-      "size": 28714,
+      "size": 28340,
       "lines": 196,
       "lang": "json",
-      "tokens": 7179,
-      "mtimeMs": 1797837057729.879,
+      "tokens": 7085,
+      "mtimeMs": 1798007428779.9207,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1058,11 +1082,11 @@
     },
     {
       "path": "content/localization/kor/relics.json",
-      "size": 1445,
+      "size": 1449,
       "lines": 17,
       "lang": "json",
-      "tokens": 362,
-      "mtimeMs": 1796189023830.3274,
+      "tokens": 363,
+      "mtimeMs": 1798036338899.1667,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1118,11 +1142,11 @@
     },
     {
       "path": "content/localization/pol/monsters.json",
-      "size": 35630,
-      "lines": 252,
+      "size": 35275,
+      "lines": 257,
       "lang": "json",
-      "tokens": 8908,
-      "mtimeMs": 1797837057737.3923,
+      "tokens": 8819,
+      "mtimeMs": 1797914858472.4302,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1130,11 +1154,11 @@
     },
     {
       "path": "content/localization/pol/powers.json",
-      "size": 35612,
+      "size": 35007,
       "lines": 196,
       "lang": "json",
-      "tokens": 8903,
-      "mtimeMs": 1797837057735.3933,
+      "tokens": 8752,
+      "mtimeMs": 1798007428801.1619,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1142,11 +1166,11 @@
     },
     {
       "path": "content/localization/pol/relics.json",
-      "size": 1736,
+      "size": 1740,
       "lines": 17,
       "lang": "json",
-      "tokens": 434,
-      "mtimeMs": 1796189023794.251,
+      "tokens": 435,
+      "mtimeMs": 1798036338900.167,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1202,11 +1226,11 @@
     },
     {
       "path": "content/localization/ptb/monsters.json",
-      "size": 37140,
-      "lines": 252,
+      "size": 36547,
+      "lines": 257,
       "lang": "json",
-      "tokens": 9285,
-      "mtimeMs": 1797837057743.9016,
+      "tokens": 9137,
+      "mtimeMs": 1797914858480.4316,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1214,11 +1238,11 @@
     },
     {
       "path": "content/localization/ptb/powers.json",
-      "size": 37263,
+      "size": 36618,
       "lines": 196,
       "lang": "json",
-      "tokens": 9316,
-      "mtimeMs": 1797837057741.8977,
+      "tokens": 9155,
+      "mtimeMs": 1798007428810.66,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1226,11 +1250,11 @@
     },
     {
       "path": "content/localization/ptb/relics.json",
-      "size": 1717,
+      "size": 1721,
       "lines": 17,
       "lang": "json",
-      "tokens": 430,
-      "mtimeMs": 1796189023847.374,
+      "tokens": 431,
+      "mtimeMs": 1798036338900.167,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1286,11 +1310,11 @@
     },
     {
       "path": "content/localization/rus/monsters.json",
-      "size": 35313,
-      "lines": 252,
+      "size": 34974,
+      "lines": 257,
       "lang": "json",
-      "tokens": 8829,
-      "mtimeMs": 1797837057752.4226,
+      "tokens": 8744,
+      "mtimeMs": 1797914858489.4294,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1298,11 +1322,11 @@
     },
     {
       "path": "content/localization/rus/powers.json",
-      "size": 35255,
+      "size": 34656,
       "lines": 196,
       "lang": "json",
-      "tokens": 8814,
-      "mtimeMs": 1797837057749.902,
+      "tokens": 8664,
+      "mtimeMs": 1798007428821.1704,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1310,11 +1334,11 @@
     },
     {
       "path": "content/localization/rus/relics.json",
-      "size": 1677,
+      "size": 1681,
       "lines": 17,
       "lang": "json",
-      "tokens": 420,
-      "mtimeMs": 1796189023787.739,
+      "tokens": 421,
+      "mtimeMs": 1798036338901.1707,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1370,11 +1394,11 @@
     },
     {
       "path": "content/localization/spa/monsters.json",
-      "size": 37748,
-      "lines": 252,
+      "size": 37039,
+      "lines": 257,
       "lang": "json",
-      "tokens": 9437,
-      "mtimeMs": 1797837057759.4192,
+      "tokens": 9260,
+      "mtimeMs": 1797914858498.4424,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1382,11 +1406,11 @@
     },
     {
       "path": "content/localization/spa/powers.json",
-      "size": 37867,
+      "size": 37172,
       "lines": 196,
       "lang": "json",
-      "tokens": 9467,
-      "mtimeMs": 1797837057757.4187,
+      "tokens": 9293,
+      "mtimeMs": 1798007428835.256,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1394,11 +1418,11 @@
     },
     {
       "path": "content/localization/spa/relics.json",
-      "size": 1735,
+      "size": 1739,
       "lines": 17,
       "lang": "json",
-      "tokens": 434,
-      "mtimeMs": 1796189023808.251,
+      "tokens": 435,
+      "mtimeMs": 1798036338902.1704,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1454,11 +1478,11 @@
     },
     {
       "path": "content/localization/tha/monsters.json",
-      "size": 35350,
-      "lines": 252,
+      "size": 34986,
+      "lines": 257,
       "lang": "json",
-      "tokens": 8838,
-      "mtimeMs": 1797837057764.9392,
+      "tokens": 8747,
+      "mtimeMs": 1797914858505.4502,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1466,11 +1490,11 @@
     },
     {
       "path": "content/localization/tha/powers.json",
-      "size": 35040,
+      "size": 34398,
       "lines": 196,
       "lang": "json",
-      "tokens": 8760,
-      "mtimeMs": 1797837057762.935,
+      "tokens": 8600,
+      "mtimeMs": 1798007428846.2676,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1478,11 +1502,11 @@
     },
     {
       "path": "content/localization/tha/relics.json",
-      "size": 1583,
+      "size": 1586,
       "lines": 16,
       "lang": "json",
-      "tokens": 396,
-      "mtimeMs": 1796189023802.2505,
+      "tokens": 397,
+      "mtimeMs": 1798036338902.1704,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1538,11 +1562,11 @@
     },
     {
       "path": "content/localization/tur/monsters.json",
-      "size": 35776,
-      "lines": 252,
+      "size": 35279,
+      "lines": 257,
       "lang": "json",
-      "tokens": 8944,
-      "mtimeMs": 1797837057776.1116,
+      "tokens": 8820,
+      "mtimeMs": 1797914858520.958,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1550,11 +1574,11 @@
     },
     {
       "path": "content/localization/tur/powers.json",
-      "size": 35700,
+      "size": 35061,
       "lines": 196,
       "lang": "json",
-      "tokens": 8925,
-      "mtimeMs": 1797837057774.122,
+      "tokens": 8766,
+      "mtimeMs": 1798007428854.2727,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1562,11 +1586,11 @@
     },
     {
       "path": "content/localization/tur/relics.json",
-      "size": 1649,
+      "size": 1653,
       "lines": 17,
       "lang": "json",
-      "tokens": 413,
-      "mtimeMs": 1796189023852.2878,
+      "tokens": 414,
+      "mtimeMs": 1798036338903.1711,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1622,11 +1646,11 @@
     },
     {
       "path": "content/localization/zhs/monsters.json",
-      "size": 20636,
-      "lines": 252,
+      "size": 20707,
+      "lines": 253,
       "lang": "json",
-      "tokens": 5159,
-      "mtimeMs": 1797837096920.068,
+      "tokens": 5177,
+      "mtimeMs": 1797913704452.5798,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1634,11 +1658,11 @@
     },
     {
       "path": "content/localization/zhs/powers.json",
-      "size": 19781,
+      "size": 19651,
       "lines": 197,
       "lang": "json",
-      "tokens": 4946,
-      "mtimeMs": 1797837096917.055,
+      "tokens": 4913,
+      "mtimeMs": 1798007428865.296,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1646,11 +1670,11 @@
     },
     {
       "path": "content/localization/zhs/relics.json",
-      "size": 1121,
+      "size": 1140,
       "lines": 17,
       "lang": "json",
-      "tokens": 281,
-      "mtimeMs": 1796189023745.7747,
+      "tokens": 285,
+      "mtimeMs": 1798036338904.17,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1706,11 +1730,11 @@
     },
     {
       "path": "content/localization/zht/monsters.json",
-      "size": 20802,
-      "lines": 252,
+      "size": 20965,
+      "lines": 286,
       "lang": "json",
-      "tokens": 5201,
-      "mtimeMs": 1797837057782.6191,
+      "tokens": 5242,
+      "mtimeMs": 1797914839658.9624,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1718,11 +1742,11 @@
     },
     {
       "path": "content/localization/zht/powers.json",
-      "size": 20034,
+      "size": 20046,
       "lines": 196,
       "lang": "json",
-      "tokens": 5009,
-      "mtimeMs": 1797837057780.1094,
+      "tokens": 5012,
+      "mtimeMs": 1798007428873.804,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1730,11 +1754,11 @@
     },
     {
       "path": "content/localization/zht/relics.json",
-      "size": 1125,
+      "size": 1140,
       "lines": 17,
       "lang": "json",
-      "tokens": 282,
-      "mtimeMs": 1796189023732.7793,
+      "tokens": 285,
+      "mtimeMs": 1798036338904.17,
       "skipped": false,
       "summary": "{",
       "symbols": [],
@@ -1742,11 +1766,11 @@
     },
     {
       "path": "docs/bosses.md",
-      "size": 6553,
+      "size": 6554,
       "lines": 110,
       "lang": "md",
       "tokens": 1639,
-      "mtimeMs": 1797783835907.893,
+      "mtimeMs": 1798023234173.7756,
       "skipped": false,
       "summary": "> 登记规则：**「第几层 + 某角色的第几号」**。同一角色在同一场战斗里最多一只；主 Boss 的角色整局不重复。",
       "symbols": [],
@@ -1766,23 +1790,35 @@
     },
     {
       "path": "docs/plans/HANDOVER-bgm-and-config.md",
-      "size": 22145,
-      "lines": 498,
+      "size": 28132,
+      "lines": 621,
       "lang": "md",
-      "tokens": 5537,
-      "mtimeMs": 1797474158953.9756,
+      "tokens": 7033,
+      "mtimeMs": 1797989167844.2449,
       "skipped": false,
       "summary": "> 本文件是**给新会话看的唯一入口**。先读它，再读 `docs/plans/config-ui-and-bgm.md`（规格原文）",
       "symbols": [],
       "symbolLines": []
     },
     {
-      "path": "docs/plans/HANDOVER-defect-dark-rats.md",
-      "size": 6230,
-      "lines": 86,
+      "path": "docs/plans/HANDOVER-chef-darksoulcut-intent.md",
+      "size": 6016,
+      "lines": 130,
       "lang": "md",
-      "tokens": 1558,
-      "mtimeMs": 1797837738877.4138,
+      "tokens": 1504,
+      "mtimeMs": 1798036745728.0496,
+      "skipped": false,
+      "summary": "> 写于 2026-12-23，给新会话的**唯一入口**。本轮上下文已用尽，只差这一件事没做完。",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
+      "path": "docs/plans/HANDOVER-defect-dark-rats.md",
+      "size": 11987,
+      "lines": 203,
+      "lang": "md",
+      "tokens": 2997,
+      "mtimeMs": 1797840257794.0188,
       "skipped": false,
       "summary": "> 写于 2026-12-21。**这份文件是新会话的唯一入口**：读完它 + `docs/plans/boss-defect-blackorb-redo.md`（用户逐字需求在 §1）就能接手。",
       "symbols": [],
@@ -2571,11 +2607,11 @@
     },
     {
       "path": "docs/plans/boss-defect-blackorb-redo.md",
-      "size": 6137,
-      "lines": 121,
+      "size": 8916,
+      "lines": 174,
       "lang": "md",
-      "tokens": 1535,
-      "mtimeMs": 1797830238378.859,
+      "tokens": 2229,
+      "mtimeMs": 1797920853748.9922,
       "skipped": false,
       "summary": "> 用户 2026-12-21 口述设计（逐字保存在 §1）。**进阶 / 恐惧提升暂时不做**（用户：「我先看看强度」）。",
       "symbols": [],
@@ -2626,6 +2662,18 @@
       "mtimeMs": 1795607054867.0625,
       "skipped": false,
       "summary": "> 状态：**需求已收齐，代码在建（分步落地）**。",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
+      "path": "docs/plans/boss-hover-preview.md",
+      "size": 7508,
+      "lines": 149,
+      "lang": "md",
+      "tokens": 1877,
+      "mtimeMs": 1797917175449.2769,
+      "skipped": false,
+      "summary": "> 写于 2026-12-22。用户需求逐字见 §1。落地代码：`src/Hooks/Config/BossHoverPreview.cs`、",
       "symbols": [],
       "symbolLines": []
     },
@@ -4030,11 +4078,11 @@
     },
     {
       "path": "docs/plans/ninja-bosses-overview.md",
-      "size": 12199,
-      "lines": 219,
+      "size": 20337,
+      "lines": 361,
       "lang": "md",
-      "tokens": 3050,
-      "mtimeMs": 1797501357913.567,
+      "tokens": 5085,
+      "mtimeMs": 1797941074579.641,
       "skipped": false,
       "summary": "> 数据来源：作者原样二进制 `vendor/CharBossesNinja/CharBossesNinja.dll`（v0.10.22）反编译 + 运行时实测。",
       "symbols": [],
@@ -4042,11 +4090,11 @@
     },
     {
       "path": "docs/plans/ninja-native-port.md",
-      "size": 12787,
-      "lines": 201,
+      "size": 13885,
+      "lines": 217,
       "lang": "md",
-      "tokens": 3197,
-      "mtimeMs": 1797598483278.5332,
+      "tokens": 3472,
+      "mtimeMs": 1797862162704.328,
       "skipped": false,
       "summary": "> 用户 2026-12-17：「能不能把这个和其它蕾忍 boss 都彻底变成本模组的一部分（就像观者 boss 那样）？我去删原本的」",
       "symbols": [],
@@ -4327,11 +4375,11 @@
     },
     {
       "path": "docs/plans/sts2-vanilla-music-extraction.md",
-      "size": 10034,
-      "lines": 220,
+      "size": 11625,
+      "lines": 247,
       "lang": "md",
-      "tokens": 2509,
-      "mtimeMs": 1797259769275.539,
+      "tokens": 2907,
+      "mtimeMs": 1797951810357.6604,
       "skipped": false,
       "summary": "> **一句话**：把原版 12 个 Boss 战的音乐**全部从游戏里解出来**（627 个 cue / 4.8 GB），",
       "symbols": [],
@@ -5458,33 +5506,33 @@
     },
     {
       "path": "docs/wiki/boss-table.en.md",
-      "size": 150908,
+      "size": 153263,
       "lines": 0,
       "lang": "md",
-      "tokens": 37727,
-      "mtimeMs": 1797783845116.9414,
+      "tokens": 38316,
+      "mtimeMs": 1798023233529.7832,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
     },
     {
       "path": "docs/wiki/boss-table.md",
-      "size": 148529,
+      "size": 151053,
       "lines": 0,
       "lang": "md",
-      "tokens": 37133,
-      "mtimeMs": 1797783835334.179,
+      "tokens": 37764,
+      "mtimeMs": 1798023229875.2507,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
     },
     {
       "path": "docs/wiki/index.html",
-      "size": 569939,
+      "size": 1302079,
       "lines": 0,
       "lang": "html",
-      "tokens": 142485,
-      "mtimeMs": 1797783832550.9087,
+      "tokens": 325520,
+      "mtimeMs": 1798023227231.5396,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -5689,7 +5737,7 @@
       "lines": 16,
       "lang": "json",
       "tokens": 158,
-      "mtimeMs": 1797826430062.617,
+      "mtimeMs": 1798036444595.3196,
       "skipped": false,
       "summary": "本模组灵感来源于杀戮尖塔1代的模组崩坠。启用本模组后，你每一幕的Boss战都会被替换为由原版玩家角色扮演的Boss（可在设置中调整）。他们拥有自己的遗物、卡组，会使用自己职业的卡牌。与玩家不完全相同的是，他们的出牌受到一定程度的限制，但最大生命值更多并且每个都有独特的特殊效果。…",
       "symbols": [],
@@ -5787,11 +5835,11 @@
     },
     {
       "path": "src/Hooks/Config/BossConfigPanel.cs",
-      "size": 43166,
-      "lines": 1097,
+      "size": 48121,
+      "lines": 1218,
       "lang": "cs",
-      "tokens": 10792,
-      "mtimeMs": 1797559000243.7883,
+      "tokens": 12031,
+      "mtimeMs": 1797908691241.087,
       "skipped": false,
       "summary": "namespace CharacterBosses.Config;",
       "symbols": [],
@@ -5799,11 +5847,23 @@
     },
     {
       "path": "src/Hooks/Config/BossConfigUi.cs",
-      "size": 16350,
-      "lines": 463,
+      "size": 17010,
+      "lines": 481,
       "lang": "cs",
-      "tokens": 4088,
-      "mtimeMs": 1796956953724.7327,
+      "tokens": 4253,
+      "mtimeMs": 1797914480440.6226,
+      "skipped": false,
+      "summary": "namespace CharacterBosses.Config;",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
+      "path": "src/Hooks/Config/BossHoverPreview.cs",
+      "size": 33851,
+      "lines": 824,
+      "lang": "cs",
+      "tokens": 8463,
+      "mtimeMs": 1797914475511.6843,
       "skipped": false,
       "summary": "namespace CharacterBosses.Config;",
       "symbols": [],
@@ -5811,11 +5871,11 @@
     },
     {
       "path": "src/Hooks/Config/ConfigLoc.cs",
-      "size": 294889,
+      "size": 296550,
       "lines": 0,
       "lang": "cs",
-      "tokens": 73723,
-      "mtimeMs": 1797177738170.6846,
+      "tokens": 74138,
+      "mtimeMs": 1797908826085.1648,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -6007,11 +6067,11 @@
     },
     {
       "path": "src/Hooks/Core/BossBgm.cs",
-      "size": 137350,
+      "size": 164452,
       "lines": 0,
       "lang": "cs",
-      "tokens": 34338,
-      "mtimeMs": 1797577989162.836,
+      "tokens": 41113,
+      "mtimeMs": 1798025603917.2612,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -6065,11 +6125,11 @@
     },
     {
       "path": "src/Hooks/Core/BossDamagePredictor.cs",
-      "size": 108075,
+      "size": 109874,
       "lines": 0,
       "lang": "cs",
-      "tokens": 27019,
-      "mtimeMs": 1797770540128.1108,
+      "tokens": 27469,
+      "mtimeMs": 1797908929759.6997,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -6097,11 +6157,11 @@
     },
     {
       "path": "src/Hooks/Core/BossDefinition.cs",
-      "size": 26147,
-      "lines": 687,
+      "size": 26917,
+      "lines": 706,
       "lang": "cs",
-      "tokens": 6537,
-      "mtimeMs": 1797823474751.2244,
+      "tokens": 6730,
+      "mtimeMs": 1798034240295.1543,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -6109,33 +6169,33 @@
     },
     {
       "path": "src/Hooks/Core/BossDefs.cs",
-      "size": 117999,
+      "size": 118864,
       "lines": 0,
       "lang": "cs",
-      "tokens": 29500,
-      "mtimeMs": 1797823541907.1194,
+      "tokens": 29716,
+      "mtimeMs": 1797913709190.0835,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
     },
     {
       "path": "src/Hooks/Core/BossHookBridge.SideTurn.cs",
-      "size": 90732,
+      "size": 92737,
       "lines": 0,
       "lang": "cs",
-      "tokens": 22683,
-      "mtimeMs": 1797826264444.4685,
+      "tokens": 23185,
+      "mtimeMs": 1797941051552.9893,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
     },
     {
       "path": "src/Hooks/Core/BossHookBridge.cs",
-      "size": 19122,
-      "lines": 489,
+      "size": 19596,
+      "lines": 499,
       "lang": "cs",
-      "tokens": 4781,
-      "mtimeMs": 1796917210492.33,
+      "tokens": 4899,
+      "mtimeMs": 1798002432283.5752,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [
@@ -6145,14 +6205,14 @@
       "symbolLines": [
         {
           "name": "GetTurnNumber",
-          "line": 185,
-          "endLine": 440,
+          "line": 195,
+          "endLine": 450,
           "tokens": 2585
         },
         {
           "name": "Snapshot",
-          "line": 440,
-          "endLine": 489,
+          "line": 450,
+          "endLine": 499,
           "tokens": 455
         }
       ]
@@ -6183,11 +6243,11 @@
     },
     {
       "path": "src/Hooks/Core/BossIntentBuilder.cs",
-      "size": 230238,
+      "size": 239157,
       "lines": 0,
       "lang": "cs",
-      "tokens": 57560,
-      "mtimeMs": 1797770552004.1729,
+      "tokens": 59790,
+      "mtimeMs": 1798036432250.7637,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -6227,11 +6287,11 @@
     },
     {
       "path": "src/Hooks/Core/BossLineups.cs",
-      "size": 119126,
+      "size": 125824,
       "lines": 0,
       "lang": "cs",
-      "tokens": 29782,
-      "mtimeMs": 1797420380680.0645,
+      "tokens": 31456,
+      "mtimeMs": 1797952965692.0957,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -6303,11 +6363,11 @@
     },
     {
       "path": "src/Hooks/Core/BossOrbSim.cs",
-      "size": 22251,
-      "lines": 551,
+      "size": 26556,
+      "lines": 640,
       "lang": "cs",
-      "tokens": 5563,
-      "mtimeMs": 1797768489940.302,
+      "tokens": 6639,
+      "mtimeMs": 1797911888550.754,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -6327,11 +6387,11 @@
     },
     {
       "path": "src/Hooks/Core/BossOsty.cs",
-      "size": 90385,
+      "size": 90654,
       "lines": 0,
       "lang": "cs",
-      "tokens": 22597,
-      "mtimeMs": 1797438271802.852,
+      "tokens": 22664,
+      "mtimeMs": 1798019985246.688,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -6371,11 +6431,11 @@
     },
     {
       "path": "src/Hooks/Core/BossPlanner.cs",
-      "size": 17727,
-      "lines": 440,
+      "size": 18155,
+      "lines": 450,
       "lang": "cs",
-      "tokens": 4432,
-      "mtimeMs": 1797608891299.3098,
+      "tokens": 4539,
+      "mtimeMs": 1797862688524.1912,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [
@@ -6384,8 +6444,8 @@
       "symbolLines": [
         {
           "name": "BossPlanner",
-          "line": 177,
-          "endLine": 440,
+          "line": 187,
+          "endLine": 450,
           "tokens": 2711
         }
       ]
@@ -6437,15 +6497,14 @@
     },
     {
       "path": "src/Hooks/Core/BossRats.cs",
-      "size": 29976,
-      "lines": 767,
+      "size": 78016,
+      "lines": 0,
       "lang": "cs",
-      "tokens": 7494,
-      "mtimeMs": 1797837372318.1604,
-      "skipped": false,
-      "summary": "namespace CharacterBosses.Core;",
-      "symbols": [],
-      "symbolLines": []
+      "tokens": 19504,
+      "mtimeMs": 1797925709211.2026,
+      "skipped": true,
+      "summary": "[file too large]",
+      "symbols": []
     },
     {
       "path": "src/Hooks/Core/BossRunStats.cs",
@@ -6481,11 +6540,11 @@
     },
     {
       "path": "src/Hooks/Core/BossScriptPlanner.cs",
-      "size": 115785,
+      "size": 120536,
       "lines": 0,
       "lang": "cs",
-      "tokens": 28947,
-      "mtimeMs": 1797826381800.72,
+      "tokens": 30134,
+      "mtimeMs": 1798030079836.5396,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -6504,11 +6563,11 @@
     },
     {
       "path": "src/Hooks/Core/BossShadowPets.cs",
-      "size": 21420,
-      "lines": 565,
+      "size": 26155,
+      "lines": 684,
       "lang": "cs",
-      "tokens": 5355,
-      "mtimeMs": 1797516767800.5054,
+      "tokens": 6539,
+      "mtimeMs": 1798019977319.619,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [
@@ -6518,18 +6577,18 @@
         {
           "name": "BossShadowPets",
           "line": 25,
-          "endLine": 565,
-          "tokens": 5163
+          "endLine": 684,
+          "tokens": 6347
         }
       ]
     },
     {
       "path": "src/Hooks/Core/BossSourcelessDamage.cs",
-      "size": 3075,
-      "lines": 91,
+      "size": 3240,
+      "lines": 94,
       "lang": "cs",
-      "tokens": 769,
-      "mtimeMs": 1797317624689.95,
+      "tokens": 810,
+      "mtimeMs": 1797932832886.9243,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -6603,11 +6662,11 @@
     },
     {
       "path": "src/Hooks/Core/BuildInfo.cs",
-      "size": 10492,
-      "lines": 187,
+      "size": 10774,
+      "lines": 193,
       "lang": "cs",
-      "tokens": 2623,
-      "mtimeMs": 1797826430059.625,
+      "tokens": 2694,
+      "mtimeMs": 1798036444595.3196,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [
@@ -6617,8 +6676,8 @@
         {
           "name": "BuildInfo",
           "line": 18,
-          "endLine": 187,
-          "tokens": 2502
+          "endLine": 193,
+          "tokens": 2573
         }
       ]
     },
@@ -6636,22 +6695,22 @@
     },
     {
       "path": "src/Hooks/Core/CharDominions.cs",
-      "size": 90611,
+      "size": 91146,
       "lines": 0,
       "lang": "cs",
-      "tokens": 22653,
-      "mtimeMs": 1796459554290.8164,
+      "tokens": 22787,
+      "mtimeMs": 1797908657691.652,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
     },
     {
       "path": "src/Hooks/Core/ChefMechanics.cs",
-      "size": 36096,
-      "lines": 915,
+      "size": 38372,
+      "lines": 960,
       "lang": "cs",
-      "tokens": 9024,
-      "mtimeMs": 1797735163167.4917,
+      "tokens": 9593,
+      "mtimeMs": 1798030506222.809,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -6659,11 +6718,11 @@
     },
     {
       "path": "src/Hooks/Core/ChefNinjaDef.cs",
-      "size": 11170,
-      "lines": 288,
+      "size": 11314,
+      "lines": 290,
       "lang": "cs",
-      "tokens": 2793,
-      "mtimeMs": 1797577989171.8345,
+      "tokens": 2829,
+      "mtimeMs": 1798036338891.1672,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [
@@ -6673,8 +6732,8 @@
         {
           "name": "ChefNinjaDef",
           "line": 33,
-          "endLine": 288,
-          "tokens": 2481
+          "endLine": 290,
+          "tokens": 2517
         }
       ]
     },
@@ -6782,11 +6841,11 @@
     },
     {
       "path": "src/Hooks/Core/DarkOrbBossScript.cs",
-      "size": 6436,
-      "lines": 147,
+      "size": 6836,
+      "lines": 151,
       "lang": "cs",
-      "tokens": 1609,
-      "mtimeMs": 1797823750087.4724,
+      "tokens": 1709,
+      "mtimeMs": 1797864063846.5664,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [
@@ -6796,8 +6855,8 @@
         {
           "name": "DarkOrbBossScript",
           "line": 29,
-          "endLine": 147,
-          "tokens": 1342
+          "endLine": 151,
+          "tokens": 1442
         }
       ]
     },
@@ -6920,11 +6979,11 @@
     },
     {
       "path": "src/Hooks/Core/DownfallCollectibleCompat.cs",
-      "size": 86066,
+      "size": 86606,
       "lines": 0,
       "lang": "cs",
-      "tokens": 21517,
-      "mtimeMs": 1797826243183.901,
+      "tokens": 21652,
+      "mtimeMs": 1797865736711.4514,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -7273,12 +7332,24 @@
       "symbolLines": []
     },
     {
+      "path": "src/Hooks/Core/IntentGraphCompat.Preview.cs",
+      "size": 19015,
+      "lines": 455,
+      "lang": "cs",
+      "tokens": 4754,
+      "mtimeMs": 1797914176758.2654,
+      "skipped": false,
+      "summary": "namespace CharacterBosses.Core;",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
       "path": "src/Hooks/Core/IntentGraphCompat.cs",
-      "size": 211657,
+      "size": 238596,
       "lines": 0,
       "lang": "cs",
-      "tokens": 52915,
-      "mtimeMs": 1797826409046.194,
+      "tokens": 59649,
+      "mtimeMs": 1798007737050.8645,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -7368,6 +7439,34 @@
       ]
     },
     {
+      "path": "src/Hooks/Core/JugglingCopies.cs",
+      "size": 16491,
+      "lines": 424,
+      "lang": "cs",
+      "tokens": 4123,
+      "mtimeMs": 1797916856763.2263,
+      "skipped": false,
+      "summary": "namespace CharacterBosses.Core;",
+      "symbols": [
+        "JugglingCopyOwnerPatch",
+        "JugglingCopyFollowPatch"
+      ],
+      "symbolLines": [
+        {
+          "name": "JugglingCopyOwnerPatch",
+          "line": 384,
+          "endLine": 416,
+          "tokens": 288
+        },
+        {
+          "name": "JugglingCopyFollowPatch",
+          "line": 416,
+          "endLine": 424,
+          "tokens": 57
+        }
+      ]
+    },
+    {
       "path": "src/Hooks/Core/KingRegentScript.cs",
       "size": 9143,
       "lines": 212,
@@ -7411,11 +7510,11 @@
     },
     {
       "path": "src/Hooks/Core/LexBladeNinjaMechanics.cs",
-      "size": 11118,
-      "lines": 315,
+      "size": 13172,
+      "lines": 359,
       "lang": "cs",
-      "tokens": 2780,
-      "mtimeMs": 1797571753174.573,
+      "tokens": 3293,
+      "mtimeMs": 1797921570780.651,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -7489,11 +7588,11 @@
     },
     {
       "path": "src/Hooks/Core/LexMuNinjaDef.cs",
-      "size": 6711,
-      "lines": 165,
+      "size": 7653,
+      "lines": 184,
       "lang": "cs",
-      "tokens": 1678,
-      "mtimeMs": 1797577989178.8335,
+      "tokens": 1914,
+      "mtimeMs": 1797933823185.7234,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [
@@ -7503,18 +7602,18 @@
         {
           "name": "LexMuNinjaDef",
           "line": 27,
-          "endLine": 165,
-          "tokens": 1407
+          "endLine": 184,
+          "tokens": 1642
         }
       ]
     },
     {
       "path": "src/Hooks/Core/LexMuNinjaMechanics.cs",
-      "size": 15824,
-      "lines": 416,
+      "size": 20685,
+      "lines": 506,
       "lang": "cs",
-      "tokens": 3956,
-      "mtimeMs": 1797577989179.8347,
+      "tokens": 5172,
+      "mtimeMs": 1797935208087.7092,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -7876,11 +7975,11 @@
     },
     {
       "path": "src/Hooks/Core/NinjaDominion.cs",
-      "size": 532,
-      "lines": 21,
+      "size": 720,
+      "lines": 26,
       "lang": "cs",
-      "tokens": 133,
-      "mtimeMs": 1797522343929.6316,
+      "tokens": 180,
+      "mtimeMs": 1797921568799.1724,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -7888,11 +7987,11 @@
     },
     {
       "path": "src/Hooks/Core/NinjaDominions.cs",
-      "size": 14864,
-      "lines": 401,
+      "size": 28411,
+      "lines": 672,
       "lang": "cs",
-      "tokens": 3716,
-      "mtimeMs": 1797598315028.233,
+      "tokens": 7103,
+      "mtimeMs": 1797923221426.484,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -7900,11 +7999,11 @@
     },
     {
       "path": "src/Hooks/Core/NinjaFamilyLoc.cs",
-      "size": 3999,
-      "lines": 82,
+      "size": 4850,
+      "lines": 106,
       "lang": "cs",
-      "tokens": 1000,
-      "mtimeMs": 1797735159490.5925,
+      "tokens": 1213,
+      "mtimeMs": 1797922010898.813,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -7917,6 +8016,18 @@
       "lang": "cs",
       "tokens": 1091,
       "mtimeMs": 1797522338700.6255,
+      "skipped": false,
+      "summary": "namespace CharacterBosses.Core;",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
+      "path": "src/Hooks/Core/NinjaJiahaoBgm.cs",
+      "size": 9202,
+      "lines": 241,
+      "lang": "cs",
+      "tokens": 2301,
+      "mtimeMs": 1797940019228.8972,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -7960,11 +8071,11 @@
     },
     {
       "path": "src/Hooks/Core/NinjaRuntime.cs",
-      "size": 11236,
-      "lines": 336,
+      "size": 12208,
+      "lines": 362,
       "lang": "cs",
-      "tokens": 2809,
-      "mtimeMs": 1797778318863.9426,
+      "tokens": 3052,
+      "mtimeMs": 1797861623731.0764,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [],
@@ -8345,11 +8456,11 @@
     },
     {
       "path": "src/Hooks/Core/ShadowPlayerFactory.cs",
-      "size": 15242,
-      "lines": 366,
+      "size": 15476,
+      "lines": 370,
       "lang": "cs",
-      "tokens": 3811,
-      "mtimeMs": 1797778288818.4358,
+      "tokens": 3869,
+      "mtimeMs": 1797933854373.7534,
       "skipped": false,
       "summary": "namespace CharacterBosses.Core;",
       "symbols": [
@@ -8359,8 +8470,8 @@
         {
           "name": "ShadowPlayerFactory",
           "line": 15,
-          "endLine": 366,
-          "tokens": 3712
+          "endLine": 370,
+          "tokens": 3771
         }
       ]
     },
@@ -9057,11 +9168,11 @@
     },
     {
       "path": "src/Hooks/Encounters/CharBossEncounters.cs",
-      "size": 89521,
+      "size": 90868,
       "lines": 0,
       "lang": "cs",
-      "tokens": 22381,
-      "mtimeMs": 1797734566675.8882,
+      "tokens": 22717,
+      "mtimeMs": 1797923197577.5828,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -9113,11 +9224,11 @@
     },
     {
       "path": "src/Hooks/Monsters/BossVisuals.cs",
-      "size": 3576,
-      "lines": 102,
+      "size": 5919,
+      "lines": 154,
       "lang": "cs",
-      "tokens": 894,
-      "mtimeMs": 1794145849277.6387,
+      "tokens": 1480,
+      "mtimeMs": 1798021892883.9292,
       "skipped": false,
       "summary": "namespace CharacterBosses.Monsters;",
       "symbols": [
@@ -9127,8 +9238,8 @@
         {
           "name": "BossVisuals",
           "line": 15,
-          "endLine": 102,
-          "tokens": 804
+          "endLine": 154,
+          "tokens": 1390
         }
       ]
     },
@@ -9146,11 +9257,11 @@
     },
     {
       "path": "src/Hooks/Monsters/CharBossMonster.Descriptor.cs",
-      "size": 21485,
-      "lines": 499,
+      "size": 21979,
+      "lines": 509,
       "lang": "cs",
-      "tokens": 5372,
-      "mtimeMs": 1797693609837.1216,
+      "tokens": 5495,
+      "mtimeMs": 1798034240296.1536,
       "skipped": false,
       "summary": "namespace CharacterBosses.Monsters;",
       "symbols": [],
@@ -9158,11 +9269,11 @@
     },
     {
       "path": "src/Hooks/Monsters/CharBossMonster.Turn.cs",
-      "size": 116641,
+      "size": 117023,
       "lines": 0,
       "lang": "cs",
-      "tokens": 29161,
-      "mtimeMs": 1797826268382.3943,
+      "tokens": 29256,
+      "mtimeMs": 1797914060209.4473,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -9181,11 +9292,11 @@
     },
     {
       "path": "src/Hooks/Monsters/CharBossMonster.cs",
-      "size": 264151,
+      "size": 267088,
       "lines": 0,
       "lang": "cs",
-      "tokens": 66038,
-      "mtimeMs": 1797759950886.486,
+      "tokens": 66772,
+      "mtimeMs": 1798021896465.9392,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -10169,11 +10280,11 @@
     },
     {
       "path": "src/Hooks/Patches/BossFrameTickPatch.cs",
-      "size": 131550,
+      "size": 132769,
       "lines": 0,
       "lang": "cs",
-      "tokens": 32888,
-      "mtimeMs": 1797837367708.7532,
+      "tokens": 33193,
+      "mtimeMs": 1798021920004.8018,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -10229,11 +10340,11 @@
     },
     {
       "path": "src/Hooks/Patches/BossLossMessagePatches.cs",
-      "size": 19886,
-      "lines": 480,
+      "size": 21459,
+      "lines": 508,
       "lang": "cs",
-      "tokens": 4972,
-      "mtimeMs": 1797571753479.1592,
+      "tokens": 5365,
+      "mtimeMs": 1798026072351.9563,
       "skipped": false,
       "summary": "namespace CharacterBosses.Patches;",
       "symbols": [
@@ -10251,13 +10362,13 @@
         {
           "name": "BossLossMessageKillerPatch",
           "line": 44,
-          "endLine": 422,
-          "tokens": 4100
+          "endLine": 450,
+          "tokens": 4493
         },
         {
           "name": "BossLossEggPatch",
-          "line": 422,
-          "endLine": 480,
+          "line": 450,
+          "endLine": 508,
           "tokens": 530
         }
       ]
@@ -10442,35 +10553,91 @@
     },
     {
       "path": "src/Hooks/Patches/BossRatPackPatches.cs",
-      "size": 3609,
-      "lines": 105,
+      "size": 20446,
+      "lines": 522,
       "lang": "cs",
-      "tokens": 903,
-      "mtimeMs": 1797826177516.5796,
+      "tokens": 5112,
+      "mtimeMs": 1797925731148.8801,
       "skipped": false,
       "summary": "namespace CharacterBosses.Patches;",
       "symbols": [
         "BossRatPackTurnPatch",
+        "BossRatNoVanillaTurnPatch",
+        "BossRatCanSummonPatch",
+        "BossRatAttackTracePatch",
+        "BossRatPlayerHpLossTracePatch",
+        "BossRatPlayerHpWriteTracePatch",
         "BossRatPackPriorityPatch",
+        "BossRatAttackTargetsPatch",
+        "BossRatCombatEndBridgePatch",
+        "BossRatCombatEndTracePatch",
         "BossRatSummonPatch"
       ],
       "symbolLines": [
         {
           "name": "BossRatPackTurnPatch",
           "line": 27,
-          "endLine": 52,
-          "tokens": 227
+          "endLine": 87,
+          "tokens": 658
+        },
+        {
+          "name": "BossRatNoVanillaTurnPatch",
+          "line": 87,
+          "endLine": 129,
+          "tokens": 480
+        },
+        {
+          "name": "BossRatCanSummonPatch",
+          "line": 129,
+          "endLine": 168,
+          "tokens": 432
+        },
+        {
+          "name": "BossRatAttackTracePatch",
+          "line": 168,
+          "endLine": 228,
+          "tokens": 657
+        },
+        {
+          "name": "BossRatPlayerHpLossTracePatch",
+          "line": 228,
+          "endLine": 275,
+          "tokens": 431
+        },
+        {
+          "name": "BossRatPlayerHpWriteTracePatch",
+          "line": 275,
+          "endLine": 311,
+          "tokens": 360
         },
         {
           "name": "BossRatPackPriorityPatch",
-          "line": 52,
-          "endLine": 77,
-          "tokens": 202
+          "line": 311,
+          "endLine": 368,
+          "tokens": 597
+        },
+        {
+          "name": "BossRatAttackTargetsPatch",
+          "line": 368,
+          "endLine": 411,
+          "tokens": 453
+        },
+        {
+          "name": "BossRatCombatEndBridgePatch",
+          "line": 411,
+          "endLine": 444,
+          "tokens": 279
+        },
+        {
+          "name": "BossRatCombatEndTracePatch",
+          "line": 444,
+          "endLine": 494,
+          "tokens": 385
         },
         {
           "name": "BossRatSummonPatch",
-          "line": 77,
-          "endLine": 105,
+          "line": 494,
+          "endLine": 522,
           "tokens": 262
         }
       ]
@@ -10758,11 +10925,11 @@
     },
     {
       "path": "src/Hooks/Patches/BrewerBossBlockableHpLossPatch.cs",
-      "size": 6250,
-      "lines": 157,
+      "size": 6310,
+      "lines": 158,
       "lang": "cs",
-      "tokens": 1563,
-      "mtimeMs": 1797571753501.6724,
+      "tokens": 1578,
+      "mtimeMs": 1798029094617.6394,
       "skipped": false,
       "summary": "namespace CharacterBosses.Patches;",
       "symbols": [
@@ -10772,8 +10939,8 @@
         {
           "name": "BrewerBossBlockableHpLossPatch",
           "line": 40,
-          "endLine": 157,
-          "tokens": 1165
+          "endLine": 158,
+          "tokens": 1180
         }
       ]
     },
@@ -11001,11 +11168,11 @@
     },
     {
       "path": "src/Hooks/Patches/CombatSidePatches.cs",
-      "size": 85430,
+      "size": 90006,
       "lines": 0,
       "lang": "cs",
-      "tokens": 21358,
-      "mtimeMs": 1797517722541.7222,
+      "tokens": 22502,
+      "mtimeMs": 1798020077664.718,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -11224,11 +11391,11 @@
     },
     {
       "path": "src/Hooks/Patches/DesyncEffectTracePatch.cs",
-      "size": 6150,
-      "lines": 182,
+      "size": 6545,
+      "lines": 188,
       "lang": "cs",
-      "tokens": 1538,
-      "mtimeMs": 1795584302243.878,
+      "tokens": 1637,
+      "mtimeMs": 1798002405342.8347,
       "skipped": false,
       "summary": "namespace CharacterBosses.Patches;",
       "symbols": [],
@@ -11262,6 +11429,18 @@
       "lang": "cs",
       "tokens": 1186,
       "mtimeMs": 1795069986112.1145,
+      "skipped": false,
+      "summary": "namespace CharacterBosses.Patches;",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
+      "path": "src/Hooks/Patches/DownfallCollectibleDrawCompat.cs",
+      "size": 7680,
+      "lines": 203,
+      "lang": "cs",
+      "tokens": 1920,
+      "mtimeMs": 1797865744641.7385,
       "skipped": false,
       "summary": "namespace CharacterBosses.Patches;",
       "symbols": [],
@@ -12248,11 +12427,11 @@
     },
     {
       "path": "src/Hooks/Patches/MusicTracePatch.cs",
-      "size": 8381,
-      "lines": 216,
+      "size": 10623,
+      "lines": 267,
       "lang": "cs",
-      "tokens": 2096,
-      "mtimeMs": 1793325341520.6528,
+      "tokens": 2656,
+      "mtimeMs": 1798030240787.449,
       "skipped": false,
       "summary": "namespace CharacterBosses.Patches;",
       "symbols": [],
@@ -13357,11 +13536,23 @@
     },
     {
       "path": "src/Hooks/Patches/StrayBossCardQueuePatch.cs",
-      "size": 31323,
-      "lines": 749,
+      "size": 33718,
+      "lines": 794,
       "lang": "cs",
-      "tokens": 7831,
-      "mtimeMs": 1797088984918.0774,
+      "tokens": 8430,
+      "mtimeMs": 1797939469560.6345,
+      "skipped": false,
+      "summary": "namespace CharacterBosses.Patches;",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
+      "path": "src/Hooks/Patches/StunnedTurnRelicGuardPatch.cs",
+      "size": 6960,
+      "lines": 176,
+      "lang": "cs",
+      "tokens": 1740,
+      "mtimeMs": 1798003347918.9636,
       "skipped": false,
       "summary": "namespace CharacterBosses.Patches;",
       "symbols": [],
@@ -13650,11 +13841,11 @@
     },
     {
       "path": "src/Hooks/Powers/BossBurningPactPower.cs",
-      "size": 1515,
-      "lines": 45,
+      "size": 1827,
+      "lines": 52,
       "lang": "cs",
-      "tokens": 379,
-      "mtimeMs": 1793604858353.0422,
+      "tokens": 457,
+      "mtimeMs": 1797914058225.222,
       "skipped": false,
       "summary": "namespace CharacterBosses.Powers;",
       "symbols": [],
@@ -13770,11 +13961,11 @@
     },
     {
       "path": "src/Hooks/Powers/BossLightningRodPower.cs",
-      "size": 9024,
-      "lines": 229,
+      "size": 9074,
+      "lines": 228,
       "lang": "cs",
-      "tokens": 2256,
-      "mtimeMs": 1794548850330.6665,
+      "tokens": 2269,
+      "mtimeMs": 1797913808114.4639,
       "skipped": false,
       "summary": "namespace CharacterBosses.Powers;",
       "symbols": [],
@@ -13870,11 +14061,11 @@
     },
     {
       "path": "src/Hooks/Powers/BossRatPackPower.cs",
-      "size": 4604,
-      "lines": 122,
+      "size": 5039,
+      "lines": 132,
       "lang": "cs",
-      "tokens": 1151,
-      "mtimeMs": 1797826538684.3215,
+      "tokens": 1260,
+      "mtimeMs": 1797862682321.585,
       "skipped": false,
       "summary": "namespace CharacterBosses.Powers;",
       "symbols": [],
@@ -14539,11 +14730,11 @@
     },
     {
       "path": "src/Hooks/UI/BossHandPanel.Extra.cs",
-      "size": 41100,
-      "lines": 996,
+      "size": 41648,
+      "lines": 1007,
       "lang": "cs",
-      "tokens": 10275,
-      "mtimeMs": 1797780882356.845,
+      "tokens": 10412,
+      "mtimeMs": 1797932836861.6982,
       "skipped": false,
       "summary": "namespace CharacterBosses.UI;",
       "symbols": [],
@@ -14587,11 +14778,11 @@
     },
     {
       "path": "src/Hooks/UI/BossHandUi.cs",
-      "size": 15649,
-      "lines": 425,
+      "size": 16196,
+      "lines": 433,
       "lang": "cs",
-      "tokens": 3913,
-      "mtimeMs": 1797399251980.7383,
+      "tokens": 4049,
+      "mtimeMs": 1797938894046.252,
       "skipped": false,
       "summary": "namespace CharacterBosses.UI;",
       "symbols": [
@@ -14601,8 +14792,8 @@
         {
           "name": "BossHandUi",
           "line": 25,
-          "endLine": 425,
-          "tokens": 3713
+          "endLine": 433,
+          "tokens": 3850
         }
       ]
     },
@@ -14644,11 +14835,11 @@
     },
     {
       "path": "src/Hooks/UI/BossPileButtons.cs",
-      "size": 24282,
-      "lines": 661,
+      "size": 25148,
+      "lines": 685,
       "lang": "cs",
-      "tokens": 6071,
-      "mtimeMs": 1797385051438.646,
+      "tokens": 6287,
+      "mtimeMs": 1797932162346.2915,
       "skipped": false,
       "summary": "namespace CharacterBosses.UI;",
       "symbols": [],
@@ -14689,11 +14880,11 @@
     },
     {
       "path": "src/Hooks/UI/BossSlyPreview.cs",
-      "size": 24749,
-      "lines": 587,
+      "size": 25453,
+      "lines": 604,
       "lang": "cs",
-      "tokens": 6188,
-      "mtimeMs": 1797254610369.683,
+      "tokens": 6364,
+      "mtimeMs": 1797938920336.4365,
       "skipped": false,
       "summary": "namespace CharacterBosses.UI;",
       "symbols": [
@@ -14703,8 +14894,8 @@
         {
           "name": "FrameState",
           "line": 102,
-          "endLine": 587,
-          "tokens": 5057
+          "endLine": 604,
+          "tokens": 5233
         }
       ]
     },
@@ -15499,6 +15690,30 @@
       "symbolLines": []
     },
     {
+      "path": "tools/sts2_continue_run.ps1",
+      "size": 4353,
+      "lines": 106,
+      "lang": "ps1",
+      "tokens": 1089,
+      "mtimeMs": 1797863115323.684,
+      "skipped": false,
+      "summary": "param(",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
+      "path": "tools/sts2_window.ps1",
+      "size": 5275,
+      "lines": 109,
+      "lang": "ps1",
+      "tokens": 1319,
+      "mtimeMs": 1797863110837.2625,
+      "skipped": false,
+      "summary": "param(",
+      "symbols": [],
+      "symbolLines": []
+    },
+    {
       "path": "tools/telemetry-tail.ps1",
       "size": 2079,
       "lines": 55,
@@ -15548,11 +15763,11 @@
     },
     {
       "path": "tools/wait_sts2.ps1",
-      "size": 661,
-      "lines": 17,
+      "size": 1169,
+      "lines": 25,
       "lang": "ps1",
-      "tokens": 166,
-      "mtimeMs": 1791185998998.181,
+      "tokens": 293,
+      "mtimeMs": 1797862917711.929,
       "skipped": false,
       "summary": "param([int]$TimeoutSeconds = 60)",
       "symbols": [],
@@ -15587,7 +15802,7 @@
       "lines": 0,
       "lang": "binary",
       "tokens": 15232,
-      "mtimeMs": 1797783815748.1108,
+      "mtimeMs": 1798023219166.6853,
       "skipped": true,
       "summary": "[binary]",
       "symbols": []
@@ -15598,7 +15813,7 @@
       "lines": 0,
       "lang": "text",
       "tokens": 40576,
-      "mtimeMs": 1797783815818.64,
+      "mtimeMs": 1798023219251.7205,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -15609,7 +15824,7 @@
       "lines": 0,
       "lang": "binary",
       "tokens": 6410,
-      "mtimeMs": 1797783815746.0952,
+      "mtimeMs": 1798023219163.6816,
       "skipped": true,
       "summary": "[binary]",
       "symbols": []
@@ -15632,7 +15847,7 @@
       "lines": 0,
       "lang": "text",
       "tokens": 40576,
-      "mtimeMs": 1797783815818.64,
+      "mtimeMs": 1798023219251.7205,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -15643,7 +15858,7 @@
       "lines": 0,
       "lang": "binary",
       "tokens": 2688,
-      "mtimeMs": 1797783815748.1108,
+      "mtimeMs": 1798023219166.6853,
       "skipped": true,
       "summary": "[binary]",
       "symbols": []
@@ -15654,7 +15869,7 @@
       "lines": 0,
       "lang": "binary",
       "tokens": 2688,
-      "mtimeMs": 1797783815748.1108,
+      "mtimeMs": 1798023219166.6853,
       "skipped": true,
       "summary": "[binary]",
       "symbols": []
@@ -15665,7 +15880,7 @@
       "lines": 22,
       "lang": "cs",
       "tokens": 251,
-      "mtimeMs": 1797783815490.1787,
+      "mtimeMs": 1798023218885.4158,
       "skipped": false,
       "summary": "[assembly: System.Reflection.AssemblyCompanyAttribute(\"wiki-dump\")]",
       "symbols": [],
@@ -15677,9 +15892,9 @@
       "lines": 1,
       "lang": "text",
       "tokens": 17,
-      "mtimeMs": 1797783815476.1929,
+      "mtimeMs": 1798023218879.4158,
       "skipped": false,
-      "summary": "195d6c1de63ca2d9198e99d92822dcf4e3c50b92a36c70ada27ff7da0d915f42",
+      "summary": "c45c3162806a4c2ed7889e08f47744b6c3ca999d92e7d34282cc9c1ee7804c0b",
       "symbols": [],
       "symbolLines": []
     },
@@ -15748,7 +15963,7 @@
       "lines": 0,
       "lang": "binary",
       "tokens": 15232,
-      "mtimeMs": 1797783815748.1108,
+      "mtimeMs": 1798023219166.6853,
       "skipped": true,
       "summary": "[binary]",
       "symbols": []
@@ -15771,7 +15986,7 @@
       "lines": 0,
       "lang": "binary",
       "tokens": 6410,
-      "mtimeMs": 1797783815746.0952,
+      "mtimeMs": 1798023219163.6816,
       "skipped": true,
       "summary": "[binary]",
       "symbols": []
@@ -15782,7 +15997,7 @@
       "lines": 0,
       "lang": "json",
       "tokens": 50,
-      "mtimeMs": 1797783815536.177,
+      "mtimeMs": 1798023218914.4148,
       "skipped": false,
       "summary": "{\"documents\":{\"D:\\\\Sts2ModProject\\\\Downfall Expansion Vanilla Characters as Bosses\\\\*\":\"https://raw.githubusercontent.com/FlyingPig114514/Ch…",
       "symbols": [],
@@ -15898,11 +16113,11 @@
     },
     {
       "path": "tools/wiki/data.json",
-      "size": 501206,
+      "size": 1233346,
       "lines": 0,
       "lang": "json",
-      "tokens": 125302,
-      "mtimeMs": 1797783828922.399,
+      "tokens": 308337,
+      "mtimeMs": 1798023220607.2075,
       "skipped": true,
       "summary": "[file too large]",
       "symbols": []
@@ -16017,15 +16232,14 @@
     },
     {
       "path": "workshop/changenote.txt",
-      "size": 15889,
-      "lines": 378,
+      "size": 82195,
+      "lines": 0,
       "lang": "text",
-      "tokens": 3973,
-      "mtimeMs": 1797783747162.7183,
-      "skipped": false,
-      "summary": "v0.2.1528 —— 砂忍「sabi」整套做完；蕾忍 6 只的立绘 / 遭遇 / 剧本；意图状态机更准",
-      "symbols": [],
-      "symbolLines": []
+      "tokens": 20549,
+      "mtimeMs": 1798036444596.319,
+      "skipped": true,
+      "summary": "[file too large]",
+      "symbols": []
     },
     {
       "path": "workshop/description.txt",
@@ -16142,15 +16356,14 @@
     },
     {
       "path": "workshop/workshop.json",
-      "size": 21569,
-      "lines": 6,
+      "size": 67181,
+      "lines": 0,
       "lang": "json",
-      "tokens": 5393,
-      "mtimeMs": 1797783759119.3396,
-      "skipped": false,
-      "summary": "全部 Boss 的卡组 / 遗物 / 特殊效果 / 逐回合意图（含恐惧模式加强）都可以在百科页查到：[url=https://github.com/FlyingPig114514/CharactersBosses/blob/main/docs/wiki/boss-table.m…",
-      "symbols": [],
-      "symbolLines": []
+      "tokens": 16796,
+      "mtimeMs": 1797952979581.5754,
+      "skipped": true,
+      "summary": "[file too large]",
+      "symbols": []
     }
   ]
 }

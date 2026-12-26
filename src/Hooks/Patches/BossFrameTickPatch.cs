@@ -1297,6 +1297,10 @@ public static class BossFrameTick
             //   把我们钉死了设计的档位 Boss 登记进它的选怪列表（幂等；没装它 / 已登记就立刻早退）。
             //   放慢车道的理由同上：它可能比我们晚加载。
             try { Core.CricketDuelCompat.TryInstall(); } catch { /* 忽略 */ }
+            // ★ v0.2.1690（用户 2026-12-26：「储君被击晕了一下，然后魂缚锁链消失了」）：斗蛐蛐的
+            //   `QueenBindingPatch.OnAttackAsync` 会在我们 Boss 出手后扣锁链层数、末层 Stun + `PowerCmd.Remove`
+            //   ⇒ 锁链整个消失（锁/不锁表跟着失效）。装上就把那条前掉（幂等；没装斗蛐蛐就不做）。
+            try { CricketSoulboundKeepChainsPatch.InstallIfNeeded(); } catch { /* 忽略 */ }
             // ★ v0.2.686（用户实测：「怎么tm是愚者，这是观者boss」）：
             //   `BossDefs.Watcher.CharacterType` 是**愚者占位**，靠 `RefreshWatcherCharacterType()` 在运行期换成
             //   真正的观者角色；而那个函数只在 `BossDefValidator` 里**跑一次** —— 那一跑常常**早于**观者 mod

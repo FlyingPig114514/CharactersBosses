@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>主场优势 · Vantom</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--light:#f2ddba;--tint:#f2ab70}
+body{margin:0;background:#101114;color:#f0ece4;font:15px "Microsoft YaHei",sans-serif}
+main{width:min(96%,1280px,calc((100vh - 218px)*1.77778));min-width:min(96%,720px);margin:0 auto;padding:16px 0}
+header,footer,nav,aside,button{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:14px}
+header{height:52px}
+h1{font:600 23px "Microsoft YaHei";letter-spacing:.12em;margin:0}
+small{font:12px Georgia,serif;letter-spacing:.16em;color:#b8b1a5}
+.logo{font:18px Georgia,serif;letter-spacing:.22em;color:var(--light);margin-right:18px}
+header>div{display:flex;align-items:baseline}
+aside{gap:10px;flex-wrap:wrap}
+section{aspect-ratio:16/9;background:#08090b;position:relative}
+section img,video{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+[hidden]{display:none}
+footer{padding:14px 0 16px}
+a,button{font:inherit;color:inherit;cursor:pointer;text-decoration:none;background:none;border:0;padding:0}
+a{font-size:13px;color:#c4c1ba}
+a:hover{color:white;text-decoration:underline}
+#play{background:var(--light);color:#161511;font-weight:600;padding:9px 19px;gap:9px;border-radius:3px;font-size:14px}
+#play:hover{background:white}
+h2{letter-spacing:.08em;font-size:19px;margin:0;font-weight:500}
+#num{color:var(--tint);font:italic 20px Georgia;margin-right:12px}
+nav{gap:12px}
+nav button{flex-direction:column;gap:7px;flex:1;min-width:0;align-items:start;color:#aaa8a3;font-size:14px;letter-spacing:.05em}
+nav img{width:100%;aspect-ratio:3.6;object-fit:cover;object-position:center 36%;opacity:.68;border-top:2px solid transparent}
+nav button[aria-pressed=true] img,nav button:hover img{opacity:1;border-color:var(--tint)}
+nav button[aria-pressed=true]{color:var(--light)}
+button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:3px}
+@media(max-width:760px){header small{display:none}main{width:94%;min-width:0}.logo{font-size:14px}h1{font-size:18px}nav{gap:6px}nav button{font-size:12px;letter-spacing:0}nav img{aspect-ratio:1.5}footer{flex-wrap:wrap}h2{font-size:17px}#play{font-size:13px;padding:7px 12px}}
+</style>
+<main>
+<header><div><span class="logo">VANTOM</span><h1>主场优势</h1></div><small>BOSS ROOM &nbsp; / &nbsp; BACKGROUNDS</small></header>
+<section><img id="still" src="Stills/01_Ironclad.png" alt="焚营烟火"><video id="film" hidden controls playsinline muted preload="none"></video></section>
+<footer>
+<h2 aria-live="polite"><span id="num">01</span><span id="name">焚营烟火</span></h2>
+<aside><a id="png" href="Stills/01_Ironclad.png" target="_blank">查看原图 ↗</a><a id="mp4" href="Motion/01_Ironclad.mp4" target="_blank">MP4 ↗</a><button id="play">▶　播放入场与驻场</button></aside>
+</footer>
+<nav aria-label="角色"></nav>
+<noscript>请直接打开 Stills 查看五张高清背景，或打开 Motion 播放动态预览。</noscript>
+</main>
+<script>
+const rooms=[
+['Ironclad','铁甲战士','焚营烟火','#f2ab70'],
+['Silent','静默猎手','月下骨庭','#8ddbc7'],
+['Regent','储君','星空王庭','#ebc780'],
+['Defect','故障机器人','数据空间','#87cdff'],
+['Necrobinder','亡灵契约师','魔典之中','#d7acf5']
+];
+const el=id=>document.getElementById(id);
+let index=0;
+const film=el('film'), nav=document.querySelector('nav');
+function stopFilm(){
+ film.pause();film.hidden=true;el('still').hidden=false;
+ el('play').textContent='▶　播放入场与驻场';
+}
+function select(i){
+ stopFilm();
+ index=(i+5)%5;
+ const [hero,character,scene,color]=rooms[index],id='0'+(index+1),key=id+'_'+hero;
+ document.documentElement.style.setProperty('--tint',color);
+ el('name').textContent=scene;el('num').textContent=id;
+ el('still').alt=character+' · '+scene;
+ el('png').href=el('still').src='Stills/'+key+'.png';
+ el('mp4').href='Motion/'+key+'.mp4';
+ Array.from(nav.children).forEach((b,n)=>b.setAttribute('aria-pressed',n===index));
+}
+rooms.forEach(([hero,character],i)=>{
+ const button=document.createElement('button'),image=new Image();
+ image.src='Stills/0'+(i+1)+'_'+hero+'.png';image.alt='';
+ button.append(image,character);button.title=hero;button.onclick=()=>select(i);nav.append(button);
+});
+el('play').onclick=()=>{
+ if(!film.hidden){stopFilm();return;}
+ film.src=el('mp4').href;film.hidden=false;el('still').hidden=true;
+ el('play').textContent='返回静帧';
+ film.play().catch(e=>{if(e.name!=='AbortError'){stopFilm();el('play').textContent='请用 MP4 链接播放';}});
+};
+film.onended=stopFilm;
+document.onkeydown=e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||document.activeElement===film)return;
+ if(e.key==='ArrowRight')select(index+1);
+ if(e.key==='ArrowLeft')select(index-1);
+ if(/^[1-5]$/.test(e.key))select(Number(e.key)-1);
+};
+select(0);
+</script>
+</html>
