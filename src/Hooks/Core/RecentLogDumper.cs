@@ -277,6 +277,44 @@ internal sealed partial class RecentLogDumper : Node
 
             // ② 最近日志：**倒着取**（保留最新的），折叠连续重复，按字符预算收尾
             int budget = Math.Max(900, maxChars - sb.Length);
+
+            // ★ v0.2.1708（玩家 0.111.1 实证）：**崩了之后玩家会重启游戏** ⇒ 「最新的行」全是
+            //   **新进程**的启动日志，真正要看的「崩之前那几行」反而被预算挤掉了（他那份 27 行最新
+            //   全是 16:54 重启后的启动日志，16:52 崩的那一瞬一行都没留下）。
+            //   所以：先找出**最近一次进程边界**（`[Loader]` / `外壳入口` 那行），把它**之前**的
+            //   一段（上一个进程的最后若干行）单独作为「崩之前」段带上，剩下的预算再给最新行。
+            int boundary = -1;
+            for (int i = lines.Length - 1; i >= 0; i--)
+            {
+                var l = lines[i] ?? string.Empty;
+                if (l.IndexOf("双版本外壳：游戏=", StringComparison.Ordinal) >= 0
+                    || l.IndexOf("[外壳] Initialize 开始", StringComparison.Ordinal) >= 0)
+                {
+                    boundary = i;
+                    break;
+                }
+            }
+
+            var prevSeg = new List<string>();
+            int prevUsed = 0;
+            int prevBudget = boundary > 0 ? Math.Max(400, budget / 2) : 0;
+            for (int i = boundary - 1; i >= 0 && prevUsed < prevBudget; i--)
+            {
+                var raw = lines[i] ?? string.Empty;
+                if (raw.Length == 0) continue;
+                var one = raw.Length > 230 ? raw.Substring(0, 230) + "…" : raw;
+                if (prevUsed + one.Length + 1 > prevBudget) break;
+                prevSeg.Add(one);
+                prevUsed += one.Length + 1;
+            }
+            prevSeg.Reverse();
+            if (prevSeg.Count > 0)
+            {
+                sb.AppendLine($"--- 崩之前（上一个进程的最后 {prevSeg.Count} 行；重启后这几行最容易被「最新」挤掉，所以单列）---");
+                foreach (var l in prevSeg) sb.AppendLine(l);
+            }
+
+            budget = Math.Max(500, maxChars - sb.Length);
             var kept = new List<string>();
             int used = 0, dups = 0;
             var prev = string.Empty;

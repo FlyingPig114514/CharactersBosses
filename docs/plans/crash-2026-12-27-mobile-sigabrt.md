@@ -169,6 +169,45 @@ return PlatformUtil.GetPlayerNameRaw(RunManager.Instance.NetService.Platform, Pl
 **③ 顺带确认**：F8 导出在手机上是通的（日志里 8 次 `按到 F8 了` → `characterbosses_report_*.zip`
 都生成成功了），只是落在应用私有目录取不出来 —— v0.2.1706 的剪贴板改造就是为这个。
 
+## 4.6 第三轮：玩家装了 CVC + v0.2.1707 之后又崩了一次（剪贴板紧凑包，16:50–16:55）
+
+v0.2.1707 的「按字符预算 + 带面包屑」剪贴板生效了（`诊断包已复制到剪贴板：日志 26 行 +
+面包屑 18 行 / 3539 字符`，一条聊天消息装得下）。这次拿到两条：
+
+**① 玩家已经把 CVC 装上了** —— 面包屑里能看到 CVC 在干活，它自己也抛了一条：
+
+```
+[16:50:56] · 启动期异常#20: InvalidOperationException: No supported compiler-generated
+   async state machine was found. | at CrossVersionCompat.InfixRewriter.ResolveAsyncBody(MethodDefinition kickoff)
+```
+
+CVC 的「改写 async 方法」在某个模组上没找到编译器生成的状态机（它自己会兜住，不是致命的）。
+说明 CVC 确实按我说的在修跨版本调用。
+
+**② 我们的 NRE 还在（1707 之后）**，而且这次栈里**只有我们一帧**：
+
+```
+[16:52:23] · 启动期异常#21（栈里有我们）: NullReferenceException
+   | at CharacterBosses.Core.JugglingCopies.OnVanillaJugglingAboutToCopy(JugglingPower power, CardPlay cardPlay)
+```
+
+1705 那次是 `at Creature.get_Name()`（`owner.Name`，已在 1707 改成安全取名）；这次**没有 get_Name 帧**
+⇒ 空的是**内联进来的属性/字段**（`power.Owner` / `owner.CombatState` 之类）。紧接着就是进程消失、
+16:54:28 新进程起来。
+
+**两个诊断短板（都在 v0.2.1708 修了）**：
+
+1. **重启把崩溃现场挤掉了**：剪贴板包只保留「最新的行」，而崩完之后玩家会重启游戏 ⇒
+   那 27 行全是 16:54 新进程的启动日志，16:52 崩的那一瞬一行都没有。
+   ⇒ 1708 起：先找**最近一次进程边界**（`[Loader] 双版本外壳：游戏=` / `[外壳] Initialize 开始`），
+   把它**之前**的一段单独作为「崩之前（上一个进程的最后 N 行）」带上，预算各分一半。
+2. **一帧就吃光配额**：一帧完整签名 100+ 字，700 字预算里只塞得下 1 帧 ⇒ 只知道"是我们这个方法抛的"，
+   不知道是哪一句。⇒ 1708 起 `CrashTrace.ShortFrame` / `StartupWatchdog.Describe` 把帧砍成
+   「类型.方法」，同样预算能留 6~8 帧。
+
+**顺手加固**：`OnVanillaJugglingAboutToCopy` 逐字段防弹（`TryOwner/TryCombat/TryCard/TryPlayer/SafeAmount`，
+全部单独 try/catch），并在最前面就把「普通战斗」挡掉 —— 这条路径在没有杂耍战 Boss 时**不该碰任何东西**。
+
 ## 5. 顺带说明：之前那批「补丁类挂载失败」与本次崩溃无关
 
 同一天白天已核对（见 `docs\plans\game-111-1-adapt.md`）：那批失败和**本机健康 0.115 环境**几乎逐条相同，

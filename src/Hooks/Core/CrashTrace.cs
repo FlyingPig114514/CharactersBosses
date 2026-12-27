@@ -205,6 +205,26 @@ internal static class CrashTrace
         try { return System.Environment.ProcessId.ToString(); } catch { return "?"; }
     }
 
+    /// <summary>
+    /// 把一帧栈缩成「类型.方法」（去掉 `(参数表)` 与 `in 文件:行`）—— 见 <see cref="Describe"/> 的注释。
+    /// 例：`at CharacterBosses.Core.JugglingCopies.OnVanillaJugglingAboutToCopy(JugglingPower p, CardPlay c)`
+    /// → `CharacterBosses.Core.JugglingCopies.OnVanillaJugglingAboutToCopy`
+    /// </summary>
+    internal static string ShortFrame(string frame)
+    {
+        try
+        {
+            var t = frame.Trim();
+            if (t.StartsWith("at ", StringComparison.Ordinal)) t = t.Substring(3);
+            int paren = t.IndexOf('(');
+            if (paren > 0) t = t.Substring(0, paren);
+            int space = t.IndexOf(' ');
+            if (space > 0) t = t.Substring(0, space);       // 去掉方法名后面的 "in xxx:line N"
+            return t.Length > 90 ? t.Substring(0, 90) : t;
+        }
+        catch { return frame; }
+    }
+
     private static string Describe(Exception ex)
     {
         try
@@ -224,7 +244,11 @@ internal static class CrashTrace
                     var t = raw.Trim();
                     if (t.Length == 0) continue;
                     if (kept++ >= 8) break;
-                    sb.Append(" | ").Append(t);
+                    // ★ v0.2.1708：**帧只留「类型.方法」**（把括号里的参数表砍掉）。
+                    //   玩家那份面包屑实证：一帧的完整签名就有 100+ 字，700 字预算里只塞得下 1 帧
+                    //   ⇒ 看到 `at …OnVanillaJugglingAboutToCopy(JugglingPower, CardPlay)` 却不知道
+                    //     到底哪一句空引用了。砍掉参数表后同样的预算能留 6~8 帧，抛点一眼可见。
+                    sb.Append(" | ").Append(ShortFrame(t));
                 }
             }
 

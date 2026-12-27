@@ -119,6 +119,8 @@ internal static class StartupWatchdog
             if (stack.Length > 0)
             {
                 // 只留前 10 帧，够定位、不刷爆日志
+                // ★ v0.2.1708：帧只留「类型.方法」（CrashTrace.ShortFrame）—— 玩家那份面包屑里
+                //   一帧的完整签名 100+ 字，700 字预算被它一个人吃光，只剩 1 帧、定位不到抛点。
                 var lines = stack.Replace("\r", string.Empty).Split('\n');
                 int kept = 0;
                 var sb = new System.Text.StringBuilder();
@@ -127,7 +129,7 @@ internal static class StartupWatchdog
                     var t = line.Trim();
                     if (t.Length == 0) continue;
                     if (kept++ >= 10) break;
-                    sb.Append(" | ").Append(t);
+                    sb.Append(" | ").Append(CrashTrace.ShortFrame(t));
                 }
                 text += sb.ToString();
             }

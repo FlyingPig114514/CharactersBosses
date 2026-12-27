@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1707 / 2026-12-27：Creature.Name 对玩家生物会抛 NRE（联机类模组换过 NetService.Platform）⇒ 加 Finalizer 兜底；杂耍复制前缀不再在日志里取 owner.Name 并把「有没有杂耍战」的判断提到打日志之前";
+    public const string Tag = "v0.2.1708 / 2026-12-27：诊断包改成「崩之前的那个进程」也带上（重启后最新行全是新进程的启动日志）+ 栈帧只留 类型.方法（原来一帧 100+ 字只塞得下 1 帧）；杂耍复制前缀逐字段防弹（1707 之后它仍会抛 NRE）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

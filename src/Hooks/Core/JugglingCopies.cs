@@ -160,39 +160,50 @@ internal static class JugglingCopies
     {
         try
         {
-            var card = cardPlay?.Card;
-            var owner = power?.Owner;
-            if (power == null || card == null || owner == null) return;
-            if (owner.Monster != null) return;                   // 她 / 随从自己的杂耍由 JugglingNoClonePatch 拦掉
+            // ★★ v0.2.1708（玩家 0.111.1 手机版**面包屑**实证：1707 之后这条路径**仍然**抛 NRE，
+            //   而且栈里只留了我们这一帧 —— 说明空的是**内联进来的属性/字段**，不是某个方法调用）：
+            //   把每一个可能为空的取值都单独兜住，并在**最前面**就把「普通战斗」挡掉。
+            //   这一整段只在「场上有我们的杂耍战 Boss」时才有意义，其余情况一律静默 return。
+            if (power == null || cardPlay == null) return;
+            var owner = TryOwner(power);
+            if (owner == null) return;
+            if (TryIsMonster(owner)) return;                     // 她 / 随从自己的杂耍由 JugglingNoClonePatch 拦掉
 
-            // ★★ v0.2.1707（玩家 0.111.1 手机版剪贴板实证）：**先**判断「这一场有没有杂耍战」。
-            //   以前先拼一行日志、里面有 `{owner.Name}` ⇒ 而在装了联机类模组的环境里
-            //   `Creature.Name` 对**玩家**生物会抛 NullReferenceException
-            //   （反编译：玩家侧走 `RunManager.Instance.NetService.Platform` 取名字），
-            //   于是每打一张牌就抛一次 NRE、把这整条逻辑打断（日志里 8 次
-            //   `杂耍复制：[v2] 原版杂耍前缀判定失败: Object reference not set…`），
-            //   普通战斗里还白刷日志。现在：没有杂耍战就悄悄走人，日志里也不再碰 `.Name`。
-            var boss = FindJuggler(owner.CombatState);
+            // 「这一场有没有我们的杂耍战」—— 没有就到此为止（普通战斗永远不会再往下走）
+            var boss = FindJuggler(TryCombat(owner));
             if (boss == null) return;
+
+            var card = TryCard(cardPlay);
+            if (card == null) return;
 
             bool willCopy = VanillaWillClone(power, card);
             if (!willCopy) return;
 
-            Log($"[v2] 原版杂耍 AfterCardPlayed 前缀：卡={card.Id?.Entry} 会复制={willCopy} " +
-                $"拥有者={SafeOwnerName(owner)} 层数={power.Amount} 是玩家={owner.Monster == null}");
+            Log($"[v2] 原版杂耍 AfterCardPlayed 前缀：卡={SafeEntry(card)} 会复制={willCopy} " +
+                $"拥有者={SafeOwnerName(owner)} 层数={SafeAmount(power)}");
 
             // 「战士也只会获得被锁定玩家的杂耍的牌」
-            var player = owner.Player;
+            var player = TryPlayer(owner);
             if (player == null || BossLockOn.TargetFor(boss) != player)
             {
                 Log("[v2] 杂耍的拥有者不是被锁定玩家 ⇒ 不发复制品");
                 return;
             }
-            int count = Math.Max(1, (int)power.Amount);
+            int count = Math.Max(1, (int)SafeAmount(power));
             Fire(CloneForBossAsync(boss, card, count));
         }
         catch (Exception e) { Log("[v2] 原版杂耍前缀判定失败: " + e.Message); }
     }
+
+    // ── 防弹小取值器（v0.2.1708）：这些对象在战斗切换/联机模组环境下都可能取不到 ──
+    private static Creature? TryOwner(PowerModel? power) { try { return power?.Owner; } catch { return null; } }
+    private static bool TryIsMonster(Creature c) { try { return c.Monster != null; } catch { return true; } }
+    private static MegaCrit.Sts2.Core.Combat.ICombatState? TryCombat(Creature c)
+    { try { return c.CombatState; } catch { return null; } }
+    private static CardModel? TryCard(CardPlay? play) { try { return play?.Card; } catch { return null; } }
+    private static Player? TryPlayer(Creature c) { try { return c.Player; } catch { return null; } }
+    private static decimal SafeAmount(PowerModel? p) { try { return p?.Amount ?? 0m; } catch { return 0m; } }
+    private static string SafeEntry(CardModel? card) { try { return card?.Id?.Entry ?? "?"; } catch { return "?"; } }
 
     /// <summary>`Creature.Name` 对玩家生物可能抛 NRE（见上面那段注释）⇒ 日志里一律走这个安全的取法。</summary>
     private static string SafeOwnerName(Creature? creature)
