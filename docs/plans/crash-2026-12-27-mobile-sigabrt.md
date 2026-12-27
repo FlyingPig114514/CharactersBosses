@@ -117,7 +117,7 @@ return PlatformUtil.GetPlayerNameRaw(RunManager.Instance.NetService.Platform, Pl
 日志改用安全取名；另加 **`CreatureNameSafePatch`（`Creature.get_Name` 的 Finalizer）** ——
 只吞 NRE、换成「玩家(角色 id)/怪物/无名生物」这种兜底名，让**任何**模组/原版再也撞不出这个异常。
 
-**② 指向别人的铁证：`sts2_lan_connect`（联机大厅）是给 0.113+ 编的，跑在 0.111.1 上**
+**② 指向别人的铁证：有个模组是给 0.113+ 编的，跑在 0.111.1 上**
 
 ```
 [15:21:32] ⚠ 启动期异常#2: MissingMethodException: Method not found:
@@ -132,15 +132,39 @@ return PlatformUtil.GetPlayerNameRaw(RunManager.Instance.NetService.Platform, Pl
 | 0.111（正式版，含 0.111.1） | `void SetLocalCharacter(CharacterModel character)` ← **一个参数** |
 | 0.113 / 0.115 | `void SetLocalCharacter(CharacterModel character, bool isRotatingDread)` ← 两个参数 |
 
-日志里要的是**两个参数**那个 ⇒ 调用方模组按 0.113+ 编译，在 0.111.1 上方法根本不存在。
-命名空间 `Multiplayer.Game.Lobby`（联机大厅），玩家的 18 个模组里只有
-`sts2_lan_connect@0.6.4` 做这件事 —— **它在这台 0.111.1 上从启动就是一具残骸**。
-（同一次启动还有 `InvalidOperationException: Version terminated in an invalid place!
-Parse state is Minor | at MegaCrit.Sts2.Core.Debug.SemanticVersion.FromString` —— 我们自己的代码不用
-`SemanticVersion`，同样是别的模组在解析版本串时炸的。）
+⚠ **2026-12-27 更正：调用方是 `BaseLib v3.4.10`，不是联机大厅。**
 
-⇒ **这一步终于是「和联机大厅同时装就不行」的实证**：不是我们和它抢补丁，是**它的版本对不上**。
-要他做的一句话版本：**把 `sts2_lan_connect` 关掉（或换成支持 0.111.x 的版本）再试**。
+- 第一版我按命名空间（`Multiplayer.Game.Lobby`）猜是 `sts2_lan_connect@0.6.4`。**猜错了** ——
+  把 [emptylower/STS2-Game-Lobby](https://github.com/emptylower/STS2-Game-Lobby) 整个源码树和
+  发布的 `sts2_lan_connect.dll`（v0.6.4）翻了一遍，`SetLocalCharacter` **一次都没出现**。
+- 改法（实测）：扫本机装的所有模组 DLL 里带不带这个字符串 → 命中的是
+  `BaseLib.dll`、`SteamRandomMatchMod.dll`、`Loadout.dll`、`CrossVersionCompat.*`、`jf_stone_bowlbug.dll`；
+  玩家那 18 个模组里**只有 `BaseLib@v3.4.10`** 在名单内。再用 `tools\tmp\apidiff\apidump.dll refs`
+  把本机同版本 BaseLib 的 sts2 引用倒出来：
+
+  ```
+  METHOD  MegaCrit.Sts2.Core.Multiplayer.Game.Lobby.StartRunLobby  SetLocalCharacter  2
+          MegaCrit.Sts2.Core.Models.CharacterModel,System.Boolean   BaseLib.dll
+  ```
+
+  ⇒ `BaseLib v3.4.10` **写死了 0.113+ 的两参签名**，而它自己的 manifest 写着
+  `min_game_version: 0.111.1`（玩家和本机都是这个版本号）⇒ 元数据说支持、代码其实不支持，
+  **在 0.111.1 上一启动就 4 次 `MissingMethodException`**。
+- 同一个现象还有 `InvalidOperationException: Version terminated in an invalid place! Parse state is
+  Minor | at SemanticVersion.FromString` —— 我们自己的代码不用 `SemanticVersion`，也是别的模组在炸。
+
+**③ 正确的修法：装 CVC（CVC-CrossVersionCompat，工坊 `3783150604`）**
+
+社区里已经有个专门干这件事的模组，**我们本机装着、玩家的 18 个模组里没有**：
+
+- 它的说明：「CVC 会在 Mod 加载前扫描并尝试修复接口差异」= 加载前用 Mono.Cecil 把「按新版编的调用」
+  改写成兼容实现（manifest 里 `repairBrokenCalls / allowNewerMods / reviveDeadOverrides` 都是开的），
+  并带 `Payload.0110 / 0111 / 0113 / 0114 / 0115` 五套载荷；
+- 规则表里**正好有 `StartRunLobby_SetLocalCharacterLegacy`**（`CrossVersionCompat.Rules.dll` 实测命中），
+  也就是它认得这一次修复。
+
+⇒ 给玩家的话：**装上 CVC-CrossVersionCompat**（或把 BaseLib 换成与 0.111.x 匹配的版本 / 把游戏升到 0.113+）。
+我们自己的模组**不去改别人的 IL**：那种 transpiler 补丁改完对不对没法验、对方一升级就误伤。
 
 **③ 顺带确认**：F8 导出在手机上是通的（日志里 8 次 `按到 F8 了` → `characterbosses_report_*.zip`
 都生成成功了），只是落在应用私有目录取不出来 —— v0.2.1706 的剪贴板改造就是为这个。

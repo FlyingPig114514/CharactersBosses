@@ -14107,3 +14107,4 @@ Chronological action log.
 | 2026-12-27 16:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
 | 2026-12-27 16:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/crash-2026-12-27-mobile-sigabrt.md` | ok | 0 |
 | 2026-12-27 16:08 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/commit-msg-1707.txt` | ok | 0 |
+| 2026-12-27 16:21 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/crash-2026-12-27-mobile-sigabrt.md` | ok | 0 |
