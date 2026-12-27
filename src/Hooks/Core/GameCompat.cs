@@ -105,7 +105,18 @@ internal static class GameCompat
                        "请重新运行 install-mod.bat（它会按游戏版本自动选 dll），否则会出现「立绘变占位怪 / 她不出牌」这类怪现象。");
         }
 
-        Logger.Log($"[CharBoss] 兼容层：游戏版本 {GameVersion}（本 dll 构建目标={builtFor}）" +
+        // ★★ v0.2.1703（玩家 111 排查实证）：上面那道自检只认 41cef1ea(111.0)/59260271(107) 两个 hash ⇒
+        //   凡是**我们没登记过的构建**（例：手机玩家的 `0.1.0+cc1f9462…`，官方 0.111.1 那一版）
+        //   都会被当成「没问题」，一句都不打。现在认不出来就明说，并把识别结果一起写进兼容层那一行。
+        string known = KnownBuild(GameVersion);
+        if (known.Length == 0)
+        {
+            Logger.Log($"[CharBoss] ⚠ 未识别的游戏构建 {GameVersion}（不是我们登记过的 0.107 / 0.111.0 / 0.113 / 0.115 任何一个）" +
+                       $"⇒ 按 {builtFor} 兜底加载。功能异常请把这一行连同下一行的探测结果一起发给作者。");
+        }
+
+        Logger.Log($"[CharBoss] 兼容层：游戏版本 {GameVersion}（本 dll 构建目标={builtFor}" +
+                   $"{(known.Length > 0 ? "，识别的构建=" + known : "，未识别")}）" +
                    $" ⇒ 形态特效={Yn(HasFormVfx)} BeforeSideTurnEnd={Yn(HasBeforeSideTurnEnd)}" +
                    $" PoisonTrigger={Yn(HasPoisonTrigger)} FeralResultLocation={Yn(HasFeralResultLocation)}" +
                    $" BladeSymphony={Yn(HasBladeSymphony)} DrawInternal={Yn(HasDrawInternal)}" +
@@ -115,6 +126,25 @@ internal static class GameCompat
     }
 
     private static string Yn(bool v) => v ? "有" : "无";
+
+    /// <summary>
+    /// 这个 `InformationalVersion` 串是不是我们**登记过**的官方构建（v0.2.1703）。
+    /// 串的形式一律是 `0.1.0+&lt;commit 40 位&gt;`（版本号永远 0.1.0，认构建只能靠 commit）：
+    /// `59260271`=0.107.x、`41cef1ea`=0.111.0、`a7b9a9c0`/`16ac0fe3`/`d09d48e5`=0.113.x、`5b7e59a8`=0.115.0。
+    /// ⚠ 0.111.1 的 commit 还没核实（玩家那份是 `cc1f9462…`，等拿到官方 0.111.1 的 sts2.dll 确认后再登记）。
+    /// </summary>
+    private static string KnownBuild(string ver)
+    {
+        try
+        {
+            if (ver.Contains("59260271")) return "0.107.x";
+            if (ver.Contains("41cef1ea")) return "0.111.0";
+            if (ver.Contains("a7b9a9c0") || ver.Contains("16ac0fe3") || ver.Contains("d09d48e5")) return "0.113.x";
+            if (ver.Contains("5b7e59a8")) return "0.115.0";
+        }
+        catch { /* 忽略 */ }
+        return "";
+    }
 
     private static string ReadGameVersion()
     {

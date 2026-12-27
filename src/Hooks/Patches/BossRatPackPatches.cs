@@ -247,8 +247,10 @@ public static class BossRatPlayerHpLossTracePatch
         catch { /* 忽略 */ }
     }
 #else
+    // ★ v0.2.1703：0.111 的签名是 `LoseHpInternal(decimal amount, ValueProp props)`，**没有** dryRun
+    //   （本类在 v0.2.1541 已停用，这里只是别让它万一被重新打开时又挂不上）。
     [HarmonyPostfix]
-    public static void Postfix(Creature __instance, decimal amount, bool dryRun, DamageResult __result)
+    public static void Postfix(Creature __instance, decimal amount, DamageResult __result)
     {
         try
         {
@@ -256,7 +258,7 @@ public static class BossRatPlayerHpLossTracePatch
             var p = __instance?.Player;
             if (p == null) return;
             if (_logs++ >= 20) return;
-            Logger.Log($"[CharBoss] 群起攻之·诊断：玩家 LoseHpInternal amount={amount} dryRun={dryRun} " +
+            Logger.Log($"[CharBoss] 群起攻之·诊断：玩家 LoseHpInternal amount={amount} " +
                        $"未格挡={__result?.UnblockedDamage} 属性={__result?.Props}");
         }
         catch { /* 忽略 */ }

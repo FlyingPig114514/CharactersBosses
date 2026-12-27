@@ -28,11 +28,16 @@ internal static class WatcherWishLowLevelChoicePatch
 {
     private static int _logs;
 
+    // ⚠ 参数名必须逐字等于原版的：`FromChooseACardScreen(context, cards, player, canSkip)`
+    //   —— Harmony 按**参数名**绑定，写错一个名字整个补丁类就挂不上。
+    //   v0.2.1703 修：以前写的是 `choiceContext` / `cancelable` ⇒ 这类补丁从落地起就没挂上过
+    //   （本机日志每次启动都有 `补丁类 WatcherWishLowLevelChoicePatch 挂载失败 …`），
+    //   即「lamali 版观者的『许愿』固定选永生不死」一直没生效（Boninall 版那条走的是另一个入口，不受影响）。
     [HarmonyPrefix]
-    public static bool Prefix(PlayerChoiceContext choiceContext,
+    public static bool Prefix(PlayerChoiceContext context,
                              IReadOnlyList<CardModel> cards,
                              Player player,
-                             bool cancelable,
+                             bool canSkip,
                              ref Task<CardModel> __result)
     {
         try

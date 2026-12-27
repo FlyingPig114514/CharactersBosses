@@ -358,15 +358,22 @@ internal static class LexHandNinjaMechanics
         }
     }
 #else
+    /// <summary>
+    /// ★★ v0.2.1703（0.111 正式版 = 0.111.0/0.111.1 适配）：那两代的签名是
+    /// <c>LoseHpInternal(decimal amount, ValueProp props)</c> 返回 <c>DamageResult</c>，**没有** dryRun。
+    /// 以前这里（`#else` 分支）照抄了 0.113 的 `bool dryRun` ⇒ Harmony 绑不到参数 ⇒ 整类挂不上
+    /// （玩家日志实证）⇒ 0.111 正式版上「得到所有手」的伤害累计从来没记过账。
+    /// 这两代没有预演调用，所以不需要 dryRun 闸门。
+    /// </summary>
     [HarmonyPatch(typeof(Creature), "LoseHpInternal")]
     internal static class LexHandDamageWatchPatch
     {
         [HarmonyPostfix]
-        private static void Postfix(Creature __instance, bool dryRun, DamageResult __result)
+        private static void Postfix(Creature __instance, DamageResult __result)
         {
             try
             {
-                if (dryRun || __result == null) return;
+                if (__result == null) return;
                 int lost = (int)Math.Round((double)__result.UnblockedDamage);
                 if (lost <= 0) return;
                 if (__instance?.Monster is NinjaHandBoss boss) OnBossHurt(boss, lost);

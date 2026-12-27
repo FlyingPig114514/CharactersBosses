@@ -234,8 +234,23 @@ internal static class LoseHpTracePatch
     // ★ v0.2.940（游戏 v0.114.0）：`Creature.LoseHpInternal` 的 `ValueProp props` 参数被**删掉**了
     //   （现在签名是 `LoseHpInternal(decimal amount, bool dryRun)`）⇒ 这里再声明 props 会让整类补丁挂不上
     //   （Harmony：`Parameter "props" not found in method`）。纯诊断补丁，直接按新签名收窄。
+    // ★★ v0.2.1703：反过来也一样 —— **0.111（0.111.0/0.111.1）没有 dryRun**，声明它同样让整类挂不上
+    //   （玩家日志实证）。所以按目标版本拆两份，两边各自绑得到。
+#if STS2_113
     [HarmonyPrefix]
     public static void Prefix(Creature __instance, decimal amount, bool dryRun)
+    {
+        Note(__instance, amount, dryRun);
+    }
+#else
+    [HarmonyPrefix]
+    public static void Prefix(Creature __instance, decimal amount)
+    {
+        Note(__instance, amount, false);      // 0.111 没有预演那种调用
+    }
+#endif
+
+    private static void Note(Creature __instance, decimal amount, bool dryRun)
     {
         try
         {

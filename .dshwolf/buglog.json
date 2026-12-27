@@ -2026,6 +2026,13 @@
       "fix": "v0.2.1633：PlayerEffectExemption 增加 InfernoPower（AfterDamageReceived/AfterPlayerTurnStart 的状态机），它自己钩子跑的时候 HittableEnemies 走原版（= Boss 侧），地狱火只炸 Boss。BeforeSegment 在 Applier 为 null 时改按 power.Owner 是否为真人玩家判断。反编译依据：InfernoPower.AfterDamageReceived 对 CombatState.HittableEnemies 全体造成 Amount 点。",
       "file": "src/Hooks/Patches/PlayerSideEffectPatches.cs",
       "at": "2026-12-25T14:07:43.826Z"
+    },
+    {
+      "id": "bug-308-my5haenr",
+      "error_message": "斗蛐蛐里红蓝观时间扭曲满 12 把对面打晕后战斗卡死（mod_log 只有「⚠ 战斗 N 秒没有任何推进」+ side=Player + 她这一手停在回合收尾完成）",
+      "fix": "根因在 godot.log：Combat #1 turn loop died … System.InvalidOperationException: no valid state found: STUNNED（at FindNextMoveState ← RollMove ← PrepareForNextTurn ← StartTurn ← ExecuteEnemyTurn）。CreatureCmd.Stun(c, nextMoveId) 的第二参是 FollowUpStateId（晕完之后回哪一招），我们传了 \"STUNNED\"（v0.2.1700 之前是 \"STUN_MOVE\"）——那个临时 MoveState 从没 RegisterStates 进 MonsterMoveStateMachine.States ⇒ 眩晕那一手走完后下一次 RollMove（玩家回合开始给所有敌人掷招）查不到该 id 就抛异常 ⇒ 回合循环 Task 死掉。v0.2.1702：新增 ArenaStunNextMove.TryStun（照原版传 null/StateLog.Last().Id 并在 States 里校验，拿不到就不眩晕），时间扭曲与斗兽场「预借时间」都改走它；另：眩晕态那一手不再计入意图数。",
+      "file": "src/Hooks/Patches/ArenaStunNextMove.cs",
+      "at": "2026-12-27T06:39:39.448Z"
     }
   ]
 }

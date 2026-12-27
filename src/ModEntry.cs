@@ -21,6 +21,7 @@ public static class ModEntry
         //     JugglingPower 没有声明（只有 111 有），Harmony 按 DeclaredOnly 解析 ⇒ 目标为 null ⇒ 整轮中断。）
         //   所以改成**逐类 try/catch**：挂不上的类记一行日志并跳过，其余补丁照常生效。
         int patched = 0, failed = 0;
+        var failedNames = new List<string>();
         foreach (var type in AccessTools.GetTypesFromAssembly(typeof(ModEntry).Assembly))
         {
             try
@@ -32,16 +33,31 @@ public static class ModEntry
             catch (Exception e)
             {
                 failed++;
+                try { failedNames.Add(type.Name); } catch { /* 忽略 */ }
                 try
                 {
-                    Logger.Log($"[{ModName}] 补丁类 {type.Name} 挂载失败（已跳过，不影响其它补丁）: " +
-                               $"{e.GetType().Name}: {e.Message}");
+                    // ★ v0.2.1703（玩家 111 日志实证）：`HarmonyException: Patching exception in method X`
+                    //   的**真正原因在 InnerException 里**（`Parameter "xxx" not found in method` /
+                    //   `AmbiguousMatchException` / 类型加载失败…）。以前只打 `e.Message` ⇒
+                    //   看到日志也不知道为什么挂不上（那一轮排查等于白跑）。现在把内层链 + 前三帧一起打。
+                    Logger.Log($"[{ModName}] 补丁类 {type.Name} 挂载失败（已跳过，不影响其它补丁）: {Describe(e)}");
                 }
                 catch { /* 忽略 */ }
             }
         }
 
         Logger.Log($"[{ModName}] Mod loaded! Hooks active.（打上的补丁目标 {patched} 个，失败补丁类 {failed} 个）");
+        if (failedNames.Count > 0)
+        {
+            // ★ v0.2.1703：一行汇总 —— 玩家复制日志时不容易漏，也方便两端对比「谁多挂了/少挂了一个」。
+            try
+            {
+                Logger.Log($"[{ModName}] 本次没挂上的补丁类（{failedNames.Count} 个，" +
+                           "「别的模组没装」属正常，其余要么等那个模组要么等我们修）: " +
+                           string.Join(", ", failedNames));
+            }
+            catch { /* 忽略 */ }
+        }
 
         // 启动就把「构建指纹 + 游戏版本 + 兼容层探测结果」写进 mod_log，
         // 这样排查双版本问题时不用等某个钩子先触发。
@@ -51,6 +67,37 @@ public static class ModEntry
         // 107 调试用：给「BeforeCardPlayed」的每个监听者挂 enter/leave 日志（定位卡死用）
         try { CharacterBosses.Patches.BeforeCardPlayedListenerTrace.Install(); } catch { /* 忽略 */ }
 #endif
+    }
+
+    /// <summary>
+    /// 把补丁挂载失败的**真正原因**拼出来（v0.2.1703）：`HarmonyException` 的壳子只有一句
+    /// `Patching exception in method X`，真因在 `InnerException`（Harmony 会把
+    /// `Parameter "props" not found in method` 这类塞进去）。带上前三帧便于定位是哪个补丁方法。
+    /// </summary>
+    private static string Describe(Exception e)
+    {
+        try
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(e.GetType().Name).Append(": ").Append(e.Message);
+            var inner = e.InnerException;
+            for (int i = 0; inner != null && i < 3; i++, inner = inner.InnerException)
+            {
+                sb.Append(" ⟵ ").Append(inner.GetType().Name).Append(": ").Append(inner.Message);
+            }
+            string st = e.StackTrace ?? "";
+            if (st.Length > 0)
+            {
+                string[] frames = st.Split('\n');
+                for (int i = 0; i < frames.Length && i < 3; i++)
+                {
+                    string f = frames[i].Trim();
+                    if (f.Length > 0) sb.Append(" ‹ ").Append(f);
+                }
+            }
+            return sb.ToString();
+        }
+        catch { return e.GetType().Name + ": " + e.Message; }
     }
 }
 

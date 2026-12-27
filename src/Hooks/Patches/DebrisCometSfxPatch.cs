@@ -44,14 +44,21 @@ internal static class DebrisCometSfxPatch
 
     private static int _logs;
 
-    private static void Prefix(Creature target, Creature dealer, CardModel card)
+    /// <summary>
+    /// ⚠ 参数名必须逐字等于原版的：`AfterDamageGiven(choiceContext, combatState, dealer, results,
+    ///   props, target, cardSource)` —— **Harmony 是按参数名绑定的**。
+    ///   v0.2.1703 修：以前这里写的是 `CardModel card`（原版叫 `cardSource`）⇒ 整个补丁类一直挂不上
+    ///   （本机日志每次启动都有 `补丁类 DebrisCometSfxPatch 挂载失败 … Patching exception in method
+    ///   …Hook::AfterDamageGiven(…)`），这记「肢解」重音从来没响过。
+    /// </summary>
+    private static void Prefix(Creature target, Creature dealer, CardModel cardSource)
     {
         try
         {
-            if (dealer == null || card == null) return;
+            if (dealer == null || cardSource == null) return;
             if (dealer.Monster is not Monsters.CharBossMonster boss) return;
             if (!IsDebrisRegent(boss)) return;
-            if (!string.Equals(card.Id?.Entry, CometEntry, StringComparison.Ordinal)) return;
+            if (!string.Equals(cardSource.Id?.Entry, CometEntry, StringComparison.Ordinal)) return;
 
             // 「落在玩家身上」：受击者是玩家那一侧（她的影子玩家 / 怪物都不算）
             if (target == null || target.Monster != null) return;

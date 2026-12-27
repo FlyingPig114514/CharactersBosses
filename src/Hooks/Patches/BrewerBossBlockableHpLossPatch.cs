@@ -50,20 +50,42 @@ public static class BrewerBossBlockableHpLossPatch
     //     · 普通攻击：格挡已经在 `DamageBlockInternal` 里扣光 ⇒ 走到这里时 `Block == 0` ⇒ 下面的闸门自然跳过；
     //     · 不可格挡的「失去生命」：格挡一点没扣 ⇒ `Block > 0` ⇒ 正是我们要接管的那一类。
     //   所以把 props 判定换成「Block > 0」这个等价闸门即可。
+#if STS2_113
     [HarmonyPrefix]
     public static void Prefix(Creature __instance, ref decimal amount, bool dryRun)
+    {
+        // ★★ v0.2.947（2026-11-25 联机两次不同步的两份摘要实证）：
+        //   **dryRun 必须直接放行**。0.113/0.115 的签名是 `LoseHpInternal(decimal amount, bool dryRun)`，
+        //   `dryRun = true` 是「只是问一下会掉多少血」的预测调用 —— 原版不动任何状态，
+        //   而我们以前在这里**真的扣了格挡** ⇒ 谁跑预测、跑几次，两端就错开。
+        //   （实证：房主 20:07:39/40 对炼药猎处理了**两次**「失去生命」，客人只有一次；
+        //     两端摘要逐字比对，唯一不同的就是 `SILENT_BOSS` 的 HP：房主 499 / 客人 536。）
+        if (dryRun) return;
+        Apply(__instance, ref amount);
+    }
+#else
+    /// <summary>
+    /// ★★ v0.2.1703（0.111 正式版 = 0.111.0/0.111.1 适配）：那两代的签名是
+    /// <c>LoseHpInternal(decimal amount, ValueProp props)</c>，**没有** <c>dryRun</c>。
+    /// 以前这里声明了 `bool dryRun` ⇒ Harmony 绑不到参数 ⇒ **整个补丁类挂不上**
+    /// （日志实证：`补丁类 BrewerBossBlockableHpLossPatch 挂载失败 … HarmonyException:
+    ///   Patching exception in method …LoseHpInternal(decimal amount, ValueProp props)`）
+    /// ⇒ 0.111 正式版玩家的「炼药猎用格挡挡失去生命」从来就没生效过。
+    /// 这两代没有「预演」那种调用，所以不需要 dryRun 闸门。
+    /// </summary>
+    [HarmonyPrefix]
+    public static void Prefix(Creature __instance, ref decimal amount)
+    {
+        Apply(__instance, ref amount);
+    }
+#endif
+
+    /// <summary>两种签名共用的本体（只动 `amount` 与格挡，不碰任何别的状态）。</summary>
+    private static void Apply(Creature __instance, ref decimal amount)
     {
         try
         {
             if (amount <= 0m) return;
-
-            // ★★ v0.2.947（2026-11-25 联机两次不同步的两份摘要实证）：
-            //   **dryRun 必须直接放行**。0.114 的签名是 `LoseHpInternal(decimal amount, bool dryRun)`，
-            //   `dryRun = true` 是「只是问一下会掉多少血」的预测调用 —— 原版不动任何状态，
-            //   而我们以前在这里**真的扣了格挡** ⇒ 谁跑预测、跑几次，两端就错开。
-            //   （实证：房主 20:07:39/40 对炼药猎处理了**两次**「失去生命」，客人只有一次；
-            //     两端摘要逐字比对，唯一不同的就是 `SILENT_BOSS` 的 HP：房主 499 / 客人 536。）
-            if (dryRun) return;
 
             if (!IsBrewerBoss(__instance)) return;
             if (__instance.Block <= 0) return;

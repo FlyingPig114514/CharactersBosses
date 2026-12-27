@@ -32,6 +32,7 @@ opencode.jsonc
 # Tool downloads (keep scripts and pck_builder)
 /tools/*
 !/tools/*.ps1
+!/tools/scan-patch-params.py
 !/tools/pck_builder/
 !/tools/pck_builder/**
 
