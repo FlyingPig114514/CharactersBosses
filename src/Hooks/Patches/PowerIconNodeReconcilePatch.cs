@@ -140,6 +140,54 @@ internal static class PowerIconNodeReconcile
         public int GetHashCode(PowerModel obj) => RuntimeHelpers.GetHashCode(obj);
     }
 
+    // ───────────────────────────── 是不是「我们的战斗」 ─────────────────────────────
+
+    private static int _gateLogs;
+
+    /// <summary>
+    /// ★★ v0.2.1705（玩家 0.111.1 手机版 `SIGABRT` 崩溃排查）：**这个文件里的三个钩子只在
+    /// 「场上有我们的角色 Boss」时才该动手**。
+    ///
+    /// 为什么：它们要修的问题（一个人身上两个「跟踪锁定」图标 / 战斗外摘图标留残影）
+    /// **只因为我们自己的 Boss 才存在**。可 `NPowerContainer.Add/Remove` 是原版全局方法 ⇒
+    /// 以前在**任何一场普通战斗**里我们都在改别人的 Power 图标节点（`RemoveChild` + `QueueFree`）。
+    /// 玩家那份崩溃日志逐字是：
+    /// <code>
+    /// [INFO] Player 1 playing card BASH (targeting 噬尸蛞蝓 (index 1))     ← CORPSE_SLUGS_WEAK 普通小怪房
+    /// ERROR: Condition "!is_inside_tree()" is true. Returning: false  at: can_process (node.cpp:889)
+    /// [WARN] Asset not cached: res://images/powers/vulnerable_power.png   ← BASH 正好新建「易伤」图标
+    /// </code>
+    /// 于是进程 SIGABRT。是不是我们干的还没证到（没有托管栈），但**普通战斗里我们本来就不该出现在
+    /// 这条路径上** —— 这里加闸门：没有我们的 Boss ⇒ 原版行为，一个节点都不碰。
+    /// 我们的 Boss 在场时行为与以前**完全一致**。
+    /// </summary>
+    internal static bool InOurFight()
+    {
+        try
+        {
+            if (CharacterBosses.UI.BossHandUi.CurrentBoss != null) return true;
+        }
+        catch { /* 忽略 */ }
+        try
+        {
+            var state = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (state != null)
+            {
+                foreach (var c in state.Creatures)
+                {
+                    if (c?.Monster is Monsters.CharBossMonster) return true;
+                }
+            }
+        }
+        catch { /* 忽略 */ }
+        if (_gateLogs++ < 3)
+        {
+            Logger.Log("[CharBoss] 状态栏图标：这一场没有我们的角色 Boss ⇒ 图标去重/对账整段不参与" +
+                       "（普通战斗里我们不该碰任何生物的 Power 图标节点）");
+        }
+        return false;
+    }
+
     // ───────────────────────────── ① 新增时的去重 ─────────────────────────────
 
     /// <summary>
@@ -152,6 +200,7 @@ internal static class PowerIconNodeReconcile
         try
         {
             if (container == null || power == null) return true;
+            if (!InOurFight()) return true;                 // ★ v0.2.1705：普通战斗 ⇒ 原版行为
 
             // 实例化 Power（一件装备/一张牌各一份的那种）本来就允许同类型多个 ⇒ 一律放行。
             // 只有 `InstanceType.None`（同一生物上**不可能**有两份实例，否则
@@ -222,6 +271,7 @@ internal static class PowerIconNodeReconcile
         try
         {
             if (container == null || power == null) return;
+            if (!InOurFight()) return;                      // ★ v0.2.1705：普通战斗 ⇒ 原版行为
             var nodes = NodesOf(container);
             if (nodes == null || nodes.Count == 0) return;
 
@@ -265,10 +315,14 @@ internal static class PowerIconNodeReconcile
 
     private static ulong _lastUsec;
 
+    /// <summary>「这个节点从什么时候开始对不上账」（v0.2.1705：连续盯够 1.5 秒才摘）。</summary>
+    private static readonly Dictionary<NPower, long> _orphanSince = new();
+
     /// <summary>把所有登记过的状态栏对账一遍（内部按容器逐个处理）。</summary>
     internal static void ReconcileAll()
     {
         if (Containers.Count == 0) return;
+        if (!InOurFight()) return;              // ★ v0.2.1705：普通战斗 ⇒ 一个节点都不碰
 
         // 清掉已经被释放的容器（生物节点销毁后）
         for (int i = Containers.Count - 1; i >= 0; i--)
@@ -334,17 +388,47 @@ internal static class PowerIconNodeReconcile
             else
             {
                 model = ModelOf(node);
-                if (model == null) why = "取不到模型";
-                else if (!live.Contains(model)) why = "背后已经没有这份 Power（残留）";
+                // ★★ v0.2.1705：**读不到模型时不许摘**。原版 `NPower.Create(power)` → `AddChildSafely`
+                //   之间有一小段「节点已经在 `_powerNodes` 里、`Model` 还没绑好」的窗口，
+                //   我们以前把这当作「残留」直接 `RemoveChild` + `QueueFree` ⇒ 引擎/别的模组随后
+                //   再碰这个节点就是 `!is_inside_tree()`（甚至原生崩溃）。读不到就跳过，下一轮再看。
+                if (model == null) continue;
+                if (!live.Contains(model)) why = "背后已经没有这份 Power（残留）";
                 else if (!kept.Add(model)) why = "同一份 Power 的第二个节点";
             }
 
             if (why == null) continue;
 
+            // ★ v0.2.1705：残留/重复也要**连续盯够 1.5 秒**才动手（同 `StrayBossCardQueuePatch` 的 1Hz 兜底口径）。
+            //   刚建出来的图标、刚被摘掉的图标都会短暂处于「对不上账」的状态，立刻回收就是和原版抢节点。
+            long nowMs = System.Environment.TickCount64;
+            var key0 = node ?? null;
+            if (key0 != null)
+            {
+                if (!_orphanSince.TryGetValue(key0, out long since0)) { _orphanSince[key0] = nowMs; continue; }
+                if (nowMs - since0 < 1_500L) continue;
+            }
+
             nodes.RemoveAt(i);
             removed++;
             reasons.Add($"{EntryOf(model) ?? "?"}：{why}");
+            if (node != null) _orphanSince.Remove(node);
             Free(node);
+        }
+
+        // 已经不在这个状态栏节点表里的「观察中」记录清掉（节点被原版收走了）
+        if (_orphanSince.Count > 0)
+        {
+            try
+            {
+                var stale = new List<NPower>();
+                foreach (var k in _orphanSince.Keys)
+                {
+                    if (k == null || !GodotObject.IsInstanceValid(k) || !nodes.Contains(k)) stale.Add(k);
+                }
+                foreach (var s in stale) _orphanSince.Remove(s);
+            }
+            catch { /* 忽略 */ }
         }
 
         if (removed > 0)
@@ -422,6 +506,7 @@ internal static class PowerIconNodeReconcile
             Containers.Clear();
             LastReport.Clear();
             Noted.Clear();
+            _orphanSince.Clear();
             _lastUsec = 0;
         }
         catch { /* 忽略 */ }
