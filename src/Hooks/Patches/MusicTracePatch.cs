@@ -182,10 +182,81 @@ internal static class MusicTrace
             }
             catch { /* 判不出来就照常放行 */ }
 
+            // ★★ v0.2.1709（用户 2026-12-27 本地实战：Windows 事件日志 `.NET Runtime` 1026 给了完整托管栈）：
+            //   **第 4 幕（Act4Heart 的 THE_ENDING）进火堆必崩**，coreclr 0xc0000005：
+            //     GodotObject.Call ← NRunMusicController.UpdateTrack(RoomType) ← 本补丁 ← EnterRoomInternal
+            //   反编译 `UpdateTrack(RoomType)`：
+            //     if (_runState.CurrentRoom is RestSiteRoom)
+            //         ((GodotObject)_proxy).Call(_updateCampfireAmbienceCallback, 0);   ← 就是这一句
+            //   而那一幕的音乐 bank 加载失败（godot.log：`Act music bank failed to load after 3 attempts;
+            //   path=res://banks/desktop/Act4Heart/Act4Heart.bank` —— 那个文件不在 Act4Heart.pck 里）
+            //   ⇒ 原生层去调 update_campfire_ambience 时踩空。
+            //   ⇒ 闸门：**当前房间是火堆** 且 **当前幕的 `MusicBankPaths` 一个都不存在** ⇒ 跳过原版这次更新。
+            //   （只有这种「bank 缺失 + 火堆」的组合会被跳过，普通三幕与其它房间一个字节都不改。）
+            if (CampfireWithMissingActBank(__instance))
+            {
+                Logger.Log("[CharBoss] BGM：火堆 + 本幕音乐 bank 缺失 ⇒ 跳过原版 UpdateTrack" +
+                           "（原版那句 update_campfire_ambience 会在原生层崩：coreclr 0xc0000005）");
+                return false;
+            }
+
             // ⚠ 计数要在频率限制（`Due`）**之前**累加 —— 1.5 秒内可能有好几次，日志只留一行，但次数要准。
             try { UpdateTrackCalls++; } catch { /* 忽略 */ }
             Log("UpdateTrack", __instance, "（update_global_parameter Progress：战斗开始时=Elite/Boss、结束时=CombatEnd 7）");
             return true;
+        }
+
+        /// <summary>
+        /// 「**当前房间是火堆，而且当前幕的音乐 bank 文件一个都不存在**」—— v0.2.1709 的崩溃闸门。
+        /// 见 <see cref="Prefix"/> 里的说明：那个组合下原版 `UpdateTrack(RoomType)` 的
+        /// `Call(update_campfire_ambience)` 会在原生层崩。
+        /// 判不出来（反射拿不到 / 读不到 act）一律返回 false（照常放行，行为不变）。
+        /// </summary>
+        internal static bool CampfireWithMissingActBank(NRunMusicController? controller)
+        {
+            try
+            {
+                if (controller == null) return false;
+                _runStateField ??= AccessTools.Field(typeof(NRunMusicController), "_runState");
+                object? runState = _runStateField?.GetValue(controller);
+                if (runState == null) return false;
+
+                var t = runState.GetType();
+                object? room = null;
+                try { room = t.GetProperty("CurrentRoom")?.GetValue(runState); } catch { /* 忽略 */ }
+                if (room == null)
+                {
+                    try { room = t.GetField("CurrentRoom")?.GetValue(runState); } catch { /* 忽略 */ }
+                }
+                if (room == null) return false;
+                // 只认火堆（`RestSiteRoom`；按类型名判，避免跨版本类型差异）
+                string roomName = room.GetType().Name;
+                if (roomName.IndexOf("RestSite", StringComparison.OrdinalIgnoreCase) < 0) return false;
+
+                // 当前幕 = Acts[CurrentActIndex]
+                object? act = null;
+                try
+                {
+                    object? idxObj = t.GetProperty("CurrentActIndex")?.GetValue(runState);
+                    int idx = idxObj is int i ? i : -1;
+                    var acts = t.GetProperty("Acts")?.GetValue(runState) as System.Collections.IList;
+                    if (acts != null && idx >= 0 && idx < acts.Count) act = acts[idx];
+                }
+                catch { /* 忽略 */ }
+                if (act == null) return false;
+
+                string[]? paths = null;
+                try { paths = act.GetType().GetProperty("MusicBankPaths")?.GetValue(act) as string[]; } catch { /* 忽略 */ }
+                if (paths == null) return false;
+                if (paths.Length == 0) return true;                  // 这一幕压根没声明 bank ⇒ 当缺失
+                foreach (var p in paths)
+                {
+                    if (string.IsNullOrEmpty(p)) continue;
+                    try { if (Godot.FileAccess.FileExists(p)) return false; } catch { /* 忽略 */ }
+                }
+                return true;        // 一个都找不到 ⇒ bank 缺失
+            }
+            catch { return false; }
         }
 
         /// <summary>`_runState` / `CurrentRoom` 是不是还是空的（原版 `UpdateTrack()` 会直接 NRE）。</summary>
@@ -219,6 +290,20 @@ internal static class MusicTrace
             try { if (BossBgm.HasPendingRestore) BossBgm.TickRestore((long)Godot.Time.GetTicksUsec()); }
             catch { /* 忽略 */ }
         }
+    }
+
+    /// <summary>
+    /// 同一个崩溃闸门也挂在 `UpdateTrack(RoomType)` 这个重载上（有人直接调它时同样要挡）。
+    /// ⚠ 必须写死参数类型数组 —— `UpdateTrack` 有 3 个重载（无参 / RoomType / (string,float)），
+    ///   只写 nameof 会 AmbiguousMatch。
+    /// </summary>
+    [HarmonyPatch(typeof(NRunMusicController), nameof(NRunMusicController.UpdateTrack),
+        new[] { typeof(MegaCrit.Sts2.Core.Rooms.RoomType) })]
+    internal static class UpdateTrackRoomTypePatch
+    {
+        [HarmonyPrefix]
+        public static bool Prefix(NRunMusicController __instance)
+            => !UpdateTrackPatch.CampfireWithMissingActBank(__instance);
     }
 
     [HarmonyPatch(typeof(NRunMusicController), nameof(NRunMusicController.UpdateMusicParameter),

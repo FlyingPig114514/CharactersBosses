@@ -208,6 +208,61 @@ CVC 的「改写 async 方法」在某个模组上没找到编译器生成的状
 **顺手加固**：`OnVanillaJugglingAboutToCopy` 逐字段防弹（`TryOwner/TryCombat/TryCard/TryPlayer/SafeAmount`，
 全部单独 try/catch），并在最前面就把「普通战斗」挡掉 —— 这条路径在没有杂耍战 Boss 时**不该碰任何东西**。
 
+## 4.7 另一条线（2026-12-27 晚，**本机 0.115**）：第四幕点第一个火堆 → 原生崩（已定位、已修）
+
+用户本地（0.115 + Act4Heart v1.1.11）在**第四幕（THE_ENDING）第一个火堆**闪退。`mod_log` / `godot.log`
+里没有任何托管异常（`characterbosses_trace.txt` 停在 20:28:10）—— 典型的**原生崩**。证据在三个地方：
+
+**① Windows 事件日志 `.NET Runtime` 1026（20:29:16）给了完整托管栈**（`Get-WinEvent` 可读）：
+```
+at Godot.NativeCalls.godot_icall_2_875(…)
+at Godot.GodotObject.Call(Godot.StringName, Godot.Variant[])
+at MegaCrit.Sts2.Core.Nodes.Audio.NRunMusicController.UpdateTrack(RoomType)
+at DynamicClass.MegaCrit.Sts2.Core.Nodes.Audio.NRunMusicController.UpdateTrack_Patch1(NRunMusicController)
+at MegaCrit.Sts2.Core.Runs.RunManager+<EnterRoomInternal>d__229.MoveNext()
+…
+at MegaCrit.Sts2.Core.Rooms.RestSiteRoom+<EnterInternal>d__7.MoveNext()
+```
+**② Application Error 1000**：`coreclr.dll` 0xc0000005（访问违例），崩溃转储
+`%LOCALAPPDATA%\CrashDumps\SlayTheSpire2.exe.5064.dmp`（61 MB，20:29:26）。
+
+**③ 反编译 `NRunMusicController.UpdateTrack(RoomType)` —— 这个重载里只有一处 `Call`，而且只在火堆走**：
+```csharp
+public void UpdateTrack(RoomType roomType) {
+    if (!NonInteractiveMode.IsActive) {
+        MusicProgressTrack track = GetTrack(roomType);
+        UpdateTrack("Progress", (float)track);
+        if (_runState.CurrentRoom is RestSiteRoom)
+            ((GodotObject)_proxy).Call(_updateCampfireAmbienceCallback, Variant.op_Implicit(0));   // ← 崩在这
+    }
+}
+```
+
+**为什么踩空**：`godot.log` 里
+`[ERROR] Act music bank failed to load after 3 attempts; music will not follow combat state.
+path=res://banks/desktop/Act4Heart/Act4Heart.bank`
+—— 而实查 `Act4Heart.pck`（v1.1.11）**里面一个 `.bank` 文件都没有**（只有 `banks/desktop/Act4Heart`
+这个目录名字符串）⇒ 原生层去调 `update_campfire_ambience` 时踩空。
+
+⇒ **不是我们的逻辑崩的**（栈里 `UpdateTrack_Patch1` 只是我们那条观察补丁包出来的帧），但**我们正好
+是能在它之前拦住的那一层** —— 那条无参 `UpdateTrack()` 就是从 `EnterRoomInternal` 进来的入口。
+
+**v0.2.1709 的闸门**（`Patches\MusicTracePatch.cs`）：
+`CampfireWithMissingActBank()` —— **当前房间是火堆** 且 **当前幕 `ActModel.MusicBankPaths` 的文件一个都不存在**
+⇒ 跳过原版这次 `UpdateTrack`（不调 `update_campfire_ambience`）；同一个闸门也挂在 `UpdateTrack(RoomType)`
+重载上（`UpdateTrackRoomTypePatch`，必须写死参数类型数组，`UpdateTrack` 有 3 个重载）。
+普通三幕 / 别的房间一个字节都不改。日志会写
+`BGM：火堆 + 本幕音乐 bank 缺失 ⇒ 跳过原版 UpdateTrack（…coreclr 0xc0000005）`。
+
+**顺带修掉我们自己的一个真 bug**：`BossBgm.OnLastBossDied` 是**每帧**被调的
+（`BossFrameTickPatch` 在「最后一只 Boss 已死且没有别的 Boss 活着」期间每帧都进），以前没有幂等闸门 ⇒
+那一场 6 秒里跑了 **336 次**：336 次 `set_parameter(死亡段落=5)` + 336 个 20 秒 `SceneTreeTimer`
+（日志 `SceneTreeTimer #9 … #344`）。v0.2.1709 起 `if (_deathPlaybackScheduled) return;`。
+
+⚠ 验证：本机 `STS2MenuControl(8081)` 在 0.115 上是坏的（`Could not load type LobbyPlayer`）、
+`STS2MCP(15526)` 没有「继续」这个动作 ⇒ 没法程序化续档点那个火堆，只能用户自己点一次。
+判据：日志里出现上面那行「火堆 + 本幕音乐 bank 缺失」= 闸门生效（同时不再崩）。
+
 ## 5. 顺带说明：之前那批「补丁类挂载失败」与本次崩溃无关
 
 同一天白天已核对（见 `docs\plans\game-111-1-adapt.md`）：那批失败和**本机健康 0.115 环境**几乎逐条相同，

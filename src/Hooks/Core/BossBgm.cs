@@ -878,6 +878,12 @@ public static class BossBgm
     internal static void OnLastBossDied()
     {
         if (_playing == null) { _claimed = false; return; }
+        // ★★ v0.2.1709（本地 0.115 实战日志实证）：这个方法**是每帧被调的**
+        //   （`BossFrameTickPatch` 在「最后一只 Boss 已死 + 没有别的 Boss 活着」期间每帧都进）
+        //   ⇒ 以前没有幂等闸门：那一场 6 秒里跑了 **336 次** ——
+        //   336 次 `set_parameter(死亡段落=5)` + 336 个 20 秒 `SceneTreeTimer`（`SceneTreeTimer #9..#344`）。
+        //   本场已经发过死亡段落 / 已经在等还原 ⇒ 直接返回。
+        if (_deathPlaybackScheduled) return;
         _claimed = false;
         _queenPhase2 = false;
         _bossDiedThisFight = true;
