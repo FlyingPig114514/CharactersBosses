@@ -524,13 +524,21 @@ public sealed class BossDefinition
         catch { return false; }
     }
 
-    /// <summary>这一幕**实际生效**的「拦掉原版抽牌」开关（变体优先，没变体就看主定义）。</summary>
+    /// <summary>
+    /// 这一幕**实际生效**的「拦掉原版抽牌」开关。
+    ///
+    /// ★ v0.2.1713：主定义开了就**一律生效**，变体只能再声明一次、**不能把它关掉**。
+    ///   原来写的是「变体优先替换」，而变体那个字段默认是 false ⇒ 故障机器人三幕的备选设计
+    ///   （电球机 / 彩虹机 / 事件机 / 状态机）一上场就把主定义那条 `BlocksVanillaDraw` 取消掉了，
+    ///   于是彩虹机的「编译冲击」（每有一种充能球抽 1 张）照样从牌堆抽牌，把手牌冲到了剧本以外
+    ///   （用户 2026-12-27：「彩虹机好像还是会抽牌？拦掉其原版的抽牌」）。
+    /// </summary>
     public bool BlocksVanillaDrawFor(int act)
     {
         try
         {
-            var v = ActiveVariant(act);
-            return v != null ? v.BlocksVanillaDraw : BlocksVanillaDraw;
+            if (BlocksVanillaDraw) return true;
+            return ActiveVariant(act)?.BlocksVanillaDraw == true;
         }
         catch { return BlocksVanillaDraw; }
     }

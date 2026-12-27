@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1712 / 2026-12-27：无色储「超质量体」卡在空中的真凶 = Vantom（墨影幻灵）的 DeferredDamageCommandPatch.Postfix 抛 NRE（__state 为空）把整张牌的结算 task 打挂；在 CreatureCmd.Damage 上加 Finalizer 只吞「栈里有 Vantom」的 NRE ⇒ 这张牌**正常结算**（顺带：已炸的牌不再等 1.2/1.5 秒冷静期）";
+    public const string Tag = "v0.2.1713 / 2026-12-27：二层「彩虹机」（DEFECT_RAINBOW）的原版抽牌没被拦住（她的「编译冲击」每有一种充能球抽 1 张，把手牌冲到剧本以外）⇒ 根因是 `BlocksVanillaDrawFor` 把「变体没写这个字段」当成「关掉主定义那条开关」，故障机器人三套备选设计（电球机 / 彩虹机 / 事件机 / 状态机）一上场就取消了 `BlocksVanillaDraw`；改成主定义开了就一律生效 + 彩虹机自己也声明一次";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

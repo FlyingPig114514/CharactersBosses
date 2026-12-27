@@ -783,6 +783,11 @@ public static class BossDefs
                 Deck = Core.DefectRainbowScript.Deck(),
                 Relics = Core.DefectRainbowScript.Relics(),
                 Script = Core.DefectRainbowScript.Build(),
+                // v0.2.1713（用户 2026-12-27：「彩虹机好像还是会抽牌？拦掉其原版的抽牌」）——
+                // 剧本第 7 / 12 回合的「编译冲击」（每有一种充能球抽 1 张）本来会把牌抽进她的手牌，
+                // 冲掉剧本摆好的那几张。她的设计稿（`DefectRainbowScript` 第 19 行）早就写着
+                // 「拦掉原版的抽牌、捞牌」，只是这一条一直没打开（而且变体没写 = 把主定义那条也取消了）。
+                BlocksVanillaDraw = true,
                 SpecialLoc = "DEFECT_BOSS.rainbow",
         // ★ 恐惧模式：同名「彩虹」，每 5 球 +2 集中（Power 内部按 DreadMode.IsActive 判定）
         SpecialLocDread = "DEFECT_BOSS.rainbow_dread",
