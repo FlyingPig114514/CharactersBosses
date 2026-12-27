@@ -14130,3 +14130,11 @@ Chronological action log.
 | 2026-12-27 20:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/crash-2026-12-27-mobile-sigabrt.md` | error | 0 |
 | 2026-12-27 20:36 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/crash-2026-12-27-mobile-sigabrt.md` | ok | 0 |
 | 2026-12-27 20:36 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/commit-msg-1709.txt` | ok | 0 |
+| 2026-12-27 21:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-27 21:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | error | 0 |
+| 2026-12-27 21:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossLineups.cs` | ok | 0 |
+| 2026-12-27 21:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/TopBarBossIconFallbackPatch.cs` | ok | 0 |
+| 2026-12-27 21:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-27 21:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-27 21:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-27 21:06 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/commit-msg-1710.txt` | ok | 0 |

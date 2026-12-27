@@ -269,6 +269,23 @@ internal static class BossLineups
     /// </summary>
     internal static string[] For(int act, int fight)
     {
+        // ★★★ v0.2.1710（用户 2026-12-27：「目前不要让本模组影响到其它模组的第四幕」）：
+        //   **第 4 层及以后（任何模组加出来的幕，例如 Act4Heart 的 THE_ENDING）一律不排阵容**。
+        //   以前 `For(3, 0)` 照常抽出「第 4 层第 1 场主 Boss = SILENT_BREWER」⇒
+        //     · 顶栏 Boss 图标被换成我们的角色头像（实际打的是原版心脏，显示不一致）；
+        //     · 勾选同步 / 阵容预览里也冒出我们的 Boss。
+        //   「Boss 替换」那条早就拦了（`CharBossEncounters.ForVanillaBossCore` 的 `act.Index >= 3` ⇒ 不替换），
+        //   差的就是这里。
+        if (act >= 3)
+        {
+            if (ActBeyondLogged.Add(act))
+            {
+                Logger.Log($"[CharBoss] 第 {act + 1} 层不在本模组覆盖范围内（只做前 3 层）⇒ " +
+                           "不排阵容、不替换 Boss；顶栏图标 / BGM / 支配也一律保持原版");
+            }
+            return Array.Empty<string>();
+        }
+
         // ★ v0.2.535：房主在这里顺手把 pickset 广播一次（内容没变就不发；单人/客人什么都不做）。
         //   放这里是因为「算阵容」这一刻必然已经有 RunManager + NetService，不需要额外的时机钩子。
         try { Core.BossPicksSync.BroadcastIfHost(); } catch { /* 忽略 */ }
@@ -349,6 +366,9 @@ internal static class BossLineups
 
     /// <summary>正在计算中的 (幕, 场) —— 重入保护用（见 <see cref="For"/>）。</summary>
     private static readonly HashSet<(int Act, int Fight)> Computing = new();
+
+    /// <summary>「第 N 层不在覆盖范围内」这行日志每个幕只打一次（v0.2.1710）。</summary>
+    private static readonly HashSet<int> ActBeyondLogged = new();
 
     /// <summary>重入保护日志每个 (幕, 场) 只打一次。</summary>
     private static readonly HashSet<(int Act, int Fight)> _reentryLogged = new();

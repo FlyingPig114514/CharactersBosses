@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1709 / 2026-12-27：第 4 幕进火堆原生崩（coreclr 0xc0000005 @ 原版 UpdateTrack→update_campfire_ambience，因该幕音乐 bank 缺失）⇒ 火堆+本幕 bank 缺失时跳过原版 UpdateTrack；BossBgm.OnLastBossDied 补幂等（以前每帧跑，6 秒 336 次 + 336 个定时器）";
+    public const string Tag = "v0.2.1710 / 2026-12-27：第 4 幕及以后（其它模组的幕，如 Act4Heart 的 THE_ENDING）本模组彻底不插手 —— BossLineups.For 直接返回空（不排阵容）、顶栏 Boss 图标也不替换（以前会把原版心脏的图标顶成 SILENT_BREWER）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

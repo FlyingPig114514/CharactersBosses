@@ -118,6 +118,12 @@ public static class TopBarBossIconFallbackPatch
     {
         try
         {
+            // ★★★ v0.2.1710（用户 2026-12-27：「目前不要让本模组影响到其它模组的第四幕」）：
+            //   第 4 幕及以后（Act4Heart 的 THE_ENDING 等）的顶栏 Boss 图标**一律保持原版** ——
+            //   那一幕我们不做任何替换，图标也不该拿我们阵容里的角色去顶（之前显示成 SILENT_BREWER，
+            //   而实际打的是原版心脏）。
+            if ((act?.Index ?? 0) >= 3) return null;
+
             bool alreadyOurs;
             try { alreadyOurs = OurEncounterIconPaths.IsOurEncounter(enc?.Id); } catch { alreadyOurs = false; }
             if (alreadyOurs) return null;
