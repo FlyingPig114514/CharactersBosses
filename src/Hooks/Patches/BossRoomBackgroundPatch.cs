@@ -350,6 +350,19 @@ internal static class BossRoomBackgroundPatch
                         if (n++ >= 12) break;
                         string nm = "?";
                         try { nm = c.Name ?? "?"; } catch { /* 忽略 */ }
+                        // ★★ v0.2.1699（玩家反馈截图：boss 战时玩家方的「异鸟宝宝」错误地显示出 9999/9999 血条）：
+                        //   **玩家那一侧的宠物一律不修**。它们的血条本来是原版压掉的（装饰性随从），
+                        //   这里的 Repair 会把 HealthBar 整个点亮 ⇒ 就变成一个带血条的独立单位。
+                        //   本函数只负责把「换背景之后整块看不见/被淡掉」的自己人救回来。
+                        try
+                        {
+                            var owner = c.PetOwner;
+                            var ownerCreature = owner?.Creature;
+                            if (ownerCreature != null
+                                && (c.Side != MegaCrit.Sts2.Core.Combat.CombatSide.Enemy
+                                    || ownerCreature.Side != MegaCrit.Sts2.Core.Combat.CombatSide.Enemy)) continue;
+                        }
+                        catch { /* 判不出阵营就照常修 */ }
                         var node = room.GetCreatureNode(c) as CanvasItem;
                         if (node == null || !GodotObject.IsInstanceValid(node)) { seen.Add($"{nm}=无节点"); continue; }
                         bool fixedIt = Repair(node);

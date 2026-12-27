@@ -14022,3 +14022,10 @@ Chronological action log.
 | 2026-12-26 23:26 | edit | `AGENTS.md` | ok | 0 |
 | 2026-12-26 23:26 | edit | `AGENTS.md` | ok | 0 |
 | 2026-12-26 23:26 | edit | `docs/plans/workshop-upload-charbosses.md` | ok | 0 |
+| 2026-12-27 09:19 | edit | `src/Hooks/Patches/BossRoomBackgroundPatch.cs` | ok | 0 |
+| 2026-12-27 09:19 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | ok | 0 |
+| 2026-12-27 09:19 | edit | `src/Hooks/Patches/BossRoomBackgroundPatch.cs` | ok | 0 |
+| 2026-12-27 09:19 | edit | `src/Hooks/Core/DownfallCollectibleCompat.cs` | ok | 0 |
+| 2026-12-27 09:20 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-27 09:20 | write | `workshop/changenote.txt` | error | 0 |
+| 2026-12-27 09:20 | write | `workshop/changenote.txt` | ok | 0 |

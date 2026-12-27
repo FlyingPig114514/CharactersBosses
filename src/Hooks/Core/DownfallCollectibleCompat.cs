@@ -892,6 +892,9 @@ public static class DownfallCollectibleCompat
         catch { /* 忽略 */ }
     }
 
+    /// <summary>★ v0.2.1699：上一场用过的战斗实例（换战斗就清残留，见 <see cref="EnsurePetDeathHooks"/>）。</summary>
+    private static object? _petHookCombat;
+
     /// <summary>v0.2.1638：给场上所有「敌方奥斯提 / 瓦皮」挂上死亡监听（每帧调，按实例去重）。</summary>
     internal static void EnsurePetDeathHooks()
     {
@@ -899,11 +902,44 @@ public static class DownfallCollectibleCompat
         {
             var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
             if (combat == null) return;
+
+            // ★★ v0.2.1699（玩家反馈截图：**弱怪 ****也**掉了「奥斯提」藏品**）：
+            //   `_petDrops` 是一张静态表，只在 `AfterCollectorModelCombatEnd` 里清 ——
+            //   万一那一场的收尾后置没跑到（没有收藏家在队伍里 / 战斗被中断 / 换房），
+            //   上一场的 `OSTY` 就会**留到下一场**，于是随便一场弱怪战都白送一张奥斯提藏品。
+            //   现在换战斗实例就先把残留清掉。
+            if (!ReferenceEquals(_petHookCombat, combat))
+            {
+                _petHookCombat = combat;
+                if (_petDrops.Count > 0 || _paelSeen)
+                {
+                    Logger.Log($"[CharBoss] 收藏家藏品：换了一场战斗 ⇒ 清掉上一场残留的宠物藏品记录" +
+                               $"（{string.Join("/", _petDrops)}{(_paelSeen ? "/PAEL" : string.Empty)}）");
+                }
+                _petDrops.Clear();
+                _paelSeen = false;
+            }
+
             foreach (var c in combat.Enemies)
             {
                 if (c == null) continue;
                 string t = string.Empty;
                 try { t = c.Monster?.GetType().Name ?? string.Empty; } catch { t = string.Empty; }
+
+                // ★★ v0.2.1699：**我们自己的 Boss / 仆从不算「敌方宠物」**。
+                //   `NecrobinderOstyBoss`（养手骨）的类名里就有 `Osty` ⇒ 旧判据会把她当成奥斯提宠物，
+                //   她一死就掉一张「奥斯提」藏品（她本来就该掉自己的「死者苏生」）。
+                try
+                {
+                    if (c.Monster is CharBossMonster) continue;
+                    if (c.Monster is Monsters.BossMinionMonster) continue;
+                    // 玩家那一侧的宠物（亡灵契约师的奥斯提、收藏家的异鸟宝宝…）同样不算
+                    var ownerCreature = c.PetOwner?.Creature;
+                    if (ownerCreature != null
+                        && ownerCreature.Side != MegaCrit.Sts2.Core.Combat.CombatSide.Enemy) continue;
+                }
+                catch { /* 判不出就照旧 */ }
+
                 string kind = t.IndexOf("Osty", StringComparison.OrdinalIgnoreCase) >= 0 ? "OSTY"
                             : (t.IndexOf("Wuppy", StringComparison.OrdinalIgnoreCase) >= 0
                                || t.IndexOf("Wappy", StringComparison.OrdinalIgnoreCase) >= 0) ? "WUPPY"
