@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1714 / 2026-12-27：装了「观者 美化版」时观者 Boss 由「上下颠倒 180°」（v0.2.1634 已修）变成背对玩家 —— 那套骨架整体翻过一份，负号写在**骨架数据**里（Node2D 的 Scale/全局矩阵看不见）；`BossVisuals.FaceThePlayer` 现在把骨架自带 scaleX/scaleY 符号一起算进净朝向，并给每只 Boss 记一行「立绘朝向链条诊断」（Visuals / Body / SpineSprite 的 scale 与全局矩阵 + 骨架符号）";
+    public const string Tag = "v0.2.1715 / 2026-12-27：装了「观者形态与受伤外观」（工坊 3817002306）后，观者 Boss 的第 2 / 3 阶段背对玩家 —— 那套皮肤会**另建 SpineSprite 当骨架池**（挂在 NCreatureVisuals 下、并把 `Visuals.Body` 换成它），它自己的骨架数据/继承的符号与我们翻的那一层会对消；`BossVisuals.FaceThePlayer` 现在**从当前 Body 那一支读骨架符号**（原来读的是「整棵立绘里第一只 SpineSprite」⇒ 可能读到隐藏的旧骨架），诊断行也带上「立绘下骨架数 + 用来读符号的那只骨架名」";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

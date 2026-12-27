@@ -94,19 +94,20 @@ public static class BossVisuals
 
             float visualSign = visuals.Scale.X < 0f ? -1f : 1f;
 
-            // ★ v0.2.1714（用户 2026-12-27：「之前 180 度旋转，现在变成背对玩家了」）——
-            //   **骨架自己带的翻转是隐形的**：Node2D 的 `Scale` / 全局矩阵都看不出来（符号写在骨架数据里）。
-            //   「观者 美化版」那套骨架就是整体翻过的一份：v0.2.1634 把竖向翻回来了（人不再上下颠倒），
-            //   横向那份负号还在 ⇒ 我们算出「净朝向 = 朝玩家」，画面上其实朝外。
-            //   所以把骨架自带的 X / Y 符号一起算进净朝向。
-            float skelX = 1f, skelY = 1f;
-            TrySkeletonScaleSigns(visuals, out skelX, out skelY);
-
 #if STS2_107
             var body = visuals.GetCurrentBody();
 #else
             var body = visuals.Body;
 #endif
+
+            // ★ v0.2.1714（用户 2026-12-27：「之前 180 度旋转，现在变成背对玩家了」）——
+            //   **骨架自己带的翻转是隐形的**：Node2D 的 `Scale` / 全局矩阵都看不出来（符号写在骨架数据里）。
+            //   第三方「形态/受伤外观」类皮肤会**另外新建 SpineSprite**（挂在 NCreatureVisuals 下、
+            //   并把 `Visuals.Body` 换成它，见工坊 3817002306「观者形态与受伤外观」的 `RigPool`），
+            //   它自己的骨架数据也可能是翻过的。所以骨架符号必须**从当前 Body 那一只骨架读**
+            //   （找错节点就会拿隐藏的旧骨架符号 ⇒ 算出来的净朝向正好反）。
+            float skelX = 1f, skelY = 1f;
+            TrySkeletonScaleSigns(body, visuals, out skelX, out skelY);
             if (body != null)
             {
                 float cur = body.Scale.X < 0f ? -1f : 1f;
@@ -191,13 +192,13 @@ public static class BossVisuals
     /// 而「观者 美化版」那套骨架恰恰是整体翻过的一份 ⇒ 只按节点符号算净朝向必然算反（背对玩家）。
     /// 读不到（没装 MegaSpine 绑定 / 没有 spine 节点）就返回 +1，老行为一个字节不变。
     /// </summary>
-    private static void TrySkeletonScaleSigns(Node? visuals, out float sx, out float sy)
+    private static void TrySkeletonScaleSigns(Node? body, Node? visuals, out float sx, out float sy)
     {
         sx = 1f;
         sy = 1f;
         try
         {
-            var sprite = FindSpineSprite(visuals);
+            var sprite = SpineOf(body) ?? FindSpineSprite(visuals);
             if (sprite == null) return;
             var mega = new MegaSprite((Variant)(GodotObject)sprite);
             var skel = mega.GetSkeleton();
@@ -263,14 +264,48 @@ public static class BossVisuals
                 catch { return $"{label}=<读不到>"; }
             }
 
-            var spine = FindSpineSprite(visuals);
+            var spine = SpineOf(body) ?? FindSpineSprite(visuals);
             string key = "?";
             try { key = (monster as CharBossMonster)?.Def?.Key ?? monster.GetType().Name; } catch { /* 忽略 */ }
             Logger.Log($"[CharBoss] 立绘朝向链条诊断：{key} 该朝={dir:0}、Visuals 符号={visualSign:0}、" +
-                       $"骨架自带 X={skelX:0}/Y={skelY:0}；{G(visuals, "Visuals")}；{G(body, "Body")}；" +
-                       $"{(spine == null ? "spine 节点=<没找到>" : G(spine, "SpineSprite"))}");
+                       $"骨架自带 X={skelX:0}/Y={skelY:0}、本例立绘下骨架数={CountSpines(visuals)}；" +
+                       $"{G(visuals, "Visuals")}；{G(body, "Body")}；" +
+                       $"{(spine == null ? "spine 节点=<没找到>" : "用来读符号的骨架=" + spine.Name + " " + G(spine, "SpineSprite"))}");
         }
         catch { /* 纯诊断 */ }
+    }
+
+    /// <summary>
+    /// 从**当前 Body 那一支**找骨架：Body 自己就是 SpineSprite（原版多数立绘）就取它；
+    /// 否则取它下面的第一只 SpineSprite（第三方皮肤新建的形态骨架也可能被挂在 Body 上）。
+    /// 找不到返回 null ⇒ 调用方再退回整棵 `Visuals` 去找。
+    /// </summary>
+    private static Node2D? SpineOf(Node? body)
+    {
+        try
+        {
+            if (body == null || !GodotObject.IsInstanceValid(body)) return null;
+            if (body is Node2D b2 && b2.GetClass() == "SpineSprite") return b2;
+            return FindSpineSprite(body);
+        }
+        catch { return null; }
+    }
+
+    /// <summary>立绘下面一共几只 SpineSprite（形态皮肤会另建好几只：原版那只 + 它自己的骨架池）。</summary>
+    private static int CountSpines(Node? root)
+    {
+        try
+        {
+            if (root == null || !GodotObject.IsInstanceValid(root)) return 0;
+            int n = 0;
+            foreach (var child in root.GetChildren(false))
+            {
+                if (child is Node2D n2 && n2.GetClass() == "SpineSprite") n++;
+                if (child.GetChildCount() > 0) n += CountSpines(child);
+            }
+            return n;
+        }
+        catch { return 0; }
     }
 
     /// <summary>按**类名**找立绘里的 SpineSprite（跟 `BossThirdPartySkinCompat` 同一套判据）。</summary>
