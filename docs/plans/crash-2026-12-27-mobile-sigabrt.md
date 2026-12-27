@@ -80,6 +80,71 @@ ERROR: Condition "!is_inside_tree()" is true. Returning: false
 4. 他现在这一版是不是 **v0.2.1705**（1704 之前日志里没有上面的闸门日志；1705 起日志会多一行
    「这一场没有我们的角色 Boss ⇒ 图标去重/对账整段不参与」——**如果这行没出现且照样崩，就能排除这条路**）。
 
+## 4.5 第二轮证据：玩家把剪贴板内容导成了 docx（v0.2.1705，14:43→15:41，三个进程）
+
+> 玩家那边**导不出来文件**（应用私有目录），但 `mod_log.txt` 的剪贴板副本（400 行）被导成了文档。
+> 里面能看清两次「打完牌就没了」的全过程，以及**一条指向别人的铁证**。
+
+**时间线**（每个 `[Loader]` 行 = 新进程）：
+
+| 时刻 | 事件 |
+|---|---|
+| 15:14:46–50 | 进程 1：`SLIMES_WEAK` 开打 → 玩家第 1 回合 → 打牌 → **NRE 爆发** → 进程消失 |
+| 15:21:22 | 进程 2 重启（= 玩家重新开游戏） |
+| 15:21:32 | 启动期：`MissingMethodException` × 4（见下） |
+| 15:22:18 | 进程 2：打牌 → **同样的 NRE 爆发 × 7** → 进程消失 |
+| 15:23:18 | 进程 3 重启，之后一直到 15:41 都在主菜单按 F8 导出日志 |
+
+**① 我们的锅（已修，v0.2.1707）**
+
+```
+[15:22:18] ⚠ 启动期异常#6: NullReferenceException | at MegaCrit.Sts2.Core.Entities.Creatures.Creature.get_Name()
+[15:22:18] 杂耍复制：[v2] 原版杂耍前缀判定失败: Object reference not set to an instance of an object.
+```
+
+一秒钟里连着 7 次 ⇒ **每打一张牌抛一次**，来源是我们 `JugglingCopies.OnVanillaJugglingAboutToCopy` 里那行
+`Log($"… 拥有者={owner.Name} …")`。反编译 `Creature.Name`：
+
+```csharp
+if (IsMonster) return Monster.Title.GetFormattedText();
+if (RunManager.Instance.IsSingleplayerOrFakeMultiplayer) return Player.Character.Title.GetFormattedText();
+return PlatformUtil.GetPlayerNameRaw(RunManager.Instance.NetService.Platform, Player.NetId);   // ← 装了联机模组之后这条链是空的
+```
+
+也就是说**只要装了联机类模组，玩家生物的名字就取不到** ⇒ `Creature.Name` 抛 NRE。
+我们那行日志撞上它 ⇒ 异常把整段「杂耍复制」逻辑打断（`catch` 里只打了一句失败）。
+修法两件：`OnVanillaJugglingAboutToCopy` 把「这一场有没有杂耍战」的判断提到打日志之前、
+日志改用安全取名；另加 **`CreatureNameSafePatch`（`Creature.get_Name` 的 Finalizer）** ——
+只吞 NRE、换成「玩家(角色 id)/怪物/无名生物」这种兜底名，让**任何**模组/原版再也撞不出这个异常。
+
+**② 指向别人的铁证：`sts2_lan_connect`（联机大厅）是给 0.113+ 编的，跑在 0.111.1 上**
+
+```
+[15:21:32] ⚠ 启动期异常#2: MissingMethodException: Method not found:
+   'Void MegaCrit.Sts2.Core.Multiplayer.Game.Lobby.StartRunLobby.SetLocalCharacter(
+        MegaCrit.Sts2.Core.Models.CharacterModel, Boolean)'
+```
+
+对照三个参考库：
+
+| 构建 | `StartRunLobby.SetLocalCharacter` |
+|---|---|
+| 0.111（正式版，含 0.111.1） | `void SetLocalCharacter(CharacterModel character)` ← **一个参数** |
+| 0.113 / 0.115 | `void SetLocalCharacter(CharacterModel character, bool isRotatingDread)` ← 两个参数 |
+
+日志里要的是**两个参数**那个 ⇒ 调用方模组按 0.113+ 编译，在 0.111.1 上方法根本不存在。
+命名空间 `Multiplayer.Game.Lobby`（联机大厅），玩家的 18 个模组里只有
+`sts2_lan_connect@0.6.4` 做这件事 —— **它在这台 0.111.1 上从启动就是一具残骸**。
+（同一次启动还有 `InvalidOperationException: Version terminated in an invalid place!
+Parse state is Minor | at MegaCrit.Sts2.Core.Debug.SemanticVersion.FromString` —— 我们自己的代码不用
+`SemanticVersion`，同样是别的模组在解析版本串时炸的。）
+
+⇒ **这一步终于是「和联机大厅同时装就不行」的实证**：不是我们和它抢补丁，是**它的版本对不上**。
+要他做的一句话版本：**把 `sts2_lan_connect` 关掉（或换成支持 0.111.x 的版本）再试**。
+
+**③ 顺带确认**：F8 导出在手机上是通的（日志里 8 次 `按到 F8 了` → `characterbosses_report_*.zip`
+都生成成功了），只是落在应用私有目录取不出来 —— v0.2.1706 的剪贴板改造就是为这个。
+
 ## 5. 顺带说明：之前那批「补丁类挂载失败」与本次崩溃无关
 
 同一天白天已核对（见 `docs\plans\game-111-1-adapt.md`）：那批失败和**本机健康 0.115 环境**几乎逐条相同，
