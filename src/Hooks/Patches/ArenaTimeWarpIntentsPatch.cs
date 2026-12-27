@@ -126,7 +126,12 @@ internal static class ArenaTimeWarpIntentsPatch
                 try
                 {
                     MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(
-                        CreatureCmd.Stun(c, "STUN_MOVE"));
+                        // ★ v0.2.1700（用户：红蓝观在斗蛐蛐里把「心脏」击晕之后战斗不再推进）：
+                        //   眩晕态的判据是 `Creature.IsStunned => Monster?.NextMove.Id == "STUNNED"`
+                        //   （`MonsterModel` 里那个常量字段），这里以前写的是 `"STUN_MOVE"` ⇒
+                        //   原版认不出这是眩晕态、那只怪也没有可执行的下一招 ⇒ 轮到它就卡住。
+                        //   同一个常量在 `ArenaBorrowedTimeAdaptPatch` 里用的就是 `STUNNED`。
+                        CreatureCmd.Stun(c, "STUNNED"));
                     stunned++;
                 }
                 catch (Exception e)
