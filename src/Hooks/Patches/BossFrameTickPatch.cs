@@ -1097,6 +1097,12 @@ public static class BossFrameTick
 
             Seg(2);   // 逐帧（死亡/随从/锁定/同步）段结束
 
+            // ★ v0.2.1717：**这一条绝对不能进下面的降频闸门** —— 它是这一批里唯一的**真改状态**动作
+            //   （`RebuildForSwitch` 会重建她的手牌与 `Plan`），联机两端各算各的、只差一两帧就会在
+            //   校验点分叉。它本身很便宜（没有待处理时只是一次 bool 判断），所以照旧**每帧**检查。
+            //   用户 2026-12-27 问「会导致不同步吗？」—— 这一行就是为了让答案变成「不会」。
+            foreach (var each in everyBoss) ApplyPendingSwitchReplan(each);
+
             if (AllowFingerprintChecks((Time.GetTicksUsec() - _tickStartUsec) / 1000.0))
             {
             // ★ v0.2.1050：出牌未完成看门狗（纯诊断，不 await、不改状态）
@@ -1109,10 +1115,7 @@ public static class BossFrameTick
             foreach (var each in everyBoss) RefreshIntentsIfDrawsChanged(each);
             Seg(19);  // 指纹·抽牌
 
-            // ★ v0.2.773（红蓝观）：第 12 回合起玩家打出攻击牌 ⇒ **当回合**就把手牌/计划/意图换成
-            //   「不惧妖邪无限」那套（用户 2026-11-19：以前要等下一回合才换）。同样放在帧驱动里做。
-            foreach (var each in everyBoss) ApplyPendingSwitchReplan(each);
-            Seg(20);  // 指纹·换手重排
+            Seg(20);  // 指纹·（换手重排已移出闸门，见上）
 
             // 她身上的**能力层数**变了（玩家的减力量/易伤/虚弱、模组的临时减力量…）→ 意图数字要重算。
             // 用户 2026-10-23：崩坠「哀嚎」减了她 11 点力量，意图还挂着 10×4。
