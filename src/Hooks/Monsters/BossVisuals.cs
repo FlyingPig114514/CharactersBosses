@@ -192,12 +192,55 @@ public static class BossVisuals
     /// 而「观者 美化版」那套骨架恰恰是整体翻过的一份 ⇒ 只按节点符号算净朝向必然算反（背对玩家）。
     /// 读不到（没装 MegaSpine 绑定 / 没有 spine 节点）就返回 +1，老行为一个字节不变。
     /// </summary>
+    // ★ v0.2.1716（玩家反馈 4 人联机 10~30 fps）：这一段每帧每只 Boss 要跑 1 次「找骨架」+ 4~6 次
+    //   Godot 互操作调用。人多时乘以 Boss 数顺手就贵了 ⇒ **缓存**：同一个立绘/同一只 Body 且距今
+    //   < 0.25 秒就直接用上次的符号（换形态骨架、换皮肤时 Body/Visuals 会变 ⇒ 立刻重读）。
+    private struct SkelSignSlot
+    {
+        internal Node? Visuals;
+        internal Node? Body;
+        internal float X, Y;
+        internal long Usec;
+    }
+
+    private static readonly SkelSignSlot[] _skelSigns = new SkelSignSlot[16];
+    private static int _skelSignNext;
+
     private static void TrySkeletonScaleSigns(Node? body, Node? visuals, out float sx, out float sy)
     {
         sx = 1f;
         sy = 1f;
         try
         {
+            long nowUsec = 0L;
+            try { nowUsec = (long)Time.GetTicksUsec(); } catch { /* 忽略 */ }
+
+            int slot = -1;
+            for (int i = 0; i < _skelSigns.Length; i++)
+            {
+                if (ReferenceEquals(_skelSigns[i].Visuals, visuals) && ReferenceEquals(_skelSigns[i].Body, body))
+                {
+                    slot = i;
+                    break;
+                }
+            }
+            if (slot >= 0 && nowUsec - _skelSigns[slot].Usec < 250_000L)
+            {
+                sx = _skelSigns[slot].X;
+                sy = _skelSigns[slot].Y;
+                return;
+            }
+            if (slot < 0)
+            {
+                slot = _skelSignNext;
+                _skelSignNext = (_skelSignNext + 1) % _skelSigns.Length;
+            }
+            _skelSigns[slot].Visuals = visuals;
+            _skelSigns[slot].Body = body;
+            _skelSigns[slot].X = 1f;
+            _skelSigns[slot].Y = 1f;
+            _skelSigns[slot].Usec = nowUsec;
+
             var sprite = SpineOf(body) ?? FindSpineSprite(visuals);
             if (sprite == null) return;
             var mega = new MegaSprite((Variant)(GodotObject)sprite);
@@ -236,6 +279,8 @@ public static class BossVisuals
             if (!got) return;
             sx = x < 0f ? -1f : 1f;
             sy = y < 0f ? -1f : 1f;
+            _skelSigns[slot].X = sx;
+            _skelSigns[slot].Y = sy;
         }
         catch { /* 纯表现，读不到就 +1 */ }
     }

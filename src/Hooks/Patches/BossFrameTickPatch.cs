@@ -103,13 +103,45 @@ public static class BossFrameTick
     {
         try
         {
-            if (!IsPhoneLike()) return true;        // 桌面：每帧都做（零回归）
-            bool six = SixBossFight();
-            if (elapsedMs > (six ? 4.0 : 6.0)) return false;   // 本帧已花超 ⇒ 顺延下一帧
+            if (IsPhoneLike())
+            {
+                bool six = SixBossFight();
+                if (elapsedMs > (six ? 4.0 : 6.0)) return false;   // 本帧已花超 ⇒ 顺延下一帧
+                _fpFrame++;
+                return (_fpFrame % (six ? 3 : 2)) == 0;            // 手机：隔帧；6 只时每隔 2 帧
+            }
+
+            // ★ v0.2.1716（玩家反馈：**4 人联机只有 10~30 帧、出牌也卡**，电脑端同样）：
+            //   桌面以前这里是「每帧都做」——而这一整块是帧回调里最贵的部分：
+            //   5 条「指纹」每条都要**遍历所有受害者**（玩家 + 宠物）各算一遍预演伤害/意图，
+            //   人一多、受害者就成倍增加 ⇒ 同样的帧预算下人越多越卡。
+            //   现在两个闸门（桌面）：
+            //     ① 本帧**已经花超 8ms** ⇒ 这一块顺延下一帧（不要再往慢帧上压活）；
+            //     ② **≥3 人**时按隔帧跑（约 30Hz）——意图是数字，30Hz 与 60Hz 肉眼没有差别。
+            //   1~2 人完全不变（原来的每帧行为）。
+            if (elapsedMs > 8.0) return false;
+            if (!ManyPlayersFight()) return true;
             _fpFrame++;
-            return (_fpFrame % (six ? 3 : 2)) == 0;            // 手机：隔帧；6 只时每隔 2 帧
+            return (_fpFrame % 2) == 0;
         }
         catch { return true; }
+    }
+
+    /// <summary>这一场是不是「≥3 人」（人多时把指纹类检查降到隔帧）。缓存一次，换场时重置。</summary>
+    private static int _manyPlayersCacheFrame = -1;
+    private static bool _manyPlayersCache;
+
+    private static bool ManyPlayersFight()
+    {
+        try
+        {
+            int frame = (int)Engine.GetFramesDrawn();
+            if (frame == _manyPlayersCacheFrame) return _manyPlayersCache;
+            _manyPlayersCacheFrame = frame;
+            _manyPlayersCache = Core.BossLineups.PlayersPerFight() >= 3;
+            return _manyPlayersCache;
+        }
+        catch { return false; }
     }
 
     /// <summary>这一场是不是「6 只 Boss 同场」（6 人联机）。缓存一次，换场时由 `BossUiSession` 里的重置清掉。</summary>
@@ -919,7 +951,11 @@ public static class BossFrameTick
             //     而且按引用只摘第一个匹配项 ⇒ 一旦多出一个节点就永久残留。
             //     这里 5Hz 对账一次，只回收「背后已经没有活 Power」和「同一份 Power 的第二个节点」，
             //     与可见性判定无关（队友身上的图标该不该显示仍由原版 IsVisible 决定）。
-            PowerIconNodeReconcile.Tick(now, PowerIconReconcileIntervalUsec);
+            // ★ v0.2.1716：人多（≥3）时对账从 5Hz 降到 2.5Hz —— 它要遍历**所有生物**（4 名玩家 + 宠物 + Boss）
+            //   的 power 容器，人多时成本直接翻倍；而它只是「清理多出来的图标」，慢半拍看不出来。
+            PowerIconNodeReconcile.Tick(now, ManyPlayersFight()
+                ? PowerIconReconcileIntervalUsec * 2
+                : PowerIconReconcileIntervalUsec);
 
             // ①① BGM 战后延迟还原（用户 2026-10-30：三层 Boss 战没有胜利音效）。
             //     战斗结束后我们的曲目要再放几秒（让游戏的 `Progress=7` 胜利段落在它上面播完），
