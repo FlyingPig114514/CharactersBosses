@@ -14030,3 +14030,4 @@ Chronological action log.
 | 2026-12-27 09:20 | write | `workshop/changenote.txt` | error | 0 |
 | 2026-12-27 09:20 | write | `workshop/changenote.txt` | ok | 0 |
 | 2026-12-27 14:20 | edit | `src/Hooks/Patches/ArenaTimeWarpIntentsPatch.cs` | ok | 0 |
+| 2026-12-27 14:34 | write | `docs/plans/HANDOVER-cricket-rushdown-stall.md` | ok | 0 |
