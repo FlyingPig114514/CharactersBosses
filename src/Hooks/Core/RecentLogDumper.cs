@@ -201,12 +201,41 @@ internal sealed partial class RecentLogDumper : Node
     {
         try
         {
-            var downloads = OS.GetSystemDir(OS.SystemDir.Downloads, true);
-            if (string.IsNullOrWhiteSpace(downloads)) return null;
-            var dir = Path.Combine(downloads, "CharacterBosses");
-            if (!Writable(dir)) return null;
-            Logger.Log($"[CharBoss] 导出目录：{dir}（手机的公开下载目录，文件管理器/QQ 能直接选到）");
-            return dir;
+            // ★ v0.2.1706：以前只问 `OS.GetSystemDir(Downloads, true)`，而那位手机玩家那台机器上
+            //   它返回空 / 写不进去 ⇒ 静默退回应用私有目录 ⇒ 玩家「文件管理里实在找不到」。
+            //   现在把能想到的公开候选都试一遍，并把"试了哪些、为什么都不行"写进日志。
+            var candidates = new List<string>();
+            void Add(string? p) { if (!string.IsNullOrWhiteSpace(p) && !candidates.Contains(p!)) candidates.Add(p!); }
+            try { Add(OS.GetSystemDir(OS.SystemDir.Downloads, true)); } catch { /* 忽略 */ }
+            try { Add(OS.GetSystemDir(OS.SystemDir.Downloads, false)); } catch { /* 忽略 */ }
+            try { Add(OS.GetSystemDir(OS.SystemDir.Documents, true)); } catch { /* 忽略 */ }
+            try { Add(Environment.GetEnvironmentVariable("EXTERNAL_STORAGE")); } catch { /* 忽略 */ }
+            Add("/storage/emulated/0/Download");
+            Add("/sdcard/Download");
+
+            var tried = new List<string>();
+            foreach (var c in candidates)
+            {
+                string dir;
+                try
+                {
+                    // `/storage/emulated/0`、`EXTERNAL_STORAGE` 这类要再补一层 Download
+                    dir = c.EndsWith("Download", StringComparison.OrdinalIgnoreCase)
+                        ? Path.Combine(c, "CharacterBosses")
+                        : Path.Combine(Path.Combine(c, "Download"), "CharacterBosses");
+                }
+                catch { continue; }
+                tried.Add(dir);
+                if (!Writable(dir)) continue;
+                Logger.Log($"[CharBoss] 导出目录：{dir}（手机的公开下载目录，文件管理器/QQ 能直接选到）");
+                return dir;
+            }
+
+            // 一个都写不进去（Android 11+ 常见：没有 MANAGE_EXTERNAL_STORAGE 权限）
+            Logger.Log("[CharBoss] 导出目录：公开目录都写不进去 ⇒ 落点是应用私有目录（文件管理器看不见）。" +
+                       "手机上请用设置页的「复制日志到剪贴板」按钮（已含崩溃面包屑），" +
+                       "或者用 adb/run-as 取文件。试过：" + string.Join(" | ", tried));
+            return null;
         }
         catch { return null; }
     }
@@ -216,36 +245,101 @@ internal sealed partial class RecentLogDumper : Node
     ///
     /// 手机上文件可能根本拿不出来（应用私有目录 / Android/data 被系统挡住），但**剪贴板永远是通的**：
     /// 复制后直接粘到 QQ / 微信 发给作者，比翻文件夹省事得多。
-    /// 默认只取最后 400 行（卡死/崩溃现场就在最后几十行，太长聊天软件也会截断）。
+    ///
+    /// ★★ v0.2.1706（2026-12-27，手机玩家「文件管理里实在找不到，只能复制到剪切板」）：
+    ///   以前是「最近 400 行、按时间正序、不带面包屑」⇒ 两个硬伤：
+    ///     · 我们的日志一行上百字，400 行远超一条聊天消息 ⇒ **粘贴被截断**，
+    ///       而截断砍掉的正好是最后的「崩溃现场」；
+    ///     · **不带 `characterbosses_trace.txt`**（无缓冲写盘的崩溃面包屑）——
+    ///       手机玩家只有剪贴板这条路时，那份东西就永远到不了作者手里。
+    ///   现在：按**字符预算**打包（默认 3600 字符，能塞进一条聊天消息）、
+    ///   **倒着取（保留最新的行）**、连续重复折叠，并把**面包屑尾部**一起带上。
     /// </summary>
-    internal static string CopyToClipboard(int maxLines = 400)
+    internal static string CopyToClipboard(int maxChars = 3600)
     {
         try
         {
             var (lines, first, last, source) = ReadRecent();
             if (lines.Length == 0) return "失败：一条日志都没读到（内存环也是空的）。";
 
-            int take = Math.Min(Math.Max(1, maxLines), lines.Length);
-            var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"=== CharacterBosses 最近日志（{take}/{lines.Length} 行，覆盖 {first:HH:mm:ss}→{last:HH:mm:ss}，" +
-                          $"数据源={source}，构建 {Core.BuildInfo.Tag.Split(' ')[0]}）===");
-            for (int i = lines.Length - take; i < lines.Length; i++)
+            var sb = new StringBuilder();
+            sb.AppendLine($"=== CharacterBosses 诊断包（构建 {Core.BuildInfo.Tag.Split(' ')[0]}；日志 {lines.Length} 行，" +
+                          $"覆盖 {first:HH:mm:ss}→{last:HH:mm:ss}，源={source}）===");
+            try
             {
-                string line = lines[i] ?? string.Empty;
-                sb.AppendLine(Redact.LooksSensitive(line) ? Redact.Text(line) : line);
+                sb.AppendLine($"导出目录（手机上是应用私有目录，文件管理器看不见）：{PathDisplay.Mask(ReportDirectory())}");
             }
+            catch { /* 忽略 */ }
+
+            // ① 崩溃面包屑（硬崩溃/被强杀时只有它留得住）
+            int traceLines = AppendBreadcrumbs(sb, Path.Combine(LogDirectory(), "characterbosses_trace.txt"),
+                                               Math.Max(600, maxChars / 3));
+
+            // ② 最近日志：**倒着取**（保留最新的），折叠连续重复，按字符预算收尾
+            int budget = Math.Max(900, maxChars - sb.Length);
+            var kept = new List<string>();
+            int used = 0, dups = 0;
+            var prev = string.Empty;
+            for (int i = lines.Length - 1; i >= 0 && used < budget; i--)
+            {
+                var raw = lines[i] ?? string.Empty;
+                if (raw.Length > 0 && raw == prev) { dups++; continue; }     // 连续重复行折叠
+                prev = raw;
+                var one = raw.Length > 230 ? raw.Substring(0, 230) + "…" : raw;
+                if (used + one.Length + 1 > budget) break;
+                kept.Add(one);
+                used += one.Length + 1;
+            }
+            kept.Reverse();
+
+            sb.AppendLine($"--- 最近日志·最新 {kept.Count} 行（按聊天长度裁剪，保留的是最新的；折叠连续重复 {dups} 行）---");
+            foreach (var l in kept) sb.AppendLine(l);
 
             string text = sb.ToString();
             DisplayServer.ClipboardSet(text);
-            Logger.Log($"[CharBoss] 最近日志已复制到剪贴板：{take} 行 / {text.Length} 字符");
-            return $"已复制 {take} 行到剪贴板（{text.Length} 字符）\n" +
-                   "直接粘贴到 QQ / 微信 发给我就行（不用找文件夹）";
+            Logger.Log($"[CharBoss] 诊断包已复制到剪贴板：日志 {kept.Count} 行 + 面包屑 {traceLines} 行 / {text.Length} 字符");
+            return $"已复制到剪贴板：最近日志 {kept.Count} 行 + 崩溃面包屑 {traceLines} 行（共 {text.Length} 字符，\n" +
+                   "已按聊天软件能容纳的长度裁剪，**最新的行一定在里面**）\n" +
+                   "直接粘贴到 QQ / 微信 发给我就行";
         }
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 复制日志到剪贴板失败: " + e.Message);
             return "复制失败：" + e.Message;
         }
+    }
+
+    /// <summary>把 <paramref name="path"/> 的**尾部**（按字符预算）追加进 <paramref name="sb"/>。返回追加的行数。</summary>
+    private static int AppendBreadcrumbs(StringBuilder sb, string path, int budget)
+    {
+        try
+        {
+            if (!File.Exists(path)) return 0;
+            string all;
+            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read,
+                                           FileShare.ReadWrite | FileShare.Delete))
+            using (var sr = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
+            {
+                all = sr.ReadToEnd();
+            }
+            if (all.Length == 0) return 0;
+            bool cut = all.Length > budget;
+            if (cut) all = all.Substring(all.Length - budget);            // 只留尾巴
+
+            var raw = all.Replace("\r\n", "\n").Split('\n');
+            sb.AppendLine("--- 崩溃面包屑（characterbosses_trace.txt 尾部；无缓冲写盘，硬崩溃/被强杀都留得住）---");
+            int n = 0;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                var l = raw[i];
+                if (l.Length == 0) continue;
+                if (cut && i == 0) continue;                              // 截出来的第一行可能是半行
+                sb.AppendLine(Redact.LooksSensitive(l) ? Redact.Text(l) : l);
+                n++;
+            }
+            return n;
+        }
+        catch { return 0; }
     }
 
     /// <summary>这个目录能不能写（手机/只读目录一律先探一下再决定落到哪）。</summary>
