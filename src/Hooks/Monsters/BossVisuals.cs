@@ -94,6 +94,14 @@ public static class BossVisuals
 
             float visualSign = visuals.Scale.X < 0f ? -1f : 1f;
 
+            // ★ v0.2.1714（用户 2026-12-27：「之前 180 度旋转，现在变成背对玩家了」）——
+            //   **骨架自己带的翻转是隐形的**：Node2D 的 `Scale` / 全局矩阵都看不出来（符号写在骨架数据里）。
+            //   「观者 美化版」那套骨架就是整体翻过的一份：v0.2.1634 把竖向翻回来了（人不再上下颠倒），
+            //   横向那份负号还在 ⇒ 我们算出「净朝向 = 朝玩家」，画面上其实朝外。
+            //   所以把骨架自带的 X / Y 符号一起算进净朝向。
+            float skelX = 1f, skelY = 1f;
+            TrySkeletonScaleSigns(visuals, out skelX, out skelY);
+
 #if STS2_107
             var body = visuals.GetCurrentBody();
 #else
@@ -102,34 +110,37 @@ public static class BossVisuals
             if (body != null)
             {
                 float cur = body.Scale.X < 0f ? -1f : 1f;
-                float want = dir * visualSign;
+                float want = dir * visualSign * skelX;
                 if (Math.Abs(cur - want) > 0.001f)
                 {
                     float abs = Math.Abs(body.Scale.X);
                     body.Scale = new Vector2(want * (abs > 0.0001f ? abs : 1f), body.Scale.Y);
                     if (log)
                     {
-                        LogFacing(monster, $"via Body（净朝向 {dir:0} = visual {visualSign:0} × body {want:0}）scale={body.Scale}");
+                        LogFacing(monster, $"via Body（净朝向 {dir:0} = visual {visualSign:0} × body {want:0}" +
+                                           $" × 骨架 {skelX:0}）scale={body.Scale}");
                     }
                 }
+                if (log) LogChainOnce(monster, visuals, body, dir, visualSign, skelX, skelY);
                 // ★★★ v0.2.1634（玩家 2026-12-25 截图：装了「观者 + 观者美化版」后**观者 Boss 上下颠倒 180°**）：
                 //   我们只翻 X（`Body.Scale.X`），Y 从来不碰；可那条皮肤骨架链自己的 Y 是负的
                 //   ⇒ 净变换 = 负 X × 负 Y = **转了 180°** ⇒ 人在屏幕上是头朝下。
                 //   判据用**整条链的全局矩阵**：`Transform2D.Y.Y < 0` 就是竖向被翻了
                 //   （`Scale` 的绝对值骗人，得看基向量分量）。原版与其它立绘的全局 Y 本来就是正的
                 //   ⇒ 它们一格都不动，只有这种「皮肤自带负 Y」的才会被翻回来。
-                FixUpsideDown(visuals, body, monster, log);
+                FixUpsideDown(visuals, body, monster, log, skelY);
                 return;
             }
 
             // 退路：角色场景里若没有 %Body，就翻 Visuals 本身（可能被下次缩放覆盖，每回合/每帧会重试）
-            if (Math.Abs(visualSign - dir) > 0.001f)
+            float wantV = dir * skelX;
+            if (Math.Abs(visualSign - wantV) > 0.001f)
             {
                 float abs = Math.Abs(visuals.Scale.X);
-                visuals.Scale = new Vector2(dir * (abs > 0.0001f ? abs : 1f), visuals.Scale.Y);
-                if (log) LogFacing(monster, $"via Visuals（没有 Body 节点时走这条）scale={visuals.Scale}");
+                visuals.Scale = new Vector2(wantV * (abs > 0.0001f ? abs : 1f), visuals.Scale.Y);
+                if (log) LogFacing(monster, $"via Visuals（没有 Body 节点时走这条，骨架 X {skelX:0}）scale={visuals.Scale}");
             }
-            FixUpsideDown(visuals, null, monster, log);      // v0.2.1634：退路也做一次上下颠倒校正
+            FixUpsideDown(visuals, null, monster, log, skelY);   // v0.2.1634：退路也做一次上下颠倒校正
         }
         catch (Exception e)
         {
@@ -144,14 +155,15 @@ public static class BossVisuals
     /// 修法：把 `Body.Scale.Y`（没有 Body 时 `Visuals.Scale.Y`）取负 —— 只是翻符号、绝对值不变，
     /// 幂等（翻回来之后下一次就是正的，不会来回抖）。
     /// </summary>
-    private static void FixUpsideDown(Node? visuals, Node? body, MonsterModel monster, bool log)
+    private static void FixUpsideDown(Node? visuals, Node? body, MonsterModel monster, bool log, float skelY = 1f)
     {
         try
         {
             var measure = (body as Node2D) ?? (visuals as Node2D);
             if (measure == null || !GodotObject.IsInstanceValid(measure)) return;
             var gt = measure.GetGlobalTransform();
-            if (gt.Y.Y >= 0f) return;                       // 竖向正常，不动
+            // ★ v0.2.1714：骨架自带负 Y 也要算进来（节点链是正的、骨架是负的 ⇒ 竖向仍然被翻）
+            if (gt.Y.Y * skelY >= 0f) return;              // 竖向正常，不动
 
             var target = (body as Node2D) ?? (visuals as Node2D);
             if (target == null || !GodotObject.IsInstanceValid(target)) return;
@@ -160,12 +172,128 @@ public static class BossVisuals
             target.Scale = new Vector2(s.X, -s.Y);
             if (log)
             {
-                LogFacing(monster, $"上下颠倒校正（全局 Y={gt.Y.Y:0.##} 为负 ⇒ 把 " +
+                LogFacing(monster, $"上下颠倒校正（全局 Y={gt.Y.Y:0.##} × 骨架 {skelY:0} 为负 ⇒ 把 " +
                                    $"{(ReferenceEquals(target, body) ? "Body" : "Visuals")}.Y 翻回正）" +
                                    $"scale={target.Scale}");
             }
         }
         catch { /* 纯表现，出错不影响战斗 */ }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // ★ v0.2.1714：**骨架自带符号**读取 + 一次性链条诊断
+    // ══════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// 读骨架**自己**的 X / Y 符号（根骨的世界缩放 —— 它把骨架数据里写死的镜像/翻转都算在内）。
+    ///
+    /// 为什么要读它：Node2D 的 `Scale` 与全局矩阵都看不见骨架数据里的符号，
+    /// 而「观者 美化版」那套骨架恰恰是整体翻过的一份 ⇒ 只按节点符号算净朝向必然算反（背对玩家）。
+    /// 读不到（没装 MegaSpine 绑定 / 没有 spine 节点）就返回 +1，老行为一个字节不变。
+    /// </summary>
+    private static void TrySkeletonScaleSigns(Node? visuals, out float sx, out float sy)
+    {
+        sx = 1f;
+        sy = 1f;
+        try
+        {
+            var sprite = FindSpineSprite(visuals);
+            if (sprite == null) return;
+            var mega = new MegaSprite((Variant)(GodotObject)sprite);
+            var skel = mega.GetSkeleton();
+            var bound = skel?.BoundObject;
+            if (bound == null) return;
+
+            float x = 0f, y = 0f;
+            bool got = false;
+
+            // ① 根骨的世界缩放（含骨架自身的 scale）
+            try
+            {
+                var bone = bound.Call("get_root_bone").AsGodotObject();
+                if (bone != null)
+                {
+                    x = (float)bone.Call("get_world_scale_x").AsDouble();
+                    y = (float)bone.Call("get_world_scale_y").AsDouble();
+                    got = Math.Abs(x) > 0.0001f && Math.Abs(y) > 0.0001f;
+                }
+            }
+            catch { /* 换下一种读法 */ }
+
+            // ② 骨架自己的 scale_x / scale_y
+            if (!got)
+            {
+                try
+                {
+                    x = (float)bound.Call("get_scale_x").AsDouble();
+                    y = (float)bound.Call("get_scale_y").AsDouble();
+                    got = Math.Abs(x) > 0.0001f && Math.Abs(y) > 0.0001f;
+                }
+                catch { /* 读不到就走老行为 */ }
+            }
+
+            if (!got) return;
+            sx = x < 0f ? -1f : 1f;
+            sy = y < 0f ? -1f : 1f;
+        }
+        catch { /* 纯表现，读不到就 +1 */ }
+    }
+
+    /// <summary>每只 Boss 记一行完整链条（只在 `log=true` 那一趟）：下次「朝向还是不对」时一眼看出是哪一层的符号。</summary>
+    private static readonly System.Collections.Generic.HashSet<ulong> _chainLogged = new();
+
+    private static void LogChainOnce(MonsterModel monster, Node? visuals, Node? body,
+                                     float dir, float visualSign, float skelX, float skelY)
+    {
+        try
+        {
+            ulong id = 0UL;
+            try { id = monster.Creature?.CombatId ?? 0UL; } catch { /* 忽略 */ }
+            if (id != 0UL && !_chainLogged.Add(id)) return;
+            if (_chainLogged.Count > 128) _chainLogged.Clear();
+
+            string G(Node? n, string label)
+            {
+                try
+                {
+                    if (n is not Node2D n2 || !GodotObject.IsInstanceValid(n2)) return $"{label}=<无>";
+                    var gt = n2.GetGlobalTransform();
+                    return $"{label}.scale={n2.Scale} {label}.global=(X {gt.X.X:0.###}, Y {gt.Y.Y:0.###})";
+                }
+                catch { return $"{label}=<读不到>"; }
+            }
+
+            var spine = FindSpineSprite(visuals);
+            string key = "?";
+            try { key = (monster as CharBossMonster)?.Def?.Key ?? monster.GetType().Name; } catch { /* 忽略 */ }
+            Logger.Log($"[CharBoss] 立绘朝向链条诊断：{key} 该朝={dir:0}、Visuals 符号={visualSign:0}、" +
+                       $"骨架自带 X={skelX:0}/Y={skelY:0}；{G(visuals, "Visuals")}；{G(body, "Body")}；" +
+                       $"{(spine == null ? "spine 节点=<没找到>" : G(spine, "SpineSprite"))}");
+        }
+        catch { /* 纯诊断 */ }
+    }
+
+    /// <summary>按**类名**找立绘里的 SpineSprite（跟 `BossThirdPartySkinCompat` 同一套判据）。</summary>
+    private static Node2D? FindSpineSprite(Node? root)
+    {
+        try
+        {
+            if (root == null || !GodotObject.IsInstanceValid(root)) return null;
+            foreach (var child in root.GetChildren(false))
+            {
+                if (child is Node2D n2 && n2.GetClass() == "SpineSprite") return n2;
+            }
+            foreach (var child in root.GetChildren(false))
+            {
+                if (child.GetChildCount() > 0)
+                {
+                    var deep = FindSpineSprite(child);
+                    if (deep != null) return deep;
+                }
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
     }
 
     /// <summary>朝向日志：每只 Boss（按 combatId）最多 3 行 —— 皮肤 mod 每帧改朝向也不会刷屏。</summary>

@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1713 / 2026-12-27：二层「彩虹机」（DEFECT_RAINBOW）的原版抽牌没被拦住（她的「编译冲击」每有一种充能球抽 1 张，把手牌冲到剧本以外）⇒ 根因是 `BlocksVanillaDrawFor` 把「变体没写这个字段」当成「关掉主定义那条开关」，故障机器人三套备选设计（电球机 / 彩虹机 / 事件机 / 状态机）一上场就取消了 `BlocksVanillaDraw`；改成主定义开了就一律生效 + 彩虹机自己也声明一次";
+    public const string Tag = "v0.2.1714 / 2026-12-27：装了「观者 美化版」时观者 Boss 由「上下颠倒 180°」（v0.2.1634 已修）变成背对玩家 —— 那套骨架整体翻过一份，负号写在**骨架数据**里（Node2D 的 Scale/全局矩阵看不见）；`BossVisuals.FaceThePlayer` 现在把骨架自带 scaleX/scaleY 符号一起算进净朝向，并给每只 Boss 记一行「立绘朝向链条诊断」（Visuals / Body / SpineSprite 的 scale 与全局矩阵 + 骨架符号）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
