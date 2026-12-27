@@ -14073,3 +14073,12 @@ Chronological action log.
 | 2026-12-27 15:00 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.gitignore` | ok | 0 |
 | 2026-12-27 15:00 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/commit-msg-1703.txt` | ok | 0 |
 | 2026-12-27 15:01 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-111-1-adapt.md` | ok | 0 |
+| 2026-12-27 15:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/GameCompat.cs` | ok | 0 |
+| 2026-12-27 15:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-27 15:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-27 15:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-111-1-adapt.md` | ok | 0 |
+| 2026-12-27 15:03 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-111-1-adapt.md` | ok | 0 |
+| 2026-12-27 15:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-111-1-adapt.md` | ok | 0 |
+| 2026-12-27 15:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-111-1-adapt.md` | ok | 0 |
+| 2026-12-27 15:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/game-111-1-adapt.md` | ok | 0 |
+| 2026-12-27 15:05 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/commit-msg-1704.txt` | ok | 0 |

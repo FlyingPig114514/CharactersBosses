@@ -128,10 +128,11 @@ internal static class GameCompat
     private static string Yn(bool v) => v ? "有" : "无";
 
     /// <summary>
-    /// 这个 `InformationalVersion` 串是不是我们**登记过**的官方构建（v0.2.1703）。
-    /// 串的形式一律是 `0.1.0+&lt;commit 40 位&gt;`（版本号永远 0.1.0，认构建只能靠 commit）：
-    /// `59260271`=0.107.x、`41cef1ea`=0.111.0、`a7b9a9c0`/`16ac0fe3`/`d09d48e5`=0.113.x、`5b7e59a8`=0.115.0。
-    /// ⚠ 0.111.1 的 commit 还没核实（玩家那份是 `cc1f9462…`，等拿到官方 0.111.1 的 sts2.dll 确认后再登记）。
+    /// 这个 `InformationalVersion` 串是不是我们**登记过**的官方构建（v0.2.1703 起）。
+    /// 串的形式一律是 `0.1.0+&lt;commit 40 位&gt;`（版本号永远 0.1.0，认构建只能靠 commit；
+    /// 真正的版本号在游戏目录 `release_info.json` 的 `version` 字段里）：
+    /// `59260271`=0.107.x、`41cef1ea`=0.111.0、**`cc1f9462`=0.111.1（2026-12-27 官方正式版，
+    /// 与 0.111.0 只差 148 字节、元数据零差异）**、`a7b9a9c0`/`16ac0fe3`/`d09d48e5`=0.113.x、`5b7e59a8`=0.115.0。
     /// </summary>
     private static string KnownBuild(string ver)
     {
@@ -139,6 +140,7 @@ internal static class GameCompat
         {
             if (ver.Contains("59260271")) return "0.107.x";
             if (ver.Contains("41cef1ea")) return "0.111.0";
+            if (ver.Contains("cc1f9462")) return "0.111.1";
             if (ver.Contains("a7b9a9c0") || ver.Contains("16ac0fe3") || ver.Contains("d09d48e5")) return "0.113.x";
             if (ver.Contains("5b7e59a8")) return "0.115.0";
         }
