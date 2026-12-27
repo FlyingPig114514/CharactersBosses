@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using HarmonyLib;
@@ -114,7 +114,8 @@ internal static class ArenaTimeWarpIntentsPatch
                 //   对面既不眩晕也不被打断。改走 `SameFaction`（斗蛐蛐按 duel side）。
                 bool sameSide = false;
                 try { sameSide = ArenaCompat.SameFaction(c, self); } catch { sameSide = false; }
-                if (sameSide && !ReferenceEquals(c, self)) continue;    // 只打敌方阵营
+                if (ReferenceEquals(c, self)) continue;                  // ★ v0.2.1701：绝不动自己 —— 她自己正在出手，RequestInterrupt 会把自己的回合掐在半路（用户：改成 STUNNED 后仍卡住）
+                if (sameSide) continue;                                 // 只打敌方阵营
 
                 if (c.Monster is Monsters.CharBossMonster boss)
                 {

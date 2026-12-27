@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1700 / 2026-12-26（用户）：红蓝观在斗蛐蛐里把心脏击晕后战斗停住 —— 时间扭曲的 Stun 用了错的 move id";
+    public const string Tag = "v0.2.1701 / 2026-12-26（用户）：时间扭曲满 12 时把自己也 RequestInterrupt 了（红蓝观正在出手）⇒ 回合悬在半路；现在只打敌方";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
