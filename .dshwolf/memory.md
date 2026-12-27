@@ -14138,3 +14138,9 @@ Chronological action log.
 | 2026-12-27 21:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
 | 2026-12-27 21:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
 | 2026-12-27 21:06 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/commit-msg-1710.txt` | ok | 0 |
+| 2026-12-27 21:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/StrayBossCardQueuePatch.cs` | ok | 0 |
+| 2026-12-27 21:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-27 21:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2026-12-27 21:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-27 21:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-27 21:13 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/commit-msg-1711.txt` | ok | 0 |

@@ -555,6 +555,9 @@ public abstract partial class CharBossMonster : MonsterModel
     /// <summary>「不再等这张牌收尾」日志的配额（v0.2.1195，≤8 行）。</summary>
     private static int _playGiveUpLogs;
 
+    /// <summary>「PLAY 结算自身抛异常」的日志上限（v0.2.1711：带上短栈，仍要限量）</summary>
+    private static int _playFaultLogs;
+
     /// <summary>本回合的计划是否已经算过（即使算出来是空的也算）。用于读档等「没走过 RollMove」的情况。</summary>
     internal bool PlanReady;
 
@@ -3131,7 +3134,36 @@ public abstract partial class CharBossMonster : MonsterModel
                     {
                         // 真的等到它结算完。异常照老规矩吞掉：以前 `WhenAny` 那条路也从不观察它。
                         try { await playTask; }
-                        catch (Exception e) { Logger.Log("[CharBoss] PLAY 结算自身抛异常（已吞掉，继续这一手）: " + e.GetType().Name); }
+                        catch (Exception e)
+                        {
+                            // ★★ v0.2.1711（本地 0.115 日志实证：无色储「超质量体」卡在空中）：
+                            //   以前这里只打 `e.GetType().Name`（一行 `…: NullReferenceException`）⇒
+                            //   知道炸了、不知道炸在哪。现在把消息 + 前 8 帧（短帧）打出来；
+                            //   并且**把这张牌登记为「结算已炸」**，让展示区 1 秒后能把它收掉
+                            //   （否则 CardPlay 永远不收尾 ⇒ 牌一直留在 Play 堆 ⇒ 卡面停在半空）。
+                            if (_playFaultLogs < 12)
+                            {
+                                _playFaultLogs++;
+                                var sb = new System.Text.StringBuilder();
+                                sb.Append("[CharBoss] PLAY 结算自身抛异常（已吞掉，继续这一手）: ")
+                                  .Append(e.GetType().Name).Append(": ").Append(e.Message)
+                                  .Append(" ｜牌=").Append(play.Card?.Id?.Entry ?? "?");
+                                if (e.InnerException != null)
+                                    sb.Append(" ← ").Append(e.InnerException.GetType().Name)
+                                      .Append(": ").Append(e.InnerException.Message);
+                                string st = e.StackTrace ?? string.Empty;
+                                int kept = 0;
+                                foreach (var rawLine in st.Replace("\r", string.Empty).Split('\n'))
+                                {
+                                    string f = rawLine.Trim();
+                                    if (f.Length == 0) continue;
+                                    if (kept++ >= 8) break;
+                                    sb.Append(" | ").Append(Core.CrashTrace.ShortFrame(f));
+                                }
+                                Logger.Log(sb.ToString());
+                            }
+                            try { Patches.StrayBossCardQueuePatch.MarkPlayFaulted(play.Card); } catch { /* 纯显示 */ }
+                        }
                     }
                 }
             }

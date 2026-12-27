@@ -660,11 +660,32 @@ internal static class StrayBossCardQueuePatch
     /// 会触发 `NCard._ExitTree()` 的 `_cts.Cancel()`，第 2 遍刚进 `AnimMultiCardPlay()`
     /// 就抛 `TaskCanceledException` ⇒ 第 2 遍白丢（详见 <see cref="ClearOurCardsFromPlayContainer"/>）。
     /// </summary>
+    /// <summary>
+    /// ★★ v0.2.1711（本地 0.115 日志实证：无色储的「超质量体」卡在空中）：
+    /// **这一手已经抛异常结束的牌** —— 它的 `CardPlay` 永远不会再收尾（`playTask` 已 faulted），
+    /// 牌会永久留在 `PileType.Play` 堆里 ⇒ `IsStillBeingPlayed` 永远返回 true ⇒ 卡面永远收不掉。
+    /// 由 `CharBossMonster.PlayOne` 的 catch 里登记。
+    /// </summary>
+    private static readonly HashSet<MegaCrit.Sts2.Core.Models.CardModel> FaultedPlays = new();
+
+    /// <summary>登记「这张牌的结算已经抛异常结束」⇒ 允许回收它的卡面（否则会卡在半空）。</summary>
+    internal static void MarkPlayFaulted(MegaCrit.Sts2.Core.Models.CardModel? card)
+    {
+        try { if (card != null) FaultedPlays.Add(card); } catch { /* 忽略 */ }
+    }
+
     private static bool IsStillBeingPlayed(NCard card)
     {
         try
         {
-            var pile = card.Model?.Pile;
+            var model = card.Model;
+            if (model != null)
+            {
+                // 这一手已经炸了（CardPlay 永远不会收尾）⇒ 别再当它是「还在结算」，
+                // 否则卡面会永久停在半空（用户 2026-12-27 截图：无色储「超质量体」）。
+                if (FaultedPlays.Contains(model)) return false;
+            }
+            var pile = model?.Pile;
             if (pile == null) return false;
             return pile.Type == MegaCrit.Sts2.Core.Entities.Cards.PileType.Play;
         }
