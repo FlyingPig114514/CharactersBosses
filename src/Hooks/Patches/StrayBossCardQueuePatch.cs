@@ -598,7 +598,13 @@ internal static class StrayBossCardQueuePatch
 
                 if (!_pcSeen.TryGetValue(card, out long since)) { _pcSeen[card] = now; since = now; }
                 long age = now - since;
-                if (minAgeMs > 0 && age < minAgeMs) continue;
+                // ★★ v0.2.1712（用户 2026-12-27：「超质量体的消失对比其它卡牌还是有延迟」）：
+                //   **结算已经炸掉的牌不等冷静期** —— 它永远不会再被原版收走（CardPlay 永不收尾），
+                //   再等 1.2~1.5 秒只是让人眼看着它挂在半空。正常牌走的仍是原来的 1.2/1.5 秒冷静期。
+                bool faulted = false;
+                try { faulted = card.Model != null && FaultedPlays.Contains(card.Model); }
+                catch { /* 忽略 */ }
+                if (minAgeMs > 0 && age < minAgeMs && !faulted) continue;
 
                 // ★ v0.2.873：两条「**这张卡面还有主，别碰**」的判据（详见 HasVanillaCardVfx 注释）：
                 //   ① 上面还挂着原版的飞牌/拖尾特效 ⇒ 动画还没完，谁动谁炸（每帧一条异常、日志暴涨）；

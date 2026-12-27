@@ -3163,6 +3163,10 @@ public abstract partial class CharBossMonster : MonsterModel
                                 Logger.Log(sb.ToString());
                             }
                             try { Patches.StrayBossCardQueuePatch.MarkPlayFaulted(play.Card); } catch { /* 纯显示 */ }
+                            // ★ v0.2.1712：既然这一手已经炸了（原版永远不会来收这张卡面），**当场就收**，
+                            //   别再等 1.2/1.5 秒冷静期（用户：「超质量体的消失对比其它卡牌还是有延迟」）。
+                            try { Patches.StrayBossCardQueuePatch.ClearOurCardsFromPlayContainer("PLAY 结算已炸", 0L); }
+                            catch { /* 纯显示 */ }
                         }
                     }
                 }

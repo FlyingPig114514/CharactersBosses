@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1711 / 2026-12-27：无色储「超质量体」卡在空中 —— 那一手的 PLAY 结算自己抛了 NRE（剧透：Supermassive 的 CalculatedDamageVar 里读 CombatManager.Instance.History）；现在把这张牌登记为「结算已炸」让展示区能回收卡面，并把该异常的短栈打进日志";
+    public const string Tag = "v0.2.1712 / 2026-12-27：无色储「超质量体」卡在空中的真凶 = Vantom（墨影幻灵）的 DeferredDamageCommandPatch.Postfix 抛 NRE（__state 为空）把整张牌的结算 task 打挂；在 CreatureCmd.Damage 上加 Finalizer 只吞「栈里有 Vantom」的 NRE ⇒ 这张牌**正常结算**（顺带：已炸的牌不再等 1.2/1.5 秒冷静期）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
