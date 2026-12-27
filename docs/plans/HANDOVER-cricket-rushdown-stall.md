@@ -1,8 +1,9 @@
-# 交接：斗蛐蛐里「红蓝观」把对面打晕之后战斗卡死（未修完）
+# 交接：斗蛐蛐里「红蓝观」把对面打晕之后战斗卡死（**已修：v0.2.1702**）
 
-> 写于 2026-12-26 晚。**当前已装版本 v0.2.1701**（`install-mod.bat` 已跑、`[verify] 3 份实现的版本串都是 v0.2.1701  OK`），
-> 本地已提交 `c02bc54`(1700) / `f0f6446`+`2caf5c8`(1701)，**未 push、未打包、未重传工坊**。
-> 游戏进程在主菜单（PID 会变），可以随时重开。
+> 写于 2026-12-26 晚，**2026-12-27 定案并修好**。
+> **当前已装版本 v0.2.1702**（`install-mod.bat` 已跑、`[verify] 3 份实现的版本串都是 v0.2.1702  OK`），
+> 本地已提交 `c02bc54`(1700) / `f0f6446`+`2caf5c8`(1701) / v0.2.1702，**未 push、未打包、未重传工坊**。
+> 根因已由 `godot.log` 实证并修掉（见 §四），**只差用户实机复验一次**。
 
 ## 一、现象
 
@@ -48,44 +49,72 @@
 而不是 `节制`。但也别排除两者叠加（`节制` 走 `PlayerCmd.EndTurn(self.Player,…)`，
 在斗蛐蛐里这个调用的行为本身没验证过）。
 
-## 四、下一步该查什么（按优先序）
+## 四、根因与修法（**已定案 → v0.2.1702**）
 
-### ① 眩晕（`CreatureCmd.Stun`）在斗蛐蛐里打断了它自己的「出招记账」
+### 结论：不是斗蛐蛐的记账，是**我们传错 `CreatureCmd.Stun` 的第二参**，把原版的回合循环打挂了
 
-斗蛐蛐的怪物出招走它自己的 `MonsterMovePatch.PerformCricketMoveAsync`
-（反编译在 `.tmp\cricket\MonsterMovePatch.cs`），每次出招前后都要
-`CricketArena.BeginSummonCapture / EndSummonCapture / EndMoveTarget / EndMove` 这些**成对**的记账，
-而且它对「有 `AttackIntent` 的招式」还会调 `QueenBindingPatch.OnAttackAsync`。
-如果怪物被 `CreatureCmd.Stun(c, "STUNNED")` 置成眩晕态，它很可能**整招都不走 `PerformMove`**
-（原版 `MonsterModel` 就是看 `NextMove` 决定要不要出招）⇒ 斗蛐蛐那对记账没有闭合 ⇒
-回合 hand-off 永远等不到 ⇒ 卡死。
+**铁证在 `%APPDATA%\SlayTheSpire2\logs\godot.log`（那一场冻结时的同一个文件，本次会话查到的）**：
 
-**验证办法（最快）**：把 `StunAllEnemies` 里的 `CreatureCmd.Stun` 临时改成
-「不眩晕，只 `RequestInterrupt`/什么都不做」，复现一次：
-- 卡死消失 ⇒ 就是它，接着做「斗蛐蛐里怎么正确地让对面空过一回合」；
-- 照样卡 ⇒ 去看 ②。
+```
+[INFO]  [CricketFight] monster CORRUPT_HEART performing move STUNNED
+[INFO]  [CricketFight] monster WATCHER_RUSHDOWN_BOSS performing move CHARBOSS_PLAY
+[ERROR] Combat #1 turn loop died while its combat is in progress; the combat is stuck
+        until the room is restarted: System.InvalidOperationException: no valid state found: STUNNED
+   at MonsterMoveStateMachine.FindNextMoveState ← RollMove ← MonsterModel.RollMove_Patch2
+   ← Creature.PrepareForNextTurn ← CombatManager.StartTurn ← StartCombatInternal
+   ← RunTurnLoopAfter ← … ← CombatManager.ExecuteEnemyTurn → EndEnemyTurn
+```
 
-**修的方向**（任选，需要先反编译确认）：
-- 眩晕之前/之后补一次斗蛐蛐自己的记账（`CricketArena.EndMoveTarget(creature)` 等，反射调用）；
-- 或斗蛐蛐里**不用 `CreatureCmd.Stun`**，改成「让对面这一回合的行动作废」的它自己认得的办法
-  （例如把它下一招换成一个空过的 move、或只 `RequestInterrupt` 对面的角色 Boss）；
-- 参考：我们别处让原版怪眩晕用的是同一个 `CreatureCmd.Stun(x, "STUNNED")`
-  （`Patches\ArenaBorrowedTimeAdaptPatch.cs`），那条在斗蛐蛐里**从没被验证过**，同样可能踩同一个坑。
+反编译 `Creature.StunInternal(stunMove, nextMoveId)`：
 
-### ② `节制` 的 `PlayerCmd.EndTurn(self.Player, …)` 在斗蛐蛐里的行为
+```csharp
+MoveState state = new MoveState("STUNNED", stunMove, new StunIntent()) {
+    FollowUpStateId = nextMoveId,                       // ★ 第二参 = **晕完之后回到哪一招**
+    MustPerformOnceBeforeTransitioning = true };
+Monster.SetMoveImmediate(state);                        // NextMove = STUNNED，状态机 ForceCurrentState
+```
 
-`Powers\BossTemperancePower.cs` 的 `TriggerAsync` 末尾：
-`PlayerCmd.EndTurn(player, false, null)`（`player` 是她的**影子玩家**）。
-原版这条是给真人玩家回合用的；在斗蛐蛐里影子玩家不是本地玩家，
-这个调用是否等价于「结束她的回合、并把 side 交回去」没有验证过。
-先加一行日志确认它返回后 `CombatState` 的 `CurrentSide` 是什么。
+- 我们写的是 `CreatureCmd.Stun(c, "STUNNED")` ⇒ 那个**临时造**的 `STUNNED` 招式从没 `RegisterStates`
+  进 `MonsterMoveStateMachine.States` ⇒ 眩晕那一手走完后，**下一次 `RollMove`**（原版是在**玩家回合开始**
+  给所有敌人掷招：`StartTurn → foreach enemy → enemy.PrepareForNextTurn → RollMove`）拿
+  `FollowUpStateId = "STUNNED"` 去查 `States` 查不到 ⇒ 抛 `no valid state found: STUNNED`
+  ⇒ **整个回合循环那个 Task 死掉**（游戏自己打印 `Combat #1 turn loop died …`）⇒ 全场卡死。
+  这正好解释日志里「她这一手停在回合收尾完成(第11回合)」+ `side=Player`：她的回合已经正常收尾、
+  换边也发生了，死的是**下一轮玩家回合开始掷招**那一步。
+- v0.2.1700 把 `"STUN_MOVE"` 改成 `"STUNNED"` 是**同一个坑**（日志里两条都出现过：
+  `no valid state found: STUN_MOVE` 14:19:17 / `no valid state found: STUNNED` 14:24:57、14:33:0x）。
+- 原版自己的口径是第二参 **null** ⇒ `StunInternal` 取 `StateLog.Last().Id`（= 被顶掉的那一招，
+  也就是「晕完那一回合之后照原样继续出这一招」）。斗蛐蛐自己给怪上眩晕也是这么取的
+  （`CricketArena.NextMoveIdAfterCurrentMove`）。
+- 斗蛐蛐的记账**不是**问题：眩晕态的怪在 `PerformCricketMoveAsync` 里走的是**正常那条路**
+  （`targets = HostileTargetsOf(...)` 非空），`BeginMoveTarget/EndMoveTarget`、
+  `BeginSummonCapture/EndSummonCapture`、`CricketMirror.BeginMove/EndMove`、`SetPerforming`、
+  `MarkActed` **全都照常闭合**（`godot.log` 里那句 `monster CORRUPT_HEART performing move STUNNED`
+  就是它在正常流程里打出来的）。只有 `targets.Count == 0` 那条分支才走
+  `ConsumePendingStunAsync`，跟这次卡死无关。
 
-### ③ 顺带要留意的
+### 改了什么（v0.2.1702）
 
-- 红蓝观在斗蛐蛐里 `SelfCountDisabledInArenaDread` + `NoteOpponentCardPlayedAsync` 会让
-  「数对面 Boss 出牌」与「数普通怪物意图」两条计数**同时存在**，规则上是否该二选一，要问用户。
-- 那个「腐化之心」是别的模组（Act4Heart，`mods/` 或工坊 3747537811）的 Boss，
-  它自己有没有一套不走 `MonsterModel.NextMove` 的出招链，也值得看一眼。
+| 文件 | 改动 |
+|---|---|
+| `src\Hooks\Patches\ArenaStunNextMove.cs`（新） | 竞技场里给**原版怪**上眩晕的唯一入口：`TryStun(c)` = `CreatureCmd.Stun(c, 合法招式 id)`；id 取 `StateLog.Last().Id`（原版口径），并**要求它在 `States` 里注册过**；拿不到 ⇒ **宁可不眩晕**（打日志），绝不把回合循环打挂。 |
+| `src\Hooks\Patches\ArenaTimeWarpIntentsPatch.cs` | `CreatureCmd.Stun(c, "STUNNED")` ⇒ `ArenaStunNextMove.TryStun(c)`；另外 **眩晕态那一手不再计入「意图数」**（`NextMove.Id == MonsterModel.stunnedMoveId` 时前掉，以前被打晕的怪反而给时间扭曲 +1）。 |
+| `src\Hooks\Patches\ArenaBorrowedTimeAdaptPatch.cs` | 同一个坑（`"STUNNED"` 当第二参）⇒ 改走 `ArenaStunNextMove.TryStun`。**斗兽场里「预借时间⇒眩晕原版怪」以前也一样会炸**，只是没人撞上。 |
+
+顺带确认（原 §四 的三个问题）：
+
+- **② 节制**：`PlayerCmd.EndTurn(影子玩家)` 这条**早就被我们自己的补丁吞掉了** —— 日志里
+  `影子玩家的 PlayerCmd.EndTurn 被吞掉（WATCHER_DIVINITY；她的回合由我们自己的流程收尾）`；
+  14:32:20 / 14:32:45 / 14:33:08 三次节制触发后她的计划立刻变 `计划 0 张`、回合正常收尾、
+  下一回合照常开始 ⇒ **节制与卡死无关**。
+- **③** 「数对面 Boss 出牌」与「数普通怪物意图」两条计数是否该二选一 —— 仍待用户拍板（未改）。
+  「腐化之心」（Act4Heart）的出招链它在 `PerformCricketMoveAsync` 里走得很正常，不用再查。
+
+### 还差什么
+
+- **用户实机复验一次**：红蓝观 × 血厚/意图多的怪（腐化之心），打到时间扭曲满 12（约第 11 回合），
+  看日志：`时间扭曲（意图满 12）：眩晕原版怪 1 只…` 之后**没有** `⚠ 战斗 N 秒没有任何推进`，
+  且 `godot.log` 里没有 `turn loop died` / `no valid state found`。
 
 ## 五、怎么复现 / 怎么取证
 
@@ -97,6 +126,10 @@
    - `节制：满 12 张 ⇒ 结束她的回合`
    - `⚠ 战斗 … 秒没有任何推进`（卡死证据，带 `side=` 与「她这一手停在…」）
    - `斗蛐蛐：对局结束 ⇒ 回到正常判定`
+4. **卡死的真正铁证在 `godot.log`**（不是 mod_log）：
+   - `Combat #N turn loop died while its combat is in progress; the combat is stuck until the room is restarted:`
+   - `System.InvalidOperationException: no valid state found: STUNNED`（或 `STUN_MOVE`）
+   - 上一行通常是 `[CricketFight] monster <怪> performing move STUNNED`
 
 ## 六、环境 / 纪律（新会话必读）
 

@@ -27,9 +27,10 @@ namespace CharacterBosses.Patches;
 ///   <item>作用对象必须是**怪物**、且**不是我们的 <see cref="CharBossMonster"/>**；</item>
 ///   <item>只在**竞技场**（<see cref="Core.ArenaCompat.NoRealPlayers"/>）里生效
 ///     —— 正常对局恒 false，行为零变化；</item>
-///   <item>眩晕用原版自己的 <c>CreatureCmd.Stun(creature, "STUNNED")</c>
-///     （反编译确认 `Creature.IsStunned =&gt; Monster?.NextMove.Id == "STUNNED"`，
-///       `MonsterModel` 里那个常量字段就是 <c>stunnedMoveId</c>）。</item>
+///   <item>眩晕走 <see cref="ArenaStunNextMove"/>：原版自己的 `CreatureCmd.Stun(creature, nextMoveId)`，
+///     但第二参是「**晕完之后回到哪一招**」（`FollowUpStateId`）而**不是**眩晕态的 id
+///     （v0.2.1702：以前传 `"STUNNED"` ⇒ 下一轮 `RollMove` 抛 `no valid state found: STUNNED`
+///       ⇒ 回合循环 Task 死掉 ⇒ 全场卡死）。</item>
 /// </list>
 ///
 /// ⚠ 后半条（**我们的角色 Boss** 拿到它时「卡牌耗能正常增加」）不在本文件 ——
@@ -40,7 +41,8 @@ namespace CharacterBosses.Patches;
 [HarmonyPatch(typeof(PowerModel), nameof(PowerModel.AfterApplied))]
 internal static class ArenaBorrowedTimeAdaptPatch
 {
-    /// <summary>`Creature.IsStunned =&gt; Monster?.NextMove.Id == "STUNNED"`，所以眩晕态就是这个名字。</summary>
+    /// <summary>`Creature.IsStunned =&gt; Monster?.NextMove.Id == "STUNNED"`（眩晕态的判据；⚠ 但那个 id
+    /// **不能**当成 `CreatureCmd.Stun` 的第二参传回去，见 <see cref="ArenaStunNextMove"/>）。</summary>
     private const string StunnedMoveId = "STUNNED";
 
     /// <summary>
@@ -79,10 +81,10 @@ internal static class ArenaBorrowedTimeAdaptPatch
             if (owner.Monster is CharBossMonster) return;               // 我们的角色 Boss ⇒ 不眩晕（耗能那条另做）
 
             // 原版怪：眩晕一回合
-            MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(
-                CreatureCmd.Stun(owner, StunnedMoveId));
-
-            if (_logs++ < 12)
+            // ★ v0.2.1702：改走 `ArenaStunNextMove` —— 以前这里传 `"STUNNED"`（那是眩晕态的名字，
+            //   不是「晕完之后回哪一招」），下一轮 `RollMove` 会抛 `no valid state found: STUNNED`
+            //   ⇒ 回合循环 Task 死掉、全场卡死（与红蓝观时间扭曲同一个坑）。
+            if (ArenaStunNextMove.TryStun(owner) && _logs++ < 12)
             {
                 Logger.Log($"[CharBoss] 竞技场：原版怪「{owner.Name}」获得「预借时间」⇒ 眩晕一回合" +
                            "（怪物没有能量/卡牌，这个能力挂在它身上等于什么都不做）");

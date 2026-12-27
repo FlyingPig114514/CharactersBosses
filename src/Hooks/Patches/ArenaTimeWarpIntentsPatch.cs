@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using HarmonyLib;
@@ -49,6 +49,14 @@ internal static class ArenaTimeWarpIntentsPatch
             int intents = 0;
             try { intents = __instance.NextMove?.Intents?.Count ?? 0; } catch { intents = 0; }
             if (intents <= 0) return;
+
+            // ★ v0.2.1702：眩晕态的「招式」不是真意图（它只有一个 `StunIntent`，而且这一手会被跳过）
+            //   ⇒ 数它等于「被打晕的怪反而给时间扭曲 +1」。自己在时这里前掉。
+            try
+            {
+                if (__instance.NextMove?.Id == MonsterModel.stunnedMoveId) return;
+            }
+            catch { /* 忽略：读不到就照旧数 */ }
 
             var watcher = FindTimeWarpHolder(creature);
             if (watcher == null) return;                                  // 场上没有红蓝观 ⇒ 不数
@@ -126,14 +134,13 @@ internal static class ArenaTimeWarpIntentsPatch
 
                 try
                 {
-                    MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(
-                        // ★ v0.2.1700（用户：红蓝观在斗蛐蛐里把「心脏」击晕之后战斗不再推进）：
-                        //   眩晕态的判据是 `Creature.IsStunned => Monster?.NextMove.Id == "STUNNED"`
-                        //   （`MonsterModel` 里那个常量字段），这里以前写的是 `"STUN_MOVE"` ⇒
-                        //   原版认不出这是眩晕态、那只怪也没有可执行的下一招 ⇒ 轮到它就卡住。
-                        //   同一个常量在 `ArenaBorrowedTimeAdaptPatch` 里用的就是 `STUNNED`。
-                        CreatureCmd.Stun(c, "STUNNED"));
-                    stunned++;
+                    // ★★ v0.2.1702（卡死的真正根因，`godot.log` 实证）：
+                    //   `CreatureCmd.Stun(c, "STUNNED")` 的第二参是「晕完之后**回到哪一招**」
+                    //   （`FollowUpStateId`），那个临时造的 `STUNNED` 从没注册进 `States`
+                    //   ⇒ 下一次 `RollMove`（玩家回合开始给所有敌人掷招）抛
+                    //   `no valid state found: STUNNED` ⇒ 回合循环 Task 死掉 ⇒ 全场卡死。
+                    //   交给 `ArenaStunNextMove`（照原版传 `StateLog.Last().Id`，且在 `States` 里校验过）。
+                    if (ArenaStunNextMove.TryStun(c)) stunned++;
                 }
                 catch (Exception e)
                 {
