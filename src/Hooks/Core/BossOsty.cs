@@ -401,6 +401,51 @@ internal static class BossOsty
         }
     }
 
+    /// <summary>
+    /// ★★ v0.2.1720（用户 2026-12-27 截图：「敌方佩尔的士兵错误的显示了血条」，90/90 压在 560/560 的 Boss 血条上）：
+    /// `ForceVisible` 的反面 —— 把这只随从的**状态显示容器（血条 / 名字牌 / 能力栏）**按原版
+    /// 「非本地玩家的随从」的样子压掉。
+    ///
+    /// 为什么原版没压（反编译 `NCreature._Ready`）：
+    /// <code>
+    /// bool remote = Entity.PetOwner != null &amp;&amp; !LocalContext.IsMe(Entity.PetOwner);
+    /// bool remotePlayer = Entity.IsPlayer &amp;&amp; !LocalContext.IsMe(Entity);
+    /// _isRemotePlayerOrPet = remotePlayer || remote;
+    /// if (_isRemotePlayerOrPet) _stateDisplay.HideImmediately(); else _stateDisplay.AnimateIn(...);
+    /// </code>
+    /// 我们自己补召随从走的是 `PlayerCmd.AddPet(...)`，**节点比 `PetOwner` 先建好**
+    /// ⇒ 建节点那一刻 `PetOwner` 还是 null ⇒ `remote=false` ⇒ 原版把血条**点亮**，
+    /// 之后再也没有人收回去（悬停离开那条 `AnimateOut` 只对 remote 生效）。
+    ///
+    /// 佩尔的士兵是**装饰性随从**（`BossShadowPets.Known`：不可被选中、挨打一律 0 伤害）
+    /// ⇒ 它只该是立在主人身边的一个形象 ⇒ 每帧压回去（幂等，只在这只随从身上生效）。
+    /// </summary>
+    internal static void ForceHideStateDisplay(Node petNode)
+    {
+        try
+        {
+            if (petNode == null || !GodotObject.IsInstanceValid(petNode)) return;
+            foreach (var child in petNode.GetChildren())
+            {
+                if (child is not CanvasItem ci || !GodotObject.IsInstanceValid(ci)) continue;
+                bool isStateDisplay = child.GetType().Name.Contains("StateDisplay")
+                                      || child.Name.ToString() == "HealthBar";
+                if (!isStateDisplay) continue;
+                var m = ci.Modulate;
+                if (!ci.Visible && m.A <= 0.01f) continue;      // 已经压掉了 ⇒ 不动
+                ci.Visible = false;
+                ci.Modulate = new Color(m.R, m.G, m.B, 0f);
+                if (_hideBarLogs++ < 6)
+                {
+                    Logger.Log("[CharBoss] 装饰性随从的血条已压掉（它不该有血条/能力栏/名字牌）: " + petNode.Name);
+                }
+            }
+        }
+        catch { /* 纯显示 */ }
+    }
+
+    private static int _hideBarLogs;
+
     /// <summary>把整棵子树的 Visible 打开、alpha 拉满（只用于状态显示容器，不碰意图/选择框）。</summary>
     private static void GrantAlpha(Node node)
     {

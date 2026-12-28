@@ -513,6 +513,13 @@ public static class BossShadowPets
 
                 ForceFaceLeft(node, pet);
 
+                // ★★ v0.2.1720（用户 2026-12-27 截图：「敌方佩尔的士兵错误的显示了血条」，90/90 压在
+                //   Boss 的 560/560 上）：**装饰性随从的血条一律压掉**。原版那句
+                //   `remote = PetOwner != null && !IsMe(PetOwner)` 在我们补召的随从上算不出来
+                //   （节点比 PetOwner 先建好 ⇒ 那一刻 PetOwner 还是 null）⇒ 原版把血条点亮后没人收回。
+                //   奥斯提 / 瓦皮（真随从）不走这条路 —— 它们的血条由 BossOsty / BossWuppy 主动点亮。
+                if (!realWuppy) BossOsty.ForceHideStateDisplay(node);
+
                 if (realWuppy) continue;   // 摆位由 BossWuppy 负责（照奥斯提的相对偏移）
 
                 var offset = MirrorPetOffset(bossNode, node, i, pets!.Count);

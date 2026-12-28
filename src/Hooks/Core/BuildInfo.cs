@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1719 / 2026-12-27：瓦皮还是两只（用户截图「2 只位置重叠的瓦皮」）—— 上一版加的「跳过原版重复召唤」守卫 **从没编译进去**：那个文件包在 `#if !STS2_111` 里，而 113/115 的构建也定义 `STS2_111`（csproj：STS2_111;STS2_113[;STS2_115]）⇒ 条件恒假，三份 dll 里都搜不到 `WuppyNoDuplicateSummonPatch`（`Wuppy` 这个遗物只有 0.113+ 才有，`.refs/sts2_111.dll` 里没有）⇒ 条件改成 `#if STS2_113`，守卫现在真的挂上：她那只已在场 / 我们已召过 ⇒ 原版 `Wuppy.BeforeCombatStart` 跳过";
+    public const string Tag = "v0.2.1720 / 2026-12-27：敌方「佩尔的士兵」错误地显示了 90/90 血条（压在 Boss 的 560/560 上）—— 原版 `NCreature._Ready` 只对 `PetOwner != null && !IsMe(PetOwner)` 的随从压血条，而我们补召走 `PlayerCmd.AddPet`，节点比 `PetOwner` 先建好 ⇒ 那一刻 PetOwner 是 null ⇒ 原版把血条点亮后再没人收回；新增 `BossOsty.ForceHideStateDisplay`，`BossShadowPets` 对**装饰性随从**（非奥斯提/非瓦皮）每帧压掉状态显示容器（血条/名字牌/能力栏）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
