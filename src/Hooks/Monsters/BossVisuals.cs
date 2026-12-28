@@ -123,6 +123,13 @@ public static class BossVisuals
                     }
                 }
                 if (log) LogChainOnce(monster, visuals, body, dir, visualSign, skelX, skelY);
+                // ★★★ v0.2.1723（玩家：「昨天那个观者皮肤还会根据观者姿态切换皮肤，**观者一进姿态就又背对玩家了**」）：
+                //   「观者形态与受伤外观」每次**换姿态**都会**另建/换用一只 SpineSprite**（`RigPool` 的
+                //   `YUWatcherRig<n>`，挂在 `NCreatureVisuals` 下）—— 它不一定就是 `Visuals.Body` 那只，
+                //   也不一定在 Body 之下 ⇒ 只翻 Body 会漏掉正在显示的那一只。
+                //   这里把**立绘下所有 SpineSprite**逐个按同一判据（净朝向 = 全局 X 符号 × 骨架自带 X 符号
+                //   必须等于 dir）纠一遍；已经对的节点一格都不动。
+                FixExtraSpines(visuals, body, dir, monster, log);
                 // ★★★ v0.2.1634（玩家 2026-12-25 截图：装了「观者 + 观者美化版」后**观者 Boss 上下颠倒 180°**）：
                 //   我们只翻 X（`Body.Scale.X`），Y 从来不碰；可那条皮肤骨架链自己的 Y 是负的
                 //   ⇒ 净变换 = 负 X × 负 Y = **转了 180°** ⇒ 人在屏幕上是头朝下。
@@ -147,6 +154,80 @@ public static class BossVisuals
         {
             LogFacingBy(0UL, "[CharBoss] 立绘镜像失败: " + e.Message);
         }
+    }
+
+    private static int _extraFlipLogs;
+
+    /// <summary>
+    /// ★★★ v0.2.1723：**立绘下所有 SpineSprite 的朝向兜底**（第三方皮肤换姿态时另建的骨架也算）。
+    ///
+    /// 判据和 Body 那条完全一致：`净朝向 = 节点链全局 X 符号 × 骨架自带 X 符号`，要等于 `dir`。
+    /// 只在真的不一致时翻这只骨架**自己的** `Scale.X`（绝对值不变、幂等，下一帧就一致了）。
+    /// Body 那一支由调用方负责（这里跳过），避免同一处翻两次。
+    /// </summary>
+    private static void FixExtraSpines(Node? visuals, Node? body, float dir, MonsterModel monster, bool log)
+    {
+        try
+        {
+            foreach (var sp in AllSpines(visuals))
+            {
+                if (sp == null || !GodotObject.IsInstanceValid(sp)) continue;
+                if (ReferenceEquals(sp, body)) continue;
+                if (body != null && IsUnder(sp, body)) continue;      // 这一支已由 Body 的翻转覆盖
+                if (Math.Abs(sp.Scale.X) < 0.0001f) continue;
+
+                float gx = sp.GetGlobalTransform().X.X < 0f ? -1f : 1f;
+                float sx = 1f, sy = 1f;
+                TrySkeletonScaleSigns(sp, visuals, out sx, out sy);
+                float rendered = gx * sx;
+                if (Math.Abs(rendered - dir) < 0.001f) continue;
+
+                sp.Scale = new Vector2(-sp.Scale.X, sp.Scale.Y);
+                if (log && _extraFlipLogs++ < 10)
+                {
+                    string key = "?";
+                    try { key = (monster as CharBossMonster)?.Def?.Key ?? monster.GetType().Name; } catch { /* 忽略 */ }
+                    Logger.Log($"[CharBoss] 立绘朝向：{key} 的额外骨架「{sp.Name}」朝向不对" +
+                               $"（净 {rendered:0} = 全局 {gx:0} × 骨架 {sx:0}，该 {dir:0}）⇒ 已翻回来 " +
+                               $"scale={sp.Scale}");
+                }
+            }
+        }
+        catch { /* 纯表现 */ }
+    }
+
+    /// <summary>立绘下**所有** SpineSprite（按类名认；皮肤换姿态时会在 `NCreatureVisuals` 下另建好几只）。</summary>
+    private static System.Collections.Generic.List<Node2D> AllSpines(Node? root)
+    {
+        var list = new System.Collections.Generic.List<Node2D>();
+        try
+        {
+            if (root == null || !GodotObject.IsInstanceValid(root)) return list;
+            foreach (var child in root.GetChildren(false))
+            {
+                if (child is Node2D n2 && n2.GetClass() == "SpineSprite") list.Add(n2);
+                if (child.GetChildCount() > 0) list.AddRange(AllSpines(child));
+            }
+        }
+        catch { /* 忽略 */ }
+        return list;
+    }
+
+    /// <summary>`node` 是不是 `ancestor` 的后代（含自身）。</summary>
+    private static bool IsUnder(Node node, Node ancestor)
+    {
+        try
+        {
+            Node? n = node;
+            int guard = 0;
+            while (n != null && guard++ < 64)
+            {
+                if (ReferenceEquals(n, ancestor)) return true;
+                n = n.GetParent();
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
     }
 
     /// <summary>
