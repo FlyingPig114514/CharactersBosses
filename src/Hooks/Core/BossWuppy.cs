@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -47,6 +47,7 @@ internal static class BossWuppy
     private static readonly HashSet<CharBossMonster> _diag = new();
     private static int _posLogs;
     private static int _logs;
+    private static int _adoptLogs;
 
     /// <summary>每帧（`BossFrameTick` 里逐个 Boss 调）。不是带瓦皮遗物的 Boss 会立刻返回。</summary>
     internal static void Tick(CharBossMonster? boss)
@@ -68,10 +69,30 @@ internal static class BossWuppy
             }
 
             var pet = CombatWuppy(relic);
+
+            // ★★ v0.2.1718（用户 2026-12-27 截图：「轰击储的瓦皮怎么跑到我这边了，而且后来储君旁边又生成了一只瓦皮」）：
+            //   **原版先召了一只、我们又召了一只**（两只都在场上：原版那只没人管 ⇒ 永远趴在储君脚边；
+            //   遗物追踪的那只是我们召的 ⇒ 被我们摆位摆走）。日志实证 12:09:01 两行
+            //   `瓦皮：宠物本身血量 0 → 60` + 两个不同的 NCreature 节点 id。
+            //   原因：我们 `SummonPet` 是异步的 ⇒ 原版 `Wuppy.BeforeCombatStart` 那一趟查
+            //   `ExistingPet` 时 `_combatWuppy` 还没写进去 ⇒ 守卫放行 ⇒ 又造一只。
+            //   现在：**场上已经有一只属于这只 Boss 的瓦皮就收编它**，绝不再召第二只。
+            if (pet == null || !pet.IsAlive)
+            {
+                var existing = FindBossWuppyInCombat(boss);
+                if (existing != null)
+                {
+                    pet = existing;
+                    if (_adoptLogs++ < 4)
+                    {
+                        Log($"瓦皮：场上已有一只属于她的瓦皮（{pet.CurrentHp}/{pet.MaxHp}）⇒ 直接收编，不再另召一只 ——{boss.Def?.Key}");
+                    }
+                }
+            }
             if (pet == null && Summoned.Add(boss))
             {
                 Invoke(relic, "SummonPet");
-                pet = CombatWuppy(relic);
+                pet = CombatWuppy(relic) ?? FindBossWuppyInCombat(boss);
                 if (pet != null) Log($"瓦皮：已按原版 SummonPet 召出（{pet.MaxHp} 血）——{boss.Def?.Key}");
             }
             if (pet == null) return;
@@ -100,6 +121,24 @@ internal static class BossWuppy
 
             var node = BossOsty.NodeFor(pet);
             Position(boss, pet, node);
+
+            // ★ v0.2.1718 兜底：万一场上还是多出一只属于她的瓦皮（别的路径造出来的），
+            //   也按同一个偏移摆好 —— 绝不能留一只趴在储君脚边（用户 2026-12-27 截图）。
+            try
+            {
+                var combat = boss.CombatState;
+                if (combat != null)
+                {
+                    foreach (var c in combat.Creatures)
+                    {
+                        if (c == null || !c.IsAlive) continue;
+                        if (ReferenceEquals(c, pet)) continue;
+                        if (!IsBossWuppy(c) || !PetBelongsTo(c, boss)) continue;
+                        Position(boss, c, BossOsty.NodeFor(c));
+                    }
+                }
+            }
+            catch { /* 纯显示 */ }
             // 节点是**下一帧之后**才建好的（v0.2.1374 日志只在第一帧打过一次 null）⇒ 先把节点找到再打诊断
             if (node != null && _diag.Add(boss))
             {
@@ -365,12 +404,70 @@ internal static class BossWuppy
                 {
                     if (c == null || !c.IsAlive) continue;
                     if (ReferenceEquals(c, boss.Creature)) continue;
-                    if (BossOsty.IsAnyOsty(c)) return c;
+                    if (!BossOsty.IsAnyOsty(c)) continue;
+                    // ★★ v0.2.1718（用户 2026-12-27：「轰击储的瓦皮怎么跑到我这边了」）：
+                    //   以前这里是「场上**任意**一只奥斯提」⇒ 玩家自己是亡灵契约师 / 带着奥斯提时，
+                    //   算出来的偏移 = 玩家的奥斯提 − 储君 ≈ **−965px** ⇒ 瓦皮被摆到玩家那边去了
+                    //   （日志实证：`瓦皮摆位：boss=(1440, 680) 瓦皮=(1095, 605) → (474.53, 580)
+                    //     （偏移 (-965.4667, -100)，照奥斯提实际偏移+两者偏移）`，然后每帧又钉回 474）。
+                    //   现在只认**属于这只 Boss 的**奥斯提；没有就退回「奥斯提同款公式」（相对她自己算）。
+                    if (!PetBelongsTo(c, boss)) continue;
+                    return c;
                 }
             }
         }
         catch { /* 忽略 */ }
         return null;
+    }
+
+    /// <summary>这只宠物是不是**这只 Boss 的**（`Creature.PetOwner` = 影子玩家）。</summary>
+    private static bool PetBelongsTo(Creature pet, CharBossMonster boss)
+    {
+        try
+        {
+            var owner = pet.PetOwner;
+            if (owner == null) return false;
+            if (ReferenceEquals(owner, boss.Shadow)) return true;
+            try
+            {
+                var oc = owner.Creature;
+                if (oc != null && ReferenceEquals(oc, boss.Creature)) return true;
+            }
+            catch { /* 拿不到就以 Shadow 判 */ }
+        }
+        catch { /* 忽略 */ }
+        return false;
+    }
+
+    /// <summary>场上**属于这只 Boss 的**瓦皮（去重用：原版可能先召了一只）。</summary>
+    private static Creature? FindBossWuppyInCombat(CharBossMonster boss)
+    {
+        try
+        {
+            var combat = boss.CombatState;
+            if (combat == null) return null;
+            foreach (var c in combat.Creatures)
+            {
+                if (c == null || !c.IsAlive) continue;
+                if (!IsBossWuppy(c)) continue;
+                if (!PetBelongsTo(c, boss)) continue;
+                return c;
+            }
+        }
+        catch { /* 忽略 */ }
+        return null;
+    }
+
+    /// <summary>★ v0.2.1718：这次战斗里我们是否已经为她召过 / 收编过瓦皮（给原版重复召唤守卫用）。</summary>
+    internal static bool AlreadyHandled(CharBossMonster? boss)
+    {
+        try
+        {
+            if (boss == null) return false;
+            if (Summoned.Contains(boss)) return true;
+            return FindBossWuppyInCombat(boss) != null;
+        }
+        catch { return false; }
     }
 
     private static void SetMember(Type t, object obj, string name, object value)

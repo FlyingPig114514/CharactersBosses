@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -140,10 +140,16 @@ public static class WuppyNoDuplicateSummonPatch
         try
         {
             if (__instance?.Owner?.Creature?.Monster is not CharBossMonster) return true;   // 真玩家：照原版
-            if (Core.BossWuppy.ExistingPet(__instance) == null) return true;               // 还没召：让原版召
+            // ★★ v0.2.1718：除了「遗物已经追着那只」，只要**我们已经为她召过 / 场上已有属于她的瓦皮**
+            //   也一律跳过。原版这条钩子和我们的 `BossWuppy.Tick` 谁先跑不确定，而我们的 `SummonPet`
+            //   是异步的 ⇒ 以前这一刻 `_combatWuppy` 还没写进去，守卫放行 ⇒ **场上出现两只瓦皮**
+            //   （用户 2026-12-27：「后来储君旁边又生成了一只瓦皮」）。
+            bool tracked = Core.BossWuppy.ExistingPet(__instance) != null;
+            if (!tracked && !Core.BossWuppy.AlreadyHandled(__instance?.Owner?.Creature?.Monster as CharBossMonster))
+                return true;                                                              // 还没召：让原版召
             __result = Task.CompletedTask;
-            Logger.Log("[CharBoss] 瓦皮：她这只已经在场 ⇒ 跳过原版「战斗开始」的重复召唤" +
-                       "（否则 AddCreature 抛「已在这场战斗里」并反复重放 ⇒ 卡死）");
+            Logger.Log("[CharBoss] 瓦皮：她这只已经在场（" + (tracked ? "遗物已追踪" : "场上已有她的瓦皮 / 我们已召过") +
+                       "）⇒ 跳过原版「战斗开始」的召唤（否则场上会出现两只，或 AddCreature 抛「已在这场战斗里」卡死）");
             return false;
         }
         catch (Exception e)

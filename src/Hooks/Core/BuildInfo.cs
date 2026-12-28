@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1717 / 2026-12-27：多人降频**不碰状态**（用户问「会导致不同步吗？」）—— 把唯一会真改状态的那条 `ApplyPendingSwitchReplan`（红蓝观 12 回合起换手/重排 `Plan`）**移出**降频闸门、照旧每帧检查（没待处理时只是一次 bool）；留在闸门里的 5 条指纹都只重画意图数字/面板（`RefreshPlannedIntents` + `BossHandUi.RefreshForce`），图标对账只收节点、骨架符号缓存是纯表现";
+    public const string Tag = "v0.2.1718 / 2026-12-27：轰击储的瓦皮两处修好 —— ①**跑到玩家那边**：`BossWuppy.FindOstyPet` 以前拿「场上任意一只奥斯提」算偏移（玩家自己是亡灵契约师/带奥斯提时偏移算成 −965px，日志实证每帧把瓦皮钉在 474）；现在只认**属于这只 Boss 的**奥斯提（PetOwner = 影子玩家），没有就退回相对 BOSS 的公式。②**多出一只**：原版 `Wuppy.BeforeCombatStart` 与我们的 `SummonPet` 都会造（我们的召唤是异步的 ⇒ 守卫那一瞬 `_combatWuppy` 还没写）；现在场上已有属于她的瓦皮就**收编**、守卫也认「已召过」，并且兜底把多出来的那只一起摆到同一偏移";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
