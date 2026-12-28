@@ -122,7 +122,13 @@ public static class OstyTouchOfOrobasNoPickupPatch
         }
     }
 }
-#if !STS2_111
+// ★★★ v0.2.1719（用户 2026-12-27：「他现在有 2 只位置重叠的瓦皮」）——
+//   这一块原来写的是 `#if !STS2_111`，可 **113/115 的构建也定义了 `STS2_111`**
+//   （csproj：`STS2_111;STS2_113[;STS2_115]`）⇒ 条件恒假 ⇒
+//   `WuppyNoDuplicateSummonPatch` **三份实现里一个字节都没编译进去**（实测 dll 里搜不到这个类名）
+//   ⇒ 原版 `Wuppy.BeforeCombatStart` 照旧召一只、我们又召一只 ⇒ 场上两只瓦皮。
+//   `Wuppy` 这个遗物类型只有 0.113+ 的 sts2 才有（`.refs\sts2_111.dll` 里没有）⇒ 条件改成 `STS2_113`。
+#if STS2_113
 /// <summary>
 /// ★★ v0.2.1476（玩家反馈 + 日志实证：「**进入轰击储战斗会卡死**」）：
 ///   <c>Wuppy.BeforeCombatStart → SummonPet → PlayerCmd.AddPet → CombatState.AddCreature</c> 抛

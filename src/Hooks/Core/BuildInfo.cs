@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1718 / 2026-12-27：轰击储的瓦皮两处修好 —— ①**跑到玩家那边**：`BossWuppy.FindOstyPet` 以前拿「场上任意一只奥斯提」算偏移（玩家自己是亡灵契约师/带奥斯提时偏移算成 −965px，日志实证每帧把瓦皮钉在 474）；现在只认**属于这只 Boss 的**奥斯提（PetOwner = 影子玩家），没有就退回相对 BOSS 的公式。②**多出一只**：原版 `Wuppy.BeforeCombatStart` 与我们的 `SummonPet` 都会造（我们的召唤是异步的 ⇒ 守卫那一瞬 `_combatWuppy` 还没写）；现在场上已有属于她的瓦皮就**收编**、守卫也认「已召过」，并且兜底把多出来的那只一起摆到同一偏移";
+    public const string Tag = "v0.2.1719 / 2026-12-27：瓦皮还是两只（用户截图「2 只位置重叠的瓦皮」）—— 上一版加的「跳过原版重复召唤」守卫 **从没编译进去**：那个文件包在 `#if !STS2_111` 里，而 113/115 的构建也定义 `STS2_111`（csproj：STS2_111;STS2_113[;STS2_115]）⇒ 条件恒假，三份 dll 里都搜不到 `WuppyNoDuplicateSummonPatch`（`Wuppy` 这个遗物只有 0.113+ 才有，`.refs/sts2_111.dll` 里没有）⇒ 条件改成 `#if STS2_113`，守卫现在真的挂上：她那只已在场 / 我们已召过 ⇒ 原版 `Wuppy.BeforeCombatStart` 跳过";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
