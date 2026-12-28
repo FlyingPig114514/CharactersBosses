@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1721 / 2026-12-27：愚者（塔罗愚）Boss 战背景 = 墨影幻灵作者给的「愚者《天地为弦》/ 微风花海」动态场景（Vantom-Fool-Meadow.zip，已打进 PCK 的 res://CharacterBosses/vantom_fool/）—— 与另外五个角色的动态背景不同：它是叠加式（FoolRoom.gd = ColorRect + 着色器，把 seed_theater.png 舞台 + SubViewport 实时花海合成），挂在 NCombatRoom 上、原版背景之上生物之下、原版背景不藏；她每打一张牌 play_voice(攻击=哇/技能=啾/能力=叽)、她的回合结束 wilt_flowers、开打 0.5 秒后 open_domain(她的横向位置比例, 0.50, 入场 2.45 秒)";
+    public const string Tag = "v0.2.1722 / 2026-12-27：愚者花海**铺满整屏**（用户截图「这为啥没铺满？」）—— 花海原本只有房间那 1920×1080，窗口 16:10 时四周的房间外黑边露出来；`FoolMeadow.FitToScreen` 把矩形按视口整块经**父节点全局变换求逆**反算（实测 pos=(-240,-110) size=(2400,1350) ⇒ 全局 0,0 起、覆盖整个视口），并挂 `Viewport.SizeChanged` 跟着窗口尺寸重算";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

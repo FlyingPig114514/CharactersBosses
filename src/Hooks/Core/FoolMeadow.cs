@@ -132,6 +132,18 @@ internal static class FoolMeadow
                 }
             }
             catch { /* 摆不到那个位置也不致命 */ }
+            // ★★★ v0.2.1722（用户 2026-12-27 截图：「这为啥没铺满？」）：
+            //   房间只有 **1920×1080**，窗口是 16:10（2560×1600）⇒ 四周留出黑边（那是原版背景的
+            //   「房间外」区域），而花海是挂在 `CombatSceneContainer` 里的 ⇒ 只跟着房间的 1920×1080，
+            //   于是黑边露出来了。**铺满的做法**：把我们的矩形按「视口整块」反算到父节点坐标系
+            //   （`GetViewportRect()` 经父节点的全局变换求逆），并跟着窗口尺寸变化重算。
+            FitToScreen(node);
+            try
+            {
+                var vp = node.GetViewport();
+                if (vp != null) vp.SizeChanged += () => { try { FitToScreen(node); } catch { /* 忽略 */ } };
+            }
+            catch { /* 忽略 */ }
             _field = node;
 
             var tree = Engine.GetMainLoop() as SceneTree;
@@ -145,6 +157,7 @@ internal static class FoolMeadow
                     if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree()) return;
                     if (!GodotObject.IsInstanceValid(room)) return;
                     var origin = OriginOf(room);
+                    FitToScreen(node);
                     node.Call("open_domain", origin, false);
                     if (_logs++ < 6)
                     {
@@ -260,6 +273,45 @@ internal static class FoolMeadow
         }
         catch { /* 纯诊断 */ }
     }
+
+    /// <summary>
+    /// ★ v0.2.1722：把花海矩形撑到**整个视口**（不只是房间里那 1920×1080）。
+    ///
+    /// 为什么需要：房间是 1920×1080，窗口往往是 16:10 ⇒ 房间四周有「房间外」的黑边（原版背景在那里），
+    /// 而花海是 `CombatSceneContainer` 的子节点 ⇒ 尺寸跟着房间走 ⇒ 黑边露出来（用户截图）。
+    /// 算法：把视口矩形的两个角经**父节点的全局变换求逆**换算到父节点坐标系，直接写 Position/Size
+    /// （锚点全清零，免得布局把那两个值又改回去）。任何一步拿不到就保持原样（不会更差）。
+    /// </summary>
+    private static void FitToScreen(Control node)
+    {
+        try
+        {
+            if (node == null || !GodotObject.IsInstanceValid(node) || !node.IsInsideTree()) return;
+            var parent = node.GetParent() as Control;
+            if (parent == null) return;
+            var vp = node.GetViewportRect().Size;
+            if (vp.X < 8f || vp.Y < 8f) return;
+
+            var inv = parent.GetGlobalTransform().AffineInverse();
+            var a = inv * Vector2.Zero;
+            var b = inv * vp;
+            var pos = new Vector2(Mathf.Min(a.X, b.X), Mathf.Min(a.Y, b.Y));
+            var size = new Vector2(Mathf.Abs(b.X - a.X), Mathf.Abs(b.Y - a.Y));
+            if (size.X < 8f || size.Y < 8f) return;
+
+            node.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+            node.Position = pos;
+            node.Size = size;
+            if (_fitLogs++ < 4)
+            {
+                Logger.Log($"[CharBoss] 愚者花海：铺满视口 — 视口 {vp.X:0}×{vp.Y:0} ⇒ " +
+                           $"父({parent.Name}) 局部 pos={pos} size={size}");
+            }
+        }
+        catch { /* 纯表现 */ }
+    }
+
+    private static int _fitLogs;
 
     /// <summary>原版背景所在的**顶层**子节点在房间里的下标（背景可能挂在 `%BgContainer` 里面）。</summary>
     private static int TopLevelIndexOf(Node room, Node? background)

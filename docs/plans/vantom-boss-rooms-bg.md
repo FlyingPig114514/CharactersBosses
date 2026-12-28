@@ -120,7 +120,12 @@ encounter id 用反射从 `NCombatRoom._visuals.Encounter.Id.Entry` 取（取不
    同级 z 之间按**树序**排 ⇒ 挂在房间上必然排在它后面。
    正解：**把节点挂进 `CombatSceneContainer`、插在 `BgContainer` 的紧后面**
    （日志：`BgContainer / CharacterBossesFoolMeadow / BackCombatVfxContainer / AllyContainer / EnemyContainer`，全部 −10）。
-2. **截图别用非 DPI 感知的 `GetWindowRect`**：本机窗口物理尺寸 2562×1600，非 DPI 感知的
+2. **花海没铺满（用户截图：「这为啥没铺满？」）**：房间只有 **1920×1080**，窗口是 16:10（2560×1600）
+   ⇒ 房间四周有一圈「房间外」的原版背景（黑边），而花海是 `CombatSceneContainer` 的子节点
+   ⇒ 尺寸只跟 1920×1080 ⇒ 黑边露出来。修法（v0.2.1722）：`FoolMeadow.FitToScreen` 把**视口整块**
+   经「父节点全局变换求逆」反算到父节点坐标系再写 `Position/Size`（实测 `pos=(-240,-110)
+   size=(2400,1350)` ⇒ 全局正好从 `(0,0)` 起、覆盖整个视口），并挂 `Viewport.SizeChanged` 跟着窗口尺寸重算。
+3. **截图别用非 DPI 感知的 `GetWindowRect`**：本机窗口物理尺寸 2562×1600，非 DPI 感知的
    PowerShell 报 1708×1067 ⇒ `PrintWindow` 只截到左上角一块，**看起来就像「Boss 不见了」**
    （实测「矩形」诊断里愚者节点明明 `可见@(1440, 680)`）。现在统一用 `.tmp\shot-dpi.ps1`（先 `SetProcessDPIAware()`）。
 
