@@ -2977,6 +2977,11 @@ public abstract partial class CharBossMonster : MonsterModel
                 //   跟 2 代自己的 `NGrandFinaleVfx` 同时开始飘。其它牌/其它 Boss 内部先比 entry ⇒ 零开销。
                 try { Core.SlyPetalVfx.Play(this, playingEntry); }
                 catch { /* 纯表现，绝不影响出牌 */ }
+                // ★ v0.2.1721（合作方给的愚者 Boss 战背景「天地为弦 / 微风花海」）：
+                //   她每打出一张牌就让花海开一朵（攻击=哇 / 技能=啾 / 能力=叽）。
+                //   只有愚者 Boss 战、且花海真的挂上了才做事（内部先比 Def.Key 前缀）。
+                try { Core.FoolMeadow.OnBossCardPlayed(this, play.Card); }
+                catch { /* 纯表现，绝不影响出牌 */ }
             }
             catch { /* 忽略 */ }
 

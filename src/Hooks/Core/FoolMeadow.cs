@@ -1,0 +1,401 @@
+using System;
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using CharacterBosses.Monsters;
+
+namespace CharacterBosses.Core;
+
+/// <summary>
+/// ★★★ v0.2.1721（用户 2026-12-27：「Vantom-Fool-Meadow.zip 墨影幻灵作者给的愚者 boss 的 boss 战背景，加上」）：
+/// **愚者 Boss 战背景** = 合作方（墨影幻灵 / Vantom）给的「愚者《天地为弦》/ 微风花海」动态场景。
+/// 素材由他们提供（`Vantom-Fool-Meadow.zip`），工程已打进 PCK 的 `res://CharacterBosses/vantom_fool/`
+/// （转换脚本：`.tmp\prep-vantom-fool.py`）。
+///
+/// 与另外五个角色那套（`domain_background.gd`）**不是同一个机制**，两点不同：
+///   <item>① 它是 `FoolRoom.gd`（`extends ColorRect`）+ 自己的着色器：把 `seed_theater.png` 那张舞台画
+///     和 SubViewport 里实时画的花海合成出来 ⇒ **不 reparent 原版背景**，节点是**叠加**上去的；</item>
+///   <item>② 挂法按他们 README：**原背景之上、角色与 UI 之下** ⇒ 挂 `NCombatRoom` 上、`MoveChild` 到
+///     原版背景那一层的**后面一位**；原版背景**不藏**（入场那 2.45 秒花海会一点点把它盖住）。</item>
+///
+/// 他们定的接口：`open_domain(origin, instant)` / `set_origin(p)` / `play_voice(0|1|2)` /
+/// `wilt_flowers()` / `close_domain()`。我们的用法：
+///   · 开打 0.5 秒后 `open_domain(愚者的横向位置比例, 0.50, false)`（`false` = 播 2.45 秒入场）；
+///   · 她**每打出一张牌** ⇒ `play_voice(...)`：攻击牌 = 哇(0/玫红)、技能牌 = 啾(1/青蓝)、能力牌 = 叽(2/明黄)；
+///   · **她的回合结束** ⇒ `wilt_flowers()`（花散、草坡留着，下回合又能开新的）；
+///   · 房间没了随父节点释放（他们也是这么设计的）。
+/// </summary>
+internal static class FoolMeadow
+{
+    /// <summary>场景入口脚本（PCK 里）。</summary>
+    internal const string ScriptPath = "res://CharacterBosses/vantom_fool/FoolRoom.gd";
+
+    /// <summary>我们挂上去的节点名（重进同一间房时按它清旧的）。</summary>
+    internal const string NodeName = "CharacterBossesFoolMeadow";
+
+    /// <summary>愚者那套默认的落点（他们 README 的示例值：右侧、视口中线）。找不到 Boss 节点时用这个。</summary>
+    private static readonly Vector2 DefaultOrigin = new(0.72f, 0.50f);
+
+    private static Control? _field;
+    private static int _logs;
+    private static bool _cardLogs;
+
+    /// <summary>这一场的遭遇是不是愚者（`FOOL_` 前缀：塔罗愚 `FOOL_TAROT_BOSS_ENCOUNTER`）。</summary>
+    internal static bool IsFoolEntry(string? entry)
+        => !string.IsNullOrEmpty(entry) && entry!.StartsWith("FOOL_", StringComparison.Ordinal);
+
+    private static void Log(string message)
+    {
+        try { Logger.Log("[CharBoss] 愚者花海： " + message); } catch { /* 忽略 */ }
+    }
+
+    /// <summary>
+    /// 把她那套花海挂上去（`BossRoomBackgroundPatch` 在 `SetUpBackground` 之后调）。
+    /// 失败返回 false ⇒ 调用方保持原版背景。
+    /// </summary>
+    internal static bool TryOpen(NCombatRoom room, string entry)
+    {
+        try
+        {
+            if (room == null || !GodotObject.IsInstanceValid(room)) return false;
+            if (!Godot.FileAccess.FileExists(ScriptPath))
+            {
+                if (_logs++ < 6) Log($"{ScriptPath} 不在 PCK 里 ⇒ 保持原版背景");
+                return false;
+            }
+
+            // 清掉上一次的（同一间房重进 / 重复 SetUpBackground）
+            try
+            {
+                foreach (var child in room.GetChildren())
+                {
+                    if (child is Node n && string.Equals(n.Name?.ToString(), NodeName, StringComparison.Ordinal))
+                    {
+                        room.RemoveChild(n);
+                        n.QueueFree();
+                    }
+                }
+            }
+            catch { /* 忽略 */ }
+            _field = null;
+
+            var res = ResourceLoader.Load(ScriptPath);
+            if (res == null)
+            {
+                if (_logs++ < 6) Log($"{ScriptPath} 加载不到（GDScript 不可用？）⇒ 保持原版背景");
+                return false;
+            }
+            GodotObject? made = null;
+            if (res is GDScript gd)
+            {
+                try { made = gd.New().AsGodotObject(); } catch { made = null; }
+            }
+            if (made == null)
+            {
+                try { made = res.Call("new").AsGodotObject(); } catch { made = null; }
+            }
+            var node = made as Control;
+            if (node == null)
+            {
+                if (_logs++ < 6) Log("脚本 new 出来不是 Control ⇒ 保持原版背景");
+                return false;
+            }
+
+            node.Name = NodeName;
+            room.AddChild(node);
+            try { node.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); } catch { /* 忽略 */ }
+            // ★★★ v0.2.1722（实机两轮截图：**花海把整屏盖住，愚者和玩家都不见了**）：
+            //   房间顶层子节点查出来是 `CombatSceneContainer=-10 / 我们=-10 / CombatVfxContainer=-9 /
+            //   CombatUi=0 …` —— **原版背景和生物容器都在 `CombatSceneContainer` 里面**，
+            //   而同级 z 之间按**树序**画 ⇒ 我们挂在房间上、排在它后面 ⇒ 照样盖住生物。
+            //   正解：**也挂进 `CombatSceneContainer`**，插在「原版背景那一层」的紧后面
+            //   （同 z、树序在背景之后、生物之前 = 原版背景之上、生物之下）。
+            try
+            {
+                var scene = room.FindChild("CombatSceneContainer", true, false) as Control;
+                if (scene != null && GodotObject.IsInstanceValid(scene))
+                {
+                    room.RemoveChild(node);
+                    scene.AddChild(node);
+                    node.ZAsRelative = true;
+                    node.ZIndex = 0;
+                    int idx = TopLevelIndexOf(scene, room.Background);
+                    int want = idx >= 0 ? Math.Min(idx + 1, scene.GetChildCount() - 1) : 0;
+                    if (want >= 0) scene.MoveChild(node, want);
+                }
+                else
+                {
+                    // 兜底（没找到那个容器）：留在房间上，压到生物容器那一档
+                    node.ZAsRelative = false;
+                    node.ZIndex = -10;
+                }
+            }
+            catch { /* 摆不到那个位置也不致命 */ }
+            _field = node;
+
+            var tree = Engine.GetMainLoop() as SceneTree;
+            if (tree == null) return true;
+            // 0.5 s 后再开：那一刻 Boss 的 NCreature 才建好（拿她的位置当花海中心）
+            var timer = tree.CreateTimer(0.5);
+            timer.Timeout += () =>
+            {
+                try
+                {
+                    if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree()) return;
+                    if (!GodotObject.IsInstanceValid(room)) return;
+                    var origin = OriginOf(room);
+                    node.Call("open_domain", origin, false);
+                    if (_logs++ < 6)
+                    {
+                        Log($"{entry} ⇒ 挂上「愚者《天地为弦》/ 微风花海」（落点 {origin}；" +
+                            $"原版背景之上、生物之下：房间第 {node.GetIndex()} 个子节点；入场 2.45 秒）");
+                    }
+                    LogLayers(room, node);
+                    // 1.6 s 后把「实际排好的矩形 + 敌方容器里的生物」再打一行（入场 2.45 s 之后）
+                    try
+                    {
+                        var t2 = (Engine.GetMainLoop() as SceneTree)?.CreateTimer(1.6);
+                        if (t2 != null)
+                        {
+                            t2.Timeout += () =>
+                            {
+                                try
+                                {
+                                    if (!GodotObject.IsInstanceValid(node)) return;
+                                    LogRects(room, node);
+                                }
+                                catch { /* 纯诊断 */ }
+                            };
+                        }
+                    }
+                    catch { /* 纯诊断 */ }
+                }
+                catch (Exception e)
+                {
+                    if (_logs++ < 6) Log("open_domain 失败（保持原版背景）: " + e.Message);
+                }
+            };
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log("安装失败（保持原版背景）: " + e.Message);
+            return false;
+        }
+    }
+
+    /// <summary>画布上的「有效 z」（沿父链累加相对 z，遇到 `ZAsRelative = false` 就停）。</summary>
+    private static int EffectiveZ(CanvasItem? item)
+    {
+        int z = 0;
+        Node? n = item;
+        int guard = 0;
+        while (n is CanvasItem ci && guard++ < 64)
+        {
+            z += ci.ZIndex;
+            if (!ci.ZAsRelative) break;
+            n = ci.GetParent();
+        }
+        return z;
+    }
+
+    /// <summary>排障：把「谁在谁上面」打一行（第一次实机就是靠它发现 z 问题的）。</summary>
+    private static void LogLayers(NCombatRoom room, Control node)
+    {
+        try
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"[CharBoss] 愚者花海：层次 — 我们 在「{node.GetParent()?.Name}」第 {node.GetIndex()} 位 " +
+                      $"z={node.ZIndex}{(node.ZAsRelative ? "相" : "绝")}(有效 {EffectiveZ(node)})；");
+            string List(Node? parent, string label, int max)
+            {
+                if (parent == null) return label + "=<无>；";
+                var t = new System.Text.StringBuilder(label + ": ");
+                int n = 0;
+                foreach (var child in parent.GetChildren())
+                {
+                    if (n++ >= max) { t.Append(" …"); break; }
+                    var ci = child as CanvasItem;
+                    t.Append(child.Name).Append('=').Append(ci == null ? "?" : $"{EffectiveZ(ci)}").Append("  ");
+                }
+                return t.ToString();
+            }
+            sb.Append(List(room, "房间顶层", 10));
+            sb.Append('｜').Append(List(room.FindChild("CombatSceneContainer", true, false), "CombatSceneContainer 内", 10));
+            Logger.Log(sb.ToString().TrimEnd());
+        }
+        catch { /* 纯诊断 */ }
+    }
+
+    /// <summary>排障：我们节点的实际矩形 + 生物容器里的孩子（第一次实机就是靠它看「人怎么不见了」）。</summary>
+    private static void LogRects(NCombatRoom room, Control node)
+    {
+        try
+        {
+            var parent = node.GetParent() as Control;
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"[CharBoss] 愚者花海：矩形 — 我们 pos={node.Position} size={node.Size} " +
+                      $"global={node.GlobalPosition} 锚={node.AnchorLeft:0.##}/{node.AnchorTop:0.##}/" +
+                      $"{node.AnchorRight:0.##}/{node.AnchorBottom:0.##} 可见={node.Visible} " +
+                      $"父={(parent == null ? "?" : parent.Name.ToString())}" +
+                      $"{(parent == null ? "" : $" pos={parent.Position} size={parent.Size} global={parent.GlobalPosition}")}");
+            foreach (var cname in new[] { "AllyContainer", "EnemyContainer" })
+            {
+                var box = room.FindChild(cname, true, false) as Control;
+                if (box == null) { sb.Append($"｜{cname}=<无>"); continue; }
+                int n = 0;
+                var inner = new System.Text.StringBuilder();
+                foreach (var ch in box.GetChildren())
+                {
+                    if (n++ >= 6) { inner.Append(" …"); break; }
+                    var cv = ch as CanvasItem;
+                    var c2 = ch as Control;
+                    inner.Append(ch.Name).Append(cv == null ? "?" : (cv.Visible ? "可见" : "隐"))
+                         .Append(c2 == null ? "" : $"@{c2.GlobalPosition}").Append("  ");
+                }
+                sb.Append($"｜{cname} pos={box.Position} size={box.Size} global={box.GlobalPosition} 孩子[{inner}]");
+            }
+            Logger.Log(sb.ToString());
+        }
+        catch { /* 纯诊断 */ }
+    }
+
+    /// <summary>原版背景所在的**顶层**子节点在房间里的下标（背景可能挂在 `%BgContainer` 里面）。</summary>
+    private static int TopLevelIndexOf(Node room, Node? background)
+    {
+        try
+        {
+            var n = background;
+            int guard = 0;
+            while (n != null && guard++ < 16)
+            {
+                var p = n.GetParent();
+                if (p == null || ReferenceEquals(p, room)) break;
+                n = p;
+            }
+            if (n == null || !ReferenceEquals(n.GetParent(), room)) return -1;
+            return n.GetIndex();
+        }
+        catch { return -1; }
+    }
+
+    /// <summary>愚者（主 Boss）在视口里的位置比例（左上 (0,0)、右下 (1,1)）。拿不到就用默认值。</summary>
+    private static Vector2 OriginOf(NCombatRoom room)
+    {
+        try
+        {
+            var combat = CombatManager.Instance?.DebugOnlyGetState();
+            if (combat != null)
+            {
+                MegaCrit.Sts2.Core.Entities.Creatures.Creature? pick = null;
+                foreach (var c in combat.Creatures)
+                {
+                    if (c?.Monster is not CharBossMonster bm) continue;
+                    if (!IsFoolKey(bm.Def?.Key)) continue;
+                    pick = c;
+                    if (bm.IsMainBossOfFight) break;
+                }
+                if (pick != null)
+                {
+                    var cn = room.GetCreatureNode(pick);
+                    if (cn != null && GodotObject.IsInstanceValid(cn))
+                    {
+                        var sz = room.Size;
+                        if (sz.X > 1f && sz.Y > 1f)
+                        {
+                            var p = cn.GlobalPosition;
+                            float x = Mathf.Clamp(p.X / sz.X, 0.05f, 0.95f);
+                            return new Vector2(x, DefaultOrigin.Y);
+                        }
+                    }
+                }
+            }
+        }
+        catch { /* 拿不到就用默认 */ }
+        return DefaultOrigin;
+    }
+
+    private static bool IsFoolKey(string? key)
+        => !string.IsNullOrEmpty(key) && key!.StartsWith("FOOL_", StringComparison.Ordinal);
+
+    /// <summary>
+    /// 她打出一张牌 ⇒ 让花海开一朵对应颜色的花。
+    /// 映射（我们定的，好看优先）：**攻击 = 哇(0/玫红)、技能 = 啾(1/青蓝)、能力 = 叽(2/明黄)**。
+    /// </summary>
+    internal static void OnBossCardPlayed(CharBossMonster? boss, MegaCrit.Sts2.Core.Models.CardModel? card)
+    {
+        try
+        {
+            var field = _field;
+            if (field == null || !GodotObject.IsInstanceValid(field) || !field.IsInsideTree()) return;
+            if (!IsFoolKey(boss?.Def?.Key)) return;
+            if (card == null) return;
+
+            int voice = 0;
+            try
+            {
+                var t = card.Type;
+                if (t == MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack) voice = 0;
+                else if (t == MegaCrit.Sts2.Core.Entities.Cards.CardType.Skill) voice = 1;
+                else if (t == MegaCrit.Sts2.Core.Entities.Cards.CardType.Power) voice = 2;
+                else return;                       // 状态 / 诅咒 / 任务：不开花
+            }
+            catch { return; }
+
+            field.Call("play_voice", voice);
+            if (!_cardLogs)
+            {
+                _cardLogs = true;
+                Log($"第一朵花：{SafeEntry(card)}（{card.Type}）⇒ play_voice({voice})");
+            }
+        }
+        catch { /* 纯表现 */ }
+    }
+
+    private static string SafeEntry(MegaCrit.Sts2.Core.Models.CardModel? card)
+    {
+        try { return card?.Id.Entry ?? "?"; } catch { return "?"; }
+    }
+
+    /// <summary>她的回合结束 ⇒ 花散（草坡留着）。</summary>
+    internal static void Wilt()
+    {
+        try
+        {
+            var field = _field;
+            if (field == null || !GodotObject.IsInstanceValid(field) || !field.IsInsideTree()) return;
+            field.Call("wilt_flowers");
+        }
+        catch { /* 纯表现 */ }
+    }
+
+    /// <summary>战斗结束 / 换房间：让花海退场（1.78 秒后自己隐藏）。</summary>
+    internal static void Close()
+    {
+        try
+        {
+            var field = _field;
+            _field = null;
+            if (field == null || !GodotObject.IsInstanceValid(field)) return;
+            field.Call("close_domain");
+        }
+        catch { /* 纯表现 */ }
+    }
+}
+
+/// <summary>她的回合结束 ⇒ 花谢（`Hook.AfterSideTurnEnd`，敌方那一侧结束时）。</summary>
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Hooks.Hook), "AfterSideTurnEnd")]
+internal static class FoolMeadowTurnEndPatch
+{
+    [HarmonyPostfix]
+    private static void Postfix(ICombatState? combatState, CombatSide side)
+    {
+        try
+        {
+            if (side != CombatSide.Enemy) return;
+            Core.FoolMeadow.Wilt();
+        }
+        catch { /* 纯表现 */ }
+    }
+}

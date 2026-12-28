@@ -80,3 +80,59 @@ encounter id 用反射从 `NCombatRoom._visuals.Encounter.Id.Entry` 取（取不
 - 目前是**我们自己抄**一份资源进 PCK，不是运行期读他们模组（避免依赖顺序 / 版本漂移）。
   若以后要「跟着他们更新」，得改成运行期从 `res://VantomBossRooms/` 取。
 - 他们 README 说「目标模组的实际接入尚未测试」，我们现在**测通了**，可以回话。
+
+---
+
+## 7. 愚者《天地为弦》/ 微风花海（v0.2.1721，2026-12-27）
+
+> 用户：「`Vantom-Fool-Meadow.zip` 墨影幻灵作者给的愚者 boss 的 boss 战背景，加上」。
+> 素材在仓库根的 `Vantom-Fool-Meadow.zip`（**未入 git**，`*.zip` 被 ignore）。
+> 解出来的源在 `.tmp\Vantom-Fool-Meadow-src\`（`.tmp` 也不入 git）。
+
+**和 §1~§3 那五套不是同一个机制**（别按老经验改）：
+
+| | 五角色（burn/silent/stars/data/grimoire） | 愚者（花海） |
+|---|---|---|
+| 入口 | `domain_background.gd`（`extends Node2D`） | `FoolRoom.gd`（**`extends ColorRect`**） |
+| 原版背景 | 被 reparent 进它的 SubViewport 合成 | **不动原版背景**，自己是**叠加层** |
+| 接口 | `open_domain(bg, creature, effect, instant)` | `open_domain(origin, instant)` / `set_origin` / `play_voice(0..2)` / `wilt_flowers` / `close_domain` |
+| 挂点 | `NCombatRoom` 上（z=−4096 绝对） | **`CombatSceneContainer` 里、`BgContainer` 紧后面** |
+
+**接入点（`src/Hooks/Core/FoolMeadow.cs`）**：
+
+1. `BossRoomBackgroundPatch.Apply` 里**先判 `FOOL_` 前缀**（`FOOL_TAROT_BOSS_ENCOUNTER` = 塔罗愚）⇒ `FoolMeadow.TryOpen`；
+   成功就结束，失败再走原来的 `Table`（愚者不在表里 ⇒ 最终保持原版背景）。
+2. 资源：`.tmp\prep-vantom-fool.py` 把 `Godot/FoolMeadow/*`（`.gd` / `.gdshader` / `.png`，丢 `.import`/`.uid`）
+   搬进 `tools\art\vantom_fool\`，`res://FoolMeadow/` → `res://CharacterBosses/vantom_fool/`，
+   `preload(*.png)` → 运行期 `_tex()`、`preload(*.gdshader)` → `load()`（PCK 里没有 `.import`/`.ctex`）。
+   `tools\art\pck_extras.txt` 追加 7 行（PCK 额外文件从 257 → **264**）。
+3. 时序：`SetUpBackground` 后 0.5 s 才 `open_domain(她的横向位置比例, 0.50, false)`
+   （`false` = 播 **2.45 s 入场**；那一刻 Boss 的 `NCreature` 才建好，拿她的位置当花海中心）。
+4. 事件：**她每打出一张牌**（`CharBossMonster.PlayOne` 里与 `SlyBgm` / `SlyPetalVfx` 同一处调）
+   ⇒ `play_voice(...)`：**攻击 = 哇(0/玫红)、技能 = 啾(1/青蓝)、能力 = 叽(2/明黄)**；
+   **她的回合结束**（`Hook.AfterSideTurnEnd` 后缀、`side == Enemy`）⇒ `wilt_flowers()`（花散、草坡留着）。
+
+**踩过的两个坑（都是实机截图发现的）**：
+
+1. **花海把整屏盖住了 —— 愚者和玩家都不见了**：一开始把节点挂在 `NCombatRoom` 上（z=0），
+   而生物容器 `AllyContainer / EnemyContainer` 的**有效 z 是 −10** ⇒ 我们画在它们**上面**。
+   把 z 也压到 −10 也没用 —— 日志打出来才发现**原版背景与生物容器都在 `CombatSceneContainer` 里**，
+   同级 z 之间按**树序**排 ⇒ 挂在房间上必然排在它后面。
+   正解：**把节点挂进 `CombatSceneContainer`、插在 `BgContainer` 的紧后面**
+   （日志：`BgContainer / CharacterBossesFoolMeadow / BackCombatVfxContainer / AllyContainer / EnemyContainer`，全部 −10）。
+2. **截图别用非 DPI 感知的 `GetWindowRect`**：本机窗口物理尺寸 2562×1600，非 DPI 感知的
+   PowerShell 报 1708×1067 ⇒ `PrintWindow` 只截到左上角一块，**看起来就像「Boss 不见了」**
+   （实测「矩形」诊断里愚者节点明明 `可见@(1440, 680)`）。现在统一用 `.tmp\shot-dpi.ps1`（先 `SetProcessDPIAware()`）。
+
+**实机验收（2026-12-27）**：`fight FOOL_TAROT_BOSS_ENCOUNTER` 打了一场，日志：
+
+```
+[CharBoss] 愚者花海： FOOL_TAROT ⇒ 挂上「愚者《天地为弦》/ 微风花海」（落点 (0.75, 0.5)；第 1 个子节点；入场 2.45 秒）
+[CharBoss] 愚者花海：层次 — 我们 在「CombatSceneContainer」第 1 位 z=0相(有效 -10)；… BgContainer / 我们 / Ally / Enemy
+[CharBoss] 愚者花海：矩形 — 我们 pos=(0,0) size=(1920,1080) 锚=0/0/1/1 可见=True｜EnemyContainer 孩子[Creature可见@(1440,680)]
+[CharBoss] 愚者花海： 第一朵花：MYTHIC_FORM（Power）⇒ play_voice(2)
+```
+
+`godot.log` 无任何脚本/着色器错误；截图 `.tmp\shots\fool_meadow_flowers.png`（花海 + 愚者 + 玩家 + 手牌都在）。
+离屏脚本自检也做过（`.tmp\foolcheck\`：`--check-only` 三份 `.gd` 全过；`FoolRoom` 实例化 →
+`open_domain / play_voice×3 / wilt_flowers / close_domain` 全部无错）。

@@ -494,6 +494,12 @@ internal static class BossRoomBackgroundPatch
         }
         catch { /* 取不到就按主 Boss（上面那条） */ }
 
+        // ★★★ v0.2.1721（用户 2026-12-27：「Vantom-Fool-Meadow.zip 墨影幻灵作者给的愚者 boss 的 boss 战背景，加上」）：
+        //   **愚者**走的是另一套（合作方单独给的「天地为弦 / 微风花海」`FoolRoom.gd`）——
+        //   它**叠加**在原版背景之上（不藏原版背景、不 reparent），接口也不同，见 Core/FoolMeadow.cs。
+        //   这里先判它：成功就到此为止，失败再往下走（愚者不在 `Table` 里 ⇒ 最终保持原版背景）。
+        if (Core.FoolMeadow.IsFoolEntry(entry) && Core.FoolMeadow.TryOpen(room, entry)) return;
+
         string? res = null;
         string? label = null;
         string? effect = null;
