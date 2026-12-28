@@ -110,16 +110,22 @@ public static class BossVisuals
             TrySkeletonScaleSigns(body, visuals, out skelX, out skelY);
             if (body != null)
             {
-                float cur = body.Scale.X < 0f ? -1f : 1f;
-                float want = dir * visualSign * skelX;
-                if (Math.Abs(cur - want) > 0.001f)
+                // ★★★ v0.2.1725（实机：「装观者形态皮肤后，一进**平静 / 神格**还是背对玩家」）：
+                //   以前这里看的是 `body.Scale.X` 的符号 —— 可那套皮肤的 Rig 是 **旋转 180° + 负 Y**
+                //   （日志：`「YUWatcherRig2」sx=-1.05 … 全局X=+0.84 / Y=-0.84`），
+                //   此时「自己的 Scale.X 是负的」并不等于「画面上朝左」（180° 旋转会把符号再翻一次）。
+                //   改成看**全局矩阵**的 X 符号（`GetGlobalTransform().X.X`，旋转/父级缩放都算进去了），
+                //   再乘骨架自带符号，才是真正的「画面朝哪」。
+                float gx = 1f;
+                try { gx = body.GetGlobalTransform().X.X < 0f ? -1f : 1f; } catch { gx = body.Scale.X < 0f ? -1f : 1f; }
+                if (Math.Abs(gx * skelX - dir) > 0.001f)
                 {
-                    float abs = Math.Abs(body.Scale.X);
-                    body.Scale = new Vector2(want * (abs > 0.0001f ? abs : 1f), body.Scale.Y);
+                    var st = body.Scale;
+                    body.Scale = new Vector2(-st.X, st.Y);
                     if (log)
                     {
-                        LogFacing(monster, $"via Body（净朝向 {dir:0} = visual {visualSign:0} × body {want:0}" +
-                                           $" × 骨架 {skelX:0}）scale={body.Scale}");
+                        LogFacing(monster, $"via Body（净朝向 {gx * skelX:0} → {dir:0}；" +
+                                           $"全局X {gx:0} × 骨架 {skelX:0}，visual 符号 {visualSign:0}）scale={body.Scale}");
                     }
                 }
                 if (log) LogChainOnce(monster, visuals, body, dir, visualSign, skelX, skelY);
@@ -158,39 +164,108 @@ public static class BossVisuals
 
     private static int _extraFlipLogs;
 
+    private static string _lastSpineSig = string.Empty;
+
     /// <summary>
-    /// ★★★ v0.2.1723：**立绘下所有 SpineSprite 的朝向兜底**（第三方皮肤换姿态时另建的骨架也算）。
+    /// ★★★ v0.2.1724（实机抓到的骨架表见 docs/plans 与提交信息）：
+    /// 「观者形态与受伤外观」换姿态时另建的 `YUWatcherRig*` 是 **旋转 180° + 负 Y** 的（不是单纯翻 X）：
+    /// <code>
+    /// 「Visuals」(Body)   sx=-1.05 全局X=-0.84 / Y=+0.84  ← 正常（朝左）
+    /// 「YUWatcherRig2」   sx=-1.05 全局X=+0.84 / Y=-0.84  ← 横向是**正的**（背对玩家）
+    /// </code>
+    /// ⇒ 判据必须用**全局矩阵的 X/Y 符号 × 骨架自带符号**（不能用「有没有负号」猜），而且
+    /// **只对本帧真的可见的那一只动手**（隐藏的骨架等它显示出来再管）＋
+    /// **本帧翻过的节点，它的后代本帧不动**（否则父子互相影响 ⇒ 1723 那样同一秒翻两次、来回抖）。
     ///
-    /// 判据和 Body 那条完全一致：`净朝向 = 节点链全局 X 符号 × 骨架自带 X 符号`，要等于 `dir`。
-    /// 只在真的不一致时翻这只骨架**自己的** `Scale.X`（绝对值不变、幂等，下一帧就一致了）。
-    /// Body 那一支由调用方负责（这里跳过），避免同一处翻两次。
+    /// 竖向同理：`全局 Y 符号 × 骨架自带 Y 符号` 为负才是真的上下颠倒 —— 但那套皮肤的 Rig
+    /// 自带负 Y（骨架美术是倒着画的），所以这里翻的是 **Rig 自己的 Scale.Y**，不去碰 Body.Y。
     /// </summary>
     private static void FixExtraSpines(Node? visuals, Node? body, float dir, MonsterModel monster, bool log)
     {
         try
         {
-            foreach (var sp in AllSpines(visuals))
+            var spines = AllSpines(visuals);
+            if (spines.Count == 0) return;
+
+            string key = "?";
+            try { key = (monster as CharBossMonster)?.Def?.Key ?? monster.GetType().Name; } catch { /* 忽略 */ }
+
+            // ① 诊断：骨架表真的变了才打一行（换姿态另建/换用骨架、符号变了、显隐变了），最多 12 行
+            var sig = new System.Text.StringBuilder();
+            foreach (var sp in spines)
+            {
+                if (sp == null || !GodotObject.IsInstanceValid(sp)) continue;
+                sig.Append(sp.Name).Append(sp.Scale.X < 0 ? '-' : '+').Append(sp.Visible ? 'v' : 'h').Append('|');
+            }
+            string s = sig.ToString();
+            if (s != _lastSpineSig)
+            {
+                _lastSpineSig = s;
+                if (_extraFlipLogs++ < 12)
+                {
+                    var sb = new System.Text.StringBuilder();
+                    sb.Append($"[CharBoss] 立绘骨架表（{key}，该朝 {dir:0}，共 {spines.Count} 只）:");
+                    foreach (var sp in spines)
+                    {
+                        if (sp == null || !GodotObject.IsInstanceValid(sp)) continue;
+                        var gt0 = sp.GetGlobalTransform();
+                        var parent = sp.GetParent() as Node2D;
+                        // ⚠ 这张表里**不读骨架符号**（每只骨架 4~6 次 Godot 互操作，12 只就是一次 10ms 的尖峰，
+                        //   实机 慢帧拆解 里出现过 `立绘朝向10.6`）⇒ 只打节点数据，够定位了。
+                        sb.Append($" 「{sp.Name}」sx={sp.Scale.X:0.###} 父={(parent == null ? "?" : parent.Name.ToString())}");
+                        if (parent != null) sb.Append($"({parent.Scale.X:0.###})");
+                        sb.Append($" 全局X={gt0.X.X:0.##}/Y={gt0.Y.Y:0.##} {(sp.Visible ? "可见" : "隐藏")}");
+                        if (ReferenceEquals(sp, body)) sb.Append(" ←Body");
+                        else if (body != null && IsUnder(sp, body)) sb.Append(" ←Body下");
+                    }
+                    Logger.Log(sb.ToString());
+                }
+            }
+
+            // ② 纠正：只动「本帧可见的、不在 Body 那一支的」额外骨架
+            var flipped = new System.Collections.Generic.List<Node2D>();
+            foreach (var sp in spines)
             {
                 if (sp == null || !GodotObject.IsInstanceValid(sp)) continue;
                 if (ReferenceEquals(sp, body)) continue;
-                if (body != null && IsUnder(sp, body)) continue;      // 这一支已由 Body 的翻转覆盖
-                if (Math.Abs(sp.Scale.X) < 0.0001f) continue;
+                if (body != null && IsUnder(sp, body)) continue;      // Body 那一支由 Body 的逻辑负责
+                if (!sp.Visible) continue;                            // 隐藏的骨架等它显示出来再管
+                if (Math.Abs(sp.Scale.X) < 0.0001f || Math.Abs(sp.Scale.Y) < 0.0001f) continue;
 
-                float gx = sp.GetGlobalTransform().X.X < 0f ? -1f : 1f;
-                float sx = 1f, sy = 1f;
-                TrySkeletonScaleSigns(sp, visuals, out sx, out sy);
-                float rendered = gx * sx;
-                if (Math.Abs(rendered - dir) < 0.001f) continue;
+                bool underFlipped = false;
+                foreach (var f in flipped) if (IsUnder(sp, f)) { underFlipped = true; break; }
+                if (underFlipped) continue;                           // 父节点本帧刚被翻 ⇒ 它下一帧再算
 
-                sp.Scale = new Vector2(-sp.Scale.X, sp.Scale.Y);
-                if (log && _extraFlipLogs++ < 10)
+                var gt = sp.GetGlobalTransform();
+                float gx = gt.X.X < 0f ? -1f : 1f;
+                float gy = gt.Y.Y < 0f ? -1f : 1f;
+                float skx = 1f, sky = 1f;
+                TrySkeletonScaleSigns(sp, visuals, out skx, out sky);
+
+                bool did = false;
+                if (Math.Abs(gx * skx - dir) > 0.001f)
                 {
-                    string key = "?";
-                    try { key = (monster as CharBossMonster)?.Def?.Key ?? monster.GetType().Name; } catch { /* 忽略 */ }
-                    Logger.Log($"[CharBoss] 立绘朝向：{key} 的额外骨架「{sp.Name}」朝向不对" +
-                               $"（净 {rendered:0} = 全局 {gx:0} × 骨架 {sx:0}，该 {dir:0}）⇒ 已翻回来 " +
-                               $"scale={sp.Scale}");
+                    var st = sp.Scale;
+                    sp.Scale = new Vector2(-st.X, st.Y);
+                    did = true;
+                    if (_extraFlipLogs++ < 24)
+                    {
+                        Logger.Log($"[CharBoss] 立绘朝向：{key} 的额外骨架「{sp.Name}」横向不对" +
+                                   $"（净 {gx * skx:0} = 全局X {gx:0} × 骨架 {skx:0}，该 {dir:0}）⇒ 翻 X");
+                    }
                 }
+                if (gy * sky < 0f)
+                {
+                    var st = sp.Scale;
+                    sp.Scale = new Vector2(st.X, -st.Y);
+                    did = true;
+                    if (_extraFlipLogs++ < 24)
+                    {
+                        Logger.Log($"[CharBoss] 立绘朝向：{key} 的额外骨架「{sp.Name}」上下颠倒" +
+                                   $"（净 {gy * sky:0} = 全局Y {gy:0} × 骨架 {sky:0}）⇒ 翻 Y");
+                    }
+                }
+                if (did) flipped.Add(sp);
             }
         }
         catch { /* 纯表现 */ }
@@ -237,6 +312,9 @@ public static class BossVisuals
     /// 修法：把 `Body.Scale.Y`（没有 Body 时 `Visuals.Scale.Y`）取负 —— 只是翻符号、绝对值不变，
     /// 幂等（翻回来之后下一次就是正的，不会来回抖）。
     /// </summary>
+    /// <summary>竖向翻着的连续帧数（`combatId` → 计数）。见 <see cref="FixUpsideDown"/> 的 v0.2.1724 说明。</summary>
+    private static readonly System.Collections.Generic.Dictionary<ulong, int> _upsideDownFrames = new();
+
     private static void FixUpsideDown(Node? visuals, Node? body, MonsterModel monster, bool log, float skelY = 1f)
     {
         try
@@ -244,8 +322,35 @@ public static class BossVisuals
             var measure = (body as Node2D) ?? (visuals as Node2D);
             if (measure == null || !GodotObject.IsInstanceValid(measure)) return;
             var gt = measure.GetGlobalTransform();
-            // ★ v0.2.1714：骨架自带负 Y 也要算进来（节点链是正的、骨架是负的 ⇒ 竖向仍然被翻）
-            if (gt.Y.Y * skelY >= 0f) return;              // 竖向正常，不动
+
+            // ★ v0.2.1724：「观者形态与受伤外观」换姿态时会**短暂把节点转 180°**（日志实证：
+            //   `Visuals sx=-1.05 父=Watcher(1) 全局X=0.84/Y=-0.84` 一闪而过）——以前我们当场就去翻 Body.Y，
+            //   结果那一下翻留在节点上，等皮肤转回去就变成「上下颠倒 + 朝向也不对」。
+            //   现在要求**连续 12 帧**都还是翻着的才动手（真的倒着才会持续；转眼就好的不动）。
+            ulong id = 0UL;
+            try
+            {
+                id = monster.Creature?.CombatId
+                     ?? (ulong)System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(monster);
+            }
+            catch { /* 忽略 */ }
+            bool verticalBad = gt.Y.Y * skelY < 0f;
+            if (!verticalBad)
+            {
+                _upsideDownFrames.Remove(id);
+                return;
+            }
+            if (_upsideDownFrames.Count > 64) _upsideDownFrames.Clear();
+            _upsideDownFrames.TryGetValue(id, out int badFrames);
+            badFrames++;
+            _upsideDownFrames[id] = badFrames;
+            // ★★★ v0.2.1725（用户：「好了，但是切姿态时会倒立 0.5s」）：
+            //   之前这里等 60 帧（约 1 秒）才动手 ⇒ 那段时间整只立绘是**倒着的**（皮肤换姿态时把节点转了 180°）。
+            //   现在**当帧就纠**：`全局 Y 符号 × 骨架自带符号` 为负就立刻翻它的 `Scale.Y` ——
+            //   转 180° = X、Y 各翻一次，我们两轴各纠一次，正好把它那 180° 抵消掉。
+            //   （1723 那版的抖动是「逐只骨架各自乱翻」，与此无关；这里只有 Body 一支，且每帧幂等。）
+            if (badFrames < 1) return;
+            _upsideDownFrames.Remove(id);
 
             var target = (body as Node2D) ?? (visuals as Node2D);
             if (target == null || !GodotObject.IsInstanceValid(target)) return;
