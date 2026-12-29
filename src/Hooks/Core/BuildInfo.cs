@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1725 / 2026-12-27：观者皮肤（3817002306）**换姿态时朝向/倒立**修好 —— ①朝向判据改成看**全局矩阵的 X 符号**（`GetGlobalTransform().X.X`）× 骨架自带符号，因为那套 Rig 是**旋转 180° + 负 Y**（`sx=-1.05` 但 `全局X=+0.84/Y=-0.84`），只看自己 Scale.X 的符号会算反；②`FixExtraSpines` 只对本帧**可见**、且不在 Body 那一支的额外骨架纠（父节点本帧翻过就跳过其后代，避免 1723 那种父子互相翻/抖）；③竖向校正**当帧就做**（原来等 60 帧 ≈ 1 秒 ⇒ 用户看到「切姿态倒立 0.5s」）；④骨架表诊断不再读骨架符号（原来 12 只骨架一次 10.6ms 尖峰）";
+    public const string Tag = "v0.2.1726 / 2026-12-27：设置里新增 **A7 · Boss 战动态背景** 开关（工坊留言「能不能给 boss 战背景加个开关，现在一进 boss 就开始卡」）—— `BossConfig.BossBattleBackground`（默认开、已进写盘白名单）关掉后 `BossRoomBackgroundPatch.Apply` 直接 return ⇒ 每场 Boss 战用原版背景（着色器 / SubViewport / 愚者花海一个都不装），并打一行日志";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

@@ -72,6 +72,7 @@ internal sealed class BossConfigPanel
             optionContainer.AddChild(ConfigWidgets.Divider());
             BuildBgmSection(optionContainer);          // A6 · Boss 战 BGM 来源
             optionContainer.AddChild(ConfigWidgets.Divider());
+            BuildBackgroundSection(optionContainer);   // A7 · Boss 战背景（v0.2.1726）
             // 用户 2026-11-08：斗蛐蛐专用的那一节，**只有装了怪物乱斗才出现**（无编号，放最后）。
             if (CricketCompat.Installed)
             {
@@ -1178,6 +1179,19 @@ internal sealed class BossConfigPanel
         //   关 ⇒ 完全按 ①② 走。默认开。
         AddToggleRow(container, "BgmRow_ModCustom", BossConfig.CustomBgm,
                      ConfigLoc.T("CFG_ROW_BGM_MOD"), on => BossConfig.CustomBgm = on);
+    }
+
+    /// <summary>
+    /// ★ v0.2.1726（2026-12-27 工坊留言：「你好作者，能不能给 boss 战背景加个开关，现在一进 boss 就开始卡」）：
+    /// A7 · **Boss 战动态背景的开关**。关掉 ⇒ `BossRoomBackgroundPatch` 直接 return ⇒ 原版背景（
+    /// 着色器 / SubViewport / 愚者花海一个都不装）。
+    /// </summary>
+    private void BuildBackgroundSection(Control container)
+    {
+        container.AddChild(ConfigWidgets.SectionHeader(ConfigLoc.T("CFG_A7_TITLE")));
+        container.AddChild(InfoLabel(ConfigLoc.T("CFG_A7_BODY_L1")));
+        AddToggleRow(container, "BossBgRow", BossConfig.BossBattleBackground,
+                     ConfigLoc.T("CFG_ROW_BOSS_BG"), on => BossConfig.BossBattleBackground = on);
     }
 
     private void AddBgmRow(Control container, string text, int value, int current)

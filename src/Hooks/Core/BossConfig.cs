@@ -99,6 +99,14 @@ public static class BossConfig
         [JsonPropertyName("customBgm")] public bool CustomBgm { get; set; } = true;
 
         /// <summary>
+        /// ★ v0.2.1726（2026-12-27 工坊留言：「你好作者，能不能给 boss 战背景加个开关，现在一进 boss 就开始卡」）：
+        /// **Boss 战是否用本模组的动态背景**（Vantom「主场优势」的五套 + 愚者花海）。默认**开**；
+        /// 关掉 ⇒ 每一场 Boss 战都用**原版背景**（我们的着色器 / SubViewport / 花海一个都不装）。
+        /// 做成开关而不是直接删：这几套背景是合作方给的效果，机器吃不住的人可以自己关。
+        /// </summary>
+        [JsonPropertyName("bossBattleBackground")] public bool BossBattleBackground { get; set; } = true;
+
+        /// <summary>
         /// A4（用户 2026-10-29 新增）：**与原本 Boss 共用匹配池**。
         /// 开启后，开了替换的地图不再「单纯替换」，而是从「这张地图原本的 Boss」和
         /// 「这一幕本模组的角色 Boss」里按种子随机抽一个。
@@ -611,6 +619,24 @@ public static class BossConfig
             Save();
             Logger.Log($"[CharBoss] 配置：自制 Boss 音乐替换 = {(value ? "开" : "关")}"
                        + "（开 = 神格观用本模组自制四段曲，关 = 按 ①② 走）");
+        }
+    }
+
+    /// <summary>
+    /// ★ v0.2.1726：**Boss 战动态背景**开关（默认开）。关 ⇒ `BossRoomBackgroundPatch` 直接 return，
+    /// 每一场 Boss 战都用原版背景。工坊留言：「能不能给 boss 战背景加个开关，现在一进 boss 就开始卡」。
+    /// </summary>
+    public static bool BossBattleBackground
+    {
+        get => Current.BossBattleBackground;
+        set
+        {
+            if (value == Current.BossBattleBackground) return;
+            Current.BossBattleBackground = value;
+            _dirty = true;
+            Save();
+            Logger.Log($"[CharBoss] 配置：Boss 战动态背景 = {(value ? "开" : "关")}"
+                       + "（关 = 一律用原版背景）");
         }
     }
 
@@ -1457,6 +1483,8 @@ public static class BossConfig
                 BossPicks = ClonePicks(data.BossPicks),
                 NinjaPicksMigrated = data.NinjaPicksMigrated,
                 CustomBgm = data.CustomBgm,
+// ★ v0.2.1726：**必须进白名单**（不然「关掉背景」一重启就变回开 —— 和 v0.2.1022 那批同一个坑）。
+BossBattleBackground = data.BossBattleBackground,
                 BaseLibWarned = data.BaseLibWarned,
                 Asc10Act3OneEach = data.Asc10Act3OneEach,
                 // ★ v0.2.1025（用户实测：「两个都开，但重启后设置变回关」）：**这个写盘是白名单**，

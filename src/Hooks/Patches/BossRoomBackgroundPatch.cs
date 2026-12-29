@@ -50,6 +50,7 @@ internal static class BossRoomBackgroundPatch
     };
 
     private static int _dynLogs;
+    private static int _bgOffLogs;
 
     private static FieldInfo? _visualsField;
     private static bool _resolved;
@@ -454,6 +455,14 @@ internal static class BossRoomBackgroundPatch
     internal static void Apply(NCombatRoom room)
     {
         if (room == null) return;
+        // ★ v0.2.1726：设置里关了「Boss 战动态背景」⇒ 保持原版背景（着色器 / SubViewport / 花海一个都不装）。
+        //   工坊留言：「你好作者，能不能给 boss 战背景加个开关，现在一进 boss 就开始卡」。
+        if (!Core.BossConfig.BossBattleBackground)
+        {
+            if (_bgOffLogs++ < 3)
+                Logger.Log("[CharBoss] Vantom 背景：设置里关了「Boss 战动态背景」⇒ 这一场保持原版背景");
+            return;
+        }
         // ★★★ v0.2.1621 / v0.2.1622（用户实测两轮）：
         //   ① v0.2.1621「怎么**普通房**里也有了 boss 战的背景？」⇒ **只有「这一场本身就是我们的 Boss 战」才换背景**。
         //   ② v0.2.1622「盯上我的是猎人，为什么 boss 战背景没有换成猎人的？」——
