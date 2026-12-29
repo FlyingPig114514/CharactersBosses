@@ -177,73 +177,78 @@ internal static class BossRoomBackgroundPatch
                 node.QueueFree();
                 return false;
             }
-            var timer = tree.CreateTimer(0.5);
-            timer.Timeout += () =>
+            // ★★★ v0.2.1727（用户 2026-12-28：「每次刚进 boss 战都是原版背景，过了 0.5s 才变成那些动态背景」）：
+            //   那 0.5 秒是**我们自己等的**（等 Boss 的 `NCreature` 建好 —— 储君那套拿它的 Hitbox 当画面中心），
+            //   所以原版背景先露着脸。现在**立刻 `open_domain`**：Boss 节点还没建好就先传 null
+            //   （`domain_background.gd` 每帧 `if is_instance_valid(_creature) … _center = …`，没有它也能开，
+            //   只是先用默认中心 0.3/0.5），随后 0.05 秒一次的短轮询等 Boss 节点出现，一出现就把
+            //   脚本的 `_creature` 绑上去（之后它自己每帧校正中心）。
+            var bg0 = room.Background;
+            if (bg0 == null || !GodotObject.IsInstanceValid(bg0))
             {
-                try
-                {
-                    if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree()) return;
-                    if (!GodotObject.IsInstanceValid(room)) return;
-                    var bg = room.Background;
-                    if (bg == null || !GodotObject.IsInstanceValid(bg))
-                    {
-                        Logger.Log("[CharBoss] Vantom 动态背景：room.Background 无效 ⇒ 放弃（保持原版背景）");
-                        return;
-                    }
-                    // Boss 的 NCreature（储君那套拿它的 Hitbox 当画面中心；没有也不影响）
-                    // ★ v0.2.1614：多人时场上有 2~3 只 Boss ⇒ **取主 Boss**（不是「找到的第一只」）。
-                    Node? creature = null;
-                    try
-                    {
-                        var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
-                        if (combat != null)
-                        {
-                            MegaCrit.Sts2.Core.Entities.Creatures.Creature? mainCreature = null;
-                            MegaCrit.Sts2.Core.Entities.Creatures.Creature? anyCreature = null;
-                            foreach (var c in combat.Creatures)
-                            {
-                                if (c?.Monster is not Monsters.CharBossMonster bossMonster) continue;
-                                anyCreature ??= c;
-                                if (bossMonster.IsMainBossOfFight) { mainCreature = c; break; }
-                            }
-                            var pick = mainCreature ?? anyCreature;
-                            if (pick != null) creature = room.GetCreatureNode(pick);
-                        }
-                    }
-                    catch { creature = null; }
+                if (_dynLogs++ < 6) Logger.Log("[CharBoss] Vantom 动态背景：room.Background 无效 ⇒ 放弃（保持原版背景）");
+                return false;                      // 让调用方退回静态图
+            }
+            var creature0 = FindBossCreatureNode(room);
+            node.Call("open_domain", bg0, creature0, effect, true);
+            if (_dynLogs++ < 12)
+            {
+                var vs = room.GetViewport()?.GetVisibleRect().Size ?? room.Size;
+                Logger.Log($"[CharBoss] Vantom 动态背景：{entry} ⇒ 播「{label}」的**动态**版" +
+                           $"（effect={effect}，instant=驻场**立刻开**（不再等 0.5 秒）；视口 {vs.X:0}×{vs.Y:0}；" +
+                           $"Boss 节点={(creature0 != null ? "有" : "还没建好 ⇒ 先默认中心，稍后绑上")}）");
+            }
+            // ★★★ v0.2.1629（四人联机实测）：客人端「进战斗正常，背景一换双方所有模型和血条全没了」
+            //   （房主端正常、也没有不同步）⇒ 把我们整棵动态背景钉死在画布最底层（绝对 z，
+            //   不跟战斗房的层级链走）。不去动战斗房子节点的次序，免得扰动原版。
+            try
+            {
+                node.ZAsRelative = false;
+                node.ZIndex = -4096;
+            }
+            catch { /* 忽略 */ }
 
-                    node.Call("open_domain", bg, creature, effect, true);
-                    if (_dynLogs++ < 12)
-                    {
-                        var vs = room.GetViewport()?.GetVisibleRect().Size ?? room.Size;
-                        Logger.Log($"[CharBoss] Vantom 动态背景：{entry} ⇒ 播「{label}」的**动态**版" +
-                                   $"（effect={effect}，instant=驻场；视口 {vs.X:0}×{vs.Y:0}；" +
-                                   $"Boss 节点={(creature != null ? "有" : "无（用默认中心 0.3/0.5）")}）");
-                    }
-                    // ★★★ v0.2.1629（四人联机实测）：客人端「进战斗正常，背景一换双方所有模型和血条全没了」
-                    //   （房主端正常、也没有不同步）⇒ 把我们整棵动态背景钉死在画布最底层（绝对 z，
-                    //   不跟战斗房的层级链走）。不去动战斗房子节点的次序，免得扰动原版。
-                    try
-                    {
-                        node.ZAsRelative = false;
-                        node.ZIndex = -4096;
-                    }
-                    catch { /* 忽略 */ }
-                    // 1.2 秒 / 3.5 秒后各查一次「层级 + 可见性」：排障日志 + 兜底（把被藏/被淡掉的拉回来）
-                    try
-                    {
-                        var g1 = tree.CreateTimer(1.2);
-                        g1.Timeout += () => GuardVisibility(room, node, 1);
-                        var g2 = tree.CreateTimer(3.5);
-                        g2.Timeout += () => GuardVisibility(room, node, 2);
-                    }
-                    catch { /* 忽略 */ }
-                }
-                catch (Exception e)
+            // Boss 节点还没建好（多数是这种）⇒ 每 0.05 秒看一次，一出现就绑给脚本的 `_creature`
+            if (creature0 == null)
+            {
+                int tries = 0;
+                System.Action poll = null!;
+                poll = () =>
                 {
-                    Logger.Log("[CharBoss] Vantom 动态背景：open_domain 失败（保持原版背景）: " + e.Message);
-                }
-            };
+                    try
+                    {
+                        if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree()) return;
+                        if (!GodotObject.IsInstanceValid(room)) return;
+                        var c = FindBossCreatureNode(room);
+                        if (c != null)
+                        {
+                            try { node.Set("_creature", c); } catch { /* 忽略 */ }
+                            if (_dynLogs++ < 12)
+                            {
+                                Logger.Log($"[CharBoss] Vantom 动态背景：{entry} 的 Boss 节点已就位 ⇒ 已绑上" +
+                                           $"（第 {tries + 1} 次轮询 ≈ {(tries + 1) * 50} ms）");
+                            }
+                            return;
+                        }
+                        if (++tries >= 20) return;
+                        var tp = (Engine.GetMainLoop() as SceneTree)?.CreateTimer(0.05);
+                        if (tp != null) tp.Timeout += () => poll();
+                    }
+                    catch { /* 忽略 */ }
+                };
+                var tp0 = tree.CreateTimer(0.05);
+                tp0.Timeout += () => poll();
+            }
+
+            // 1.2 秒 / 3.5 秒后各查一次「层级 + 可见性」：排障日志 + 兜底（把被藏/被淡掉的拉回来）
+            try
+            {
+                var g1 = tree.CreateTimer(1.2);
+                g1.Timeout += () => GuardVisibility(room, node, 1);
+                var g2 = tree.CreateTimer(3.5);
+                g2.Timeout += () => GuardVisibility(room, node, 2);
+            }
+            catch { /* 忽略 */ }
             return true;
         }
         catch (Exception e)
@@ -251,6 +256,30 @@ internal static class BossRoomBackgroundPatch
             Logger.Log("[CharBoss] Vantom 动态背景：安装失败（走静态图）: " + e.Message);
             return false;
         }
+    }
+
+    /// <summary>
+    /// 本场**主 Boss** 的 `NCreature` 节点（储君那套拿它的 Hitbox 当画面中心；没建好就返回 null）。
+    /// ★ v0.2.1614：多人时场上有 2~3 只 Boss ⇒ 取主 Boss（不是「找到的第一只」）。
+    /// </summary>
+    private static Node? FindBossCreatureNode(NCombatRoom room)
+    {
+        try
+        {
+            var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (combat == null) return null;
+            MegaCrit.Sts2.Core.Entities.Creatures.Creature? mainCreature = null;
+            MegaCrit.Sts2.Core.Entities.Creatures.Creature? anyCreature = null;
+            foreach (var c in combat.Creatures)
+            {
+                if (c?.Monster is not Monsters.CharBossMonster bossMonster) continue;
+                anyCreature ??= c;
+                if (bossMonster.IsMainBossOfFight) { mainCreature = c; break; }
+            }
+            var pick = mainCreature ?? anyCreature;
+            return pick != null ? room.GetCreatureNode(pick) : null;
+        }
+        catch { return null; }
     }
 
     // ————————————————————————————————————————————————————————————————

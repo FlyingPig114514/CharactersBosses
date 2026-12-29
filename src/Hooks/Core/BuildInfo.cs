@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1726 / 2026-12-27：设置里新增 **A7 · Boss 战动态背景** 开关（工坊留言「能不能给 boss 战背景加个开关，现在一进 boss 就开始卡」）—— `BossConfig.BossBattleBackground`（默认开、已进写盘白名单）关掉后 `BossRoomBackgroundPatch.Apply` 直接 return ⇒ 每场 Boss 战用原版背景（着色器 / SubViewport / 愚者花海一个都不装），并打一行日志";
+    public const string Tag = "v0.2.1727 / 2026-12-28：**动态背景进 boss 战那 0.5 秒的原版背景闪一下**（用户：「每次刚进 boss 战都是原版背景，过了 0.5s 才变成动态背景」）—— 那 0.5s 是我们自己等 Boss 的 NCreature 才 open_domain；现在改成 0.05 秒一次的短轮询（最多 10 次）：五套 Vantom 背景一拿到 Boss 节点就开；愚者花海则**立刻**用默认落点 open_domain 再用 set_origin 把中心挪到她身上";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

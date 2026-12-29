@@ -34,12 +34,19 @@ encounter id 用反射从 `NCombatRoom._visuals.Encounter.Id.Entry` 取（取不
 - 打包清单：`tools\art\pck_extras.txt` 追加这 24 个文件 + 5 张静态兜底图。
 - 五套静态图另存 `tools\art\bg\vantom\*.png`（v0.2.1607 的「静态图兜底」用）。
 
-## 3. 运行期时序（为什么是 0.5 秒后再 `open_domain`）
+## 3. 运行期时序（★ v0.2.1727 起：**立刻开**，不再等 0.5 秒）
 
-`SetUpBackground` 那一刻 **Boss 的 `NCreature` 还没建**（`CreateEnemyNodes` 在后面）⇒
-先把节点挂到 `NCombatRoom` 上，`SceneTree.CreateTimer(0.5)` 之后才
-`node.Call("open_domain", room.Background, creature, effect, /*instant*/ true)`。
-`instant = true` 直接驻场（`false` 是「刚进房间」的入场动画，先不冒险）。
+`SetUpBackground` 那一刻 **Boss 的 `NCreature` 还没建**（`CreateEnemyNodes` 在后面）。
+- v0.2.1609 ~ v0.2.1726 的做法：先挂节点，`SceneTree.CreateTimer(0.5)` 之后才 `open_domain` ⇒
+  用户看到的是「**刚进 boss 战先露 0.5 秒原版背景**，然后才换动态背景」（2026-12-28 用户点出来的）。
+- **现在（v0.2.1727）**：`SetUpBackground` 里**立刻** `open_domain(bg, creature_or_null, effect, true)`；
+  `creature` 还没建好就传 `null` —— `domain_background.gd` 内部是
+  `if is_instance_valid(_creature): … _center = core / view_size`，所以没有它也能开（先用默认中心 0.3/0.5）。
+  随后 **0.05 秒一次的短轮询**等 Boss 节点出现，一出现就 `node.Set("_creature", c)` 绑上去，
+  之后脚本每帧自己校正中心。日志：`… 的 Boss 节点已就位 ⇒ 已绑上（第 N 次轮询 ≈ N*50 ms）`。
+- 愚者花海同理：以前等 0.5 秒才 `open_domain(她的位置, false)`，现在**立刻**用默认落点 `(0.72, 0.5)`
+  入场，再用同样的短轮询 `set_origin(她的位置)` 把花海中心挪过去
+  （`FoolRoom.gd` 本来就提供了 `set_origin`）。
 
 **不要**藏原版背景：他们脚本会把 `room.Background` 自己 reparent 进内部的 `SubViewport`，
 再拿着色器把「原版背景 + 天空 / 火焰 / 星空 / 水面 / 魔典」合成出来（只有退回静态图时才藏）。

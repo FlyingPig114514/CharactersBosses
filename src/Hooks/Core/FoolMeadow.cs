@@ -148,47 +148,66 @@ internal static class FoolMeadow
 
             var tree = Engine.GetMainLoop() as SceneTree;
             if (tree == null) return true;
-            // 0.5 s 后再开：那一刻 Boss 的 NCreature 才建好（拿她的位置当花海中心）
-            var timer = tree.CreateTimer(0.5);
-            timer.Timeout += () =>
+            // ★★★ v0.2.1727（用户：「每次刚进 boss 战都是原版背景，过了 0.5s 才变成动态背景」）：
+            //   以前这里等 0.5 秒才 `open_domain`（只为拿她的位置当花海中心）⇒ 前 0.5 秒看到的是原版背景。
+            //   现在**立刻就用默认落点打开**（花海马上就有），再用 0.05 秒一次的短轮询等 Boss 节点出现，
+            //   一出现就 `set_origin(她的 위치)` 把中心挪过去（他们 README 本来就给了 `set_origin`）。
+            try
             {
-                try
+                FitToScreen(node);
+                node.Call("open_domain", DefaultOrigin, false);
+                if (_logs++ < 6)
                 {
-                    if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree()) return;
-                    if (!GodotObject.IsInstanceValid(room)) return;
-                    var origin = OriginOf(room);
-                    FitToScreen(node);
-                    node.Call("open_domain", origin, false);
-                    if (_logs++ < 6)
-                    {
-                        Log($"{entry} ⇒ 挂上「愚者《天地为弦》/ 微风花海」（落点 {origin}；" +
-                            $"原版背景之上、生物之下：房间第 {node.GetIndex()} 个子节点；入场 2.45 秒）");
-                    }
-                    LogLayers(room, node);
-                    // 1.6 s 后把「实际排好的矩形 + 敌方容器里的生物」再打一行（入场 2.45 s 之后）
+                    Log($"{entry} ⇒ 挂上「愚者《天地为弦》/ 微风花海」（先用默认落点 {DefaultOrigin} 立刻入场，" +
+                        $"入场 2.45 秒；Boss 节点一出现再把中心挪到她身上）");
+                }
+                LogLayers(room, node);
+                int tries = 0;
+                System.Action poll = null!;
+                poll = () =>
+                {
                     try
                     {
-                        var t2 = (Engine.GetMainLoop() as SceneTree)?.CreateTimer(1.6);
-                        if (t2 != null)
+                        if (!GodotObject.IsInstanceValid(node) || !node.IsInsideTree()) return;
+                        if (!GodotObject.IsInstanceValid(room)) return;
+                        var o = OriginOf(room);
+                        bool got = !o.IsEqualApprox(DefaultOrigin);
+                        if (got || ++tries >= 12)
                         {
-                            t2.Timeout += () =>
-                            {
-                                try
-                                {
-                                    if (!GodotObject.IsInstanceValid(node)) return;
-                                    LogRects(room, node);
-                                }
-                                catch { /* 纯诊断 */ }
-                            };
+                            node.Call("set_origin", o);
+                            if (_logs++ < 6) Log($"花海中心 → {o}（Boss 节点{(got ? "已就位" : "还是拿不到，用默认")}）");
+                            return;
                         }
+                        var t3 = (Engine.GetMainLoop() as SceneTree)?.CreateTimer(0.05);
+                        if (t3 != null) t3.Timeout += () => poll();
                     }
-                    catch { /* 纯诊断 */ }
-                }
-                catch (Exception e)
+                    catch { /* 纯表现 */ }
+                };
+                var tp = tree.CreateTimer(0.05);
+                tp.Timeout += () => poll();
+            }
+            catch (Exception e)
+            {
+                if (_logs++ < 6) Log("open_domain 失败（保持原版背景）: " + e.Message);
+            }
+            // 1.6 s 后把「实际排好的矩形 + 敌方容器里的生物」再打一行（入场 2.45 s 之后）
+            try
+            {
+                var t2 = tree.CreateTimer(1.6);
+                if (t2 != null)
                 {
-                    if (_logs++ < 6) Log("open_domain 失败（保持原版背景）: " + e.Message);
+                    t2.Timeout += () =>
+                    {
+                        try
+                        {
+                            if (!GodotObject.IsInstanceValid(node)) return;
+                            LogRects(room, node);
+                        }
+                        catch { /* 纯诊断 */ }
+                    };
                 }
-            };
+            }
+            catch { /* 纯诊断 */ }
             return true;
         }
         catch (Exception e)
