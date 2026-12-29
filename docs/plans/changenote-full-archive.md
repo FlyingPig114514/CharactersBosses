@@ -6,6 +6,52 @@
 
 ---
 
+v0.2.1726–v0.2.1734（2026-12-29 这次上传包含的 9 个版本，逐版一句）
+
+· 1726 设置 A7 新增「Boss 战动态背景」开关（工坊留言「一进 boss 就开始卡」）——
+  `BossConfig.BossBattleBackground` 默认开、已进写盘白名单；关掉后 `BossRoomBackgroundPatch.Apply`
+  直接 return（着色器 / SubViewport / 愚者花海一个都不装），每场 Boss 战用原版背景。
+· 1727 进 Boss 战不再先露 0.5 秒原版背景（那 0.5 秒是我们自己在等 Boss 的 `NCreature`）——
+  五角色那套立刻 `open_domain(bg, null, effect, true)`，随后 0.05 s 轮询等节点出现再绑；
+  愚者花海同样立刻用默认落点入场、再 `set_origin` 挪中心。
+· 1728 意图状态机两处：轰击储二阶段（x+1 / x+2）整片显示成「被击晕」（`GraphTurns` 补上
+  v0.2.1547 那条「Resolve 说击晕但静态表有牌 ⇒ 按静态表画」的兜底）+「星灭」补策略图标
+  （`DYING_STAR` / `CRUSH_UNDER` / `RESONANCE` 加进 `ForceDebuffCards`）。
+· 1729 根除骨「预借时间」的能量存不到下回合（第 3 回合「根除」恒 3 段）—— 冰淇淋的闸门
+  `IceCream.ShouldPlayerResetEnergy` 里还有一条 `TurnNumber == 1 ⇒ 仍然清零`，而影子回合数要到
+  `PrepareTurn` 末尾才对齐 ⇒ 第 2 回合必判清零；改成先对齐回合数再问闸门，并把「上回合剩多少」
+  里重复扣过的（已 `pcs.LoseEnergy` 的那部分）减回去（新增 `ScriptEnergyPaid`）。
+  实机：T2 清零=False → 4 能量、T3 结转 2 → 5 能量、根除 5 段（修前 3 段）。
+· 1730 恐惧模式下「状态机」的特殊效果说明写成了能力机的「偏差认知」——
+  `BOSS_SYNC_POWER.description_dread` 的 zhs/zht 两行被误填成 `DEVIATION_POWER.description_dread`
+  的正文（还多一个「偏差认知」前缀）；改成恐惧版真实效果（只留「她生成状态牌时复制一份给你」+ 警告）。
+· 1731 联机「触媒」不触发（玩家：「锁定我的可以触发，锁定好友的无法触发」）——
+  原版 `PoisonPower.TriggerCount = min(层数, 1 + Σ 对手身上的 AccelerantPower)` 读
+  `CombatState.GetOpponentsOf`，而我们在那上面给 Boss 挂了「对手列表只留锁定玩家」的选靶收窄
+  ⇒ 别的玩家的触媒整份被漏掉。新增 `HittableEnemiesSidePatch.UnnarrowedOpponentsOf` +
+  `PoisonTriggerCountNoNarrowPatch`（只接管这个 getter、且只在「中毒主人是我们 Boss + 真人玩家 ≥2」时），
+  我们自己的 `PoisonStrikePower.TriggerCountOf` 也走同一入口；**选靶收窄一个字没动**。
+· 1732 ①愚者 Boss 战背景换成墨影幻灵作者 2026-12-29 的「盛夏树荫 · 抽枝成弓」版
+  （`Vantom-Fool-Summer.zip`；整目录替换，`seed_theater→seed_panorama`、`meadow_flowers→meadow_blossoms`、
+  新增 `meadow_crown.png` + `meadow_air.gdshader`；PCK 额外文件 264 → 266；入场 2.45 s → 4.1 s）；
+  踩坑：新包 `const Composite = preload(*.gdshader)` 被我们转成 `load()` 后 Godot 报
+  `Parse Error: Assigned value for constant "Composite" isn't a constant expression` ⇒ 转换脚本
+  把 `const X = load(...)` 一并降级成 `var X = load(...)`。②「触媒」始终影响所有敌方 ——
+  `BossDamagePredictor` 两处 + `MintySpireDamagePreviewCompat` 的触媒求和也改走不收窄的列表。
+· 1733 愚者背景去掉**入场动画**（用户：「其它 Boss 都没用入场动画」）——
+  `open_domain(DefaultOrigin, false)` → `true`（instant 直接满开，跳过 4.1 s tween）。
+  实机：开打 1.1 秒后截图（游戏还停在「战斗开始」、能量 0/3）花海已是满开的树荫。
+· 1734 花谢时点延后到「她下个回合开始」（= 玩家回合结束）——
+  `FoolMeadowTurnEndPatch` 的闸门从 `AfterSideTurnEnd(side == Enemy)` 改成 `side == Player`
+  （作者原版也是 `AfterSideTurnEndLate(side == Player)`）；花出现的时机与条件一字未动。
+  实机：玩家回合结束 ⇒ 花谢 → 她打牌 ⇒ 开花 → 她回合结束**不再**花谢 → 下一个玩家回合结束才花谢。
+
+附加排查（非改动）：用户「5 局有 4 局根除骨」不是 bug —— 阵容是 `(种子, 幕, 场)` 的纯函数，
+离线复算 6 局真实种子逐场一致；20 万随机种子统计：三层第 1 场 根除骨 6.74% / 第 2 场 6.59%
+（亡灵契约师在三层只有两套设计，其它角色三套 ⇒ 单只概率高一半），一局两场合计约 12.9%。
+
+---
+
 v0.2.1698 —— 上一版那条修复的补充：启动就自查一次
 
 · 藏品标记名有没有登记进网络的 SavedProperty 表，现在不只在真的要写标记时才查，
