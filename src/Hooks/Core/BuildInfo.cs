@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1728 / 2026-12-28：意图状态机里「轰击储」的**二阶段（x+1 / x+2）整片显示成「被击晕」**（用户截图：「2 阶段也是击晕」）—— 状态机取回合表用的 `GraphTurns` 没有 v0.2.1547 那条兜底（Resolve 说「击晕」但静态表那一回合有牌 ⇒ 按静态表画）；现在补上，真正就是击晕的那一格不受影响";
+    public const string Tag = "v0.2.1729 / 2026-12-29：根除骨「预借时间」给的能量没被冰淇淋存到下回合（用户：「1、2 回合不论触发多少次，第三回合的根除都会是 3 段」）—— 冰淇淋的闸门 `IceCream.ShouldPlayerResetEnergy` 里还有一条 `Owner.PlayerCombatState.TurnNumber == 1 ⇒ 仍然清零`，而影子玩家的回合数要到 `PrepareTurn` 末尾才对上 ⇒ 第 2 回合必判清零；改成先对齐回合数再问闸门，并把「上回合剩多少」里重复扣掉的那部分（已 `pcs.LoseEnergy` 过的）减回去";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

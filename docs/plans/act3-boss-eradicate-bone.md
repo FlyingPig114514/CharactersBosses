@@ -80,3 +80,33 @@
    “本回合每打出 1 张耗能 ≥2 的牌获得 1 能量”之类的吗？需要按原版实现，还是只在剧本里记账 +1 费？
 5. 「燃烧大～抱抱塞的煤灰」——是指洁净+ 消耗掉手里的煤灰（`Soot` 是状态牌），
    还是把煤灰打出？前者只需剧本列出煤灰并标记“被消耗”。
+
+## 5. 修复记录（冰淇淋存费 / 「预借时间」的能量进不了下一发「根除」的段数）
+
+**症状（用户 2026-12-29）**：第 1、2 回合无论触发多少次「预借时间」，第 3 回合的「根除」都只有 3 段；
+只有**第 3 回合当回合**触发才会加段。
+
+**根因（两条，都在 `PrepareTurn`）**：
+
+1. 冰淇淋的闸门不是「永远不清零」。反编译 `IceCream.ShouldPlayerResetEnergy(player)`：
+   `player != Owner ⇒ true`；**`Owner.PlayerCombatState.TurnNumber == 1 ⇒ 仍然清零`**。
+   而影子玩家的 `TurnNumber` 只在本方法**末尾**（`BossHookBridge.AlignTurnNumber`）才对上 ⇒
+   问闸门时它还停在 1 ⇒ **第 2 回合必判「清零」** ⇒ 第 1、2 回合预借时间给的能量全被抹掉。
+   日志实证（v0.2.1728，10:52 那场）：`done FRIENDSHIP: energy=5` → 下一行 `turn 2: energy=3/3`。
+2. 「上回合剩多少」= `pcs.Energy − ScriptEnergySpent` 会**重复扣**：`PlayOne` 末尾那句
+   `pcs.LoseEnergy(spendEnergy)` 已经把那部分从 `pcs.Energy` 里扣掉了（实测 4 张牌里 2 张真扣、
+   2 张（飞溅 / 吸引仇恨）在结算时牌已不在手牌/play 堆 ⇒ 不扣）。现在只减「记了账但没真扣」的
+   （新增 `ScriptEnergyPaid` = 真扣过的）。
+
+**改法**：先 `AlignTurnNumber` 再问闸门；`LeftoverEnergyLastTurn = pcs.Energy − (Spent − Paid)`；
+闸门每次判定的输入都打一行（`存费闸门：影子回合数=… 清零=… 上回合剩=…`）。
+
+**实测（v0.2.1729，`fight NECROBINDER_ERADICATE_BOSS_ENCOUNTER`，每回合各触发 1 次）**：
+
+| 回合 | 影子回合数 | 清零 | 上回合剩 | 本回合能量 | 根除 |
+|---|---|---|---|---|---|
+| 1 | 1 | True | 0 | 2 | — |
+| 2 | 2 | **False** | 1 | 4（1+3） | 保留不出 |
+| 3 | 3 | False | 2 | 5（2+3） | **费用 5 ⇒ 5 段**（修前固定 3 段） |
+| 4 | 4 | False | 0 | 3 | — |
+| 5 | 5 | False | 1 | 4 | — |

@@ -17,6 +17,9 @@ public abstract partial class CharBossMonster
     /// <summary>「同回合重复推进被跳过」的日志计数（v0.2.1171）。</summary>
     private static int _dupPrepareSkipLogs;
 
+    /// <summary>「存费闸门」诊断行计数（v0.2.1729）。</summary>
+    private static int _carryGateLogs;
+
     /// <summary>
     /// 此刻的**战斗回合号**（`CombatState.RoundNumber`）。读不到就返回 0。
     ///
@@ -365,15 +368,22 @@ public abstract partial class CharBossMonster
             //   所以在这里按「上一回合**实际**还剩多少」自己记账，再补进本回合预算：
             //   `CardCmd.AutoPlay` 不扣费 ⇒ 真实剩余 = 上一回合设的能量 − 逐张记账花掉的（`ScriptEnergySpent`）。
             //   ⚠ 必须在这行清零**之前**算。
+            //   ★ v0.2.1729（用户 2026-12-29：「根除骨 1、2 回合不论触发多少次预借时间，
+            //     第三回合的根除都会是 3 段」）：`ScriptEnergySpent` 里有**已经扣过**的那部分
+            //     （`PlayOne` 末尾那句 `pcs.LoseEnergy`），`pcs.Energy` 里已经不含它们 ⇒ 再减一次
+            //     就是**双重扣费**（日志实证：`done FRIENDSHIP: energy=5`，预算 2 费只实扣 1 ⇒ 剩 4 算成 3）。
+            //     现在只减「记了账但没真扣掉」的那部分（`ScriptEnergyPaid` = 真扣过的）。
             try
             {
-                LeftoverEnergyLastTurn = Math.Max(0, pcs.Energy - Math.Max(0, ScriptEnergySpent));
+                LeftoverEnergyLastTurn = Math.Max(0, pcs.Energy
+                    - Math.Max(0, ScriptEnergySpent - ScriptEnergyPaid));
             }
             catch { LeftoverEnergyLastTurn = 0; }
             _extraTurnFired = false;   // 「倒吊人额外回合」每回合重置
             _extraTurnDoubled = 0;     // ★ v0.2.1195：重打判据已改成「剧本点名的牌名」，这里只重置去重计数
             _extraTurnPendingDouble = false;
             ScriptEnergySpent = 0;         // ★ v0.2.532：本回合「已花能量」从 0 起（补打重算预算要用）
+            ScriptEnergyPaid = 0;          // ★ v0.2.1729：真扣掉的那部分也一起清（见 LeftoverEnergyLastTurn）
             var script = Def.ScriptForAct(ActIndex);
             var scriptedTurn = script?.TurnAt(TurnNumber);
 
@@ -607,6 +617,19 @@ public abstract partial class CharBossMonster
             int carry = 0;
             try
             {
+                // ★★ v0.2.1729（用户 2026-12-29：「根除骨 1、2 回合不论触发多少次**预借时间**，
+                //   第三回合的根除都会是 3 段；只有第三回合当回合触发才会加段」）：
+                //   冰淇淋那道闸门**并不只是「永远不清零」** —— 反编译
+                //   `IceCream.ShouldPlayerResetEnergy(player)`：
+                //     · `player != Owner` ⇒ **true（清零）**；
+                //     · `Owner.PlayerCombatState.TurnNumber == 1` ⇒ **仍然清零**（第 1 回合本来没得留）。
+                //   而影子玩家的 `TurnNumber` 要到**本方法末尾**（`AlignTurnNumber`）才对上 ⇒
+                //   这里问闸门时它还停在 1 ⇒ **第 2 回合一定被判成「清零」** ⇒ 第 1、2 回合
+                //   预借时间给的能量全被抹掉。日志实证（10:52 那场）：
+                //     `done FRIENDSHIP: energy=5`（预借时间给的 4 点还在）→ 下一行 `turn 2: energy=3/3`。
+                //   修法：**先把回合数对齐，再问闸门**（末尾那次 `AlignTurnNumber` 留着，
+                //   它还要在回合数处理别的事之后保持同一个值）。
+                try { BossHookBridge.AlignTurnNumber(this, pcs); } catch { /* 对齐失败就按旧值问 */ }
                 bool resetEnergy = MegaCrit.Sts2.Core.Hooks.Hook.ShouldPlayerResetEnergy(CombatState, Shadow!);
                 // ★★ v0.2.1508（用户 2026-12-20：「根除骨 18/3 能量，很明显没修好」）：
                 //   `pcs.Energy` **不会随她出牌减少** —— `CardCmd.AutoPlay` 不扣费，我们只用
@@ -614,10 +637,23 @@ public abstract partial class CharBossMonster
                 //   所以 v0.2.1345 里「`carry = pcs.Energy`」等于把**整份预算**每回合重复累加：
                 //   实测 3 → 7 → 12 → 15 → 18 → 22 → 25…（冰淇淋 + 根除骨 X 费的根除直接 11×18）。
                 //   正确的「上回合实际剩多少」在 `PrepareTurn` 开头就算好了：`LeftoverEnergyLastTurn`
-                //   （= max(0, pcs.Energy − ScriptEnergySpent)，算完才把 ScriptEnergySpent 归零）。
+                //   （算完才把 ScriptEnergySpent 归零）。
                 if (!resetEnergy) carry = Math.Max(0, LeftoverEnergyLastTurn);
+                if (_carryGateLogs++ < 60)
+                {
+                    int shadowTurn = -1;
+                    try { shadowTurn = BossHookBridge.ShadowTurnNumberOf(pcs); } catch { shadowTurn = -1; }
+                    Logger.Log($"[CharBoss] 存费闸门：影子回合数={shadowTurn} 本次回合号={TurnNumber} " +
+                               $"清零={resetEnergy} 上回合剩={LeftoverEnergyLastTurn} " +
+                               $"(实扣 {ScriptEnergyPaid}/记账 {ScriptEnergySpent} ≡ {pcs.Energy}) ⇒ 结转 {carry} 点" +
+                               $" → 本回合 {carry + Math.Max(0, energy)} 点");
+                }
             }
-            catch { carry = 0; }
+            catch (Exception e)
+            {
+                carry = 0;
+                Logger.Log("[CharBoss] 存费闸门判定失败（按清零处理）: " + e.Message);
+            }
             pcs.Energy = carry + Math.Max(0, energy) + plasma + charged + delayed;
             if (carry > 0)
             {

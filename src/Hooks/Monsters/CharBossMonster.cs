@@ -1704,6 +1704,7 @@ public abstract partial class CharBossMonster : MonsterModel
 #endif
                         try { pcs.Energy += Math.Max(0, Def.EnergyForAct(ActIndex)); } catch { /* 忽略 */ }
                         ScriptEnergySpent = 0;      // 额外回合的钱重新记账
+                        ScriptEnergyPaid = 0;       // ★ v0.2.1729：跟着一起清（见 LeftoverEnergyLastTurn）
                         try { CharacterBosses.UI.BossHandUi.RefreshForce(this); } catch { /* 忽略 */ }
                     }
                 }
@@ -2169,6 +2170,16 @@ public abstract partial class CharBossMonster : MonsterModel
     ///   于是后面的牌凭空变得「费够」。这个计数器就是用来把那笔预算补扣回去的。
     /// </summary>
     internal int ScriptEnergySpent;
+
+    /// <summary>
+    /// **本回合她的牌真的从 `pcs.Energy` 扣掉了多少**（v0.2.1729）。
+    ///
+    /// `PlayOne` 末尾那句 `pcs.LoseEnergy(spendEnergy)` 才是真扣，而有些牌在结算时
+    /// 「已经不在手牌 / play 堆」（实测：飞溅、吸引仇恨）⇒ 那一笔不扣。
+    /// 冰淇淋（`IceCream`）的存费 = 上回合结束时 `pcs.Energy` 里还剩下的那几点，
+    /// 所以「上回合剩多少」只能减掉**没真扣**的部分（`ScriptEnergySpent − 本字段`）。
+    /// </summary>
+    internal int ScriptEnergyPaid;
 
     /// <summary>
     /// **把「翻侧计数」的减号交给 <paramref name="playTask"/> 的完成时刻**（v0.2.1190）。
@@ -3416,7 +3427,11 @@ public abstract partial class CharBossMonster : MonsterModel
             if (Core.BossScriptPlanner.IsXCost(play.Card)) spendEnergy = Math.Max(spendEnergy, Math.Max(0, pcs.Energy));
         }
         catch { /* 读不到就按规划值扣 */ }
-        if (!fromExhaust && spendEnergy > 0) pcs.LoseEnergy(spendEnergy);
+        if (!fromExhaust && spendEnergy > 0)
+        {
+            pcs.LoseEnergy(spendEnergy);
+            ScriptEnergyPaid += spendEnergy;   // ★ v0.2.1729：这一笔真的从 pcs.Energy 里扣了（见字段注释）
+        }
         // ⚠ 还要往**战斗历史**里补一条 `EnergySpentEntry`：原版是玩家真的付钱时记的，
         //   而我们走 `CardCmd.AutoPlay` 从不经过那条路径。读这条历史的牌会因此算错 ——
         //   实测：螺旋钻击（`HelixDrill`）的命中数 = 本回合已花费的能量之和 ⇒ 少了这条就恒为 0 段，
