@@ -31,7 +31,8 @@ namespace CharacterBosses.Core;
 ///     一进场就是满开的树荫（用户 2026-12-29：「其它 Boss 都没用入场动画，把这个去掉」；
 ///     另外五个角色那套 `BossRoomBackgroundPatch` 里也恒传 `true`）；随后等 Boss 节点出现再 `set_origin`；
 ///   · 她**每打出一张牌** ⇒ `play_voice(...)`：攻击牌 = 哇(0/玫红)、技能牌 = 啾(1/青蓝)、能力牌 = 叽(2/明黄)；
-///   · **她的回合结束** ⇒ `wilt_flowers()`（花散、草坡留着，下回合又能开新的）；
+///   · **玩家回合结束**（= 她下个回合开始）⇒ `wilt_flowers()`（花散、草坡留着；v0.2.1734 起，
+///     以前是「她的回合结束」——那样玩家整个回合都看不到花）；
 ///   · 房间没了随父节点释放（他们也是这么设计的）。
 /// </summary>
 internal static class FoolMeadow
@@ -442,7 +443,7 @@ internal static class FoolMeadow
         try { return card?.Id.Entry ?? "?"; } catch { return "?"; }
     }
 
-    /// <summary>她的回合结束 ⇒ 花散（草坡留着）。</summary>
+    /// <summary>花散（草坡留着）—— 由 <see cref="FoolMeadowTurnEndPatch"/> 在**玩家回合结束**（= 她下个回合开始）时调。</summary>
     internal static void Wilt()
     {
         try
@@ -468,17 +469,33 @@ internal static class FoolMeadow
     }
 }
 
-/// <summary>她的回合结束 ⇒ 花谢（`Hook.AfterSideTurnEnd`，敌方那一侧结束时）。</summary>
+/// <summary>
+/// 花谢的时点（v0.2.1734）。
+///
+/// 用户 2026-12-29：「把花凋谢的时间延迟到愚者 Boss 的下个回合开始时（即玩家回合结束时）」——
+/// 以前挂的是 `side == Enemy`（她的回合**结束**那一刻），于是玩家自己那一整个回合都看不到花；
+/// 现在改成 `side == Player`（玩家回合结束 = 她下个回合**开始**那一瞬）。
+/// 反编译核对过两个调用点（`CombatManager.EndPlayerTurnPhaseTwoInternal` / `EndEnemyTurnInternal`，
+/// 传的都是 `CurrentSide`），所以这一支就是「玩家回合结束」。
+/// 花**出现**的时机与条件不动（仍是 `play_voice`，她每打出一张牌开一朵）。
+/// </summary>
 [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Hooks.Hook), "AfterSideTurnEnd")]
 internal static class FoolMeadowTurnEndPatch
 {
+    private static int _wiltLogs;
+
     [HarmonyPostfix]
     private static void Postfix(ICombatState? combatState, CombatSide side)
     {
         try
         {
-            if (side != CombatSide.Enemy) return;
+            if (side != CombatSide.Player) return;
             Core.FoolMeadow.Wilt();
+            if (_wiltLogs++ < 8)
+            {
+                Logger.Log("[CharBoss] 愚者花海： 玩家回合结束（AfterSideTurnEnd, side=Player）⇒ 花谢 wilt_flowers()" +
+                           "（她下个回合开始那一刻；v0.2.1734 起不再在「她的回合结束」就谢）");
+            }
         }
         catch { /* 纯表现 */ }
     }

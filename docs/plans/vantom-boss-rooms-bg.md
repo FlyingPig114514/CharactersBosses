@@ -117,7 +117,9 @@ encounter id 用反射从 `NCombatRoom._visuals.Encounter.Id.Entry` 取（取不
    （`false` = 播 **2.45 s 入场**；那一刻 Boss 的 `NCreature` 才建好，拿她的位置当花海中心）。
 4. 事件：**她每打出一张牌**（`CharBossMonster.PlayOne` 里与 `SlyBgm` / `SlyPetalVfx` 同一处调）
    ⇒ `play_voice(...)`：**攻击 = 哇(0/玫红)、技能 = 啾(1/青蓝)、能力 = 叽(2/明黄)**；
-   **她的回合结束**（`Hook.AfterSideTurnEnd` 后缀、`side == Enemy`）⇒ `wilt_flowers()`（花散、草坡留着）。
+   **玩家回合结束**（`Hook.AfterSideTurnEnd` 后缀、`side == Player`）⇒ `wilt_flowers()`（花散、草坡留着）。
+   ⚠ v0.2.1734 之前这里是 `side == Enemy`（她的回合结束就谢）⇒ 玩家自己那一整个回合都看不到花，
+   用户 2026-12-29 要求延后到「她下个回合开始（= 玩家回合结束）」。**花出现**的时机与条件没动。
 
 **踩过的两个坑（都是实机截图发现的）**：
 
