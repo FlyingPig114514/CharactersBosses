@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1729 / 2026-12-29：根除骨「预借时间」给的能量没被冰淇淋存到下回合（用户：「1、2 回合不论触发多少次，第三回合的根除都会是 3 段」）—— 冰淇淋的闸门 `IceCream.ShouldPlayerResetEnergy` 里还有一条 `Owner.PlayerCombatState.TurnNumber == 1 ⇒ 仍然清零`，而影子玩家的回合数要到 `PrepareTurn` 末尾才对上 ⇒ 第 2 回合必判清零；改成先对齐回合数再问闸门，并把「上回合剩多少」里重复扣掉的那部分（已 `pcs.LoseEnergy` 过的）减回去";
+    public const string Tag = "v0.2.1730 / 2026-12-29：「状态机」的特殊效果「同步」在**恐惧模式**下的说明写成了能力机的「偏差认知」（用户截图）—— `BOSS_SYNC_POWER.description_dread` 的 zhs/zht 两行被误填成 `DEVIATION_POWER.description_dread` 的正文（还带一个多余的「偏差认知」前缀）；改成恐惧版真实效果（只保留「她生成状态牌时复制一份给你」+ 警告），与另外 14 种语言和 `DEFECT_BOSS.status_dread` 对齐";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
