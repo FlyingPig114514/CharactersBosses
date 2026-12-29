@@ -2328,6 +2328,18 @@ public static class BossIntentBuilder
         //   ⇒ `harmful && selfTargeted` 那条会把「策略」吃掉（只留牺牲）。用户点名要「策略、强化、牺牲」
         //   三条都在 ⇒ 这里强制补一条策略。
         "LEX_NINJA2_CARD_SHAKE_SHAKE_HANDS",
+        // ★★★ v0.2.1728（用户 2026-12-28 截图：「**星灭的策略呢？**」—— 意图状态机上 星灭 只画了
+        //   `Attack 12` + `Buff`（蓝上箭头），没有「策略」那一格）：
+        //   和上面 尖啸 / 黑暗镣铐 **同一个坑** —— `DyingStar`（星灭）的减力量是
+        //   `new DynamicVar("StrengthLoss", 9m)`（**普通** DynamicVar，不是 `PowerVar<…>`）
+        //   + `PowerCmd.Apply<DyingStarPower>`（`TemporaryStrengthPower`，IsPositive=false）
+        //   ⇒ 自动判定一个 PowerVar 都认不到，掉到「攻击牌兜底 = 强化」上。
+        //   顺手把同一套写法的两张也点名：
+        //     · `CrushUnder`（下砸：`new DynamicVar("StrengthLoss", 1m)` + `CrushUnderPower`）；
+        //     · `Resonance`（共鸣：自己 +1 力量、**所有敌人 −1 力量** ⇒ 强化 + 策略）。
+        "DYING_STAR",
+        "CRUSH_UNDER",
+        "RESONANCE",
     };
 
     /// <summary>看这张牌施加的 power 是增益还是减益（数值为负的也算减益，如「下砸」减敌人力量）。</summary>

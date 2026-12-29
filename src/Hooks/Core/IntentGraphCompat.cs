@@ -677,10 +677,26 @@ internal static partial class IntentGraphCompat
             int n = script.Turns.Count;
             for (int i = 0; i < n; i++)
             {
+                BossTurn? stat = script.Turns[i];
                 BossTurn? custom = null;
                 try { if (script.Resolve != null) custom = script.Resolve(i + 1); }
                 catch { custom = null; }
-                list.Add(custom ?? script.Turns[i]);
+                BossTurn? pick = custom ?? stat;
+                // ★★★ v0.2.1728（用户 2026-12-28 截图：「轰击储的意图状态机怎么又坏了，**2 阶段也是击晕**」）：
+                //   和预览（`IntentGraphCompat.Preview.PreviewTurns`，v0.2.1547 那条）同一个坑 ——
+                //   有些 `Resolve` 的答案**取决于战斗状态**：轰击储要等玩家打出过 5 个无色回合才「醒」，
+                //   没醒时 `Resolve` 对之后每一回合都返回「被击晕（轰击在消耗牌堆里复燃）」⇒
+                //   状态机上 **x+1 / x+2（唤醒后 A / B）整片被「被击晕」盖掉**。
+                //   这里补同一条：`Resolve` 说「击晕」而**静态表那一回合有牌** ⇒ 状态机按静态表画。
+                //   （真正「就是击晕」的那一格在静态表里也是 `Stunned = true` ⇒ 不受影响。）
+                try
+                {
+                    bool statHasCards = stat?.Cards != null && stat.Cards.Count > 0;
+                    if (pick != null && pick.Stunned && stat != null && !stat.Stunned && statHasCards)
+                        pick = stat;
+                }
+                catch { /* 判不出来就算了 */ }
+                if (pick != null) list.Add(pick);
             }
         }
         catch { /* 推不出来就用已经加进去的那些 */ }
@@ -702,6 +718,43 @@ internal static partial class IntentGraphCompat
         //   一个都不生效（养手骨恐惧第 5 回合 / 轰击储 / 辉星储 / 涂毒猎 / 华丽猎 / 塔罗愚 …全靠它）。
         var turns = GraphTurns(script);
         if (turns.Count == 0) return null;
+        // ★ v0.2.1728 诊断（最多 6 行）：状态机每一格到底是「击晕」还是哪几张牌 ——
+        //   轰击储二阶段那种「Resolve 说击晕、静态表有牌」的兜底有没有生效，看这一行就知道。
+        try
+        {
+            if (_graphTurnsLogs++ < 6)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < turns.Count; i++)
+                {
+                    var t = turns[i];
+                    string one = "?";
+                    if (t != null)
+                    {
+                        if (t.Stunned) one = "击晕";
+                        else
+                        {
+                            var ids = new List<string>();
+                            try
+                            {
+                                foreach (var c in t.Cards)
+                                {
+                                    string e = "?";
+                                    try { e = (c.Card?.Name ?? c.Card?.ToString() ?? "?"); } catch { /* 忽略 */ }
+                                    ids.Add(e);
+                                    if (ids.Count >= 3) break;
+                                }
+                            }
+                            catch { /* 忽略 */ }
+                            one = ids.Count == 0 ? "空过" : string.Join("+", ids);
+                        }
+                    }
+                    sb.Append($"T{i + 1}={one}  ");
+                }
+                Logger.Log($"[CharBoss] 意图状态机回合表（{key}）：{sb}");
+            }
+        }
+        catch { /* 纯诊断 */ }
 
         int n = turns.Count;
 
@@ -1029,6 +1082,7 @@ internal static partial class IntentGraphCompat
     }
 
     private static readonly HashSet<string> _specLogged = new(StringComparer.Ordinal);
+    private static int _graphTurnsLogs;
 
     /// <summary>
     /// 诊断：每只 Boss 每档只打一次，把「每回合聚合出哪些图标」写进 mod_log（用户 2026-12-19：
