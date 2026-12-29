@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1730 / 2026-12-29：「状态机」的特殊效果「同步」在**恐惧模式**下的说明写成了能力机的「偏差认知」（用户截图）—— `BOSS_SYNC_POWER.description_dread` 的 zhs/zht 两行被误填成 `DEVIATION_POWER.description_dread` 的正文（还带一个多余的「偏差认知」前缀）；改成恐惧版真实效果（只保留「她生成状态牌时复制一份给你」+ 警告），与另外 14 种语言和 `DEFECT_BOSS.status_dread` 对齐";
+    public const string Tag = "v0.2.1731 / 2026-12-29：联机「触媒」不触发（玩家：「锁定我的可以触发，锁定好友的无法触发」）—— 原版 `PoisonPower.TriggerCount = min(层数, 1 + Σ 对手身上的 AccelerantPower)` 读的是 `GetOpponentsOf`，而我们在那上面给 Boss 挂了「对手列表只留锁定玩家」的选靶收窄 ⇒ 另一位玩家的触媒整份被漏掉；现在只对这个 getter（以及我们自己的 `PoisonStrikePower.TriggerCountOf`）改用「不收窄」的对手列表（`HittableEnemiesSidePatch.UnnarrowedOpponentsOf`）。单人局 / 中毒主人在玩家侧一律走原版";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

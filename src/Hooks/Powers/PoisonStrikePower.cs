@@ -178,7 +178,9 @@ public sealed class PoisonStrikePower : PowerModel
             var combat = owner?.CombatState;
             if (owner == null || combat == null) return Math.Min(poison.Amount, 1);
 
-            foreach (var other in combat.GetOpponentsOf(owner))
+            // ★★ v0.2.1731：「对对手求和」不能走被「跟踪锁定」收窄过的那份列表 ——
+            //   收窄会把别的玩家的触媒（`AccelerantPower`）整份漏掉（见 PoisonTriggerCountNoNarrowPatch）。
+            foreach (var other in Patches.HittableEnemiesSidePatch.UnnarrowedOpponentsOf(owner))
             {
                 if (other == null || !other.IsAlive) continue;
                 try { extra += other.GetPowerAmount<AccelerantPower>(); } catch { /* 忽略 */ }

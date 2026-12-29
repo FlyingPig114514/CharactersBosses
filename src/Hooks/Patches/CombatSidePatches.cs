@@ -614,6 +614,32 @@ public static class HittableEnemiesSidePatch
     /// </summary>
     internal static int SkipNarrowDepth;
 
+    /// <summary>
+    /// ★★ v0.2.1731（玩家反馈「联机触媒不能触发；锁定我的可以触发，锁定好友的无法触发」）：
+    /// **不要收窄**的对手列表 —— 临时把「跟踪锁定」那道收窄关掉再问一次原版。
+    ///
+    /// 为什么必须有：<c>CombatState.GetOpponentsOf</c> 上挂着
+    /// <see cref="ShadowPetNotAnOpponentPatch"/>（把我们的 Boss 的对手列表收窄成「只留锁定玩家」），
+    /// 而原版**大量「对对手求和」的判据**也在读同一份列表 —— 最典型的是
+    /// <c>PoisonPower.TriggerCount = min(层数, 1 + Σ 对手身上的 AccelerantPower(触媒))</c>：
+    /// 收窄之后只剩锁定玩家那一份触媒 ⇒ 别人身上的触媒一律不算
+    /// （日志实证：17:19:01 `选靶收窄：WATCHER_FORESIGHT_BOSS 的对手列表只留锁定玩家（原来 2 项 → 1）`，
+    /// 同一秒玩家刚打出触媒）。
+    /// 「选靶」要收窄，「求和」不能收窄 —— 求和的地方用这个入口取列表。
+    /// </summary>
+    internal static IReadOnlyList<Creature> UnnarrowedOpponentsOf(Creature? creature)
+    {
+        try
+        {
+            var combat = creature?.CombatState;
+            if (creature == null || combat == null) return Array.Empty<Creature>();
+            SkipNarrowDepth++;
+            try { return combat.GetOpponentsOf(creature); }
+            finally { if (SkipNarrowDepth > 0) SkipNarrowDepth--; }
+        }
+        catch { return Array.Empty<Creature>(); }
+    }
+
     internal static void PushNarrowTo(Creature? target)
     {
         if (NarrowToTargetDepth > 16) { NarrowToTargetDepth = 0; NarrowTarget = null; }   // 兜底防卡死
