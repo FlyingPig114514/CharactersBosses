@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1731 / 2026-12-29：联机「触媒」不触发（玩家：「锁定我的可以触发，锁定好友的无法触发」）—— 原版 `PoisonPower.TriggerCount = min(层数, 1 + Σ 对手身上的 AccelerantPower)` 读的是 `GetOpponentsOf`，而我们在那上面给 Boss 挂了「对手列表只留锁定玩家」的选靶收窄 ⇒ 另一位玩家的触媒整份被漏掉；现在只对这个 getter（以及我们自己的 `PoisonStrikePower.TriggerCountOf`）改用「不收窄」的对手列表（`HittableEnemiesSidePatch.UnnarrowedOpponentsOf`）。单人局 / 中毒主人在玩家侧一律走原版";
+    public const string Tag = "v0.2.1732 / 2026-12-29：①愚者 Boss 战背景换成墨影幻灵作者 2026-12-29 的**盛夏树荫 · 抽枝成弓**版（`Vantom-Fool-Summer.zip`：全景/花/树冠/第二个着色器全换、入场 2.45s→4.1s，接口一字未变）；②「触媒」**始终影响所有敌方**——剩余几处求触媒层数（`BossDamagePredictor` 的两处、`MintySpireDamagePreviewCompat` 的毒伤预览）也改走不收窄的对手列表，选靶收窄（如群蛇形态只打锁定玩家）一个字节没动";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

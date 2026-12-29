@@ -352,7 +352,8 @@ internal static class MintySpireDamagePreviewCompat
             int accelerant = 0;
             try
             {
-                foreach (var other in combat.GetOpponentsOf(player))
+                // ★ v0.2.1732（用户：「让触媒始终是影响所有敌方」）：求和**不收窄**（见 PoisonTriggerCountNoNarrowPatch）
+                foreach (var other in Patches.HittableEnemiesSidePatch.UnnarrowedOpponentsOf(player))
                 {
                     if (other == null || !other.IsAlive) continue;
                     try { accelerant += other.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.AccelerantPower>(); }

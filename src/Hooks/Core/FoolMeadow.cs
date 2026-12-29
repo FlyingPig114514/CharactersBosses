@@ -14,14 +14,20 @@ namespace CharacterBosses.Core;
 /// （转换脚本：`.tmp\prep-vantom-fool.py`）。
 ///
 /// 与另外五个角色那套（`domain_background.gd`）**不是同一个机制**，两点不同：
-///   <item>① 它是 `FoolRoom.gd`（`extends ColorRect`）+ 自己的着色器：把 `seed_theater.png` 那张舞台画
-///     和 SubViewport 里实时画的花海合成出来 ⇒ **不 reparent 原版背景**，节点是**叠加**上去的；</item>
+///   <item>① 它是 `FoolRoom.gd`（`extends ColorRect`）+ 自己的着色器：把 `seed_panorama.png` 那张全景
+///     和 SubViewport 里实时画的花海合成出来 ⇒ **不 reparent 原版背景**，节点是**叠加**上去的；
+///     ★ v0.2.1732（用户 2026-12-29：「墨影幻灵作者更新了愚者 boss 的背景，换一下」）：
+///     作者换成了**盛夏树荫 · 抽枝成弓**版（`Vantom-Fool-Summer.zip`）—— 资源名跟着改了
+///     （`seed_theater.png` → `seed_panorama.png`、`meadow_flowers.png` → `meadow_blossoms.png`、
+///     新增 `meadow_crown.png` 与 `meadow_air.gdshader`），**入场时长 2.45 s → 4.1 s**；
+///     接口一字未变（`open_domain` / `set_origin` / `play_voice` / `wilt_flowers` / `close_domain`），
+///     所以这里只改注释与日志文案。转换脚本：`.tmp\prep-vantom-fool.py`（**整目录替换**，作者 README 要求）；</item>
 ///   <item>② 挂法按他们 README：**原背景之上、角色与 UI 之下** ⇒ 挂 `NCombatRoom` 上、`MoveChild` 到
-///     原版背景那一层的**后面一位**；原版背景**不藏**（入场那 2.45 秒花海会一点点把它盖住）。</item>
+///     原版背景那一层的**后面一位**；原版背景**不藏**（入场那 4.1 秒花海会一点点把它盖住）。</item>
 ///
 /// 他们定的接口：`open_domain(origin, instant)` / `set_origin(p)` / `play_voice(0|1|2)` /
 /// `wilt_flowers()` / `close_domain()`。我们的用法：
-///   · 开打 0.5 秒后 `open_domain(愚者的横向位置比例, 0.50, false)`（`false` = 播 2.45 秒入场）；
+///   · 开打 0.5 秒后 `open_domain(愚者的横向位置比例, 0.50, false)`（`false` = 播 4.1 秒入场）；
 ///   · 她**每打出一张牌** ⇒ `play_voice(...)`：攻击牌 = 哇(0/玫红)、技能牌 = 啾(1/青蓝)、能力牌 = 叽(2/明黄)；
 ///   · **她的回合结束** ⇒ `wilt_flowers()`（花散、草坡留着，下回合又能开新的）；
 ///   · 房间没了随父节点释放（他们也是这么设计的）。
@@ -158,8 +164,8 @@ internal static class FoolMeadow
                 node.Call("open_domain", DefaultOrigin, false);
                 if (_logs++ < 6)
                 {
-                    Log($"{entry} ⇒ 挂上「愚者《天地为弦》/ 微风花海」（先用默认落点 {DefaultOrigin} 立刻入场，" +
-                        $"入场 2.45 秒；Boss 节点一出现再把中心挪到她身上）");
+                    Log($"{entry} ⇒ 挂上「愚者《天地为弦》/ 盛夏树荫 · 抽枝成弓」（先用默认落点 {DefaultOrigin} 立刻入场，" +
+                        $"入场 4.1 秒；Boss 节点一出现再把中心挪到她身上）");
                 }
                 LogLayers(room, node);
                 int tries = 0;
@@ -190,7 +196,7 @@ internal static class FoolMeadow
             {
                 if (_logs++ < 6) Log("open_domain 失败（保持原版背景）: " + e.Message);
             }
-            // 1.6 s 后把「实际排好的矩形 + 敌方容器里的生物」再打一行（入场 2.45 s 之后）
+            // 1.6 s 后把「实际排好的矩形 + 敌方容器里的生物」再打一行（入场 4.1 s 之后）
             try
             {
                 var t2 = tree.CreateTimer(1.6);

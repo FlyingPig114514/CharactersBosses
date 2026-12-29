@@ -677,7 +677,7 @@ public static class BossDamagePredictor
         {
             var combat = victim.CombatState;
             if (combat == null) return false;
-            foreach (var other in combat.GetOpponentsOf(victim))
+            foreach (var other in CharacterBosses.Patches.HittableEnemiesSidePatch.UnnarrowedOpponentsOf(victim))
             {
                 if (other == null) continue;
                 if (other.GetPower<CharacterBosses.Powers.PoisonStrikePower>() != null) return true;
@@ -693,9 +693,10 @@ public static class BossDamagePredictor
         int extra = 0;
         try
         {
-            var combat = victim.CombatState;
-            if (combat == null) return 0;
-            foreach (var other in combat.GetOpponentsOf(victim))
+            // ★ v0.2.1732（用户 2026-12-29）：「让触媒始终是影响所有敌方」⇒ **求和一律用不收窄的对手列表**
+            //   （`GetOpponentsOf` 上挂着「只留锁定玩家」的选靶收窄，见 PoisonTriggerCountNoNarrowPatch）。
+            if (victim?.CombatState == null) return 0;
+            foreach (var other in CharacterBosses.Patches.HittableEnemiesSidePatch.UnnarrowedOpponentsOf(victim))
             {
                 if (other == null || !other.IsAlive) continue;
                 try { extra += other.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.AccelerantPower>(); }

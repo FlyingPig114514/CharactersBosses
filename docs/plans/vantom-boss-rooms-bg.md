@@ -132,6 +132,24 @@ encounter id 用反射从 `NCombatRoom._visuals.Encounter.Id.Entry` 取（取不
    ⇒ 尺寸只跟 1920×1080 ⇒ 黑边露出来。修法（v0.2.1722）：`FoolMeadow.FitToScreen` 把**视口整块**
    经「父节点全局变换求逆」反算到父节点坐标系再写 `Position/Size`（实测 `pos=(-240,-110)
    size=(2400,1350)` ⇒ 全局正好从 `(0,0)` 起、覆盖整个视口），并挂 `Viewport.SizeChanged` 跟着窗口尺寸重算。
+
+### 7.1 作者 2026-12-29 更新：**盛夏树荫 · 抽枝成弓**（v0.2.1732）
+
+用户：「墨影幻灵作者更新了愚者 boss 的背景，换一下」⇒ 素材包换成 `Vantom-Fool-Summer.zip`（解到
+`.tmp\vantom-summer\`）。**接口一字未变**（`open_domain` / `set_origin` / `play_voice` / `wilt_flowers` /
+`close_domain`，另外多了个可选的 `set_backdrop_texture`），所以 `FoolMeadow.cs` 只改注释与日志文案。
+
+| | 旧（微风花海） | 新（盛夏） |
+|---|---|---|
+| 舞台全景 | `seed_theater.png` | **`seed_panorama.png`** |
+| 花朵图集 | `meadow_flowers.png` | **`meadow_blossoms.png`** |
+| 树冠 | — | **`meadow_crown.png`**（`meadow_gust.gd` 里用） |
+| 着色器 | `domain_seeds.gdshader` | 同左 + **`meadow_air.gdshader`**（第二个） |
+| 入场 | 2.45 s | **4.1 s** |
+| 体积 | 约 2.5 MB | 约 4.4 MB（`meadow_gust.gd` 3.6 KB → 33 KB） |
+
+⚠ 作者 README 明确要求「**整目录替换**，避免新旧脚本混用」⇒ `prep-vantom-fool.py` 现在**先 `rmtree`
+再铺**；`tools\art\pck_extras.txt` 的 `vantom_fool` 段从 7 行换成 9 行（PCK 额外文件 264 → **266**）。
 3. **截图别用非 DPI 感知的 `GetWindowRect`**：本机窗口物理尺寸 2562×1600，非 DPI 感知的
    PowerShell 报 1708×1067 ⇒ `PrintWindow` 只截到左上角一块，**看起来就像「Boss 不见了」**
    （实测「矩形」诊断里愚者节点明明 `可见@(1440, 680)`）。现在统一用 `.tmp\shot-dpi.ps1`（先 `SetProcessDPIAware()`）。
