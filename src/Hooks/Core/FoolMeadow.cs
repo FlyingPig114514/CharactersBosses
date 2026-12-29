@@ -23,11 +23,13 @@ namespace CharacterBosses.Core;
 ///     接口一字未变（`open_domain` / `set_origin` / `play_voice` / `wilt_flowers` / `close_domain`），
 ///     所以这里只改注释与日志文案。转换脚本：`.tmp\prep-vantom-fool.py`（**整目录替换**，作者 README 要求）；</item>
 ///   <item>② 挂法按他们 README：**原背景之上、角色与 UI 之下** ⇒ 挂 `NCombatRoom` 上、`MoveChild` 到
-///     原版背景那一层的**后面一位**；原版背景**不藏**（入场那 4.1 秒花海会一点点把它盖住）。</item>
+///     原版背景那一层的**后面一位**；原版背景**不藏**（花海是叠加层，一铺满就整个盖住它）。</item>
 ///
 /// 他们定的接口：`open_domain(origin, instant)` / `set_origin(p)` / `play_voice(0|1|2)` /
 /// `wilt_flowers()` / `close_domain()`。我们的用法：
-///   · 开打 0.5 秒后 `open_domain(愚者的横向位置比例, 0.50, false)`（`false` = 播 4.1 秒入场）；
+///   · 进场**立刻** `open_domain(默认落点, true)` —— `instant = true` ⇒ **不播 4.1 秒入场动画**，
+///     一进场就是满开的树荫（用户 2026-12-29：「其它 Boss 都没用入场动画，把这个去掉」；
+///     另外五个角色那套 `BossRoomBackgroundPatch` 里也恒传 `true`）；随后等 Boss 节点出现再 `set_origin`；
 ///   · 她**每打出一张牌** ⇒ `play_voice(...)`：攻击牌 = 哇(0/玫红)、技能牌 = 啾(1/青蓝)、能力牌 = 叽(2/明黄)；
 ///   · **她的回合结束** ⇒ `wilt_flowers()`（花散、草坡留着，下回合又能开新的）；
 ///   · 房间没了随父节点释放（他们也是这么设计的）。
@@ -161,11 +163,16 @@ internal static class FoolMeadow
             try
             {
                 FitToScreen(node);
-                node.Call("open_domain", DefaultOrigin, false);
+                // ★★★ v0.2.1733（用户 2026-12-29：「目前这个愚者背景似乎是包含入场动画的（之前那个愚者动画也
+                //   是）（其它 boss 动画目前都没用入场动画），能把这个入场动画去掉吗？」）：
+                //   `open_domain(origin, instant)` 的第二个参数就是入场动画开关 ——
+                //   `instant = true` ⇒ 直接把合成进度推到 1.0（满开）并跳过那 4.1 秒的 tween，
+                //   和另外五个角色那套（`BossRoomBackgroundPatch` 里恒传 `true`）保持一致。
+                node.Call("open_domain", DefaultOrigin, true);
                 if (_logs++ < 6)
                 {
-                    Log($"{entry} ⇒ 挂上「愚者《天地为弦》/ 盛夏树荫 · 抽枝成弓」（先用默认落点 {DefaultOrigin} 立刻入场，" +
-                        $"入场 4.1 秒；Boss 节点一出现再把中心挪到她身上）");
+                    Log($"{entry} ⇒ 挂上「愚者《天地为弦》/ 盛夏树荫 · 抽枝成弓」（默认落点 {DefaultOrigin}，" +
+                        $"**不要入场动画**（instant=true，一进场就是满开的树荫）；Boss 节点一出现再把中心挪到她身上）");
                 }
                 LogLayers(room, node);
                 int tries = 0;

@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1732 / 2026-12-29：①愚者 Boss 战背景换成墨影幻灵作者 2026-12-29 的**盛夏树荫 · 抽枝成弓**版（`Vantom-Fool-Summer.zip`：全景/花/树冠/第二个着色器全换、入场 2.45s→4.1s，接口一字未变）；②「触媒」**始终影响所有敌方**——剩余几处求触媒层数（`BossDamagePredictor` 的两处、`MintySpireDamagePreviewCompat` 的毒伤预览）也改走不收窄的对手列表，选靶收窄（如群蛇形态只打锁定玩家）一个字节没动";
+    public const string Tag = "v0.2.1733 / 2026-12-29：愚者 Boss 战背景去掉**入场动画**（用户：「这个愚者背景包含入场动画…其它 boss 都没用入场动画，能去掉吗」）—— `open_domain(origin, instant)` 的第二个参数传 `true`（直接满开树荫、跳过那 4.1 秒 tween），与另外五个角色那套（恒传 `true`）一致";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
