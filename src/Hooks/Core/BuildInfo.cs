@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1750 / 2026-12-30：把「怪物意图的费用」（`ArenaIntentCost`，2026-12-07 定口径、写好却一直没有调用点）真正接到根除骨「预借时间」与刀猎「袖里乾坤」上 —— 竞技场里对面是**原版怪**时（它没有手牌/能量）按它每一招的意图费用（小怪1/精英1.5/boss2 + 恶意/召唤+1、强化/守势−1、复合每多一个+1、休眠/眩晕 0；档位按它在 `ModelDb.AllEncounters` 里的遭遇 `RoomType`，Boss>精英>普通）当它的“花费”：预借时间累计满门槛（正常 10 / 恐惧 6）⇒ 它 +1 层原版预借时间（原版怪 ⇒ 眩晕一回合）+ 根除骨 +1 能量；袖里乾坤「耗能 ≥ 2」改成「这一招的意图费用 ≥ 2」每回合首次触发塞小刀；只在 `NoRealPlayers` 且与那只 Boss 不同阵营时生效";
+    public const string Tag = "v0.2.1751 / 2026-12-30：竞技场里「钻石头冠」只给残影不给那 20 点格挡（用户截图：「这钻石头冠怎么只给残影不给格挡？」）—— 那 20 点平时靠 `DiademBlockSyncPatch` 在 `Hook.AfterSideTurnStart(Player)` 里同步补，而竞技场里第一次玩家回合开始那一刻影子玩家/遗物还没就绪（`DiademBlockOf(shadow)` 取不到 ⇒ 静默跳过），之后 `GrantDiademBlockSync` 又因 `boss.TurnNumber > 1` 不再补 ⇒ 整场只剩 2 层残影；现在竞技场（`NoRealPlayers`，单机无联机时序问题）就在战斗开始那一刻把格挡一并给掉";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

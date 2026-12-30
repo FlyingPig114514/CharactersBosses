@@ -646,6 +646,26 @@ public static partial class BossHookBridge
             //   「玩家回合开始」这条同步钩子里同步补上（见 GrantDiademBlockSync）。
             await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.BlurPower>(ctx, creature, BlurStacks, creature, null);
 
+            // ★★ v0.2.1751（用户 2026-12-30：「这钻石头冠怎么只给残影不给格挡？」）：
+            //   **竞技场（斗蛐蛐 / 斗兽场）里那 20 点格挡必须就地给掉。**
+            //   平时它是靠 `DiademBlockSyncPatch` 在 `Hook.AfterSideTurnStart(Player)` 里补的，可竞技场里
+            //   第一次玩家回合开始那一刻我们的影子玩家 / 遗物还没就绪（日志 19:25:53 那一下
+            //   `AfterSideTurnStart(Player)` 里 `DiademBlockOf(shadow)` 取不到 ⇒ 静默跳过），
+            //   之后 `GrantDiademBlockSync` 又因为 `boss.TurnNumber > 1` 不再补 ⇒ 整场只有 2 层残影、
+            //   一点格挡都没有（日志实证：19:25:54 只有「+2 层残影」，从头到尾没有「+20 格挡」）。
+            //   竞技场是单机 / 看客模式，没有 v0.2.241 那条「两端时序不一致」的联机问题 ⇒ 直接给。
+            if (Core.ArenaCompat.NoRealPlayers)
+            {
+                try
+                {
+                    creature.GainBlockInternal(block);
+                    Logger.Log($"[CharBoss] 钻石头冠：竞技场里战斗开始直接给 {block:0} 点格挡" +
+                               $"（现在 {creature.Block:0}）—— 平时那笔走「玩家回合开始」同步补，" +
+                               "竞技场里那一刻遗物还没就绪、补不到，整场就只剩残影没有格挡");
+                }
+                catch (Exception e) { Logger.Log("[CharBoss] 钻石头冠竞技场补格挡失败: " + e.Message); }
+            }
+
             Logger.Log($"[CharBoss] 钻石头冠：战斗开始 +{BlurStacks:0} 层残影" +
                        $"（{block:0} 点格挡在**玩家回合开始**同步补，见 DiademBlockSyncPatch；" +
                        "原版是「她第 1 回合开始」才给、且只给 1 层残影）");
