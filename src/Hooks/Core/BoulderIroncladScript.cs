@@ -121,6 +121,20 @@ public static class BoulderIroncladScript
                 try
                 {
                     if (!Core.DreadMode.IsActive) return null;      // 非恐惧：用静态表原样
+
+                    // ★★★ v0.2.1755（用户 2026-12-30：「恐惧模式巨石战的执迷并不总是1费（因为恐惧增强，
+                    //   应该一直是1费）」）：
+                    //   恐惧增强是「**他的执迷 −1 费**」—— 也就是**每一手带执迷的回合**都得是 1 费。
+                    //   以前这里写的是 `turn == 7`（**绝对回合号**），可这 8 回合剧本之后是
+                    //   5～8 循环（`LoopFrom = 5, LoopLength = 3` ⇒ 实际循环 5/6/7）⇒
+                    //   执迷那一手会反复出现在第 **7、10、13…** 回合，第二轮往后 `turn == 7` 不成立
+                    //   ⇒ 拿回静态表那份（执迷 2 费）。
+                    //   现在按 `TurnAt` 同一个循环映射算出「这一回合是循环里的第几格」再判。
+                    int slot = turn;
+                    // 与下面 `BossScript` 里的 `LoopFrom = 5, LoopLength = 3` 保持一致
+                    //（`TurnAt` 的映射：index = LoopFrom-1 + (turn-LoopFrom) % LoopLength ⇒ 格子 1 起 = 5/6/7）
+                    if (turn >= 5) slot = 5 + (turn - 5) % 3;
+
                     if (turn == 1)
                     {
                         return new BossTurn
@@ -133,11 +147,11 @@ public static class BoulderIroncladScript
                                 C<PrimalForce>(true), C<GiantRock>(true), C<GiantRock>(true), C<GiantRock>(true)),
                         };
                     }
-                    if (turn == 7)
+                    if (slot == 7)
                     {
                         return new BossTurn
                         {
-                            Note = "7. 执迷（恐惧模式 −1 费 ⇒ 1 费）、巨石+、巨石+（两张都打得出去）",
+                            Note = $"7. 执迷（恐惧模式 −1 费 ⇒ 1 费；第 {turn} 回合）、巨石+、巨石+（两张都打得出去）",
                             Energy = Energy,
                             Cards = DiscountEnthralled(
                                 C<Enthralled>(), C<GiantRock>(true), C<GiantRock>(true)),
