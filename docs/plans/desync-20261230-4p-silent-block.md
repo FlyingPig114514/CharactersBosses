@@ -110,3 +110,44 @@
 缚魂命匣复活、`BossShadowPets` 收编）都必经的一处，原本只发 `MinionPower`；
 现在同一笔里 `await` 着先发 `MinionPower`、再发 `PetDebuffImmunityPower`（已有就跳过）⇒
 两端必然同时到账。第 2 处补发保留当兜底。
+
+## 7. v0.2.1764：23:47 那局（三层「养手骨」）—— Boss HP 差 9 点，但两端日志逐条相同
+
+用户报：「新的一局在 3 层发生了不同步（我是客机）」，给了 `23:47:38` / `23:47:48` 两个报告包
+与 `godot (12)(13)(14).log`（`215802 (2).zip` 仍是 11-28 那份旧文件，无关）。
+
+**原版状态转储（checksum ID 2263，上下文
+`finished action execution PlayCardAction card: CARD.SHIV (4775821) index: 214`）唯一差异：**
+
+```
+L Current HP: 520 Max HP: 546 Block: 0 Power count: 4     ← 房主（＝ f2）
+R Current HP: 511 Max HP: 546 Block: 0 Power count: 4     ← 客人（＝ f1）
+MONSTER.NECROBINDER_BOSS（养手骨，带 BOSS_OSTY_UNDYING_POWER）
+```
+
+**这次两端的 `效果追踪` 逐条相同**（各 1727 条真实改动，连下面这一串都一模一样）：
+
+```
+HP SILENT_BOSS −9（146/550）
+不死：奥斯提只剩 1 点生命 ⇒ 这一击改由亡灵契约师本人承受   ×2
+HP NECROBINDER_BOSS −9（格挡 0 HP 529/546）      ← 529 → 520
+HP REGENT_BOSS −9（442/555）
+HP IRONCLAD_BOSS −0（格挡 39）
+```
+
+⇒ **多出来的那 9 点根本没走 `Creature.LoseHpInternal`**：要么一端「回血」了 9，要么有人直接写了血量
+（`Creature.HealInternal` / `SetCurrentHpInternal` 这两条入口我们的追踪一直没挂）。
+
+**顺带发现（重要）**：这两端跑的**游戏版本不同** ——
+房主 `0.115 主线`（`CharacterBosses.Impl115`）、客人 `0.113 beta`（`CharacterBosses.Impl113`）。
+我们的补丁按目标版本编译，`#if STS2_115` 分支两端**行为不同**：例如
+`BossOstyUndyingPower.CapToLeaveOne` 的「预览 vs 真伤害」闸门只在 0.115 有
+`DamagePreviewTiming`，0.113 那边退回启发式 `RealDamageGate.Inside` ⇒
+「一边把预览当成真伤害、多补一笔」是有现成温床的。**建议联机双方用同一个游戏版本。**
+
+**这一版（v0.2.1764）补的探针**（只读、只写日志，与 `HP`/`BLK` 同一套预算与格式）：
+
+* `HealTracePatch` → `Creature.HealInternal(decimal)` ⇒ `效果追踪 HP+ <谁> +N（原 HP x/max）← 调用栈`
+* `SetHpTracePatch` → `Creature.SetCurrentHpInternal(decimal)` ⇒ `效果追踪 HP= <谁> → N（原 HP x/max）← 调用栈`
+
+⇒ 下次复现，那 9 点无论是「host 回了 9 血」还是「guest 被直接改了血」，都会带着调用栈出现在日志里。

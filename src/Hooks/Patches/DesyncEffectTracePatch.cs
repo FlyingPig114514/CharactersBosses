@@ -272,6 +272,49 @@ internal static class LoseHpTracePatch
     }
 }
 
+/// <summary>
+/// ★★★ v0.2.1764（2026-12-30 23:47 联机不同步，三层「养手骨」）：
+/// **回血 / 直接写血量** 也要留痕 —— 到这一版为止，`HP` 只有「掉血」（`LoseHpInternal`）一条路被记录，
+/// 那次不同步里两端的 1727 条 `效果追踪` 逐条一致（连 `HP NECROBINDER_BOSS −9（格挡 0 HP 529/546）`
+/// 都一模一样），可原版状态转储里那只 Boss 却是 **520（房主）/ 511（客人）** ⇒
+/// 多出来的那 9 点**根本没走掉血那条路**（要么一端「回血」了 9，要么有人直接写了血量）。
+/// 这两条入口以前看不见，现在各挂一条只读日志：
+///   · `Creature.HealInternal` → `HP+ <谁> +N`；
+///   · `Creature.SetCurrentHpInternal` → `HP= <谁> → N`。
+/// </summary>
+[HarmonyPatch(typeof(Creature), nameof(Creature.HealInternal))]
+internal static class HealTracePatch
+{
+    [HarmonyPrefix]
+    public static void Prefix(Creature __instance, decimal amount)
+    {
+        try
+        {
+            if (!Trace.Enabled || amount == 0m) return;
+            if (!Trace.OurFight()) return;
+            Trace.Log($"HP+ {Trace.NameOf(__instance)} +{amount:0.##}（原 HP {__instance.CurrentHp}/{__instance.MaxHp}）← {Trace.Hint()}");
+        }
+        catch { /* 忽略 */ }
+    }
+}
+
+/// <summary>直接写血量（`SetCurrentHpInternal`）—— 见上一条注释。</summary>
+[HarmonyPatch(typeof(Creature), nameof(Creature.SetCurrentHpInternal))]
+internal static class SetHpTracePatch
+{
+    [HarmonyPrefix]
+    public static void Prefix(Creature __instance, decimal amount)
+    {
+        try
+        {
+            if (!Trace.Enabled) return;
+            if (!Trace.OurFight()) return;
+            Trace.Log($"HP= {Trace.NameOf(__instance)} → {amount:0.##}（原 HP {__instance.CurrentHp}/{__instance.MaxHp}）← {Trace.Hint()}");
+        }
+        catch { /* 忽略 */ }
+    }
+}
+
 /// <summary>获得格挡的唯一入口。</summary>
 [HarmonyPatch(typeof(Creature), nameof(Creature.GainBlockInternal))]
 internal static class GainBlockTracePatch

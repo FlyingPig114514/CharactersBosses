@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1763 / 2026-12-30：修三人联机不同步（三层 Boss「亡灵」，22:39）—— 原版状态转储里唯一差异是 Boss 自己那两只 `MONSTER.OSTY` 少了「无瑕」`PET_DEBUFF_IMMUNITY_POWER`（客人端三只奥斯提都有、房主端只有玩家那只）；成因是奥斯提在**她的回合里**被召出来，而「无瑕」以前只在「战斗开始（await 着发）」与「玩家回合开始（`PetsDebuffStripPatch` 里 fire-and-forget 补发）」两处发 ⇒ 中途召出来的那两只只能等下一次补发，不等它完成 ⇒ 一端赶在校验前到账、另一端没赶上。现在「无瑕」和爪牙标记一起在 `BossOsty.MarkMinion`（每个召唤点都走它）里**同一笔 await 着发**，两端必然同时到账";
+    public const string Tag = "v0.2.1764 / 2026-12-30：联机不同步排查（23:47，三层「养手骨」）—— 原版状态转储唯一差异是 `MONSTER.NECROBINDER_BOSS` HP 520(房主) vs 511(客人)，而两端 1727 条 `效果追踪` 逐条相同（连 `HP NECROBINDER_BOSS −9（格挡 0 HP 529/546）` 都一模一样）⇒ 多出的 9 点没走 `LoseHpInternal`；新增两条只读探针 `HealTracePatch` / `SetHpTracePatch`（`Creature.HealInternal` → `HP+ …`、`Creature.SetCurrentHpInternal` → `HP= …`），把「回血 / 直接写血」也记下来。另注：这次**房主 0.115 主线 / 客人 0.113 beta**（`Impl115` vs `Impl113`），我们的 `#if STS2_115` 分支两端不同（`BossOstyUndyingPower.CapToLeaveOne` 的预览闸门只在 0.115 有 `DamagePreviewTiming`）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
