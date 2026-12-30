@@ -44,6 +44,14 @@ internal static class CricketRightDuelistNextTurnBlockPatch
     /// <summary>「回合开始那一次 AfterBlockCleared 被我们截下了、等她出手时补派」的右边斗士。</summary>
     private static readonly HashSet<Creature> Deferred = new(ReferenceEqualityComparer.Instance);
 
+    /// <summary>
+    /// ★★★ v0.2.1761（用户 2026-12-30：「？自成型粘土怎么直接不结算了」）：
+    /// **「这次派发是我们自己补的」闸门** —— 补派走的是同一个 `Hook.AfterBlockCleared`，
+    /// 会被本类的前缀**再拦一次**（又一次挂起、又一次 `return false`）⇒ 黏土永远发不出来。
+    /// 补派期间放行（只在同步那一下放行，`await` 期间不放开）。
+    /// </summary>
+    private static int _passthrough;
+
     private static int _logs;
 
     /// <summary>① 回合开始那次派发：右边（后手）斗士先记下，等她出手时再派。</summary>
@@ -53,6 +61,7 @@ internal static class CricketRightDuelistNextTurnBlockPatch
     {
         try
         {
+            if (_passthrough > 0) return true;                         // ★ v0.2.1761：我们自己补派的那次，放行
             if (creature == null || creature.Monster == null) return true;
             if (!CricketDuelCompat.ActiveNow) return true;             // 只在斗蛐蛐对局里
             if (CricketDuelCompat.SideOf(creature) != 1) return true;  // ★ 只改右边（后手）；左边 v0.2.1740 已对齐
@@ -88,7 +97,12 @@ internal static class CricketRightDuelistNextTurnBlockPatch
             var combat = creature.CombatState;
             if (combat == null) return;
 
-            await Hook.AfterBlockCleared(combat, creature);
+            // ⚠ v0.2.1761：放行闸门只在**同步那一下**打开（前缀就是在这一刻跑的），`await` 期间不放开。
+            Task dispatch;
+            _passthrough++;
+            try { dispatch = Hook.AfterBlockCleared(combat, creature); }
+            finally { _passthrough--; }
+            await dispatch;
 
             if (_logs++ < 24)
             {

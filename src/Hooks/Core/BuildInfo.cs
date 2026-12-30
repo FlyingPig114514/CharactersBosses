@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1760 / 2026-12-30：斗蛐蛐里**右边（后手）**那只 Boss 的「下一回合格挡」（自成型黏土 / 坚韧 / BlockNextTurn）改在她自己出手那一刻结 —— 斗蛐蛐把她的清格挡放在「她出手前」，而原版 `Hook.AfterBlockCleared` 在回合刚开始就派（`CombatManager.StartTurn` 无条件派）⇒ 黏土给的格挡提前发下来、先被对面吃掉或被那次清挡抹掉；新增 `Patches/CricketRightDuelistNextTurnBlockPatch`：回合开始那次先挂起（`__result = Task.CompletedTask`），等 `CharBossMonster` 的敌方行动入口（她的格挡已清完、回合开始钩子之前）补派回去（日志 `斗蛐蛐格挡：…（右边后手）…`）";
+    public const string Tag = "v0.2.1761 / 2026-12-30：修 v0.2.1760 的回归（自成型黏土完全不结算）—— 补派走的是同一个 `Hook.AfterBlockCleared`，被本类的前缀**再拦一次**（又挂起、又 `return false`）⇒ 永远派不出去；现在加「这次派发是我们自己补的」闸门 `_passthrough`（只在同步那一下放行，`await` 期间不放开）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

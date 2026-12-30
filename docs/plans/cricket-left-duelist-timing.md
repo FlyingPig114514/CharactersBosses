@@ -279,6 +279,26 @@ godot.log 里 CricketFight 自己报了：
 新日志：`斗蛐蛐格挡：<谁>（右边后手）回合开始那次「清格挡之后」先挂起` /
 `… 出手前把「清格挡之后」那一笔补派回来`。
 
+## 4.10 v0.2.1761：修 v0.2.1760 的回归 —— 自成型黏土完全不结算
+
+用户 2026-12-30：「？自成型粘土怎么直接不结算了」。
+
+日志实证（20:58）：`…回合开始那次「清格挡之后」先挂起` 与 `…出手前把那一笔补派回来` 都打了，
+但**没有一格挡发下来**。原因很直接：补派走的就是同一个 `Hook.AfterBlockCleared`，
+被**本类自己的前缀再拦一次**（又一次挂起 + `return false`）⇒ 永远派不出去。
+
+修法：加「这次派发是我们自己补的」闸门 `_passthrough`：
+
+```csharp
+Task dispatch;
+_passthrough++;                                  // 只在同步那一下放行（前缀就是在这一刻跑的）
+try { dispatch = Hook.AfterBlockCleared(combat, creature); }
+finally { _passthrough--; }
+await dispatch;                                  // await 期间不放开，别人照旧被拦
+```
+
+前缀第一行 `if (_passthrough > 0) return true;`。
+
 ## 5. 待用户复测
 
 1. 炼药猎在**左边**：她回合开始时先把上回合格挡清掉，然后坚韧/下一回合格挡**留在她身上**（不再瞬间消失）。
