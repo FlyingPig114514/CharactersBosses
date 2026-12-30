@@ -190,6 +190,37 @@ v0.2.1661（`CricketTemporaryDebuffPatch`）**无条件**跳过第一次到期�
 同优先级按 `CombatId` 小的取（两端/多帧一致）。斗兽场那条路本来就按 `RankOf` 选，本版不动。
 新日志：`斗蛐蛐集火：<我方 Key> 对面有 N 只 ⇒ 按优先级挑 <目标>`（对面只有 1 只时不打）。
 
+## 4.7 v0.2.1758：竞技场里「撕裂」被对手打也涨力量
+
+用户 2026-12-30：「放血战的撕裂在斗蛐蛐时判定有问题吧，怎么敌方打他也加力量」。
+
+反编译（`sts2_111/113/115` 三个版本一致）`RupturePower.AfterDamageReceived`：
+
+```csharp
+if (target == Owner && result.UnblockedDamage > 0 && CombatState.CurrentSide == Owner.Side)
+    PowerCmd.Apply<StrengthPower>(choiceContext, Owner, Amount, Owner, null);
+```
+
+原版语义靠 `CurrentSide == Owner.Side` 表达「你自己的回合」。但竞技场里**两只斗士都在 `CombatSide.Enemy`**
+（斗蛐蛐按 `DuelSlot` 分边、斗兽场按克隆方）⇒ 整轮 `CurrentSide` 都是 `Enemy` ⇒ 判据**恒真**
+⇒ 对面那只打过来（不在他的回合）也照涨力量。日志实证（20:33，斗蛐蛐 放血战 vs 腐化之心）：
+`带毒刺击：腐化之心 对 放血战 造成未格挡伤害 3` → 紧接着 `STRENGTH_POWER +1` 落在放血战身上。
+（顺带：`BladesGrowth` / `BossDamagePredictor` 的伤害预览一直是按「只有自己回合内掉血才算」算的
+⇒ 这一版把实机与预览对齐。）
+
+修法：新增 `Patches/ArenaRuptureOwnTurnPatch`（`RupturePower.AfterDamageReceived` 前缀）：
+
+1. 只在 `ArenaCompat.NoRealPlayers`（斗蛐蛐 / 斗兽场）里动手，正常对局一个字节不改；
+2. 只看「目标是他 + 有未被格挡的伤害」那一档，其他情况一律交原版；
+3. 「现在是谁在出手」问 `ArenaCompat.CurrentActor`（斗蛐蛐 `CricketArena.IsPerforming`、
+   斗兽场 `CurrentActorId`、牌在结算时 `BossCardSelector.ActingBoss`）：
+   出手的是**他自己这只 Boss**（怪物生物 ↔ 影子玩家生物算同一只）⇒ 交原版照跑
+   （`playedCards` 那套「由牌造成的掉血先记账、等牌打完再给力量」也保留）；
+   是别人 ⇒ 前缀返回 false（不涨力量）；认不出谁在出手 ⇒ 也交原版（宁可不动）。
+
+另一条：`RupturePower.BeforeCardPlayed` / `AfterCardPlayed` 的 `playedCards` 记账只在
+`cardPlay.Card.Owner.Creature == Owner` 时发生 ⇒ 对手的牌不会被记进去 ⇒ 不需要改。
+
 ## 5. 待用户复测
 
 1. 炼药猎在**左边**：她回合开始时先把上回合格挡清掉，然后坚韧/下一回合格挡**留在她身上**（不再瞬间消失）。
@@ -197,3 +228,5 @@ v0.2.1661（`CricketTemporaryDebuffPatch`）**无条件**跳过第一次到期�
 3. 炼药猎在**右边**：两者观感都不变。
 4. 斗蛐蛐里敌方是**一队且含放血战**：我方 Boss 的单体攻击/锁定都先落到放血战身上
    （日志 `斗蛐蛐集火：… 对面有 N 只 ⇒ 按优先级挑 …`）；放血战死后自动换下一只。
+5. 斗蛐蛐里放血战 vs 会打人的对手：**对手打他不涨力量**（日志 `竞技场撕裂：… 不涨力量`），
+   他自己回合里「血墙 / 烙印 / 突破」自伤时照旧每笔涨 1 点。

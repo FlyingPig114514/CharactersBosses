@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1757 / 2026-12-30：斗蛐蛐里「敌方有放血战就优先攻击他」真正生效 —— 对面 `DuelSlot` 可以是一队（它自己有 `SpawnSquadAsync` / 同队召唤物），以前 `FocusTargetOf` / `CricketDuelCompat.OpponentOf` 直接拿 slot 里排第一的那只 ⇒ 敌方有放血战时也可能一直在打旁边那只；现在统一按集火优先级（`ArenaCompat.PickPriorityTarget`，放血战最优先，非怪物最后）挑，日志 `斗蛐蛐集火：… 对面有 N 只 ⇒ 按优先级挑 …`";
+    public const string Tag = "v0.2.1758 / 2026-12-30：竞技场（斗蛐蛐 / 斗兽场）里「撕裂」不再被对手打也涨力量 —— 原版 `RupturePower` 的判据是 `CurrentSide == Owner.Side`，可竞技场两只斗士都在 `Enemy` 侧 ⇒ 恒真；新增 `Patches/ArenaRuptureOwnTurnPatch` 前缀改问「现在是谁在出手」（`ArenaCompat.CurrentActor`），出手的是他自己这只 Boss（怪物生物 / 影子玩家生物算同一只）才交原版，别人打过来一律跳过（日志 `竞技场撕裂：… 不涨力量`）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
