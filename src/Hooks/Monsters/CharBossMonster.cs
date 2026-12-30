@@ -1418,6 +1418,14 @@ public abstract partial class CharBossMonster : MonsterModel
         //   （一端到点、另一端没到点）。现在改成**纯状态判据**（与 `WaitPlaySettledAsync` 同一套，
         //   两端在同一游戏时刻得出同一个结论）：她死了 / 战斗结束 / 钩子确已收尾 /
         //   战斗进度指纹连续 45 组零变化。判据实现见 `BossHookBridge.WaitSettledAsync`。
+        // ★★★ v0.2.1760（用户 2026-12-30：「斗蛐蛐时放血战的自成型黏土给格挡的时间好像晚了一回合」）：
+        //   斗蛐蛐里**右边（后手）**那只的清格挡发生在「她出手前」（对面已经打完），而原版
+        //   `Hook.AfterBlockCleared` 是在回合刚开始派的 ⇒ 黏土/坚韧这类「下一回合格挡」提前发下来、
+        //   先被对面吃掉或白清。补派放在「回合开始钩子」**之前** —— 和玩家那边
+        //   「清格挡 → AfterBlockCleared（发下一回合格挡）→ 回合开始钩子」同一顺序。
+        try { await Patches.CricketRightDuelistNextTurnBlockPatch.FireDeferredAsync(this); }
+        catch { /* 纯补派，失败不影响这一手 */ }
+
         {
             var turnStartTask = BossHookBridge.FireTurnStart(this, ctx);
             string giveUp = await BossHookBridge.WaitSettledAsync(turnStartTask, Shadow);

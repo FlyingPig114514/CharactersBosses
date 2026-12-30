@@ -247,6 +247,38 @@ godot.log 里 CricketFight 自己报了：
 `PickRelicLocally` / `UpdateVfxAndMusic` / `UpdateTrack` / `RemoveCardFromQueueForExecution` /
 我们自己的 `Logger.Log`）⇒ 不需要 `__result`，只有本处是 `Task`。）
 
+## 4.9 v0.2.1760：右边（后手）的「下一回合格挡」改在她自己出手那一刻结（自成型黏土「晚一回合」）
+
+用户 2026-12-30：「斗蛐蛐时放血战的自成型黏土给格挡的时间好像晚了一回合」。
+
+反编译两处：
+
+1. 原版 `CombatManager.StartTurn` 对**每个开始回合的生物**无条件派一次
+   `Hook.AfterBlockCleared(combatState, creature)`（不看它到底清没清格挡）。
+   `SelfFormingClayPower` / `ToricToughnessPower` / `BlockNextTurnPower` 都挂在这个钩子上，
+   `SelfFormingClayPower.AfterBlockCleared` = `if (creature == Owner) { GainBlock(Amount); Remove(self); }`。
+2. 斗蛐蛐 `BlockClearTimingPatch` 整段跳过 `Creature.AfterTurnStart`（原版那次清挡），
+   改由 `Patches.MonsterMovePatch` 在**每只斗士出手前** `ShouldClearBlock → LoseBlockInternal`，
+   **并且不派 `AfterBlockCleared`** ⇒ 「清格挡」与「`AfterBlockCleared` 派发」对不上：
+   - **左边（先手）**：出手前清挡就在回合开始那一刻 ⇒ 两者本来就对齐（v0.2.1740 把那次清挡补成「回合开始清」）；
+   - **右边（后手）**：清挡在**对面打完、她自己要出手之前**，而 `AfterBlockCleared` 在**回合刚开始**
+     ⇒ 黏土给的格挡提前发下来：先在对面打她时被吃掉，对面这轮没打人的话就**白给**
+     （日志 20:48:59：`+48（原格挡 11）` → 心脏这轮不是攻击 → 20:49:01 她自己出手前被清成 0）。
+
+修法（`Patches/CricketRightDuelistNextTurnBlockPatch`，只动**右边**那只、只动我们自己的 Boss）：
+
+1. `Hook.AfterBlockCleared` **前缀**：斗蛐蛐 + `SideOf == 1` ⇒ 记进 `Deferred`、这次不派，
+   `__result = Task.CompletedTask`（⚠ 跳过 `Task` 方法必须给返回值 —— v0.2.1759 的教训）；
+2. `CharBossMonster` 敌方行动入口、**回合开始钩子之前**调 `FireDeferredAsync`：
+   此刻斗蛐蛐已经把她出手前的格挡清完 ⇒ `await Hook.AfterBlockCleared(combat, creature)`
+   ⇒ 黏土 / 坚韧 / 下一回合格挡就在她出手那一刻到手，撑过她这一轮 + 下一轮对面那波攻击
+   （与玩家「清格挡 → 发下一回合格挡 → 回合开始钩子」同一顺序）；
+3. 她那会儿格挡是 0（没东西可清）也照派 —— 原版 `StartTurn` 同样无条件派，否则这一轮的黏土就丢了。
+
+⚠ 正常对局 / 斗兽场 / 左边（先手）/ 原版怪斗士 一个字节不改。
+新日志：`斗蛐蛐格挡：<谁>（右边后手）回合开始那次「清格挡之后」先挂起` /
+`… 出手前把「清格挡之后」那一笔补派回来`。
+
 ## 5. 待用户复测
 
 1. 炼药猎在**左边**：她回合开始时先把上回合格挡清掉，然后坚韧/下一回合格挡**留在她身上**（不再瞬间消失）。
@@ -258,3 +290,5 @@ godot.log 里 CricketFight 自己报了：
    他自己回合里「血墙 / 烙印 / 突破」自伤时照旧每笔涨 1 点。
 6. 腐化之心的**多段连击**（`BLOOD_SHOTS_MOVE` / `ECHO_MOVE`）要打满全段，godot.log 里
    不再出现 `move … of CORRUPT_HEART failed: System.NullReferenceException`。
+7. 斗蛐蛐里放血战在**右边（后手）**：黏土（以及坚韧这类「下一回合格挡」）给的格挡在她**自己出手时**
+   到手（日志 `… 出手前把「清格挡之后」那一笔补派回来`），不再出现「回合刚开始发一大笔、她出手前被清成 0」。

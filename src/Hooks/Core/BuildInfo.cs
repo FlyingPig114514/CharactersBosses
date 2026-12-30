@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1759 / 2026-12-30：修 v0.2.1758 的回归（心脏连击打两下就断）—— `ArenaRuptureOwnTurnPatch` 前缀 `return false` 时没给 `__result` 赋值，而被跳过的 `RupturePower.AfterDamageReceived` 返回 `Task` ⇒ `Hook.AfterDamageReceived` 里 `await null` 抛 NullReferenceException ⇒ 整条 `AttackCommand.Execute`（`BLOOD_SHOTS_MOVE` / `ECHO_MOVE` 多段）当场中断；现在补 `__result = Task.CompletedTask`";
+    public const string Tag = "v0.2.1760 / 2026-12-30：斗蛐蛐里**右边（后手）**那只 Boss 的「下一回合格挡」（自成型黏土 / 坚韧 / BlockNextTurn）改在她自己出手那一刻结 —— 斗蛐蛐把她的清格挡放在「她出手前」，而原版 `Hook.AfterBlockCleared` 在回合刚开始就派（`CombatManager.StartTurn` 无条件派）⇒ 黏土给的格挡提前发下来、先被对面吃掉或被那次清挡抹掉；新增 `Patches/CricketRightDuelistNextTurnBlockPatch`：回合开始那次先挂起（`__result = Task.CompletedTask`），等 `CharBossMonster` 的敌方行动入口（她的格挡已清完、回合开始钩子之前）补派回去（日志 `斗蛐蛐格挡：…（右边后手）…`）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
