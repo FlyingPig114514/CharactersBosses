@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1762 / 2026-12-30：联机不同步排查（4 人局 21:57）—— 原版 `StateDivergenceMessage` 的 LOCAL/REMOTE 状态转储唯一差异是玩家「静默猎」格挡 13(房主) vs 17(客人)，上下文 `After enemy turn end`；逐笔追踪显示一串 5 点群攻里他 18→13(客人) 而 18→9(房主，多吃 4 点)，且房主没有任何 `HP` 记录对应那 4 点 ⇒ 是被人直接扣格挡；新增只读探针 `LoseBlockTracePatch`（`Creature.LoseBlockInternal` → 日志 `BLK− <谁> −N（原格挡 M）← 调用栈`）把「凭空少格挡」也记下来";
+    public const string Tag = "v0.2.1763 / 2026-12-30：修三人联机不同步（三层 Boss「亡灵」，22:39）—— 原版状态转储里唯一差异是 Boss 自己那两只 `MONSTER.OSTY` 少了「无瑕」`PET_DEBUFF_IMMUNITY_POWER`（客人端三只奥斯提都有、房主端只有玩家那只）；成因是奥斯提在**她的回合里**被召出来，而「无瑕」以前只在「战斗开始（await 着发）」与「玩家回合开始（`PetsDebuffStripPatch` 里 fire-and-forget 补发）」两处发 ⇒ 中途召出来的那两只只能等下一次补发，不等它完成 ⇒ 一端赶在校验前到账、另一端没赶上。现在「无瑕」和爪牙标记一起在 `BossOsty.MarkMinion`（每个召唤点都走它）里**同一笔 await 着发**，两端必然同时到账";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

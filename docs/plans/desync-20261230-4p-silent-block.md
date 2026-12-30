@@ -70,6 +70,8 @@
 
 ## 5. 待办 / 下一步
 
+（2026-12-30 22:39 三人局又不同步 —— 见 §6，那条已经定位并修掉。）
+
 1. 用户再打一局联机（同一套 4 人配置），出不同步后各端再导出一次报告包；
 2. 在 `characterbosses_recent.txt` 里搜 `BLK−`：房主端 Silent 那笔 4 点会带着调用栈线索；
 3. 若线索指向我们自己的某个补丁（最可疑的是「Boss 死在出牌中途」那条
@@ -77,3 +79,34 @@
    就把那条路径改成「不死等、但保证残余伤害在同一处结完」；
 4. 相关但独立：`SILENT_BOSS` 被荆棘反伤打死时那 3 条 `钩子广播兜底：战斗状态为 null`（两端各 3 条、
    调用栈都是 `NEnergyCounter.RefreshLabel → Hook.ModifyMaxEnergy`，属界面刷新）已知无害。
+
+## 6. v0.2.1763：22:39 三人局（三层 Boss「亡灵」）—— Boss 自己的奥斯提少了「无瑕」
+
+用户报：「又发生了不同步，不过是 3 层 boss」，给了 `22:39:45` / `22:40:34` 两个报告包
+与 `godot (9)(10)(11).log`（另附的 `215802 (1).zip` 与 11-28 那份是同一个文件，与本次无关）。
+
+原版 `StateDivergenceMessage`（checksum ID 789，上下文
+`finished action execution GenericHookGameAction id 84 owner 76561199832429423`）
+的 LOCAL / REMOTE 状态转储，**生物段只有两处不同**：
+
+```
+房主(本地)：MONSTER.OSTY 7/7 → [MINION_POWER]              （2 个 power）
+客人(远端)：MONSTER.OSTY 7/7 → [MINION_POWER, PET_DEBUFF_IMMUNITY_POWER]   （3 个 power）
+房主(本地)：MONSTER.OSTY 6/6 → [MINION_POWER]
+客人(远端)：MONSTER.OSTY 6/6 → [MINION_POWER, PET_DEBUFF_IMMUNITY_POWER]
+```
+
+即**「无瑕」（`PET_DEBUFF_IMMUNITY_POWER`）在房主端少发了两只**（客人端 4 只奥斯提全有，
+房主端只有 2 只有）。血量、格挡、其余能力、RNG 两端全同。
+
+成因：「无瑕」只在两处发 ——
+1. 战斗开始：`BossHookBridge.FireCombatStart` → `PetsDebuffGuard.GrantAsync`（**await 着**发，两端一致）；
+2. 玩家回合开始：`PetsDebuffStripPatch` → 同一个 `GrantAsync`（**fire-and-forget**，补发中途召唤的）。
+
+而**奥斯提是在她的回合里被召出来的**（亡灵契约师的缚魂命匣 / 剧本召唤）⇒ 赶不上第 1 处，
+只能等第 2 处那次**不等它完成**的补发 ⇒ 一端在状态校验之前发完、另一端没赶上 ⇒ 分叉。
+
+修法：**「无瑕」和爪牙标记一起发**。`BossOsty.MarkMinion` 是每个召唤点（首次召唤、
+缚魂命匣复活、`BossShadowPets` 收编）都必经的一处，原本只发 `MinionPower`；
+现在同一笔里 `await` 着先发 `MinionPower`、再发 `PetDebuffImmunityPower`（已有就跳过）⇒
+两端必然同时到账。第 2 处补发保留当兜底。

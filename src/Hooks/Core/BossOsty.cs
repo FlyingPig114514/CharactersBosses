@@ -1062,21 +1062,63 @@ internal static class BossOsty
         catch { return false; }
     }
 
-    /// <summary>爪牙标记（原版 MinionPower，只加一次）。</summary>
+    /// <summary>爪牙标记（原版 MinionPower，只加一次）+ ★★ v0.2.1763「无瑕」一起发。</summary>
     internal static void MarkMinion(CharBossMonster boss, Creature osty, PlayerChoiceContext? context)
     {
         try
         {
-            if (osty.GetPower<MinionPower>() != null) return;
+            bool needMinion = osty.GetPower<MinionPower>() == null;
+            // ★★ v0.2.1763（用户 2026-12-30 三人局 22:39 不同步，三层 Boss「亡灵」那只）：
+            //   原版状态下发差异只有**两条**：Boss 自己那两只奥斯提身上少了 `PET_DEBUFF_IMMUNITY_POWER`
+            //   （「无瑕」）—— 客人端三只奥斯提都有、房主端只有**玩家**那只才有。
+            //   为什么少：奥斯提是**她的回合里**被召出来的，而以前「无瑕」只在
+            //     · 战斗开始（`BossHookBridge.FireCombatStart` 里 await 着发）与
+            //     · 玩家回合开始（`PetsDebuffStripPatch` 里 **fire-and-forget** 补发）
+            //   两处发 ⇒ 中途召出来的那两只只能等下一次「玩家回合开始」补，
+            //   而那条补发是**不等它完成**的 ⇒ 一端赶在状态校验之前发完了、另一端没赶上 ⇒ 两端状态分叉。
+            //   爪牙标记（`MinionPower`）本来就是在这里给的（每个召唤点都走 MarkMinion）
+            //   ⇒ 「无瑕」也在同一处、同一笔里给，两端必然同时到账。
+            bool needImmune = !HasPetDebuffImmunity(osty);
+            if (!needMinion && !needImmune) return;
             var ctx = context ??
                 new BlockingPlayerChoiceContext();
-            TaskHelper.RunSafely(PowerCmd.Apply<MinionPower>(ctx, osty, 1, boss.Creature, null, false));
-            Logger.Log($"[CharBoss] {osty.Name} 已标记为爪牙（MinionPower）");
+            TaskHelper.RunSafely(ApplyMarksAsync(boss, osty, ctx, needMinion, needImmune));
         }
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 爪牙标记失败: " + e.Message);
         }
+    }
+
+    private static async Task ApplyMarksAsync(CharBossMonster boss, Creature osty, PlayerChoiceContext ctx,
+                                              bool needMinion, bool needImmune)
+    {
+        try
+        {
+            if (needMinion)
+            {
+                await PowerCmd.Apply<MinionPower>(ctx, osty, 1, boss.Creature, null, false);
+                Logger.Log($"[CharBoss] {osty.Name} 已标记为爪牙（MinionPower）");
+            }
+            if (needImmune && !HasPetDebuffImmunity(osty))
+            {
+                Creature applier = osty.PetOwner?.Creature ?? boss.Creature ?? osty;
+                await PowerCmd.Apply<Powers.PetDebuffImmunityPower>(ctx, osty, 1m, applier, null, false);
+                Logger.Log($"[CharBoss] 「无瑕」：{osty.Name} 获得「不会受到负面效果影响」" +
+                           "（和爪牙标记同一笔发，两端同时到账）");
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 爪牙/无瑕标记失败: " + e.Message);
+        }
+    }
+
+    /// <summary>这只召唤物身上有没有我们的「无瑕」（我们自己的 power 类型）。</summary>
+    private static bool HasPetDebuffImmunity(Creature? creature)
+    {
+        try { return creature != null && creature.GetPower<Powers.PetDebuffImmunityPower>() != null; }
+        catch { return false; }
     }
 
     /// <summary>镜像朝向 + 站到 Boss 左侧。</summary>
