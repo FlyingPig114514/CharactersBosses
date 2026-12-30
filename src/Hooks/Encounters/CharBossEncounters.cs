@@ -1504,6 +1504,24 @@ public static class CharBossEncounters
             try
             {
                 int firstChar = CharacterOfEncounter(act.BossEncounter);
+                // ★★★ v0.2.1736（玩家反馈 2026-12-29：联机 进阶 10 三层两场 Boss 一模一样）：
+                //   上面这个 `firstChar` 读的是**存档槽** `act.BossEncounter`。它在某些时序下**还是原版遭遇**
+                //   （多人读档 / 中途加入 / 槽位还没写回）⇒ `CharacterOfEncounter` 返回 −1 ⇒ 下面这条「主 Boss 换角色」
+                //   的闸门**整段跳过** ⇒ 只能落到 ①b 那条，而 ①b 撞到「没有成对变体」（Ω观 / 无色储 / 易伤战 都是）
+                //   时 v0.2.1735 之前是直接**保留** ⇒ 两场就是同一只。
+                //   现在存档槽认不出来时，退回「按确定性规则重算的第一场」来判角色。
+                if (firstChar < 0)
+                {
+                    var firstLineupNow = Core.BossLineups.For(actIndex, 0);
+                    if (firstLineupNow != null && firstLineupNow.Length > 0)
+                        firstChar = BossKeys.CharacterOf(firstLineupNow[0]);
+                    if (firstChar >= 0)
+                    {
+                        Logger.Log($"[CharBoss] 第 {actIndex + 1} 层第 2 场：存档里的第一场 Boss 认不出角色" +
+                                   $"（存档槽={act.BossEncounter?.Id.Entry ?? "<空>"}）⇒ 改用**重算的第一场**" +
+                                   $"（角色下标 {firstChar}）查重");
+                    }
+                }
                 if (firstChar >= 0 && BossKeys.CharacterOf(bossKey) == firstChar)
                 {
                     var lineupNow = Core.BossLineups.For(actIndex, 1);
@@ -1536,7 +1554,17 @@ public static class CharBossEncounters
             try
             {
                 var firstLineup = Core.BossLineups.For(actIndex, 0);
-                if (Array.IndexOf(firstLineup, bossKey) >= 0)
+                // ★ v0.2.1736：「第一场已经用过的 Key」= 重算的阵容 **∪ 存档槽里真实的第一场**
+                //   —— 存档与重算可能不是同一只（读档/中途加入/中途更新），两边都要算「用过了」。
+                var firstKeys = new System.Collections.Generic.List<string>(firstLineup);
+                try
+                {
+                    var savedFirst = BossKeys.KeyOfEncounter(act.BossEncounter);
+                    if (!string.IsNullOrEmpty(savedFirst) && !firstKeys.Contains(savedFirst!))
+                        firstKeys.Add(savedFirst!);
+                }
+                catch { /* 读不到就只用重算的 */ }
+                if (firstKeys.Count > 0 && firstKeys.Contains(bossKey))
                 {
                     var complement = BossKeys.ComplementVariant(bossKey);
                     if (complement != null)
