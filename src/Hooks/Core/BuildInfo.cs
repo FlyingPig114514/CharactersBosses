@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1753 / 2026-12-30：①拦掉辉星储的原版抽牌（她的「汇流 / 群星斗篷」给 `DRAW_CARDS_NEXT_TURN_POWER`，而手牌是剧本每回合重造的 ⇒ 斗蛐蛐里那张原版抽牌照抽，多一张牌意图就对不上；`REGENT_STAR` 变体补上 `BlocksVanillaDraw = true`）；②巨石战的「巨石」造成未被格挡伤害不给目标上虚弱（斗蛐蛐模式）—— `BossPrimalForcePower.AfterDamageGiven` 里 `target.Monster != null → return`（只认真人玩家），而竞技场里对面是怪物 ⇒ 一层虚弱都没上过；现在照 v0.2.1666 血肉骨的口径改成按 `ArenaCompat.SameFaction` 判异阵营（正常对局仍只认真人玩家）";
+    public const string Tag = "v0.2.1754 / 2026-12-30：斗蛐蛐里**右边（后手）**那只 Boss 的「火焰屏障」消失过早（用户：「火焰屏障buff消失过早」）—— `FlameBarrierPower.AfterSideTurnEnd` 是「**对面那一侧**回合结束就掉」，两只斗士都在敌方侧 ⇒ 对她来说对面是看客（Player），而看客回合就夹在每轮末尾：右边那只的回合原本就在敌方回合最末，紧接着玩家回合结束 ⇒ 屏障当场消失、对面下一轮打过来时早没了（日志 19:56：巨石战在右、22 秒打出、23 秒敌方回合结束、24 秒玩家回合开始即消失）；现在只有右边那只的火焰屏障第一次到期跳过（撑过对面这一轮攻击），左边（先手）与正常对局不变";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
