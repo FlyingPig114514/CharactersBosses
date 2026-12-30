@@ -221,3 +221,29 @@ f2(房主) 最后一次会话 22:46:46 → Impl115 / 游戏版本 0.1.0+5b7e59a�
 修法：`BossRats.AddRatAsync` 里**和「为你而死」同一笔 await 着发**这两个 power（已有就跳过）；
 「呼唤同伴」里以**敌方**身份加入的新同伴（`BossRats.cs` 那条 `CreatureCmd.Add<TwoTailedRat>`）
 也当场发一遍。扫场补发那两处保留当兜底。
+
+## 10. v0.2.1768：刀扇 + 王之凝视时打小刀极卡（帧率个位数）
+
+用户：「是在我有刀扇和王之凝视的时候打小刀然后不同步的，上次好像也差不多」+
+「有刀扇和王之凝视的时候打小刀会非常非常卡，只有几帧」。
+
+机制（两者是同一件事的两面）：
+
+* **刀扇**（`FanOfKnivesPower`）让小刀**打全体** ⇒ 一发小刀同时命中 4 只 Boss（多段时更多）；
+* **王之凝视**（`MonarchsGazePower`）每受一次伤害就给目标挂一层
+  `MonarchsGazeStrengthDownPower`（临时减力量）⇒ **每一段伤害都改一次力量**；
+* 我们这边 `BossFrameTickPatch.RefreshPanelIfStatsChanged` 每帧比「力量/集中/球」指纹，
+  一变就 `RefreshPlannedIntents()`（完整重算 + 发布原版意图）+ `BossHandUi.RefreshForce()`（重画整块面板）
+  ⇒ 一次小刀能让**每只 Boss 每帧各刷一遍**；实测代价见用户日志
+  `慢帧拆解 109.4ms = … 指纹-抽牌108.5`、`性能(5s): fps 现=59 最低=1`。
+
+这一版做的（`src/Hooks/Patches/BossFrameTickPatch.cs`）：
+
+1. `RefreshPanelIfStatsChanged`：每只 Boss 一个 **150 ms 冷却**（`PanelRefreshReady`）。
+   冷却没到时**不动 `LastStatsPrint`** ⇒ 下一帧还会再来，数字最终对得上；
+2. `RefreshIntentsIfDrawsChanged`（那条 108 ms 的）：每只 Boss **200 ms 冷却**（`DrawRefreshReady`），
+   冷却没到就**保留 `IntentsDirty`**、下一帧再算。
+
+⇒ 意图/面板数字最多晚 0.2 秒，换来「一发小刀不再把 4 只 Boss 的整块重算挤在同一帧」。
+（这两处都是**纯显示**重算；它们原本被放在帧回调里每帧跑，属于之前记录的「帧回调里改状态」风险面，
+节流后每帧做的事更少，对上一次 23:47 那类「只在一端多算了一笔」也只会更安全。）

@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1767 / 2026-12-31：修「黑球机联机不同步」（玩家反馈 23:56）—— 原版状态转储里唯一差异是**一只双尾鼠**少了「无瑕」`PET_DEBUFF_IMMUNITY_POWER` + 「宠物球护盾」`PET_ORB_GUARD_POWER`（一端 3 个 power、另一端 1 个）；这两个 power 以前只靠「战斗开始（await）」与「玩家回合开始（fire-and-forget 补发）」扫场发 ⇒ 黑球机在**她的回合里**补召的鼠赶不上、两端不同时到账。现在 `BossRats.AddRatAsync` 里和「为你而死」同一笔 await 着发，「呼唤同伴」的敌方同伴也一样";
+    public const string Tag = "v0.2.1768 / 2026-12-31：修「有刀扇 + 王之凝视时打小刀极卡（个位数帧）」—— 刀扇让小刀打全体、王之凝视每段伤害给那只 Boss 挂一层临时减力量 ⇒ 每段伤害都改一次力量；`RefreshPanelIfStatsChanged` 力量指纹一变就整块重算（`RefreshPlannedIntents` + `BossHandUi.RefreshForce`），一次小刀能让 4 只 Boss 每帧各刷一遍。现在给每只 Boss 加冷却（面板刷新 150ms、按抽牌变化重算意图 200ms —— 后者实测一次 108ms，`慢帧拆解 … 指纹-抽牌108.5`），冷却没到就下一帧再来";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

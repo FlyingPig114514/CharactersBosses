@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -2097,6 +2097,37 @@ try { ArenaKaiserCrabSurround.EnsureAll(); } catch { /* 忽略 */ }
     /// </summary>
     private static readonly Dictionary<CharBossMonster, string> LastStatsPrint = new();
 
+    /// <summary>★ v0.2.1768：「力量/集中变化后重画面板」的每只 Boss 冷却（毫秒）。</summary>
+    private static readonly Dictionary<CharBossMonster, long> LastPanelRefreshMs = new();
+    /// <summary>★ v0.2.1768：「抽牌变化后重算意图」的每只 Boss 冷却（毫秒）。</summary>
+    private static readonly Dictionary<CharBossMonster, long> LastDrawRefreshMs = new();
+
+    /// <summary>这一帧能不能重画面板（150ms 冷却，真刷新时才记账）。</summary>
+    private static bool PanelRefreshReady(CharBossMonster boss, int minMs)
+    {
+        try
+        {
+            long now = System.Environment.TickCount64;
+            if (LastPanelRefreshMs.TryGetValue(boss, out long last) && now - last < minMs) return false;
+            LastPanelRefreshMs[boss] = now;
+            return true;
+        }
+        catch { return true; }
+    }
+
+    /// <summary>这一帧能不能按抽牌变化重算意图（200ms 冷却，真重算时才记账）。</summary>
+    private static bool DrawRefreshReady(CharBossMonster boss, int minMs)
+    {
+        try
+        {
+            long now = System.Environment.TickCount64;
+            if (LastDrawRefreshMs.TryGetValue(boss, out long last) && now - last < minMs) return false;
+            LastDrawRefreshMs[boss] = now;
+            return true;
+        }
+        catch { return true; }
+    }
+
     private static void RefreshPanelIfStatsChanged(CharBossMonster boss)
     {
         try
@@ -2126,6 +2157,14 @@ try { ArenaKaiserCrabSurround.EnsureAll(); } catch { /* 忽略 */ }
 
             if (!LastStatsPrint.TryGetValue(boss, out var last)) { LastStatsPrint[boss] = print; return; }
             if (string.Equals(print, last, StringComparison.Ordinal)) return;
+            // ★★★ v0.2.1768（用户 2026-12-31：「有刀扇和王之凝视的时候打小刀会非常非常卡，只有几帧」）：
+            //   刀扇让小刀**打全体**（4 只 Boss 全中），王之凝视每受一次伤害就给那只 Boss
+            //   挂一层 `MonarchsGazeStrengthDownPower`（临时减力量）⇒ **每一段伤害**都改一次力量。
+            //   这里的力量指纹一变就 `RefreshPlannedIntents()`（完整重算 + 发布原版意图）+
+            //   `BossHandUi.RefreshForce()`（重画整块面板）⇒ 一次小刀能让 4 只 Boss 每帧各刷一遍
+            //   ⇒ 帧率掉到个位数。数字晚 0.15 秒看到完全无所谓 ⇒ 给每只 Boss 一个**刷新冷却**。
+            //   ⚠ 冷却没到时**不动 `LastStatsPrint`** ⇒ 下一帧还会再来（数字最终还是会对上）。
+            if (!PanelRefreshReady(boss, 150)) return;
             LastStatsPrint[boss] = print;
 
             bool playerSide;
@@ -2221,9 +2260,13 @@ try { ArenaKaiserCrabSurround.EnsureAll(); } catch { /* 忽略 */ }
         try
         {
             if (boss == null || !boss.IntentsDirty) return;
+            if (boss.Plan.Count == 0) { boss.IntentsDirty = false; return; }
+            // ★★★ v0.2.1768（同上的卡顿反馈）：这一步实测一次 **108 ms**（`慢帧拆解 … 指纹-抽牌108.5`，
+            //   一帧里 `BladesGrowth.RecomputeAll` + `PublishVanillaIntents` 对 4 只 Boss 各来一遍）。
+            //   玩家回合里连着打小刀时每张牌都触发一次抽牌事件 ⇒ 帧率掉到个位数。
+            //   改成**每只 Boss 每 200 ms 最多重算一次**；冷却没到就保留 `IntentsDirty`，下一帧再算。
+            if (!DrawRefreshReady(boss, 200)) return;
             boss.IntentsDirty = false;
-
-            if (boss.Plan.Count == 0) return;
 
             var pcs = boss.Shadow?.PlayerCombatState;
             if (pcs == null) return;
