@@ -101,6 +101,33 @@ v0.2.1661（`CricketTemporaryDebuffPatch`）**无条件**跳过第一次到期�
 对面斗士（Enemy 侧怪物）按代码一层都拿不到 ⇒ 那 2 层落在谁身上必须靠日志定性，已加三行诊断：
 `·玩家分支`（每个目标的 名字/阵营/是否怪/NetId/是否影子/是否锁定）、`触发`、`·触发后全场无实体`。
 
+## 4.3 v0.2.1743/1744：Ω 触发动画不再圈到自己（竞技场目标解析）+ 观者运行期补丁补重试
+
+用户 2026-12-30：「欧米伽观的欧米伽触发时的动画怎么好像也攻击了她自己（虽然没对自己造成伤害，
+类似之前无色储的炸弹）」。
+
+反编译 A 版观者模组（3747526116）`WatcherMod.OmegaPower.AfterSideTurnEnd`：
+`Flash()` → `WatcherCardVfx.PlayOmegaStrike(Owner)` → 等 0.55 秒 →
+`CreatureCmd.Damage(ctx, combat.HittableEnemies, Amount, ValueProp(4), Owner)`；
+而 `PlayOmegaStrike` 里是 `combatState.HittableEnemies.Select(CreatureBounds)` ——
+**动画圈的就是那一刻的 `HittableEnemies`**。竞技场里两只都在 `CombatSide.Enemy`，而此刻
+没有牌在结算（`BossActingDepth = 0`）、斗蛐蛐没有斗兽场的 `CurrentActorId`、`IsPerforming` 也已清
+⇒ `ArenaCompat.CurrentActor` 返回 null ⇒ `get_HittableEnemies` 退回原版（双方斗士都在）
+⇒ 她自己也被 Strike 圈一次；伤害那半被 `ArenaFriendlyFirePatch` 剔掉，所以只有演出
+（与 v0.2.1689 无色储炸弹同源，见 `ArenaBombTargetPatch`）。
+
+修法：
+- `ArenaCompat` 新增**作用域版行动者** `PushActorHold/PopActorHold`，`CurrentActor` 先问它；
+- `WatcherRuntimePatches.InstallOmegaStrikeTarget`（运行期补 `WatcherCardVfx.PlayOmegaStrike`）：
+  竞技场里（`NoRealPlayers`）前后置压一个「owner 在行动」的作用域 ⇒ 竞技场那条
+  `HittableEnemies` 前缀认得出行动者、只给对面那一侧 ⇒ Strike 动画只圈对面。
+  正常对局不碰；B 版（3747492505）没有这个动画 ⇒ 自动跳过（并打一行日志）。
+- v0.2.1744：`WatcherRuntimePatches.TryInstall()` 以前只在 BuildInfo 启动阶段被调一次，而那一刻
+  观者程序集常常还没加载（`ModAssembly() == null` 直接 return）⇒ 那一局**整套**观者运行期补丁
+  （神格不退 / 许愿 / 真言接管 / 斋戒 / 疾风连击 / 至纯之水 / Ω Strike）都没挂上。
+  现在 `WatcherModPresence.Probe()` 探到观者程序集就立刻重试一次（`_installing` 重入闸门）。
+  实机日志（v0.2.1744，18:14:45）：`神格不退：已挂上…` + `Ω 的 Strike 动画：已挂上 WatcherCardVfx.PlayOmegaStrike`。
+
 ## 5. 待用户复测
 
 1. 炼药猎在**左边**：她回合开始时先把上回合格挡清掉，然后坚韧/下一回合格挡**留在她身上**（不再瞬间消失）。
