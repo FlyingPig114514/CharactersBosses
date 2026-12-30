@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1745 / 2026-12-30：Ω观特殊效果说明框显示成了疾风观的文案（用户：「欧米伽观的特殊效果描述怎么变成疾风观的了」）—— `WATCHER_FASTING_POWER.description_dread` 在 deu / eng / zhs 三个语言里被写成了「每当观者将疾风连击返回手牌时…」（疾风观的恐惧文案）；斗蛐蛐对局整场按恐惧模式跑（说明框读 `description_dread`）⇒ Ω观的框里就成了疾风观的话。现在这三条逐字节换成该语言的 `WATCHER_OMEGA_BOSS.fasting_dread`（欧米伽每回合都会触发…）；16 语言已核对全部一致";
+    public const string Tag = "v0.2.1746 / 2026-12-30：同类「特殊效果文案用错人」全量审计后的两处补刀（用户：「这似乎已经不是第一次了，看看还有别的吗」）—— ①eng `BOSS_SNAKE_FORM_POWER.description_dread` 是**炼药猎（调制）**的整段恐惧文案（现已按其它语言的约定换成 `SILENT_BOSS.snake_form_dread` 正文）；②zht `BOSS_OSTY_UNDYING_POWER.description` 还是英文、设计文案里已有繁体中文（已换）；审计覆盖 16 语言 × 51 组「设计文案键 × 特殊效果 Power」+ powers/monsters 内部互相撞车 + 跨角色提及，除上面两处外没有别的「用错人」";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
