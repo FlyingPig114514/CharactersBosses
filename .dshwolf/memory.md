@@ -14480,3 +14480,7 @@ Chronological action log.
 | 2026-12-30 22:04 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/DesyncEffectTracePatch.cs` | ok | 0 |
 | 2026-12-30 22:05 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-30 22:06 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/desync-20261230-4p-silent-block.md` | ok | 0 |
+| 2026-12-30 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-30 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changenote-full-archive.md` | ok | 0 |
+| 2026-12-30 22:07 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changenote-full-archive.md` | ok | 0 |
+| 2026-12-30 22:08 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/workshop-upload-charbosses.md` | ok | 0 |
