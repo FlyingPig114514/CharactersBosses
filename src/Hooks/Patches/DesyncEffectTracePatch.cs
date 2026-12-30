@@ -289,3 +289,31 @@ internal static class GainBlockTracePatch
         catch { /* 忽略 */ }
     }
 }
+
+/// <summary>
+/// ★★★ v0.2.1762（2026-12-30 联机不同步，用户 4 人局 21:57 那次）：**「凭空少了格挡」也要留痕**。
+///
+/// 那次的两种快照（原版 `StateDivergenceMessage` 的 LOCAL/REMOTE STATE DUMP）唯一差异是
+/// 玩家「静默猎」的格挡 **13（房主） vs 17（客人）**，上下文 `After enemy turn end`。
+/// 逐笔追踪显示：一串 5 点群攻里，客人那边他 18 → 13（正好 5），房主那边却是 18 → 9（**多吃 4 点**），
+/// 而房主**没有任何一条 `HP …` 记录**对应那 4 点 ⇒ 它不是掉血，而是**有人直接扣了格挡**
+/// （`Creature.LoseBlockInternal`）—— 我们的追踪以前只记 `LoseHpInternal` 与 `GainBlockInternal`，
+/// 扣格挡这条完全看不见。这里补一条只读日志（`BLK−`），下次复现就能看到是谁、从哪儿扣的 4 点。
+/// </summary>
+[HarmonyPatch(typeof(Creature), nameof(Creature.LoseBlockInternal))]
+internal static class LoseBlockTracePatch
+{
+    [HarmonyPrefix]
+    public static void Prefix(Creature __instance, decimal amount)
+    {
+        try
+        {
+            if (!Trace.Enabled) return;
+            if (!Trace.OurFight()) return;
+            if (amount <= 0m) return;
+
+            Trace.Log($"BLK− {Trace.NameOf(__instance)} −{amount:0.##}（原格挡 {__instance.Block}）← {Trace.Hint()}");
+        }
+        catch { /* 忽略 */ }
+    }
+}

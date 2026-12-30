@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1761 / 2026-12-30：修 v0.2.1760 的回归（自成型黏土完全不结算）—— 补派走的是同一个 `Hook.AfterBlockCleared`，被本类的前缀**再拦一次**（又挂起、又 `return false`）⇒ 永远派不出去；现在加「这次派发是我们自己补的」闸门 `_passthrough`（只在同步那一下放行，`await` 期间不放开）";
+    public const string Tag = "v0.2.1762 / 2026-12-30：联机不同步排查（4 人局 21:57）—— 原版 `StateDivergenceMessage` 的 LOCAL/REMOTE 状态转储唯一差异是玩家「静默猎」格挡 13(房主) vs 17(客人)，上下文 `After enemy turn end`；逐笔追踪显示一串 5 点群攻里他 18→13(客人) 而 18→9(房主，多吃 4 点)，且房主没有任何 `HP` 记录对应那 4 点 ⇒ 是被人直接扣格挡；新增只读探针 `LoseBlockTracePatch`（`Creature.LoseBlockInternal` → 日志 `BLK− <谁> −N（原格挡 M）← 调用栈`）把「凭空少格挡」也记下来";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

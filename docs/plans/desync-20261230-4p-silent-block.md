@@ -1,0 +1,79 @@
+# 2026-12-30 21:57 四人联机不同步——「静默猎的格挡差 4 点」
+
+> 用户报：`characterbosses_report_20261230_215721.zip`（房主）/ `…215723.zip`（客人A）/
+> `…215802.zip`（客人B，**另一局**：11-28 那次的普通战斗，`场上我方 Boss=0`，与本条无关）
+> + `godot (6).log`（房主，0.115）/ `godot (7).log`（客人A，0.113）。
+> 本文件的结论全部来自这两份包里的日志，没有一条是推测。
+
+## 1. 结论（一句话）
+
+**唯一分叉点**：第 4 轮敌方回合结束时，玩家「静默猎」（`P#aea3c5`）的**格挡**在房主端是 **13**、
+在客人端是 **17**；其余所有生物的血量/格挡/能力、RNG 计数器、牌堆两端**逐字相同**。
+这 4 点格挡的差额来自那串 5 点群攻里**房主端多吃了一笔 4 点**（见 §3），
+而房主端**没有任何 `HP …` 记录**对应它 ⇒ 它不是掉血，而是有人直接扣了格挡
+（`Creature.LoseBlockInternal`）—— 我们原来的逐笔追踪看不见这条路（§4 已补探针）。
+
+## 2. 证据：原版状态转储只差一行
+
+`godot (6).log`（房主）收到 `State divergence message received for player 76561199074363039 checksum ID 643!`
+（上下文 `After enemy turn end. Local: 632597. Remote: 3505165072.`），后面跟着 **LOCAL / REMOTE STATE DUMP**。
+把两份转储的生物段逐行 diff，**只有一行不同**：
+
+```
+  L Current HP: 40 Max HP: 76 Block: 13 Power count: 4      ← 房主
+  R Current HP: 40 Max HP: 76 Block: 17 Power count: 4      ← 客人
+```
+
+客人端的 `godot (7).log` 里是同一条消息的反向版本（Local 17 / Remote 13）。
+⇒ 分歧**就是这一个数字**，不是血量、不是能力、不是牌堆、不是 RNG。
+
+我们的 `characterbosses_desync.txt` 里 `随机数流计数` 两端也一致：
+`CombatTargets=17 Shuffle=85 CombatCardSelection=5 CombatCardGeneration=5 MonsterAi=2 CombatEnergyCosts=0`。
+
+## 3. 分歧发生在哪一笔
+
+两端 `效果追踪` 的「真实改动」事件流（去掉预演、去掉时间戳）**完全一致，各 151 条**，
+只在最后 3 条上出现唯一差异：
+
+```
+房主：21:57:00 HP  Silent −0（格挡 9  HP 40/76）→ BLK Silent +4（原格挡 9）
+客人：21:57:01 HP  Silent −0（格挡 13 HP 40/76）→ BLK Silent +4（原格挡 13）
+```
+
+那一笔的现场（两端同）：
+
+1. `静默猎`（`SILENT_BOSS`，`SPEEDSTER_POWER:3` = 速行者）打出 `PREPARED`（抽 2 张）；
+   每次抽牌 `SpeedsterPower.AfterCardDrawn` 对 `HittableEnemies` 全体造成 3 点 Unpowered 伤害；
+2. 前两批（每名玩家各 3 点）两端一致：Silent 24 → 21 → 18；
+3. 第三笔是她的**多目标攻击**（`props=Move`，我们那条 `群攻豁免：… 恢复成 4 名真人玩家` 两端都打了），
+   **伤害 5 点**——GuardianCharacter 8→3、Collector 3→0 且掉 2 血、Hermit 3→0 且掉 2 血、
+   **客人端 Silent 18→13（正好 5）**；
+4. **房主端 Silent 18→9（等于吃了 9 点）**，多出的 4 点没有任何 `HP` 行对应。
+
+同一时刻 `静默猎` 被**荆棘**反伤打死（`SILENT_BOSS −6`、`−3`，HP 9→3→0），
+房主端日志出现 `PLAY PREPARED 不等它的收尾（她已死亡）→ 继续下一张`，
+剩下的两笔伤害在 `done PREPARED` / `出牌阶段结束` **之后**才落地（中间还夹了 3 条
+`钩子广播兜底：战斗状态为 null`）；客人端那两笔则落在「不等收尾」**之前**。
+⇒ 两端对「她死后剩下的伤害什么时候结」判断不一致，这是可疑的触发条件（尚未定论）。
+
+## 4. 这一版做了什么（v0.2.1762，只加日志）
+
+新增只读探针 `LoseBlockTracePatch`（`Patches/DesyncEffectTracePatch.cs`）：
+挂 `Creature.LoseBlockInternal(decimal)` 前缀，打一行
+
+```
+效果追踪 BLK− <谁> −N（原格挡 M）← <调用栈线索>
+```
+
+只在本场有我们 Boss 的战斗里记、只写日志、不动任何战斗状态（与 `HP` / `BLK` 两条同一套预算与格式）。
+下次复现时，那笔「凭空少的 4 点格挡」会直接带上**是谁扣的、从哪一行代码扣的**。
+
+## 5. 待办 / 下一步
+
+1. 用户再打一局联机（同一套 4 人配置），出不同步后各端再导出一次报告包；
+2. 在 `characterbosses_recent.txt` 里搜 `BLK−`：房主端 Silent 那笔 4 点会带着调用栈线索；
+3. 若线索指向我们自己的某个补丁（最可疑的是「Boss 死在出牌中途」那条
+   `不等它的收尾（她已死亡）` 逃逸路径 —— 两端对「剩下的伤害什么时候结」判断不同），
+   就把那条路径改成「不死等、但保证残余伤害在同一处结完」；
+4. 相关但独立：`SILENT_BOSS` 被荆棘反伤打死时那 3 条 `钩子广播兜底：战斗状态为 null`（两端各 3 条、
+   调用栈都是 `NEnergyCounter.RefreshLabel → Hook.ModifyMaxEnergy`，属界面刷新）已知无害。
