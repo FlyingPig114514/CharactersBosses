@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1758 / 2026-12-30：竞技场（斗蛐蛐 / 斗兽场）里「撕裂」不再被对手打也涨力量 —— 原版 `RupturePower` 的判据是 `CurrentSide == Owner.Side`，可竞技场两只斗士都在 `Enemy` 侧 ⇒ 恒真；新增 `Patches/ArenaRuptureOwnTurnPatch` 前缀改问「现在是谁在出手」（`ArenaCompat.CurrentActor`），出手的是他自己这只 Boss（怪物生物 / 影子玩家生物算同一只）才交原版，别人打过来一律跳过（日志 `竞技场撕裂：… 不涨力量`）";
+    public const string Tag = "v0.2.1759 / 2026-12-30：修 v0.2.1758 的回归（心脏连击打两下就断）—— `ArenaRuptureOwnTurnPatch` 前缀 `return false` 时没给 `__result` 赋值，而被跳过的 `RupturePower.AfterDamageReceived` 返回 `Task` ⇒ `Hook.AfterDamageReceived` 里 `await null` 抛 NullReferenceException ⇒ 整条 `AttackCommand.Execute`（`BLOOD_SHOTS_MOVE` / `ECHO_MOVE` 多段）当场中断；现在补 `__result = Task.CompletedTask`";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

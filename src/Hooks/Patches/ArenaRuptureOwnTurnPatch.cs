@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -42,8 +43,15 @@ internal static class ArenaRuptureOwnTurnPatch
 
     [HarmonyPatch(typeof(RupturePower), nameof(RupturePower.AfterDamageReceived))]
     [HarmonyPrefix]
-    private static bool AfterDamageReceivedPrefix(RupturePower __instance, Creature? target, DamageResult result)
+    private static bool AfterDamageReceivedPrefix(RupturePower __instance, Creature? target,
+                                                  DamageResult result, ref Task __result)
     {
+        // ★★★ v0.2.1759（用户 2026-12-30：「怎么心脏的连击打放血战打了两下就没有了？后面的十几下呢？」）：
+        //   上一版这里 `return false` 时**没有给 `__result` 赋值** —— 被跳过的原方法返回 `Task`，
+        //   不赋值就是 **null**；`Hook.AfterDamageReceived` 那条链 `await` 它 ⇒
+        //   `Hook+<AfterDamageReceived>d__30.MoveNext` 抛 NullReferenceException
+        //   ⇒ 整个 `AttackCommand.Execute`（心脏的 `BLOOD_SHOTS_MOVE`，多段连击）当场中断
+        //   ⇒ 实机就是「连击打了两下就没了」。跳过必须 `__result = Task.CompletedTask`。
         try
         {
             if (__instance == null) return true;
@@ -69,6 +77,7 @@ internal static class ArenaRuptureOwnTurnPatch
                            $"但此刻出手的是 {by}（不是他自己的回合）⇒ **不涨力量**" +
                            "（竞技场里双方都在 Enemy 侧 ⇒ 原版 `CurrentSide == Owner.Side` 恒真会误触发）");
             }
+            __result = Task.CompletedTask;      // ⚠ 跳过必须给返回值，否则 await null → NRE（v0.2.1759）
             return false;
         }
         catch { return true; }

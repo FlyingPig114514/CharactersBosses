@@ -221,6 +221,32 @@ if (target == Owner && result.UnblockedDamage > 0 && CombatState.CurrentSide == 
 另一条：`RupturePower.BeforeCardPlayed` / `AfterCardPlayed` 的 `playedCards` 记账只在
 `cardPlay.Card.Owner.Creature == Owner` 时发生 ⇒ 对手的牌不会被记进去 ⇒ 不需要改。
 
+## 4.8 v0.2.1759：修 v0.2.1758 的回归 —— 心脏连击打两下就断
+
+用户 2026-12-30：「怎么心脏的连击打放血战打了两下就没有了？后面的十几下呢？」
+
+godot.log 里 CricketFight 自己报了：
+
+```
+[ERROR] [CricketFight] move BLOOD_SHOTS_MOVE of CORRUPT_HEART failed: System.NullReferenceException
+   at MegaCrit.Sts2.Core.Hooks.Hook+<AfterDamageReceived>d__30.MoveNext_Patch1(…)
+   at MegaCrit.Sts2.Core.Commands.CreatureCmd.Damage(…)
+   at MegaCrit.Sts2.Core.Commands.Builders.AttackCommand.Execute(…)
+   at Act4Heart.CorruptHeart.blod_shots_move(targets)
+```
+
+根因就是 §4.7 那个前缀：`return false` 跳过了原方法，**却没给 `__result` 赋值** ——
+被跳过的 `RupturePower.AfterDamageReceived` 返回 `Task`，不赋值就是 **null**；
+`Hook.AfterDamageReceived` 那条广播链 `await` 它 ⇒ 抛 NullReferenceException
+⇒ 整条 `AttackCommand.Execute`（多段连击）当场中断 ⇒ 只有前面那 2 下（被完全格挡、
+没进我们的分支）落地。`ECHO_MOVE` 也是同一处（同一次对局 godot.log 里有 4 条）。
+
+修法：前缀签名加 `ref Task __result`，跳过时 `__result = Task.CompletedTask`。
+（同一类隐患顺手全库扫了一遍：`.tmp/audit-prefix-result.py` —— 其余 7 处「`return false` 不给
+`__result`」的被跳方法全是 `void`（`ScaleMonsterHpForMultiplayer` / `PlayerCmd.EndTurn` /
+`PickRelicLocally` / `UpdateVfxAndMusic` / `UpdateTrack` / `RemoveCardFromQueueForExecution` /
+我们自己的 `Logger.Log`）⇒ 不需要 `__result`，只有本处是 `Task`。）
+
 ## 5. 待用户复测
 
 1. 炼药猎在**左边**：她回合开始时先把上回合格挡清掉，然后坚韧/下一回合格挡**留在她身上**（不再瞬间消失）。
@@ -230,3 +256,5 @@ if (target == Owner && result.UnblockedDamage > 0 && CombatState.CurrentSide == 
    （日志 `斗蛐蛐集火：… 对面有 N 只 ⇒ 按优先级挑 …`）；放血战死后自动换下一只。
 5. 斗蛐蛐里放血战 vs 会打人的对手：**对手打他不涨力量**（日志 `竞技场撕裂：… 不涨力量`），
    他自己回合里「血墙 / 烙印 / 突破」自伤时照旧每笔涨 1 点。
+6. 腐化之心的**多段连击**（`BLOOD_SHOTS_MOVE` / `ECHO_MOVE`）要打满全段，godot.log 里
+   不再出现 `move … of CORRUPT_HEART failed: System.NullReferenceException`。

@@ -14433,3 +14433,10 @@ Chronological action log.
 | 2026-12-30 20:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-30 20:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cricket-left-duelist-timing.md` | ok | 0 |
 | 2026-12-30 20:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cricket-left-duelist-timing.md` | ok | 0 |
+| 2026-12-30 20:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ArenaRuptureOwnTurnPatch.cs` | ok | 0 |
+| 2026-12-30 20:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ArenaRuptureOwnTurnPatch.cs` | ok | 0 |
+| 2026-12-30 20:44 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/ArenaRuptureOwnTurnPatch.cs` | ok | 0 |
+| 2026-12-30 20:44 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/audit-prefix-result.py` | ok | 0 |
+| 2026-12-30 20:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2026-12-30 20:45 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cricket-left-duelist-timing.md` | ok | 0 |
+| 2026-12-30 20:46 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cricket-left-duelist-timing.md` | ok | 0 |
