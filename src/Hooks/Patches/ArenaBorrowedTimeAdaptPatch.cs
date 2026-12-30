@@ -54,6 +54,34 @@ internal static class ArenaBorrowedTimeAdaptPatch
     {
         try
         {
+            int direct = BorrowedAmountOf(creature);
+            if (direct > 0) return direct;
+
+            // ★★★ v0.2.1749（用户 2026-12-30：「斗兽场做过根除骨的斗蛐蛐适配，现在这个模组好像没有？」）——
+            //   斗蛐蛐里**对面那只角色 Boss 的 power 挂在它的「影子生物」上**（`BorrowedTimeBossPower`
+            //   给 `actor.Creature` 上「预借时间」，而斗蛐蛐里 actor = 对面 Boss 的影子 Player），
+            //   可这里原来只读**怪物生物**身上的 `BorrowedTimePower` ⇒ 永远读到 0
+            //   ⇒ 「角色 Boss 拿到预借时间，卡牌耗能 +N」这一半在斗蛐蛐里等于没生效
+            //   （而 `ArenaBorrowedTimeAdaptPatch` 又明确不给角色 Boss 眩晕）。
+            if (creature?.Monster is CharBossMonster boss)
+            {
+                try
+                {
+                    int viaShadow = BorrowedAmountOf(boss.Shadow?.Creature);
+                    if (viaShadow > 0) return viaShadow;
+                }
+                catch { /* 忽略 */ }
+            }
+            return 0;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>这只生物身上「预借时间」的层数（没有就 0）。</summary>
+    private static int BorrowedAmountOf(Creature? creature)
+    {
+        try
+        {
             var power = creature?.GetPower<BorrowedTimePower>();
             if (power == null) return 0;
             return Math.Max(0, (int)Math.Round((double)power.Amount));

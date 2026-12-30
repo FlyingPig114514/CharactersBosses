@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1748 / 2026-12-30：斗蛐蛐左边（先手）Boss 自己的**「回合结束」钩子**改在**她出手结束时**结（用户：「欧米伽观在左边时，如水给她格挡的时机过晚了」）—— 原版 `Hook.BeforeSideTurnEnd`/`AfterSideTurnEnd` 派发在整轮末尾（对面也动完），左边那位先出手 ⇒ 如水的格挡 / 奥利哈钢的 6 点 / 其它回合结束类效果全晚一拍；现在在 `CharBossMonster` 回合收尾（对面还没动手 = 正常玩家的回合结束时点）把**她自己的**监听者（她的 Power / 影子玩家的遗物 / 她自己的怪物模型）提前跑一遍，晚的那次派发用 `Hook.IterateCombatHookListeners` 后置把她滤掉（不重复触发）；奥利哈钢与斗篷扣仍由各自的桥接/手动结算负责，不提前跑也不滤掉；右边（后手）与正常对局一个字节不改";
+    public const string Tag = "v0.2.1749 / 2026-12-30：根除骨「预借时间」在斗蛐蛐里的下一半（用户：「斗兽场做过根除骨的斗蛐蛐适配，现在这个模组好像没有？」）—— 竞技场「两套语义」补丁还在且斗蛐蛐也生效（`ArenaBorrowedTimeAdaptPatch`，`NoRealPlayers` 一视同仁）；缺的是**对面是角色 Boss 时「耗能 +N」那一半**：`BorrowedTimeBossPower` 把 `BorrowedTimePower` 加在对面**影子生物**上，而 `ExtraCostFor` 只读**怪物生物** ⇒ 永远 0（角色 Boss 又不吃眩晕）⇒ 惩罚等于没生效；现在 `ExtraCostFor` 读不到时再读影子生物";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
