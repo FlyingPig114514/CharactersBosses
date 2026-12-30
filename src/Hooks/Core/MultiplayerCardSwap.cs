@@ -120,6 +120,25 @@ public static class MultiplayerCardSwap
         (2, typeof(SilentBoss), typeof(PhantomBlades), typeof(Accuracy)),
     };
 
+    /// <summary>
+    /// ★★★ v0.2.1752（用户 2026-12-30：「这斗蛐蛐里恐惧模式的刀猎的幻影之刃怎么没换成精准+？」）：
+    /// **换牌表里的 `row.Boss` 要按「是不是它的子类」比，不能按 `==`。**
+    ///
+    /// 为什么：斗蛐蛐（以及 30 档暴露）里上场的不是基类 `SilentBoss`，而是**薄壳子类**
+    /// `SilentShivBoss`（`TierBossMonsters`：`TierAct` + `PinnedVariantKey` 钉死设计）⇒
+    /// `boss.GetType() == typeof(SilentBoss)` 恒为 false ⇒ 恐惧换牌（幻影之刃 → 精准+）、
+    /// 多人换牌、多人强制升级这三张表在斗蛐蛐里**一条都不命中**。
+    /// </summary>
+    private static bool MatchesBoss(Type rowBoss, Type bossType)
+    {
+        try
+        {
+            if (rowBoss == null || bossType == null) return false;
+            return rowBoss == bossType || rowBoss.IsAssignableFrom(bossType);
+        }
+        catch { return false; }
+    }
+
     /// <summary>这张剧本牌在**恐惧模式**下会换成哪张（没有这条就返回 null）。</summary>
     private static Type? DreadSwapOf(Type scripted, CharBossMonster boss)
     {
@@ -131,7 +150,7 @@ public static class MultiplayerCardSwap
             var bossType = boss.GetType();
             foreach (var row in DreadTable)
             {
-                if (row.Act != act || row.Boss != bossType || row.From != scripted) continue;
+                if (row.Act != act || !MatchesBoss(row.Boss, bossType) || row.From != scripted) continue;
                 return row.To;
             }
         }
@@ -168,7 +187,7 @@ public static class MultiplayerCardSwap
 
             foreach (var row in UpgradeRows)
             {
-                if (row.Act != act || row.Boss != bossType || row.From != scripted) continue;
+                if (row.Act != act || !MatchesBoss(row.Boss, bossType) || row.From != scripted) continue;
                 if (ascension < row.MinAscension) continue;
                 return true;
             }
@@ -201,7 +220,7 @@ public static class MultiplayerCardSwap
             foreach (var row in Table)
             {
                 if (row.Act != act) continue;
-                if (row.Boss != bossType) continue;
+                if (!MatchesBoss(row.Boss, bossType)) continue;
                 if (row.From != scripted) continue;
                 Logger.Log($"[CharBoss] 多人换牌（{players} 人）：{row.From.Name} → {row.To.Name}" +
                            $"（{bossType.Name} 第 {row.Act + 1} 幕）");
@@ -237,7 +256,7 @@ public static class MultiplayerCardSwap
             foreach (var row in Table)
             {
                 if (row.Act != act) continue;
-                if (row.Boss != bossType) continue;
+                if (!MatchesBoss(row.Boss, bossType)) continue;
                 if (row.From != scripted) continue;
                 return row.To;
             }
