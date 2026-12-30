@@ -109,6 +109,12 @@ internal static class WatcherModPresence
                 if (!name.Contains("Watcher", StringComparison.OrdinalIgnoreCase)) continue;
                 _installed = true;
 
+                // ★ v0.2.1743：观者模组的**运行期补丁**（含 Ω 的 Strike 动画只圈对面）在这里再试一次。
+                //   启动那一刻观者程序集常常还没加载 ⇒ `WatcherRuntimePatches.TryInstall()` 会直接 return，
+                //   而它只在 BuildInfo 的启动阶段被调过一次 ⇒ 那一局就整套（神格不退 / 许愿 / Ω …）都没挂上。
+                //   现在只要哪天真的探到观者程序集，就立刻补挂一次（内部 `_tried` / 重入闸门保证只挂一次）。
+                try { WatcherRuntimePatches.TryInstall(); } catch { /* 忽略 */ }
+
                 Type[] types;
                 try { types = asm.GetTypes(); }
                 catch (ReflectionTypeLoadException e) { types = e.Types!; }

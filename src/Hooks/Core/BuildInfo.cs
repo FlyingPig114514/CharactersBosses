@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1743 / 2026-12-30：Ω观的 Ω 触发动画不再圈到自己（用户：「欧米伽触发时的动画怎么好像也攻击了她自己…类似之前无色储的炸弹」）—— A 版观者模组 `OmegaPower.AfterSideTurnEnd` 调 `WatcherCardVfx.PlayOmegaStrike(owner)`，它取的是**那一刻的 `HittableEnemies`**（竞技场里两只都在敌方侧 ⇒ 连她自己一起圈；伤害被友伤补丁剔掉所以只有演出）；现在运行期补 `PlayOmegaStrike`，竞技场里压一个 `ArenaCompat.PushActorHold(owner)` 作用域 ⇒ `HittableEnemies` 认得出行动者、只返回对面那一侧；正常对局不碰";
+    public const string Tag = "v0.2.1744 / 2026-12-30：Ω观的 Ω 触发动画不再圈到自己 + 观者运行期补丁补一次重试（v0.2.1743 那版启动时观者程序集往往还没加载 ⇒ `WatcherRuntimePatches.TryInstall()` 直接 return，整套补丁那一局都没挂上）—— A 版 `OmegaPower.AfterSideTurnEnd` 的 `WatcherCardVfx.PlayOmegaStrike(owner)` 取的是那一刻的 `HittableEnemies`（竞技场里两只都在敌方侧 ⇒ 连她自己一起圈，伤害被友伤补丁剔掉所以只有演出）；现在竞技场里压 `ArenaCompat.PushActorHold(owner)` 作用域 ⇒ `HittableEnemies` 只返回对面；并在 `WatcherModPresence.Probe` 探到观者程序集时重试安装（带重入闸门），故 神格不退/许愿/真言/斋戒/疾风/至纯之水 等也一并恢复「真的挂上」";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

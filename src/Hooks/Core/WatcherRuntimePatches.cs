@@ -38,9 +38,13 @@ internal static class WatcherRuntimePatches
     private static bool _tried;
     private static int _logs;
 
+    /// <summary>重入闸门（v0.2.1743：`WatcherModPresence.Probe` 里也会来调一次）。</summary>
+    private static bool _installing;
+
     internal static void TryInstall()
     {
-        if (_tried) return;
+        if (_tried || _installing) return;
+        _installing = true;
         try
         {
             // 观者模组没装 / 还没加载 ⇒ 下次再试
@@ -58,6 +62,7 @@ internal static class WatcherRuntimePatches
             if (any) _tried = true;      // 都装上了才不再重试
         }
         catch (Exception e) { Logger.Log("[CharBoss] 观者运行期补丁安装失败: " + e.Message); }
+        finally { _installing = false; }
     }
 
     // ── ⑥ 疾风连击不再「转换姿态时从弃牌堆回手」（用户 2026-11-23）──────────────
@@ -105,7 +110,12 @@ internal static class WatcherRuntimePatches
             var method = vfx?.GetMethod("PlayOmegaStrike",
                 BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static,
                 null, new[] { typeof(Creature) }, null);
-            if (method == null) return false;      // B 版没有这个方法 ⇒ 本来就没这动画
+            if (method == null)
+            {
+                Logger.Log("[CharBoss] Ω 的 Strike 动画：没找到 WatcherCardVfx.PlayOmegaStrike" +
+                           $"（观者实现={WatcherCards.ProviderName}；B 版本来就没有这个动画）");
+                return false;
+            }
 
             var prefix = new HarmonyMethod(typeof(WatcherRuntimePatches)
                 .GetMethod(nameof(OmegaStrikePrefix), BindingFlags.Static | BindingFlags.NonPublic)!);
