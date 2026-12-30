@@ -88,8 +88,8 @@ $env:DOTNET_ROLL_FORWARD = "LatestMajor"     # 上传器是 net8.0，本机只�
 
 ## 已发布版本
 
-> ⏳ **待上传的包**：`.dist\CharacterBosses-v0.2.1762.zip`（154 MB，2026-12-30 打包，**未上传**）。
-> `workshop\changenote.txt` 已按「一次上传一段概括」改成本批（v0.2.1735–1762，2353 字节 ≤ 4000），
+> ⏳ **待上传的包**：`.dist\CharacterBosses-v0.2.1763.zip`（154 MB，2026-12-30 打包，**未上传**）。
+> `workshop\changenote.txt` 已按「一次上传一段概括」改成本批（v0.2.1735–1763，约 2.4 KB ≤ 4000），
 > 逐版明细在 `docs\plans\changenote-full-archive.md` 最上面一节。
 > 上传前先确认工坊上那版是不是 v0.2.1734（`workshop-upload-charbosses.md` 本表第一行）。
 
