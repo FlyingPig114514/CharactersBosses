@@ -14456,3 +14456,6 @@ Chronological action log.
 | 2026-12-30 20:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/CricketRightDuelistNextTurnBlockPatch.cs` | ok | 0 |
 | 2026-12-30 20:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2026-12-30 20:59 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/cricket-left-duelist-timing.md` | ok | 0 |
+| 2026-12-30 21:35 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changenote-full-archive.md` | ok | 0 |
+| 2026-12-30 21:35 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2026-12-30 21:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/workshop-upload-charbosses.md` | ok | 0 |
