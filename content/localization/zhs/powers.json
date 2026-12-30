@@ -151,7 +151,7 @@
     "DOMINION_DIVINITY_POWER.description":  "这个敌人的攻击造成[gold]三倍[/gold]伤害。执行完它的意图后退出神格。",
     "WATCHER_FEAR_NO_EVIL_AIM_POWER.description":  "本回合观者会打出[gold]不惧妖邪[/gold]。\n她锁定的玩家若在本回合打出攻击牌，她打出这张牌时将进入[gold]平静[/gold]；否则不改变姿态。",
     "WATCHER_FASTING_POWER.description":  "欧米伽改为隔一回合触发 1 次。\n点穴造成的伤害可以被你格挡。\n警告：欧米伽属于无来源伤害，点穴属于 debuff 伤害，带有“为你而死”和“瓦皮的忠诚”的宠物不会替你承受该伤害。\n欧米伽：在你的回合结束时，对所有敌人造成50点伤害。",
-    "WATCHER_FASTING_POWER.description_dread": "每当观者将[gold]疾风连击[/gold]返回手牌时，你也将弃牌堆中的一张随机牌返回手牌。\n她的「斋戒」不会使她在回合开始时失去能量。",
+    "WATCHER_FASTING_POWER.description_dread": "欧米伽每回合都会触发。\n点穴造成的伤害可以被你格挡。\n警告：欧米伽属于无来源伤害，点穴属于 debuff 伤害，带有“为你而死”和“瓦皮的忠诚”的宠物不会替你承受该伤害。\n欧米伽：在你的回合结束时，对所有敌人造成50点伤害。",
     "WATCHER_FEAR_NO_EVIL_AIM_POWER.title":  "不惧妖邪",
     "WATCHER_FEAR_NO_EVIL_HINT_POWER.description":  "如果你在本回合打出攻击牌，观者会改为使用[gold]不惧妖邪[/gold]进行无限。",
     "WATCHER_FEAR_NO_EVIL_HINT_POWER.title":  "不惧妖邪",

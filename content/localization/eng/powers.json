@@ -150,7 +150,7 @@
     "DOMINION_DIVINITY_POWER.description":  "This enemy\u0027s attacks deal [gold]triple[/gold] damage. It leaves Divinity after its intent is executed.",
     "WATCHER_FEAR_NO_EVIL_AIM_POWER.description":  "This turn the Watcher will play [gold]Fear No Evil[/gold].\nIf the locked-on player plays an Attack card this turn, she enters [gold]Calm[/gold] when playing it; otherwise her stance is unchanged.",
     "WATCHER_FASTING_POWER.description":  "Omega triggers only every other turn.\nDamage dealt by Pressure Points can be blocked by you.\nWarning: Omega deals sourceless damage and Pressure Points deals debuff damage; minions with Die for You or Vapi Loyalty will not take that damage for you.\nOmega: At the end of your turn, deal 50 damage to ALL enemies.",
-    "WATCHER_FASTING_POWER.description_dread": "Whenever the Watcher returns [gold]Flurry of Blows[/gold] to her hand, you also return a random card from your discard pile to your hand.\nHer Fasting does not make her lose energy at the start of her turn.",
+    "WATCHER_FASTING_POWER.description_dread": "Omega triggers every turn.\nDamage dealt by Pressure Points can be blocked by you.\nWarning: Omega deals sourceless damage and Pressure Points deals debuff damage; minions with Die for You or Vapi Loyalty will not take that damage for you.\nOmega: At the end of your turn, deal 50 damage to ALL enemies.",
     "WATCHER_FEAR_NO_EVIL_AIM_POWER.title":  "Play",
     "WATCHER_FEAR_NO_EVIL_HINT_POWER.description":  "If you play an Attack card this turn, the Watcher switches to her [gold]Fear No Evil[/gold] infinite.",
     "WATCHER_FEAR_NO_EVIL_HINT_POWER.title":  "Fear No Evil",

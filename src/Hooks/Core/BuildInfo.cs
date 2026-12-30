@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1744 / 2026-12-30：Ω观的 Ω 触发动画不再圈到自己 + 观者运行期补丁补一次重试（v0.2.1743 那版启动时观者程序集往往还没加载 ⇒ `WatcherRuntimePatches.TryInstall()` 直接 return，整套补丁那一局都没挂上）—— A 版 `OmegaPower.AfterSideTurnEnd` 的 `WatcherCardVfx.PlayOmegaStrike(owner)` 取的是那一刻的 `HittableEnemies`（竞技场里两只都在敌方侧 ⇒ 连她自己一起圈，伤害被友伤补丁剔掉所以只有演出）；现在竞技场里压 `ArenaCompat.PushActorHold(owner)` 作用域 ⇒ `HittableEnemies` 只返回对面；并在 `WatcherModPresence.Probe` 探到观者程序集时重试安装（带重入闸门），故 神格不退/许愿/真言/斋戒/疾风/至纯之水 等也一并恢复「真的挂上」";
+    public const string Tag = "v0.2.1745 / 2026-12-30：Ω观特殊效果说明框显示成了疾风观的文案（用户：「欧米伽观的特殊效果描述怎么变成疾风观的了」）—— `WATCHER_FASTING_POWER.description_dread` 在 deu / eng / zhs 三个语言里被写成了「每当观者将疾风连击返回手牌时…」（疾风观的恐惧文案）；斗蛐蛐对局整场按恐惧模式跑（说明框读 `description_dread`）⇒ Ω观的框里就成了疾风观的话。现在这三条逐字节换成该语言的 `WATCHER_OMEGA_BOSS.fasting_dread`（欧米伽每回合都会触发…）；16 语言已核对全部一致";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

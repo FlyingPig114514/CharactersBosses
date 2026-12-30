@@ -148,7 +148,7 @@
     "DOMINION_DIVINITY_POWER.description":  "Die Angriffe dieses Gegners verursachen [gold]dreifachen[/gold] Schaden. Nach dem Ausführen seiner Absicht verlässt er die Göttlichkeit.",
     "WATCHER_FEAR_NO_EVIL_AIM_POWER.description":  "Diesen Zug spielt der Waechter [gold]Fuerchte kein Uebel[/gold].\nSpielt der fixierte Spieler eine Angriffskarte, geht sie in [gold]Ruhe[/gold].",
     "WATCHER_FASTING_POWER.description":  "Omega wird nur jeden zweiten Zug ausgeloest.\nSchaden durch Druckpunkte kann geblockt werden.\nWarnung: Omega verursacht quellenlosen Schaden, Druckpunkte Debuff-Schaden; Diener nehmen diesen Schaden nicht fuer dich. Diener mit „Vapis Loyalität“ fangen diesen Schaden auch nicht für dich ab.\nOmega: Am Ende deines Zuges fügst du ALLEN Gegnern 50 Schaden zu.",
-    "WATCHER_FASTING_POWER.description_dread": "Immer wenn die Seherin [gold]Hiebregen[/gold] auf ihre Hand zurückholt, nimmst du ebenfalls eine zufällige Karte aus deinem Abwurfstapel auf deine Hand.\nDurch ihr Fasten verliert sie zu Beginn ihres Zuges keine Energie.",
+    "WATCHER_FASTING_POWER.description_dread": "Omega wird jeden Zug ausgeloest.\nSchaden durch Druckpunkte kann geblockt werden.\nWarnung: Omega verursacht quellenlosen Schaden, Druckpunkte Debuff-Schaden; Diener nehmen diesen Schaden nicht fuer dich. Diener mit „Vapis Loyalität“ fangen diesen Schaden auch nicht für dich ab.\nOmega: Am Ende deines Zuges fügst du ALLEN Gegnern 50 Schaden zu.",
     "WATCHER_FEAR_NO_EVIL_AIM_POWER.title":  "Ausspielen",
     "WATCHER_FEAR_NO_EVIL_HINT_POWER.description":  "Spielst du diesen Zug eine Angriffskarte, wechselt der Waechter auf ihre [gold]Fuerchte kein Uebel[/gold]-Endlosschleife.",
     "WATCHER_FEAR_NO_EVIL_HINT_POWER.title":  "Fuerchte kein Uebel",
