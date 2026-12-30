@@ -69,6 +69,38 @@ v0.2.1661（`CricketTemporaryDebuffPatch`）**无条件**跳过第一次到期�
 
 先手（左边）施加的减力**不再**出现「先不还原」那行 ⇒ 与正常玩家一致。
 
+## 4.1 v0.2.1742：左边 Boss 的「回合结束」类遗物钩子改在**她出手结束时**结
+
+用户 2026-12-30：「塔罗愚在左边时，奥利哈刚给的格挡刚给就消失」。
+
+日志实证（v0.2.1741 那一局，塔罗愚在 **Left**、腐化之心在 Right）：
+
+```
+17:51:27 敌方回合结束派发（BeforeSideTurnEnd）：距我们上次回合收尾 +1062ms
+17:51:27 效果追踪 BLK FOOL_TAROT_BOSS +6（原格挡 0）          ← 奥利哈钢（原版那条 BeforeSideTurnEnd）
+17:51:28 斗蛐蛐格挡：愚者（左边先手）回合开始 ⇒ 按原版清掉上回合的 6 点（清后=0）
+```
+
+原版 `Orichalcum.BeforeSideTurnEnd` 派发在**敌方侧回合结束**；左边先出手 ⇒ 对面还要再动一次才到
+那个时点 ⇒ 那 6 点格挡发出来时对面已经打完，紧接着她下一回合开始就被清掉。
+正常玩家的「回合结束」正好在敌人动手**之前**。
+
+修法（`src/Hooks/Patches/BossRelicHookBridge.cs`）：
+- 新增 `IsCricketLeftBoss(boss)` / `IsCricketLeftBossRelic(relic)`（斗蛐蛐 + `DuelSide.Left`）；
+- `FireSideTurnEnd`（在 `CharBossMonster` 回合收尾、**对面还没动手**时跑）对左边那只也生效
+  （以前只对 `Def.FireBossRelicHooks = true` 的 Boss）；
+- `BossRelicSuppressOrichalcum(VeryEarly)Patch` 对左边那只也压掉原版那次
+  （`me.Block > 0 → return` 那道闸门保证不会发两次）。
+- 右边（后手）时机本来就和原版一致 ⇒ 不动。
+
+## 4.2 v0.2.1741：刀忍「我们谁也别还手」的诊断（未修，等日志）
+
+用户：「刀忍在左侧时的特殊效果给予自己 1 层无实体而给予敌方 2 层无实体」，并澄清「敌方 = 斗蛐蛐对手」、
+「自己那 1 层保持现状」（= 2 层被敌方侧回合结束扣掉的，符合预期）。
+`LexBladeNinjaMechanics.GiveIntangible` 是「每个非怪玩家 +1 层、蕾忍自己 +2 层」，
+对面斗士（Enemy 侧怪物）按代码一层都拿不到 ⇒ 那 2 层落在谁身上必须靠日志定性，已加三行诊断：
+`·玩家分支`（每个目标的 名字/阵营/是否怪/NetId/是否影子/是否锁定）、`触发`、`·触发后全场无实体`。
+
 ## 5. 待用户复测
 
 1. 炼药猎在**左边**：她回合开始时先把上回合格挡清掉，然后坚韧/下一回合格挡**留在她身上**（不再瞬间消失）。

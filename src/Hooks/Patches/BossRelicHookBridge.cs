@@ -60,6 +60,37 @@ public static class BossRelicHookBridge
         catch { return false; }
     }
 
+    /// <summary>
+    /// ★★ v0.2.1742（用户 2026-12-30：「塔罗愚在左边时，奥利哈刚给的格挡刚给就消失」）：
+    /// **斗蛐蛐对局里左边（先手）的那只 Boss**。
+    ///
+    /// 原版把「回合结束」类遗物钩子（`Orichalcum.BeforeSideTurnEnd`）派发在**敌方侧回合结束** ——
+    /// 而斗蛐蛐两只斗士同在敌方侧、左边那位先出手 ⇒ 她那一招打完之后**对面还要动一次**，
+    /// 一直等到整轮末尾才轮到 `BeforeSideTurnEnd` ⇒ 那 6 点格挡发出来时对面已经打完了，
+    /// 紧接着她下一回合开始就被清掉（日志实证 v0.2.1741：`17:51:27 敌方回合结束派发` →
+    /// `BLK +6` → `17:51:28 回合开始清掉 6 点`）⇒ 玩家看到的就是「刚给就消失」。
+    /// 正常玩家的「回合结束」正好在敌人动手之前 ⇒ 这里改成：左边那只的这条钩子由我们在
+    /// **她出手结束时**（`CharBossMonster` 回合收尾，对面还没动）自己结一次，原版那次压掉。
+    /// 右边（后手）时机本来就和原版一致，不动。
+    /// </summary>
+    internal static bool IsCricketLeftBoss(CharBossMonster? boss)
+    {
+        try
+        {
+            if (boss?.Creature == null) return false;
+            if (!Core.CricketDuelCompat.ActiveNow) return false;
+            return Core.CricketDuelCompat.SideOf(boss.Creature) == 0;      // 0 = DuelSide.Left（先手）
+        }
+        catch { return false; }
+    }
+
+    /// <summary>同 <see cref="IsCricketLeftBoss"/>，从遗物这一侧问（压制补丁用）。</summary>
+    internal static bool IsCricketLeftBossRelic(RelicModel? relic)
+    {
+        try { return relic?.Owner?.Creature?.Monster is CharBossMonster boss && IsCricketLeftBoss(boss); }
+        catch { return false; }
+    }
+
     private static CharBossMonster? BossOf(RelicModel? relic)
     {
         try
@@ -311,7 +342,10 @@ public static class BossRelicHookBridge
 
         try
         {
-            if (boss?.Def == null || !boss.Def.FireBossRelicHooks) return;
+            if (boss?.Def == null) return;
+            // ★ v0.2.1742：斗蛐蛐左边的 Boss 也走这条（原版那次派发晚了一整拍，见 IsCricketLeftBoss）
+            bool cricketLeft = IsCricketLeftBoss(boss);
+            if (!boss.Def.FireBossRelicHooks && !cricketLeft) return;
             var me = boss.Creature;
             if (me == null || !me.IsAlive) return;
 
@@ -324,7 +358,8 @@ public static class BossRelicHookBridge
             if (block <= 0) return;
 
             await CreatureCmd.GainBlock(me, relic.DynamicVars.Block, null);
-            Logger.Log($"[CharBoss] 奥利哈钢：她回合结束没有格挡 → 获得 {block} 点格挡（现在 {me.Block}）");
+            Logger.Log($"[CharBoss] 奥利哈钢：她回合结束没有格挡 → 获得 {block} 点格挡（现在 {me.Block}）" +
+                       (cricketLeft ? "【斗蛐蛐左边先手：这一笔在她出手结束时给，对面还没动手；原版那次派发已压掉】" : string.Empty));
         }
         catch (Exception e)
         {
@@ -378,7 +413,10 @@ public static class BossRelicSuppressOrichalcumVeryEarlyPatch
     [HarmonyPrefix]
     public static bool Prefix(Orichalcum __instance, ref Task __result)
     {
-        if (!BossRelicHookBridge.IsOurBossRelicPublic(__instance)) return true;
+        // v0.2.1742：斗蛐蛐左边（先手）的 Boss 也压 —— 原版那次派发要到整轮末尾（对面已打完），
+        // 由 BossRelicHookBridge.FireSideTurnEnd 在她出手结束时结。
+        if (!BossRelicHookBridge.IsOurBossRelicPublic(__instance)
+            && !BossRelicHookBridge.IsCricketLeftBossRelic(__instance)) return true;
         __result = Task.CompletedTask;
         return false;
     }
@@ -391,7 +429,8 @@ public static class BossRelicSuppressOrichalcumPatch
     [HarmonyPrefix]
     public static bool Prefix(Orichalcum __instance, ref Task __result)
     {
-        if (!BossRelicHookBridge.IsOurBossRelicPublic(__instance)) return true;
+        if (!BossRelicHookBridge.IsOurBossRelicPublic(__instance)
+            && !BossRelicHookBridge.IsCricketLeftBossRelic(__instance)) return true;
         __result = Task.CompletedTask;
         return false;
     }
