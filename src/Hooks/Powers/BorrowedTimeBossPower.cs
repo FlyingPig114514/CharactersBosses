@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
@@ -83,6 +84,65 @@ public sealed class BorrowedTimeBossPower : PowerModel
     /// </summary>
     private readonly System.Collections.Generic.Dictionary<ulong, int> _spentByNetId = new();
 
+    /// <summary>
+    /// ★★★ v0.2.1750（用户 2026-12-30）：「预借时间」在**竞技场里对面是原版怪**时的累计
+    /// （原版怪没有手牌/能量 ⇒ 上面那条「玩家出牌」的记账永远不动）。
+    /// 键是那只怪的 `CombatId`，值是它**累计的意图费用**（`ArenaIntentCost`：基础 1/1.5/2 + 修正 + 复合 +1，休眠 0）。
+    /// </summary>
+    private readonly System.Collections.Generic.Dictionary<uint, decimal> _spentByArenaMonster = new();
+
+    /// <summary>原版怪打出一招 ⇒ 把这一招的「意图费用」记进预借时间（由 `Patches/ArenaIntentSpendPatch` 调）。</summary>
+    internal void NoteArenaOpponentSpend(Creature? monster, decimal cost)
+    {
+        try
+        {
+            if (monster == null || Owner == null) return;
+            if (cost <= 0m) return;
+
+            uint id = monster.CombatId ?? 0u;
+            decimal spent = (_spentByArenaMonster.TryGetValue(id, out var prev) ? prev : 0m) + cost;
+
+            int threshold = ThresholdNow;
+            int times = 0;
+            while (spent >= threshold) { spent -= threshold; times++; }
+            _spentByArenaMonster[id] = spent;
+
+            SyncIconAmount();                       // 图标数字跟着走（还差多少点触发）
+
+            if (times > 0)
+            {
+                Flash();
+                Logger.Log($"[CharBoss] 预借时间（原版怪意图费用）：{monster.Name} 这一招 {cost} 点 ⇒ 累计满 {threshold} ×{times}" +
+                           $" ⇒ 它 +{times} 层预借时间（原版怪 ⇒ 眩晕一回合），亡灵契约师 +{times} 能量");
+                MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(SettleArenaAsync(monster, times));
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 预借时间（原版怪意图费用）结算失败: " + e.Message);
+        }
+    }
+
+    /// <summary>真正发下去：给那只原版怪「预借时间」（⇒ 眩晕一回合）、给根除骨 +N 能量、再重算根除段数。</summary>
+    private async Task SettleArenaAsync(Creature monster, int times)
+    {
+        try
+        {
+            var ctx = new BlockingPlayerChoiceContext();
+            for (int i = 0; i < times; i++)
+            {
+                await PowerCmd.Apply<BorrowedTimePower>(ctx, monster, 1m, Owner, null, false);
+                var bossPlayer = Owner?.Player;
+                if (bossPlayer != null) await PlayerCmd.GainEnergy(1m, bossPlayer);
+            }
+            await RefreshXCostIntents();
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 预借时间（原版怪意图费用）发放失败: " + e.Message);
+        }
+    }
+
 
     /// <summary>
     /// 取某玩家当前的累计值（没有就是 0）。
@@ -103,6 +163,12 @@ public sealed class BorrowedTimeBossPower : PowerModel
             foreach (var kv in _spentByNetId)
             {
                 int remain = Math.Clamp(ThresholdNow - kv.Value, 1, ThresholdNow);
+                if (remain < best) best = remain;
+            }
+            // v0.2.1750：竞技场里对面是原版怪时，把它的「意图费用」累计也算进图标
+            foreach (var kv in _spentByArenaMonster)
+            {
+                int remain = Math.Clamp(ThresholdNow - (int)Math.Floor(kv.Value), 1, ThresholdNow);
                 if (remain < best) best = remain;
             }
             SetAmount(best, true);

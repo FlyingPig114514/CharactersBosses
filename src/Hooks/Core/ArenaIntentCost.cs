@@ -109,6 +109,125 @@ internal static class ArenaIntentCost
     /// </summary>
     private static bool _selfChecked;
 
+    // ── ★★★ v0.2.1750（用户 2026-12-30）：真正把它接上 ─────────────────────────
+    //   用户问「斗兽场做过根除骨的斗蛐蛐适配，现在这个模组好像没有？」⇒ 核查发现这套「意图费用」
+    //   从 v0.2.1125 写好之后**一个调用点都没有**（只有自检日志）。现在接到两处：
+    //     · 根除骨「预借时间」——对面是**原版怪**时按它每招的意图费用累计（满门槛就眩晕它 + 她 +1 能量）；
+    //     · 刀猎「袖里乾坤」——对面是原版怪时，「耗能 ≥ 2」改成「这一招的意图费用 ≥ 2」。
+    //   档位按用户口径（2026-12-30 选）：查 `ModelDb.AllEncounters` 里包含这只怪的遭遇的 `RoomType`，
+    //   Boss > 精英 > 普通。
+
+    /// <summary>单个意图属于哪一档（用户口径的 6 档）；休眠 / 眩晕 / 认不出 ⇒ null（= 0 费）。</summary>
+    internal static ArenaIntentFlavor? FlavorOf(MegaCrit.Sts2.Core.MonsterMoves.Intents.AbstractIntent? intent)
+    {
+        try
+        {
+            switch (intent)
+            {
+                case null: return null;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.SleepIntent: return null;   // 休眠意图 = 0 费
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.StunIntent: return null;    // 眩晕不是真意图
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent: return ArenaIntentFlavor.Offensive;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.DefendIntent: return ArenaIntentFlavor.Defensive;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.HealIntent: return ArenaIntentFlavor.Defensive;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.BuffIntent: return ArenaIntentFlavor.Buff;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.DebuffIntent: return ArenaIntentFlavor.Malice;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.CardDebuffIntent: return ArenaIntentFlavor.Malice;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.SummonIntent: return ArenaIntentFlavor.Summon;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.StatusIntent: return ArenaIntentFlavor.Strategy;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.EscapeIntent: return ArenaIntentFlavor.Strategy;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.HiddenIntent: return ArenaIntentFlavor.Strategy;
+                case MegaCrit.Sts2.Core.MonsterMoves.Intents.UnknownIntent: return ArenaIntentFlavor.Strategy;
+                default: return ArenaIntentFlavor.Strategy;
+            }
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// 这只怪这一招的「费用」（= 它这一手要花的「能量」）。休眠 / 眩晕 / 没有意图 ⇒ 0。
+    /// </summary>
+    internal static decimal CostOfMove(MegaCrit.Sts2.Core.Models.MonsterModel? monster)
+    {
+        try
+        {
+            if (monster == null) return 0m;
+            var move = monster.NextMove;
+            if (move == null) return 0m;
+            try
+            {
+                if (string.Equals(move.Id, MegaCrit.Sts2.Core.Models.MonsterModel.stunnedMoveId, StringComparison.Ordinal))
+                    return 0m;
+            }
+            catch { /* 忽略 */ }
+
+            var intents = move.Intents;
+            if (intents == null || intents.Count == 0) return 0m;
+
+            var flavors = new List<ArenaIntentFlavor>();
+            foreach (var it in intents)
+            {
+                var f = FlavorOf(it);
+                if (f.HasValue) flavors.Add(f.Value);
+            }
+            if (flavors.Count == 0) return DormantCost;
+
+            return Compute(TierOf(monster), flavors);
+        }
+        catch { return 0m; }
+    }
+
+    /// <summary>怪物档位（按它在 `ModelDb.AllEncounters` 里出现的遭遇的 `RoomType`：Boss &gt; 精英 &gt; 普通）。</summary>
+    private static readonly Dictionary<string, ArenaMonsterTier> _tierCache = new(StringComparer.Ordinal);
+
+    internal static ArenaMonsterTier TierOf(MegaCrit.Sts2.Core.Models.MonsterModel? monster)
+    {
+        try
+        {
+            if (monster == null) return ArenaMonsterTier.Minion;
+            string entry;
+            try { entry = monster.Id.Entry ?? string.Empty; } catch { entry = string.Empty; }
+            if (entry.Length == 0) return ArenaMonsterTier.Minion;
+            if (_tierCache.TryGetValue(entry, out var cached)) return cached;
+
+            var tier = ArenaMonsterTier.Minion;
+            try
+            {
+                foreach (var enc in MegaCrit.Sts2.Core.Models.ModelDb.AllEncounters)
+                {
+                    if (enc == null) continue;
+                    bool contains = false;
+                    try
+                    {
+                        var all = enc.AllPossibleMonsters;
+                        if (all != null)
+                        {
+                            foreach (var m in all)
+                            {
+                                if (m == null) continue;
+                                string me;
+                                try { me = m.Id.Entry ?? string.Empty; } catch { me = string.Empty; }
+                                if (string.Equals(me, entry, StringComparison.Ordinal)) { contains = true; break; }
+                            }
+                        }
+                    }
+                    catch { contains = false; }
+                    if (!contains) continue;
+
+                    MegaCrit.Sts2.Core.Rooms.RoomType rt;
+                    try { rt = enc.RoomType; } catch { continue; }
+                    if (rt == MegaCrit.Sts2.Core.Rooms.RoomType.Boss) { tier = ArenaMonsterTier.Boss; break; }
+                    if (rt == MegaCrit.Sts2.Core.Rooms.RoomType.Elite) tier = ArenaMonsterTier.Elite;
+                }
+            }
+            catch { /* 忽略：退回小怪 */ }
+
+            _tierCache[entry] = tier;
+            return tier;
+        }
+        catch { return ArenaMonsterTier.Minion; }
+    }
+
     internal static void SelfCheck()
     {
         if (_selfChecked) return;

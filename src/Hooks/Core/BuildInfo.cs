@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1749 / 2026-12-30：根除骨「预借时间」在斗蛐蛐里的下一半（用户：「斗兽场做过根除骨的斗蛐蛐适配，现在这个模组好像没有？」）—— 竞技场「两套语义」补丁还在且斗蛐蛐也生效（`ArenaBorrowedTimeAdaptPatch`，`NoRealPlayers` 一视同仁）；缺的是**对面是角色 Boss 时「耗能 +N」那一半**：`BorrowedTimeBossPower` 把 `BorrowedTimePower` 加在对面**影子生物**上，而 `ExtraCostFor` 只读**怪物生物** ⇒ 永远 0（角色 Boss 又不吃眩晕）⇒ 惩罚等于没生效；现在 `ExtraCostFor` 读不到时再读影子生物";
+    public const string Tag = "v0.2.1750 / 2026-12-30：把「怪物意图的费用」（`ArenaIntentCost`，2026-12-07 定口径、写好却一直没有调用点）真正接到根除骨「预借时间」与刀猎「袖里乾坤」上 —— 竞技场里对面是**原版怪**时（它没有手牌/能量）按它每一招的意图费用（小怪1/精英1.5/boss2 + 恶意/召唤+1、强化/守势−1、复合每多一个+1、休眠/眩晕 0；档位按它在 `ModelDb.AllEncounters` 里的遭遇 `RoomType`，Boss>精英>普通）当它的“花费”：预借时间累计满门槛（正常 10 / 恐惧 6）⇒ 它 +1 层原版预借时间（原版怪 ⇒ 眩晕一回合）+ 根除骨 +1 能量；袖里乾坤「耗能 ≥ 2」改成「这一招的意图费用 ≥ 2」每回合首次触发塞小刀；只在 `NoRealPlayers` 且与那只 Boss 不同阵营时生效";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

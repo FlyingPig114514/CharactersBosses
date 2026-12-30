@@ -114,6 +114,40 @@ public sealed class SleeveTrickPower : PowerModel
     }
 
     /// <summary>
+    /// ★★★ v0.2.1750（用户 2026-12-30）：「袖里乾坤」在**竞技场里对面是原版怪**时的触发
+    /// （原版怪不出牌 ⇒ 上面那条「玩家出牌」的路永远不动）。
+    /// 口径按 2026-12-07 那张「怪物意图的费用」表：把「耗能 ≥ 2」当成「这一招的意图费用 ≥ 2」
+    /// （`ArenaIntentCost`：基础 1/1.5/2 + 修正 + 复合 +1，休眠 0）。由 `Patches/ArenaIntentSpendPatch` 调。
+    /// </summary>
+    internal async Task NoteArenaOpponentCostAsync(decimal cost)
+    {
+        try
+        {
+            if (_usedThisTurn) return;
+            if (cost < MinCost) return;
+
+            var shadow = Owner?.Player;
+            var combat = Owner?.CombatState;
+            if (shadow == null || combat == null) return;
+
+            _usedThisTurn = true;
+            await CharacterBosses.Core.GameCompatExtra.CreateShivInHand(shadow, ShivCountNow, combat);
+            Logger.Log($"[CharBoss] 袖里乾坤（原版怪意图费用）：对面这一招 {cost:0.#} 点（≥ {MinCost}）→ " +
+                       $"给静默猎手塞 {ShivCountNow} 张小刀");
+
+            if (Owner?.Monster is CharacterBosses.Monsters.CharBossMonster boss)
+            {
+                SilentBlades.FrontloadRealShivs(boss);
+                CharacterBosses.UI.BossHandUi.Refresh(boss);
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] 袖里乾坤（原版怪意图费用）触发失败: " + e.Message);
+        }
+    }
+
+    /// <summary>
     /// 这张牌**实际花了多少能量**（袖里乾坤的门槛看它）。
     ///
     /// 为什么要单独算：**X 费牌**（挽歌 / 根除 / 一心同体…）的牌面耗能是 0（X 本身不算数字），
