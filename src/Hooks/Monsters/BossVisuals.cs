@@ -119,7 +119,16 @@ public static class BossVisuals
                 //   改成看**全局矩阵**的 X 符号（`GetGlobalTransform().X.X`，旋转/父级缩放都算进去了），
                 //   再乘骨架自带符号，才是真正的「画面朝哪」。
                 float gx = 1f;
-                try { gx = body.GetGlobalTransform().X.X < 0f ? -1f : 1f; } catch { gx = body.Scale.X < 0f ? -1f : 1f; }
+                // ★★★ v0.2.1739（观者皮肤「3 阶段 + 愤怒」稳定背对，玩家日志实证）：
+                //   **判据改用「自己的 `Scale.X` 符号」**，不再看全局矩阵。
+                //   皮肤 `YUWatcherForms.FacingScale` 自己就是这套语义（反编译）：
+                //     `Transfer(targetScale, sourceX)` = 把 sourceX 的符号盖到 targetScale.X 上；
+                //     `CurrentX()` 返回 +1（朝右）/ −1（朝左）⇒ **符号就是朝向**，与父链无关。
+                //   失败那一刻的日志：`YUWatcherRig3 sx=1.05 全局X=-0.84`（自己的符号是**正** = 朝右 = 背对），
+                //   可我按全局矩阵算出来是 −1 ⇒ 判成「已经对了」不动手；正常状态是 `sx=-1.05`。
+                //   父链（`Watcher` 容器）在两种状态下符号不同（一种全局 +0.84 / 一种 −0.84），
+                //   所以**全局矩阵不能当判据**。
+                gx = body.Scale.X < 0f ? -1f : 1f;
                 if (Math.Abs(gx * skelX - dir) > 0.001f)
                 {
                     var st = body.Scale;
@@ -167,6 +176,9 @@ public static class BossVisuals
 
     private static int _extraFlipLogs;
 
+    /// <summary>「立绘骨架表」专用计数（v0.2.1737，和翻转日志分开，战斗中途换姿态也能打到表）。</summary>
+    private static int _spineTableLogs;
+
     private static string _lastSpineSig = string.Empty;
 
     /// <summary>
@@ -205,7 +217,7 @@ public static class BossVisuals
             if (s != _lastSpineSig)
             {
                 _lastSpineSig = s;
-                if (_extraFlipLogs++ < 12)
+                if (_spineTableLogs++ < 20)
                 {
                     var sb = new System.Text.StringBuilder();
                     sb.Append($"[CharBoss] 立绘骨架表（{key}，该朝 {dir:0}，共 {spines.Count} 只）:");
@@ -214,8 +226,16 @@ public static class BossVisuals
                         if (sp == null || !GodotObject.IsInstanceValid(sp)) continue;
                         var gt0 = sp.GetGlobalTransform();
                         var parent = sp.GetParent() as Node2D;
-                        // ⚠ 这张表里**不读骨架符号**（每只骨架 4~6 次 Godot 互操作，12 只就是一次 10ms 的尖峰，
+                        // ⚠ 这张表里平时**不读骨架符号**（每只骨架 4~6 次 Godot 互操作，12 只就是一次 10ms 的尖峰，
                         //   实机 慢帧拆解 里出现过 `立绘朝向10.6`）⇒ 只打节点数据，够定位了。
+                        // ★ v0.2.1737：前 16 次（表变了才打，很稀有）把**骨架自带符号**也带上 ——
+                        //   判断「背对」是靠 `全局X符号 × 骨架自带X符号`，看不到骨架符号就没法定案。
+                        if (_spineTableLogs <= 16)
+                        {
+                            float dsx = 1f, dsy = 1f;
+                            TrySkeletonScaleSigns(sp, visuals, out dsx, out dsy);
+                            sb.Append($" 骨架{dsx:0}/{dsy:0}");
+                        }
                         sb.Append($" 「{sp.Name}」sx={sp.Scale.X:0.###} 父={(parent == null ? "?" : parent.Name.ToString())}");
                         if (parent != null) sb.Append($"({parent.Scale.X:0.###})");
                         sb.Append($" 全局X={gt0.X.X:0.##}/Y={gt0.Y.Y:0.##} {(sp.Visible ? "可见" : "隐藏")}");
@@ -244,13 +264,19 @@ public static class BossVisuals
                 if (ReferenceEquals(sp, body)) continue;              // Body 自己由上面那段负责
                 if (!sp.Visible) continue;                            // 隐藏的骨架等它显示出来再管
                 if (Math.Abs(sp.Scale.X) < 0.0001f || Math.Abs(sp.Scale.Y) < 0.0001f) continue;
+                // ★ v0.2.1738（实机日志：`EyeSprite` 父=EyeAnchor / `EyeSprite` 父=YUWatcherStaffEyeAnchor
+                //   都挂在别的骨架底下）：只纠**顶层骨架**（自己那一支里最外面那只 SpineSprite）。
+                //   眼睛 / 法杖眼这类「骨架里的小零件」不是整套立绘，按同一把尺子翻它们只会把配件翻歪。
+                if (HasSpineAncestor(sp, visuals)) continue;
 
                 bool underFlipped = false;
                 foreach (var f in flipped) if (IsUnder(sp, f)) { underFlipped = true; break; }
                 if (underFlipped) continue;                           // 父节点本帧刚被翻 ⇒ 它下一帧再算
 
                 var gt = sp.GetGlobalTransform();
-                float gx = gt.X.X < 0f ? -1f : 1f;
+                // ★ v0.2.1739：横向判据同样改用**自己的 `Scale.X` 符号**（皮肤那套 `FacingScale`
+                //   就是「符号即朝向」，父链符号在两种状态下会变 ⇒ 全局矩阵不能当判据）。
+                float gx = sp.Scale.X < 0f ? -1f : 1f;
                 float gy = gt.Y.Y < 0f ? -1f : 1f;
                 float skx = 1f, sky = 1f;
                 TrySkeletonScaleSigns(sp, visuals, out skx, out sky);
@@ -299,6 +325,28 @@ public static class BossVisuals
         }
         catch { /* 忽略 */ }
         return list;
+    }
+
+    /// <summary>
+    /// ★ v0.2.1738：`spine` 上面（到 `visuals` 为止）还有没有别的 SpineSprite ——
+    /// 有就说明它只是**套装立绘里的配件**（眼睛 `EyeSprite` 挂在 `EyeAnchor` / `YUWatcherStaffEyeAnchor` 下那种），
+    /// 不该按「整套立绘的朝向」去翻。
+    /// </summary>
+    private static bool HasSpineAncestor(Node spine, Node? visuals)
+    {
+        try
+        {
+            Node? n = spine.GetParent();
+            int guard = 0;
+            while (n != null && guard++ < 64)
+            {
+                if (n.GetClass() == "SpineSprite") return true;
+                if (visuals != null && ReferenceEquals(n, visuals)) break;
+                n = n.GetParent();
+            }
+        }
+        catch { /* 忽略 */ }
+        return false;
     }
 
     /// <summary>`node` 是不是 `ancestor` 的后代（含自身）。</summary>
