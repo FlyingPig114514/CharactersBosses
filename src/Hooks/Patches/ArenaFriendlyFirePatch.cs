@@ -63,14 +63,21 @@ internal static class ArenaFriendlyFirePatch
                 keep.Add(c);
             }
 
-            // 全被剔掉 / 什么都没剔 ⇒ 原样放行，绝不制造空列表
-            if (dropped == 0 || keep.Count == 0) return;
+            // ★★★ v0.2.1747（用户 2026-12-30：「欧米伽观击败心脏后，欧米伽观自己的欧米伽触发把自己打死了」）：
+            //   以前这里是 `if (dropped == 0 || keep.Count == 0) return;` —— **剔光了反而整条放行**
+            //   （当时怕造出空表）。于是「对面已经死了、`HittableEnemies` 只剩她自己」那一刻，
+            //   她的群体无来源伤害（Ω / 炸弹 / 群蛇形态…）就原样砸到自己头上，把自己打死。
+            //   反编译核对：`CreatureCmd.Damage` 的核心重载对空表有显式分支
+            //   （`if (targetList.Count == 0) return results;`）⇒ 传空表安全；
+            //   而且走到这里时目标表已经定下来了（不再选目标）⇒ 不影响随机数消耗。
+            if (dropped == 0) return;                                  // 什么都没剔 ⇒ 原样放行
 
-            __args[1] = keep;
+            __args[1] = keep;                                          // 允许空表（= 这一笔谁都打不到）
             if (_logs++ < 20)
             {
                 Logger.Log($"[CharBoss] 竞技场友伤拦截：{SafeName(dealer)} 的这一笔伤害剔掉了 {dropped} 个同阵营目标" +
-                           $"（剩 {keep.Count} 个异阵营）—— 炸弹/群体牌不许炸自己人");
+                           $"（剩 {keep.Count} 个异阵营）—— 炸弹/群体牌不许炸自己人" +
+                           (keep.Count == 0 ? "；**全剔光 ⇒ 这一笔打空**（对面已死时更不许回落到自己身上）" : string.Empty));
             }
         }
         catch { /* 绝不影响战斗 */ }

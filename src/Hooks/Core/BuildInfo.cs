@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1746 / 2026-12-30：同类「特殊效果文案用错人」全量审计后的两处补刀（用户：「这似乎已经不是第一次了，看看还有别的吗」）—— ①eng `BOSS_SNAKE_FORM_POWER.description_dread` 是**炼药猎（调制）**的整段恐惧文案（现已按其它语言的约定换成 `SILENT_BOSS.snake_form_dread` 正文）；②zht `BOSS_OSTY_UNDYING_POWER.description` 还是英文、设计文案里已有繁体中文（已换）；审计覆盖 16 语言 × 51 组「设计文案键 × 特殊效果 Power」+ powers/monsters 内部互相撞车 + 跨角色提及，除上面两处外没有别的「用错人」";
+    public const string Tag = "v0.2.1747 / 2026-12-30：竞技场里我方 Boss 的群体伤害「剔光同阵营目标时反而不拦」的漏洞（用户：「欧米伽观击败心脏后，欧米伽观自己的欧米伽触发把自己打死了」）—— `ArenaFriendlyFirePatch` 原来是 `if (dropped == 0 || keep.Count == 0) return;`（怕造空表）：对面一死、`HittableEnemies` 只剩她自己时，那一笔 Ω / 炸弹 / 群蛇形态就原样落回她身上；现在允许空表（`CreatureCmd.Damage` 核心重载对空表有显式分支，且此处目标表已定、不影响随机数消耗）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
