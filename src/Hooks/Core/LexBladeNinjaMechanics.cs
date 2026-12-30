@@ -291,10 +291,15 @@ internal static class LexBladeNinjaMechanics
                     if (!NinjaShared.SpecialAppliesTo(boss, p)) continue;
                     NinjaShared.Fire(PowerCmd.Apply<IntangiblePower>(ctx, c, 1m, self, null, false));
                     players++;
+                    // ★ v0.2.1741 诊断（用户 2026-12-30：「刀忍在左侧时…给予自己 1 层无实体而给予敌方 2 层」）：
+                    //   先看清这一层到底落在谁身上（影子玩家 / 看客 / 对面斗士）。
+                    Log($"我们谁也别还手·玩家分支：{WhoIs(c)} ← 1 层" +
+                        $"（Player={p?.NetId} 是影子={ReferenceEquals(p, NinjaShared.ShadowOf(boss))} 是锁定={ReferenceEquals(p, locked)}）");
                 }
             }
             if (self != null) NinjaShared.Fire(PowerCmd.Apply<IntangiblePower>(ctx, self, 2m, self, null, false));
             Log($"我们谁也别还手：触发（玩家 {players} 人各 1 层 / 蕾忍 2 层，锁定 {locked?.NetId.ToString() ?? "无"}），进入 3 回合冷却");
+            DumpIntangible(boss, "触发后");
         }
         catch (Exception e) { Log("「我们谁也别还手」触发失败: " + e.Message); }
     }
@@ -303,10 +308,47 @@ internal static class LexBladeNinjaMechanics
     {
         try
         {
-            if (_logs++ > 120) return;
+            if (_logs++ > 160) return;
             Logger.Log("[CharBoss] 刀忍：" + message);
         }
         catch { /* 忽略 */ }
+    }
+
+    /// <summary>诊断用（v0.2.1741）：一只生物的描述（名字 / 阵营 / 是不是怪 / NetId）。</summary>
+    private static string WhoIs(Creature? c)
+    {
+        try
+        {
+            if (c == null) return "（空）";
+            string side = "?";
+            try { side = c.Side.ToString(); } catch { /* 忽略 */ }
+            return $"{c.Name}（side={side} 怪={(c.Monster != null)} NetId={c.CombatId}）";
+        }
+        catch { return "?"; }
+    }
+
+    /// <summary>诊断用（v0.2.1741）：把全场每只生物身上的「无实体」层数打一遍。</summary>
+    private static void DumpIntangible(CharBossMonster? boss, string tag)
+    {
+        try
+        {
+            var me = boss?.Creature;
+            var combat = me?.CombatState;
+            if (combat == null) return;
+            var sb = new System.Text.StringBuilder();
+            int n = 0;
+            foreach (var c in combat.Creatures)
+            {
+                if (c == null) continue;
+                int amt = 0;
+                try { amt = (int)Math.Round((double)c.GetPowerAmount<IntangiblePower>()); } catch { amt = 0; }
+                if (sb.Length > 0) sb.Append(" ｜ ");
+                sb.Append($"{WhoIs(c)} 无实体={amt}");
+                if (++n >= 12) break;
+            }
+            Log($"我们谁也别还手·{tag}全场无实体：{sb}");
+        }
+        catch { /* 纯诊断 */ }
     }
 }
 
