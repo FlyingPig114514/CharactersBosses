@@ -1,0 +1,76 @@
+# 斗蛐蛐：左边（先手）斗士的「格挡时机」与「本回合减力时长」对齐正常玩家
+
+> 状态：**已实现（v0.2.1740）**，本地已装，等用户实机复测。
+> 用户原话（2026-12-30）：
+> 「使用斗蛐蛐模组斗蛐蛐时，炼药猎的格挡消失时间和本回合减少敌方力量的持续时间不正确。
+> 当角色 boss 在斗蛐蛐模式中处于左边（先手）时，其格挡消失时间和施加的负面效果持续时间应当与正常玩家的
+> 时机和时间相同（平时和斗蛐蛐在右边即后手时不变）」
+
+## 1. 斗蛐蛐的时间轴（反编译 `CricketFight.dll` 0.5.25 + `sts2.dll` 0.115）
+
+- 两只斗士都在 `CombatSide.Enemy`，谁是先手只看 `DuelSlot`（`DuelSide.Left` 先出手）。
+  一轮 = 原版一个**敌方侧回合**（左出一招 → 右出一招）+ 玩家侧秒结束（`CricketOverlay` 里 `PlayerCmd.EndTurn`）。
+- **格挡**：原版「回合开始清格挡」在 `Creature.AfterTurnStart`（`StartTurn` 里对当前侧每只生物调），
+  斗蛐蛐用 `BlockClearTimingPatch`（前缀 `Creature.AfterTurnStart`，条件 `side == Enemy && IsDuelist`）
+  **把斗士这一下整段跳过**，改在 `MonsterMovePatch`（前缀 `MonsterModel.PerformMove`）里
+  「**每只斗士出手前**清自己的格挡」。
+  ⚠ 但 `StartTurn` 里紧接着的 `Hook.AfterBlockCleared` **照样派发**（它不看有没有真清过）。
+  「下一回合格挡」那类效果就挂在这里（反编译：`ToricToughnessPower` / `BlockNextTurnPower` 都是
+  `AfterBlockCleared(creature)` 里 `GainBlock`）。
+- **本回合减力量**：`TemporaryStrengthPower.AfterSideTurnEnd` 判 `participants.Contains(Owner)` 就到期
+  ⇒ 两只斗士同侧 ⇒ 敌方回合末两只都在表里。斗蛐蛐自己的延迟机制（`CricketArena.NotePowerApplied`，
+  挂 `PowerCmd.Apply` 后置；`DeferredDurationTickPatch` / `DeferredPoisonTickPatch` 消费）只管
+  虚弱/易伤/脆弱/中毒/沙坑这几类，**不管 `TemporaryStrengthPower`**，且它的判据是
+  `施加者与目标分属左右 && HasActedThisRound(target)`。
+
+## 2. 两个 bug
+
+### ① 左边（先手）的格挡：刚发出来就被抹掉
+
+敌方侧回合一开始就派发 `AfterBlockCleared` ⇒ 坚韧/下一回合格挡 **+12**；紧接着（同一秒）
+她自己的「出手前清格挡」把**这笔新格挡连同她手上原有的**一起清掉。
+
+日志实证（v0.2.1739，炼药猎在 **Left**，对手腐化之心在 Right）：
+
+```
+16:57:32 效果追踪 BLK SILENT_BREWER_BOSS +12（原格挡 76）      ← AfterBlockCleared（坚韧 ×2）
+16:57:32 效果追踪 BLK SILENT_BREWER_BOSS +12（原格挡 88）
+16:57:33 敌方行动入口：PlayPlannedCards（第 5 回合）
+16:57:34 喝药结果：CLARITY ⇒ 她=炼药猎 518/550 格挡 0          ← 已经清空
+```
+
+右边（后手）为什么「看起来对」：同样的发放发生在**这一轮开头**，而她的「出手前清挡」在
+**对面打完之后**才发生 ⇒ 这笔格挡正好撑住对面的一次攻击，观感与正常玩家一致（用户：「后手不变」）。
+
+### ② 先手施加的「本回合减力量」多撑一整轮
+
+v0.2.1661（`CricketTemporaryDebuffPatch`）**无条件**跳过第一次到期。先手施加时，被上 debuff 的那位
+**本回合还没出手** ⇒ 本来该在敌方回合末到期（vanilla 行为，与正常玩家一致）；无条件延后 ⇒
+减力多撑了一整轮（日志：炼药猎（左）第 1 回合的尖啸 −6 到第 2 轮腐化之心攻击时还在）。
+
+## 3. 修法（v0.2.1740）
+
+| 文件 | 改动 |
+|------|------|
+| `src/Hooks/Patches/CricketLeftDuelistBlockTimingPatch.cs`（新） | ① `Hook.AfterBlockCleared` **前缀**：对 `SideOf == Left` 的斗士按原版规则先清掉上回合的格挡（`Hook.ShouldClearBlock`；壁垒/残影走 `Hook.AfterPreventingBlockClear`），随后原版的 `AfterBlockCleared` 监听者照常发新格挡；② `Hook.ShouldClearBlock` **前缀**：她这一轮已经清过 ⇒ 把斗蛐蛐那次「出手前清挡」跳过（每回合只放行一次） |
+| `src/Hooks/Patches/CricketTemporaryDebuffPatch.cs` | 改成**施加时**判定：只有 `HasActedThisRound(target)`（= 施加者是后手/右边）才记进 `Deferred`，到期那一下才跳过；先手施加的一律交原版 |
+| `src/Hooks/Core/CricketDuelCompat.cs` | 新增反射 `HasActedThisRound(Creature)`（斗蛐蛐私有静态）与 `DuelRoundNumber()`（与 `CricketArena.CurrentRoundNumber` 同口径 = 第一个 `Player` 的 `TurnNumber`），给我们自己「一轮只做一次」的记账用 |
+
+不变的：正常对局 / 斗兽场 / 斗蛐蛐**右边（后手）** 一个字节都不改。
+
+## 4. 日志（复测看这几行）
+
+```
+[CharBoss] 斗蛐蛐格挡：炼药猎（左边先手）回合开始 ⇒ 按原版清掉上回合的 76 点（清后=24 …）
+[CharBoss] 斗蛐蛐格挡：炼药猎（左边先手）出手前的清格挡 **跳过**（她这一回合已经在回合开始时清过了，当前格挡 24）
+[CharBoss] 斗蛐蛐临时减力：腐化之心 本回合已经出过手 ⇒ 刚上的那 6 点（PiercingWailPower）多撑一轮
+[CharBoss] 斗蛐蛐临时减力：腐化之心 身上那 6 点（PiercingWailPower）先不还原 ⇒ 撑到它下一次出手之后
+```
+
+先手（左边）施加的减力**不再**出现「先不还原」那行 ⇒ 与正常玩家一致。
+
+## 5. 待用户复测
+
+1. 炼药猎在**左边**：她回合开始时先把上回合格挡清掉，然后坚韧/下一回合格挡**留在她身上**（不再瞬间消失）。
+2. 炼药猎在**左边**放尖啸：腐化之心只在这一个回合里吃 −6，下一轮攻击时力量已还原。
+3. 炼药猎在**右边**：两者观感都不变。

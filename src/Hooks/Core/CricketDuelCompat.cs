@@ -262,6 +262,48 @@ internal static class CricketDuelCompat
         catch { return -1; }
     }
 
+    private static MethodInfo? _hasActedMethod;
+
+    /// <summary>
+    /// ★★ v0.2.1740：斗蛐蛐自己的「这位斗士**本回合已经出过手**」判定
+    /// （反编译 `CricketArena.HasActedThisRound`，私有静态；它自己在 `NotePowerApplied` 里就是按这个口径
+    /// 决定「给已经出过手的那位上 debuff ⇒ 多撑一轮」的）。
+    /// 拿不到就返回 false ⇒ 调用方退回「照原版」，不会把事情弄得更糟。
+    /// </summary>
+    internal static bool HasActedThisRound(Creature? creature)
+    {
+        try
+        {
+            if (creature == null) return false;
+            Probe();
+            if (_hasActedMethod == null) return false;
+            return _hasActedMethod.Invoke(null, new object?[] { creature }) is bool b && b;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// ★★ v0.2.1740：斗蛐蛐的「当前第几回合」—— 与 `CricketArena.CurrentRoundNumber()` 同一个口径
+    /// （原版第一个 `Player` 的 `PlayerCombatState.TurnNumber`）。取不到返回 0。
+    /// 只给我们自己「一轮只做一次」的记账用（`HasActedThisRound` 由它自己判）。
+    /// </summary>
+    internal static int DuelRoundNumber()
+    {
+        try
+        {
+            var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            var players = combat?.Players;
+            if (players == null) return 0;
+            foreach (var p in players)
+            {
+                var pcs = p?.PlayerCombatState;
+                if (pcs != null) return pcs.TurnNumber;
+            }
+            return 0;
+        }
+        catch { return 0; }
+    }
+
     /// <summary>
     /// ★★★ v0.2.1658（用户 2026-12-26：「仪式兽 vs 轰击储时，储君的轰击怎么会打自己的瓦皮啊？」）：
     /// **把被对面「收编」走的我方宠物/随从搬回主人那一边**（慢车道每帧调，幂等、只碰斗蛐蛐对局）。
@@ -493,6 +535,15 @@ internal static class CricketDuelCompat
                         new[] { typeof(Creature) }, null);
                 }
                 catch { /* 忽略 */ }
+
+                // v0.2.1740：`HasActedThisRound` 是 **private static** ⇒ 得单独带 NonPublic 找
+                try
+                {
+                    _hasActedMethod = _arenaType?.GetMethod("HasActedThisRound",
+                        BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null,
+                        new[] { typeof(Creature) }, null);
+                }
+                catch { _hasActedMethod = null; }
 
                 try
                 {
