@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1752 / 2026-12-30：斗蛐蛐里恐惧模式的刀猎「幻影之刃」没换成「精准+」（用户：「这斗蛐蛐里恐惧模式的刀猎的幻影之刃怎么没换成精准+？」）—— `MultiplayerCardSwap` 的换牌表拿 `row.Boss != boss.GetType()` **精确比类型**，而斗蛐蛐里上场的是薄壳子类（`SilentShivBoss : SilentBoss`，`TierAct`/`PinnedVariantKey` 钉死设计）⇒ 恐惧换牌（幻影之刃→精准+）、多人换牌、多人强制升级三张表在斗蛐蛐里一条都不命中；现在改成 `rowBoss == bossType || rowBoss.IsAssignableFrom(bossType)`";
+    public const string Tag = "v0.2.1753 / 2026-12-30：①拦掉辉星储的原版抽牌（她的「汇流 / 群星斗篷」给 `DRAW_CARDS_NEXT_TURN_POWER`，而手牌是剧本每回合重造的 ⇒ 斗蛐蛐里那张原版抽牌照抽，多一张牌意图就对不上；`REGENT_STAR` 变体补上 `BlocksVanillaDraw = true`）；②巨石战的「巨石」造成未被格挡伤害不给目标上虚弱（斗蛐蛐模式）—— `BossPrimalForcePower.AfterDamageGiven` 里 `target.Monster != null → return`（只认真人玩家），而竞技场里对面是怪物 ⇒ 一层虚弱都没上过；现在照 v0.2.1666 血肉骨的口径改成按 `ArenaCompat.SameFaction` 判异阵营（正常对局仍只认真人玩家）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

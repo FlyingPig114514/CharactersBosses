@@ -83,7 +83,21 @@ public sealed class BossPrimalForcePower : PowerModel
             var self = Owner;
             if (self == null || !self.IsAlive) return;
             if (dealer == null || !ReferenceEquals(dealer, self)) return;   // 必须是他的巨石
-            if (target == null || target.Monster != null) return;           // 只认真人玩家
+            if (target == null) return;
+
+            // ★★★ v0.2.1753（用户 2026-12-30：「巨石战的巨石造成未被格挡的伤害不给目标施加虚弱（斗蛐蛐模式）」）：
+            //   正常对局这条只认「真人玩家」（`Monster == null`）—— 可**竞技场 / 斗蛐蛐**里对面是怪物
+            //   （另一只 Boss 或原版怪）⇒ 以前一律 return ⇒ 那一层虚弱一次都没上过
+            //   （与 v0.2.1666 血肉骨「吞噬生命」同一个坑，那边已经改成按异阵营判）。
+            //   这里照同一口径：竞技场里「对面那一侧」就算目标，正常对局仍然只认真人玩家。
+            if (Core.ArenaCompat.NoRealPlayers)
+            {
+                if (ReferenceEquals(target, self)) return;                  // 她自己：不算
+                bool sameFaction = false;
+                try { sameFaction = Core.ArenaCompat.SameFaction(target, self); } catch { sameFaction = true; }
+                if (sameFaction) return;                                    // 队友：不算（斗蛐蛐按 duel side）
+            }
+            else if (target.Monster != null) return;                        // 正常对局：只认真人玩家
 
             bool fromRock = false;
             try { fromRock = cardSource != null && cardSource.Id.Entry == "GIANT_ROCK"; } catch { fromRock = false; }
@@ -94,7 +108,14 @@ public sealed class BossPrimalForcePower : PowerModel
             if (unblocked <= 0) return;
 
             var player = target.Player;
-            if (player == null) return;
+            if (player == null)
+            {
+                // 正常对局：拿不到玩家 ⇒ 不是真玩家，放行；
+                // 竞技场：对面是怪物，本来就没有 Player（v0.2.1753）⇒ 照样给它上虚弱。
+                bool arenaNow = false;
+                try { arenaNow = Core.ArenaCompat.NoRealPlayers; } catch { arenaNow = false; }
+                if (!arenaNow) return;
+            }
 
             var ctx = choiceContext ?? new BlockingPlayerChoiceContext();
             // ★ 2026-11-11（用户）：「改回巨石破防上虚弱，每次巨石 +1 力量、+3 覆甲，代码和描述统一修改」

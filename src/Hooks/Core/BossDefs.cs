@@ -1236,6 +1236,13 @@ public static class BossDefs
                 // 2026-11-13（恐惧模式）：同名「群星荟萃」+ 第3/4回合换牌让七星打得出去
                 SpecialLocDread = "REGENT_BOSS.stellar_dread",
                 SpecialPower = typeof(Powers.BossStellarGatheringPower),
+                // ★★ v0.2.1753（用户 2026-12-30：「拦掉辉星储原版的抽牌」）：
+                //   她的「汇流 / 群星斗篷」会给 `DRAW_CARDS_NEXT_TURN_POWER`（下回合抽牌），
+                //   而她的**手牌是剧本每回合重造的**（`BossScriptRunner.BuildHand`）⇒ 原版真的抽进来
+                //   一张，手牌就多一张、意图也跟着对不上（和物理机的「超越光速」同一个坑）。
+                //   斗蛐蛐里没有真人玩家、那张原版抽牌照抽 ⇒ 必须把这条拦掉
+                //   （`ShadowBossNoDrawPatch` 认的就是这个开关；印牌那条另有补丁）。
+                BlocksVanillaDraw = true,
                 // 进阶（用户 2026-10-28）：8 = 获得遗物「星际尘埃」；9 = 升级「剑雨」+「王者之拳」。
                 AscensionUpgrades = new List<(int MinAscension, Type Card)>
                 {
