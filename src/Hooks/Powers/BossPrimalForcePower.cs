@@ -33,7 +33,7 @@ public sealed class BossPrimalForcePower : PowerModel
 
     public override bool ShouldPlayVfx => false;
 
-    private const int StrengthPerRock = 1;
+    internal const int StrengthPerRock = 1;
     private const int PlatingPerRock = 3;
     /// <summary>「巨石」造成未被格挡伤害时，该玩家获得的**虚弱**层数（用户 2026-11-11：改回破防上虚弱）。</summary>
     private const int WeakOnUnblocked = 1;

@@ -1233,7 +1233,33 @@ public static class BossDamagePredictor
         catch { /* 忽略 */ }
         gain += PrintStrengthOf(card, boss);
         gain += FocusToStrengthOf(card, boss);   // 能力机：本回合还没打出的加集中牌 ⇒ 等量力量
+        gain += PrimalForceRockStrengthOf(card, boss);   // ★ v0.2.1756 巨石战：打「巨石」自己会给 1 力量
         return gain;
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1756（用户 2026-12-30：「巨石战的伤害预览似乎没有提前计算因为其特殊效果打巨石会获得的力量」）：
+    /// **「原始力量」（`BossPrimalForcePower`）——她打出「巨石」（`GIANT_ROCK`）就 +1 力量（+3 覆甲）。**
+    ///
+    /// 这笔力量是 `BossPrimalForcePower.AfterCardPlayed` 里**异步**加的（打完那张牌才到账），
+    /// 而「排在巨石后面那些牌」的意图是在这之前算的 ⇒ 预览少算了（每张已打的巨石 +1）。
+    /// 这里和「烙印 / 撕裂 / 辣翅 / 手里剑」走同一把尺子：报给 `StrengthGainOfPlanned`
+    /// ⇒ 规划期补上、真到账后由 `CharBossMonster.PlayOne` 按同量撤回（不会双算）。
+    /// ⚠ 只有带这个特殊效果的 Boss 才算（`HasSpecialPower&lt;BossPrimalForcePower&gt;`），
+    ///   别的铁甲 Boss 也打巨石，但它们没有这条效果。
+    /// </summary>
+    public static int PrimalForceRockStrengthOf(CardModel? card, Monsters.CharBossMonster? boss)
+    {
+        try
+        {
+            if (card == null || boss == null) return 0;
+            if (!HasSpecialPower<CharacterBosses.Powers.BossPrimalForcePower>(boss)) return 0;
+            string entry;
+            try { entry = card.Id.Entry ?? string.Empty; } catch { return 0; }
+            if (!string.Equals(entry, "GIANT_ROCK", StringComparison.Ordinal)) return 0;
+            return CharacterBosses.Powers.BossPrimalForcePower.StrengthPerRock;
+        }
+        catch { return 0; }
     }
 
     /// <summary>

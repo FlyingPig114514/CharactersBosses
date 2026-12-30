@@ -978,6 +978,19 @@ public static class BossScriptPlanner
             }
         }
 
+        // ★★★ v0.2.1756（用户 2026-12-30：「巨石战的伤害预览似乎没有提前计算因为其特殊效果打巨石会获得的力量」）：
+        //   巨石战的「原始力量」：她打出「巨石」就 +1 力量（`BossPrimalForcePower.AfterCardPlayed`，异步到账）
+        //   ⇒ 排在巨石后面的攻击意图要预补这一截（与 `BlendGrowth` / `PlayOne` 撤回走同一个函数）。
+        {
+            int rock = BossDamagePredictor.PrimalForceRockStrengthOf(card, boss);
+            if (rock > 0)
+            {
+                inTurnStrength += rock * echoPlayCount;
+                Logger.Log($"[CharBoss] 意图预补：{SafeEntry(card)} 触发「原始力量」+{rock} 力量 ⇒ " +
+                           $"本回合后续攻击意图 +{inTurnStrength}");
+            }
+        }
+
         // ★ v0.2.338 / v0.2.359：三层「事件机」的「一心化万」——**每有一张牌从弃牌堆回到手牌**
                 //   ⇒ **所有单位** +1 力量（她自己也 +）⇒ 排在它后面的攻击意图要预补这份力量。
                 //   来源两类（统一走 `DiscardReturnStrengthOf`，和出牌期/重算期同一把尺子）：

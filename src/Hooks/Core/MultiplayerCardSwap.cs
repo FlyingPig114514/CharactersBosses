@@ -139,6 +139,54 @@ public static class MultiplayerCardSwap
         catch { return false; }
     }
 
+    /// <summary>
+    /// ★★★ v0.2.1756（用户 2026-12-30）：
+    /// 「斗蛐蛐时，让放血战在第二回合检测友方的数量，如果不只他一个就用多人的意图（时候未到换肉盾）」。
+    ///
+    /// 放血战那条「时候未到 → 肉盾」本来是**多人**专用（肉盾给同阵营队友减伤）。
+    /// 竞技场（斗蛐蛐 / 斗兽场）里没有「几个真人玩家」这回事，改成看她**这一边有几只**：
+    /// 除了她自己还有别的（同阵营怪物 / 召唤物）⇒ 当作多人处理。
+    /// 目前只给放血战那条开（`NotYet → Tank`，第二幕铁甲战士）；别的换牌不动。
+    /// </summary>
+    private static bool ArenaAllySwapApplies(int act, Type bossType, Type from, CharBossMonster? boss)
+    {
+        try
+        {
+            if (act != 1) return false;
+            if (from != typeof(NotYet)) return false;
+            if (!MatchesBoss(typeof(IroncladBoss), bossType)) return false;
+            return ArenaAllyCount(boss) > 1;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>竞技场里她这一边（同阵营）还活着的有几只（含她自己）。不是竞技场 ⇒ 0。</summary>
+    internal static int ArenaAllyCount(CharBossMonster? boss)
+    {
+        try
+        {
+            var me = boss?.Creature;
+            if (me == null) return 0;
+            if (!Core.ArenaCompat.NoRealPlayers) return 0;
+            var combat = me.CombatState;
+            if (combat == null) return 0;
+
+            int n = 0;
+            foreach (var c in combat.Creatures)
+            {
+                if (c == null || !c.IsAlive) continue;
+                try { if (c.IsDead) continue; } catch { /* 忽略 */ }
+                if (c.Monster == null) continue;                       // 只数怪物（斗士 / 召唤物）
+                bool same = false;
+                try { same = Core.ArenaCompat.SameFaction(c, me); } catch { same = ReferenceEquals(c, me); }
+                if (!same) continue;
+                n++;
+            }
+            return n;
+        }
+        catch { return 0; }
+    }
+
     /// <summary>这张剧本牌在**恐惧模式**下会换成哪张（没有这条就返回 null）。</summary>
     private static Type? DreadSwapOf(Type scripted, CharBossMonster boss)
     {
@@ -213,7 +261,10 @@ public static class MultiplayerCardSwap
             }
 
             // ② 多人换牌
-            if (!MultiBossPlan.WantsSecondBoss(out int players) || players < 2) return scripted;
+            bool multiplayer = false;
+            int players = 0;
+            try { multiplayer = MultiBossPlan.WantsSecondBoss(out players) && players >= 2; }
+            catch { multiplayer = false; }
 
             int act = boss.ActIndex;
             var bossType = boss.GetType();
@@ -222,8 +273,14 @@ public static class MultiplayerCardSwap
                 if (row.Act != act) continue;
                 if (!MatchesBoss(row.Boss, bossType)) continue;
                 if (row.From != scripted) continue;
-                Logger.Log($"[CharBoss] 多人换牌（{players} 人）：{row.From.Name} → {row.To.Name}" +
-                           $"（{bossType.Name} 第 {row.Act + 1} 幕）");
+                // ★★★ v0.2.1756（用户 2026-12-30）：竞技场里「她这一边不只她一只」也按多人算（只放血战那条）
+                bool arenaAlly = !multiplayer && ArenaAllySwapApplies(row.Act, bossType, row.From, boss);
+                if (!multiplayer && !arenaAlly) continue;
+                Logger.Log(arenaAlly
+                    ? $"[CharBoss] 竞技场换牌（她这一边不只她一只）：{row.From.Name} → {row.To.Name}" +
+                      $"（{bossType.Name} 第 {row.Act + 1} 幕）"
+                    : $"[CharBoss] 多人换牌（{players} 人）：{row.From.Name} → {row.To.Name}" +
+                      $"（{bossType.Name} 第 {row.Act + 1} 幕）");
                 return row.To;
             }
         }
@@ -249,7 +306,10 @@ public static class MultiplayerCardSwap
             if (dread != null) return dread;
 
             // ② 多人换牌
-            if (!MultiBossPlan.WantsSecondBoss(out int players) || players < 2) return null;
+            bool multiplayer = false;
+            int players = 0;
+            try { multiplayer = MultiBossPlan.WantsSecondBoss(out players) && players >= 2; }
+            catch { multiplayer = false; }
 
             int act = boss.ActIndex;
             var bossType = boss.GetType();
@@ -258,6 +318,7 @@ public static class MultiplayerCardSwap
                 if (row.Act != act) continue;
                 if (!MatchesBoss(row.Boss, bossType)) continue;
                 if (row.From != scripted) continue;
+                if (!multiplayer && !ArenaAllySwapApplies(row.Act, bossType, row.From, boss)) continue;
                 return row.To;
             }
         }
