@@ -54,6 +54,7 @@ internal static class WatcherRuntimePatches
             any |= InstallFlurryNoReturn();
             any |= InstallPureWaterNoDouble();
             any |= InstallBrillianceCardFace();
+            any |= InstallOmegaStrikeTarget();
             if (any) _tried = true;      // 都装上了才不再重试
         }
         catch (Exception e) { Logger.Log("[CharBoss] 观者运行期补丁安装失败: " + e.Message); }
@@ -72,6 +73,85 @@ internal static class WatcherRuntimePatches
     ///
     /// 只对我们的 **疾风观**（`WATCHER_FLURRY`）生效 —— 别的观者设计/w 真人玩家一点都不变。
     /// </summary>
+    // ── ⑦ Ω 的 Strike 动画不再圈到自己（用户 2026-12-30）────────────────────
+    /// <summary>
+    /// 用户原话：「欧米伽观的欧米伽触发时的动画怎么好像也攻击了她自己（虽然没对自己造成伤害，
+    /// 类似之前无色储的炸弹）」。
+    ///
+    /// 反编译 A 版（3747526116）`WatcherMod.OmegaPower.AfterSideTurnEnd`：
+    /// <code>
+    /// if (side == Owner.Side) {
+    ///     Flash();
+    ///     WatcherCardVfx.PlayOmegaStrike(Owner);                       // ← 动画
+    ///     await WaitSeconds(0.55);
+    ///     await CreatureCmd.Damage(ctx, combat.HittableEnemies, Amount, ValueProp(4), Owner);  // ← 伤害
+    /// }
+    /// </code>
+    /// 而 `PlayOmegaStrike(owner)` 里是
+    /// `combatState.HittableEnemies.Select(CreatureBounds)` ⇒ 动画圈的是**那一刻的 `HittableEnemies`**。
+    /// 竞技场（斗蛐蛐 / 斗兽场）里两只都在 `CombatSide.Enemy` ⇒ 那份列表通常连她自己也在内
+    /// （伤害那半被 `ArenaFriendlyFirePatch` 剔掉了，所以只看到演出：她身上也被 Ω 打了一下）。
+    ///
+    /// 修法：在 `PlayOmegaStrike` 前后**压一个「现在是她（owner）在行动」的作用域**
+    /// （<see cref="ArenaCompat.PushActorHold"/>）⇒ 竞技场那条 `HittableEnemies` 前缀认得出行动者，
+    /// 返回的就是**对面那一侧** ⇒ 动画只圈对面。正常对局（`NoRealPlayers` 为假）完全不碰。
+    /// 只挂 A 版：B 版（3747492505）的 Ω 只有 `Flash()` + 伤害，没有这个动画。
+    /// </summary>
+    private static bool InstallOmegaStrikeTarget()
+    {
+        try
+        {
+            var vfx = WatcherCards.T("WatcherCardVfx");
+            var method = vfx?.GetMethod("PlayOmegaStrike",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static,
+                null, new[] { typeof(Creature) }, null);
+            if (method == null) return false;      // B 版没有这个方法 ⇒ 本来就没这动画
+
+            var prefix = new HarmonyMethod(typeof(WatcherRuntimePatches)
+                .GetMethod(nameof(OmegaStrikePrefix), BindingFlags.Static | BindingFlags.NonPublic)!);
+            var postfix = new HarmonyMethod(typeof(WatcherRuntimePatches)
+                .GetMethod(nameof(OmegaStrikePostfix), BindingFlags.Static | BindingFlags.NonPublic)!);
+            new Harmony("CharacterBosses.watcher.omegastrike").Patch(method, prefix: prefix, postfix: postfix);
+            Logger.Log("[CharBoss] Ω 的 Strike 动画：已挂上 WatcherCardVfx.PlayOmegaStrike（竞技场里只圈对面那一侧）");
+            return true;
+        }
+        catch (Exception e)
+        {
+            Logger.Log("[CharBoss] Ω 的 Strike 动画挂载失败: " + e.Message);
+            return true;        // 挂不上也不再重试
+        }
+    }
+
+    /// <summary>`WatcherCardVfx.PlayOmegaStrike(Creature owner)` 前缀：竞技场里压一个「她在行动」的作用域。</summary>
+    private static bool _omegaHoldPushed;
+
+    private static void OmegaStrikePrefix(Creature? owner)
+    {
+        try
+        {
+            _omegaHoldPushed = false;
+            if (owner == null || owner.Monster == null) return;      // 真人玩家的 Ω：与她无关
+            if (!ArenaCompat.NoRealPlayers) return;                  // 正常对局：一个字节都不改
+            ArenaCompat.PushActorHold(owner);
+            _omegaHoldPushed = true;
+            if (_logs++ < 8)
+                Logger.Log($"[CharBoss] 竞技场 Ω：{owner.Name} 的 Strike 动画只圈对面那一侧" +
+                           "（原版取 `HittableEnemies` ⇒ 竞技场里连她自己也会被圈一次）");
+        }
+        catch { _omegaHoldPushed = false; }
+    }
+
+    private static void OmegaStrikePostfix()
+    {
+        try
+        {
+            if (!_omegaHoldPushed) return;
+            _omegaHoldPushed = false;
+            ArenaCompat.PopActorHold();
+        }
+        catch { /* 忽略 */ }
+    }
+
     private static bool InstallFlurryNoReturn()
     {
         bool ok = false;

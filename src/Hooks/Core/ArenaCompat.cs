@@ -686,6 +686,18 @@ internal static class ArenaCompat
     /// </summary>
     internal static Creature? CurrentActor(ICombatState? combat)
     {
+        // ★★★ v0.2.1743（用户 2026-12-30：「欧米伽观的欧米伽触发时的动画怎么好像也攻击了她自己」）：
+        //   作用域版「现在是谁在行动」优先 —— 给那些**没有牌在结算、也不是谁的 turn**、
+        //   却确实是某只 Boss 在做事的效果用（Ω 的 Strike 动画就读 `HittableEnemies`）。
+        try
+        {
+            if (ActorHold != null)
+            {
+                try { if (ActorHold.IsAlive) return ActorHold; } catch { /* 死了就不算 */ }
+            }
+        }
+        catch { /* 忽略 */ }
+
         // ⚠ 顺序很重要（v0.2.1123）：
         //   `ActingBoss` 是**最后一次出牌时**登记的，出完不清 ⇒ 到下一只 Boss 的**回合开始**时它还是旧值
         //   （竞技场里愚者回合开始时 ActingBoss 往往是刚行动完的红蓝观）⇒ 水银沙漏就会打错人/打自己。
@@ -739,6 +751,43 @@ internal static class ArenaCompat
 
     private static bool _actorProbed;
     private static FieldInfo? _actorField;
+
+    /// <summary>
+    /// ★★★ v0.2.1743：**作用域版**「现在是谁在行动」。
+    ///
+    /// 竞技场的 `HittableEnemies` 只有在 <see cref="CurrentActor"/> 认得出行动者时才给出「对面那一侧」；
+    /// 而「她回合结束」这类效果（`OmegaPower.AfterSideTurnEnd` → `WatcherCardVfx.PlayOmegaStrike`
+    /// 的 Strike 动画 + 随后的伤害）结算时：没有牌在结算（`BossActingDepth == 0`）、斗蛐蛐也没有
+    /// 斗兽场的 `CurrentActorId`、`IsPerforming` 也已经清掉 ⇒ `CurrentActor` 返回 null
+    /// ⇒ 退回原版 `HittableEnemies`（两只斗士都在的敌方侧）⇒ **那记 Strike 动画把她自己也圈进去**
+    /// （伤害被友伤补丁剔掉了，所以只有演出：用户「好像也攻击了她自己，虽然没对自己造成伤害」）。
+    /// 这里给这种窗口一个显式的行动者；只在 <see cref="PushActorHold"/> 的作用域里有效。
+    /// </summary>
+    internal static Creature? ActorHold { get; private set; }
+
+    private static readonly List<Creature?> _actorHoldStack = new();
+
+    internal static void PushActorHold(Creature? actor)
+    {
+        try
+        {
+            if (_actorHoldStack.Count > 8) _actorHoldStack.Clear();   // 兜底：异常漏了 pop 也不永久卡住
+            _actorHoldStack.Add(ActorHold);
+            ActorHold = actor;
+        }
+        catch { /* 忽略 */ }
+    }
+
+    internal static void PopActorHold()
+    {
+        try
+        {
+            if (_actorHoldStack.Count == 0) { ActorHold = null; return; }
+            ActorHold = _actorHoldStack[_actorHoldStack.Count - 1];
+            _actorHoldStack.RemoveAt(_actorHoldStack.Count - 1);
+        }
+        catch { /* 忽略 */ }
+    }
 
     private static uint? CurrentActorId()
     {
