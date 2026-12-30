@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1764 / 2026-12-30：联机不同步排查（23:47，三层「养手骨」）—— 原版状态转储唯一差异是 `MONSTER.NECROBINDER_BOSS` HP 520(房主) vs 511(客人)，而两端 1727 条 `效果追踪` 逐条相同（连 `HP NECROBINDER_BOSS −9（格挡 0 HP 529/546）` 都一模一样）⇒ 多出的 9 点没走 `LoseHpInternal`；新增两条只读探针 `HealTracePatch` / `SetHpTracePatch`（`Creature.HealInternal` → `HP+ …`、`Creature.SetCurrentHpInternal` → `HP= …`），把「回血 / 直接写血」也记下来。另注：这次**房主 0.115 主线 / 客人 0.113 beta**（`Impl115` vs `Impl113`），我们的 `#if STS2_115` 分支两端不同（`BossOstyUndyingPower.CapToLeaveOne` 的预览闸门只在 0.115 有 `DamagePreviewTiming`）";
+    public const string Tag = "v0.2.1765 / 2026-12-30：更正 v0.2.1764 的一处误判 —— 23:47 那局两端**都是 0.115 主线、都跑 v0.2.1763**（v0.2.1764 的 Tag 里写成「房主 0.115 / 客人 0.113」是取了客人 trace 里很早以前一次会话的旧行，特此更正；探针本身照旧）。联机不同步排查（23:47，三层「养手骨」）—— 原版状态转储唯一差异是 `MONSTER.NECROBINDER_BOSS` HP 520(房主) vs 511(客人)，而两端 1727 条 `效果追踪` 逐条相同（连 `HP NECROBINDER_BOSS −9（格挡 0 HP 529/546）` 都一模一样）⇒ 多出的 9 点没走 `LoseHpInternal`；新增两条只读探针 `HealTracePatch` / `SetHpTracePatch`（`Creature.HealInternal` → `HP+ …`、`Creature.SetCurrentHpInternal` → `HP= …`），把「回血 / 直接写血」也记下来。（更正：v0.2.1764 的 Tag 曾误写成「房主 0.115 / 客人 0.113」—— 那行取自客人 trace 里**很早以前一次**会话；两端本局其实**都是 0.115 主线、都跑 v0.2.1763**）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
