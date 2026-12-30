@@ -337,6 +337,37 @@ internal static class BossLineups
                         result = Fallback(act);
                     }
                 }
+                // ★★★ v0.2.1735（玩家反馈 2026-12-29：**联机 进阶 10 三层两场 Boss 一模一样**
+                //   ——「都是欧米伽观 / 都是印牌储 / 都是主宰战」，3 人局「三个人三个 boss 全一样」）：
+                //   兜底闸门 —— 第二场（fight ≥ 1）的阵容里**绝不能出现上一场已有的 Key**，
+                //   不管这个结果是「房主广播的阵容」还是本机 `Build` 出来的。
+                //   撞上了就忽略它、本机按确定性规则重算（`Build` 本来就会排除上一场的 Key），并大声记一行。
+                //   ⚠ 两端都会走同一条确定性重算 ⇒ 联机不会因此分叉。
+                if (fight >= 1 && result != null && result.Length > 0)
+                {
+                    try
+                    {
+                        string[] prev = For(act, fight - 1);
+                        if (prev != null && prev.Length > 0)
+                        {
+                            var prevSet = new HashSet<string>(prev, StringComparer.Ordinal);
+                            var dup = new List<string>();
+                            foreach (var k in result) if (prevSet.Contains(k)) dup.Add(k);
+                            if (dup.Count > 0)
+                            {
+                                if (_dupFightLogs++ < 20)
+                                {
+                                    Logger.Log($"[CharBoss] ⚠ 第 {act + 1} 层第 {fight + 1} 场阵容与上一场重复" +
+                                               $"（{string.Join(",", dup)}）⇒ 忽略这份结果、本机按确定性规则重算" +
+                                               $"（上一场 [{string.Join(",", prev)}]，这份 [{string.Join(",", result)}]）");
+                                }
+                                var again = Build(act, fight);
+                                if (again != null && again.Length > 0) result = again;
+                            }
+                        }
+                    }
+                    catch (Exception e) { Logger.Log("[CharBoss] 第二场阵容查重失败: " + e.Message); }
+                }
                 if (Cache.Count > 64) Cache.Clear();      // 长期在同一进程里反复开局别把字典撑爆
                 Cache[key] = result;
                 // ★ v0.2.802：房主把「算完的整条阵容」记下来，随「每场最终遭遇」一起广播（客人照抄）。
@@ -369,6 +400,9 @@ internal static class BossLineups
 
     /// <summary>「第 N 层不在覆盖范围内」这行日志每个幕只打一次（v0.2.1710）。</summary>
     private static readonly HashSet<int> ActBeyondLogged = new();
+
+    /// <summary>「第二场阵容与上一场重复」这条日志的计数（v0.2.1735）。</summary>
+    private static int _dupFightLogs;
 
     /// <summary>重入保护日志每个 (幕, 场) 只打一次。</summary>
     private static readonly HashSet<(int Act, int Fight)> _reentryLogged = new();

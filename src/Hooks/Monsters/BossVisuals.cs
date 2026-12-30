@@ -93,6 +93,8 @@ public static class BossVisuals
             catch { /* 拿不到阵营就用默认（敌方侧） */ }
 
             float visualSign = visuals.Scale.X < 0f ? -1f : 1f;
+        // ★ v0.2.1735：Body 这一帧刚被翻 ⇒ 它的后代本帧先不动（下一帧按翻完之后的全局符号再判），避免父子互翻。
+        bool bodyFlippedNow = false;
 
 #if STS2_107
             var body = visuals.GetCurrentBody();
@@ -122,6 +124,7 @@ public static class BossVisuals
                 {
                     var st = body.Scale;
                     body.Scale = new Vector2(-st.X, st.Y);
+                    bodyFlippedNow = true;
                     if (log)
                     {
                         LogFacing(monster, $"via Body（净朝向 {gx * skelX:0} → {dir:0}；" +
@@ -135,7 +138,7 @@ public static class BossVisuals
                 //   也不一定在 Body 之下 ⇒ 只翻 Body 会漏掉正在显示的那一只。
                 //   这里把**立绘下所有 SpineSprite**逐个按同一判据（净朝向 = 全局 X 符号 × 骨架自带 X 符号
                 //   必须等于 dir）纠一遍；已经对的节点一格都不动。
-                FixExtraSpines(visuals, body, dir, monster, log);
+                FixExtraSpines(visuals, body, dir, monster, log, bodyFlippedNow);
                 // ★★★ v0.2.1634（玩家 2026-12-25 截图：装了「观者 + 观者美化版」后**观者 Boss 上下颠倒 180°**）：
                 //   我们只翻 X（`Body.Scale.X`），Y 从来不碰；可那条皮肤骨架链自己的 Y 是负的
                 //   ⇒ 净变换 = 负 X × 负 Y = **转了 180°** ⇒ 人在屏幕上是头朝下。
@@ -180,7 +183,8 @@ public static class BossVisuals
     /// 竖向同理：`全局 Y 符号 × 骨架自带 Y 符号` 为负才是真的上下颠倒 —— 但那套皮肤的 Rig
     /// 自带负 Y（骨架美术是倒着画的），所以这里翻的是 **Rig 自己的 Scale.Y**，不去碰 Body.Y。
     /// </summary>
-    private static void FixExtraSpines(Node? visuals, Node? body, float dir, MonsterModel monster, bool log)
+    private static void FixExtraSpines(Node? visuals, Node? body, float dir, MonsterModel monster, bool log,
+                                       bool bodyFlippedNow = false)
     {
         try
         {
@@ -222,13 +226,22 @@ public static class BossVisuals
                 }
             }
 
-            // ② 纠正：只动「本帧可见的、不在 Body 那一支的」额外骨架
+            // ② 纠正：只动「本帧可见的」额外骨架
+            // ★★★ v0.2.1735（玩家反馈 2026-12-29，截图：装「观者形态与受伤外观」时**三阶段无姿态**又背对玩家）：
+            //   以前这里把「在 `Body` 之下的骨架」整支跳过（`IsUnder(sp, body)` ⇒ continue，注释写
+            //   「Body 那一支由 Body 的逻辑负责」）—— 可 Body 那条只翻 **Body 自己的 `Scale.X`**，
+            //   对「自带的骨架数据本身就是反的」子骨架毫无办法：父节点翻对了，子节点照样反着画。
+            //   现在**不按父子关系跳过**，所有可见骨架都用同一把尺子（净朝向 = 全局 X × 骨架自带 X 必须 = dir）；
+            //   防抖仍靠下面那条「父节点本帧刚被翻 ⇒ 它的后代下一帧再算」。
+            //   ⚠ 这条对没装皮肤的 Boss 是空操作（它们只有 Body 那一只骨架，第 230 行就 continue 了）。
             var flipped = new System.Collections.Generic.List<Node2D>();
+            // ★ v0.2.1735：Body 本帧刚被翻 ⇒ 先把 Body 也算进「本帧翻过」的集合里，
+            //   它的后代这一帧就不动（下一帧再按翻完后的全局符号判），免得父子互翻。
+            if (bodyFlippedNow && body is Node2D body2d) flipped.Add(body2d);
             foreach (var sp in spines)
             {
                 if (sp == null || !GodotObject.IsInstanceValid(sp)) continue;
-                if (ReferenceEquals(sp, body)) continue;
-                if (body != null && IsUnder(sp, body)) continue;      // Body 那一支由 Body 的逻辑负责
+                if (ReferenceEquals(sp, body)) continue;              // Body 自己由上面那段负责
                 if (!sp.Visible) continue;                            // 隐藏的骨架等它显示出来再管
                 if (Math.Abs(sp.Scale.X) < 0.0001f || Math.Abs(sp.Scale.Y) < 0.0001f) continue;
 

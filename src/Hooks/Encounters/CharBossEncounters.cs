@@ -1547,8 +1547,24 @@ public static class CharBossEncounters
                     }
                     else
                     {
-                        Logger.Log($"[CharBoss] 第 {actIndex + 1} 层第 2 场：主 Boss {bossKey} 与第一场重复，" +
-                                   "但它没有成对变体（能力机 / 根除骨这类）⇒ 保留");
+                        // ★★★ v0.2.1735（玩家反馈 2026-12-29：联机 进阶 10 三层两场**一模一样**
+                        //   ——「都是欧米伽观 / 都是印牌储 / 都是主宰战」）：
+                        //   以前这里直接「保留」⇒ 两场同一个 Boss（Ω观 / 无色储 / 易伤战 这类
+                        //   **没有成对变体**的一撞就整只重复）。
+                        //   现在退一步：**换一只别的角色**的 Boss（`AlternativeMainKey`，确定性：按种子排）。
+                        var alt2 = Core.BossLineups.AlternativeMainKey(actIndex, 1, CharacterOfEncounter(act.BossEncounter),
+                                                                       firstLineup);
+                        if (alt2 != null && alt2 != bossKey)
+                        {
+                            Logger.Log($"[CharBoss] 第 {actIndex + 1} 层第 2 场：主 Boss {bossKey} 与**第一场重复**" +
+                                       $"且没有成对变体 ⇒ 换成 {BossKeys.LabelOf(alt2)}（换到别的角色，避免两场一模一样）");
+                            bossKey = alt2;
+                        }
+                        else
+                        {
+                            Logger.Log($"[CharBoss] 第 {actIndex + 1} 层第 2 场：主 Boss {bossKey} 与第一场重复，" +
+                                       "没有成对变体、候补里也没有别的角色可换 ⇒ 只能保留");
+                        }
                     }
                 }
             }
