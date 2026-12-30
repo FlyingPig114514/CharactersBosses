@@ -166,8 +166,34 @@ v0.2.1661（`CricketTemporaryDebuffPatch`）**无条件**跳过第一次到期�
 
 只在斗蛐蛐 + `DuelSide.Left` + 我方角色 Boss 生效；右边（后手）/ 斗兽场 / 正常对局一个字节不改。
 
+## 4.6 v0.2.1757：斗蛐蛐里「敌方有放血战就优先攻击他」
+
+用户 2026-12-30：「斗蛐蛐时，若敌方有放血战，优先攻击他」。
+
+集火优先级（`ArenaCompat.RankOf`：放血战 0 ＞ 观者 1 ＞ 愚者 2 ＞ 储君 3 ＞ 猎人 4 ＞ 机器人 5 ＞
+战士 6 ＞ 其它角色 Boss 7 ＞ 原版怪 90 ＞ 非怪物 95）早就写好了，但**斗蛐蛐这条路绕过了它**：
+
+- `ArenaCompat.FocusTargetOf` 的斗蛐蛐分支（v0.2.1653 起）直接 `return fromCricket[0]`；
+- `CricketDuelCompat.OpponentOf` 也是「对面 slot 里排第一的那只」。
+
+而斗蛐蛐的对面 `DuelSlot` 可以是**一队**（反编译 `CricketArena`：`SpawnSquadAsync` / `AddMonsterAsync` /
+`AdoptSummonedMinionsAsync` 同队收编、`LivingMembers()` 可能多只）⇒ 敌方有放血战时也可能一直在打旁边那只。
+
+修法（新增 `ArenaCompat.PickPriorityTarget(IReadOnlyList<Creature>)`）：
+
+1. `FocusTargetOf` 的斗蛐蛐分支：`PickPriorityTarget(fromCricket) ?? fromCricket[0]`；
+2. `CricketDuelCompat.OpponentOf`：`PickPriorityTarget(list) ?? list[0]`
+   ⇒ `ArenaCompat.OpponentOf` / `BossLockOn` / `AutoPlayTargetForRealPlayerPatch` / `ArenaShoveRedirectPatch`
+   这些走「那只对手」的地方一起跟上；
+3. `RankOf` 加一档「不是怪（影子玩家生物等）⇒ 95」，不让它们排到原版怪前面。
+
+同优先级按 `CombatId` 小的取（两端/多帧一致）。斗兽场那条路本来就按 `RankOf` 选，本版不动。
+新日志：`斗蛐蛐集火：<我方 Key> 对面有 N 只 ⇒ 按优先级挑 <目标>`（对面只有 1 只时不打）。
+
 ## 5. 待用户复测
 
 1. 炼药猎在**左边**：她回合开始时先把上回合格挡清掉，然后坚韧/下一回合格挡**留在她身上**（不再瞬间消失）。
 2. 炼药猎在**左边**放尖啸：腐化之心只在这一个回合里吃 −6，下一轮攻击时力量已还原。
 3. 炼药猎在**右边**：两者观感都不变。
+4. 斗蛐蛐里敌方是**一队且含放血战**：我方 Boss 的单体攻击/锁定都先落到放血战身上
+   （日志 `斗蛐蛐集火：… 对面有 N 只 ⇒ 按优先级挑 …`）；放血战死后自动换下一只。

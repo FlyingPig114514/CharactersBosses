@@ -588,13 +588,20 @@ internal static class CricketDuelCompat
         return list;
     }
 
-    /// <summary>她在斗蛐蛐里的**那只**对手（确定性取第一个，和 `ArenaCompat.OpponentOf` 同一口径）。</summary>
+    /// <summary>
+    /// 她在斗蛐蛐里的**那只**对手。
+    /// ★★ v0.2.1757（用户 2026-12-30：「斗蛐蛐时，若敌方有放血战，优先攻击他」）：
+    /// 以前是「取对面 slot 里排第一的那只」，可对面可以是一队（它自己有 `SpawnSquadAsync` / 同队召唤物）
+    /// ⇒ 敌方有放血战时也可能一直在打旁边那只。现在按 `ArenaCompat.PickPriorityTarget`
+    /// （集火优先级，放血战最优先）挑，挑不出才退回第一只。
+    /// </summary>
     internal static Creature? OpponentOf(Creature? self)
     {
         try
         {
             var list = OpponentsOf(self);
-            return list.Count > 0 ? list[0] : null;
+            if (list.Count == 0) return null;
+            return ArenaCompat.PickPriorityTarget(list) ?? list[0];
         }
         catch { return null; }
     }

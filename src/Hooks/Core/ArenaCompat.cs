@@ -278,8 +278,24 @@ internal static class ArenaCompat
             //   这里先问斗蛐蛐「对面是谁」（它那边一般就一只，多个召唤物时按它的排序取第一个）。
             if (CricketArena)
             {
+                // ★★ v0.2.1757（用户 2026-12-30：「斗蛐蛐时，若敌方有放血战，优先攻击他」）：
+                //   斗蛐蛐的对面 `DuelSlot` 可以是**一队**（它自己就有一套 `SpawnSquadAsync` / 同队召唤物），
+                //   以前这里直接拿 `[0]`（slot 里排第一的那只）⇒ 敌方有放血战时也可能一直在打旁边那只。
+                //   现在跟斗兽场一样按 `RankOf` 的集火优先级挑（放血战最优先）。
                 var fromCricket = CricketDuelCompat.OpponentsOf(self);
-                if (fromCricket.Count > 0) return AvoidIntangible(boss, fromCricket[0]);
+                if (fromCricket.Count > 0)
+                {
+                    var picked = PickPriorityTarget(fromCricket) ?? fromCricket[0];
+                    if (fromCricket.Count > 1 && _cricketFocusLogs++ < 12)
+                    {
+                        string me = "?", to = "?";
+                        try { me = boss?.Def?.Key ?? "?"; } catch { /* 忽略 */ }
+                        try { to = picked?.Name ?? "?"; } catch { /* 忽略 */ }
+                        Logger.Log($"[CharBoss] 斗蛐蛐集火：{me} 对面有 {fromCricket.Count} 只 ⇒ 按优先级挑 {to}" +
+                                   "（放血战最优先，其次观者＞愚者＞储君＞猎人＞机器人＞战士，原版怪最后）");
+                    }
+                    return AvoidIntangible(boss, picked);
+                }
             }
 
             Creature? best = null;
@@ -395,11 +411,47 @@ internal static class ArenaCompat
     internal static Creature? AvoidIntangible(CharBossMonster? boss, Creature? primary)
         => PreferArenaTarget(boss, primary);
 
+    private static int _cricketFocusLogs;
+
+    /// <summary>
+    /// ★★ v0.2.1757（用户 2026-12-30：「斗蛐蛐时，若敌方有放血战，优先攻击他」）：
+    /// 从一串**敌方候选**里按 <see cref="RankOf"/> 的集火优先级挑一只
+    /// （数值小的优先，同级取 `CombatId` 小的 ⇒ 两端/多帧一致）。
+    /// 活的一只都没有就返回 null（调用方自己回退到「原来的第一只」）。
+    /// </summary>
+    internal static Creature? PickPriorityTarget(IReadOnlyList<Creature>? candidates)
+    {
+        try
+        {
+            if (candidates == null || candidates.Count == 0) return null;
+            Creature? best = null;
+            int bestRank = int.MaxValue;
+            uint bestId = uint.MaxValue;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                var c = candidates[i];
+                if (c == null) continue;
+                try { if (c.IsDead || !c.IsAlive) continue; } catch { continue; }
+                int rank = RankOf(c.Monster);
+                uint id = c.CombatId ?? 0u;
+                if (best == null || rank < bestRank || (rank == bestRank && id < bestId))
+                {
+                    best = c;
+                    bestRank = rank;
+                    bestId = id;
+                }
+            }
+            return best;
+        }
+        catch { return null; }
+    }
+
     /// <summary>集火优先级：数值越小越优先（见 <see cref="FocusTargetOf"/>）。</summary>
     private static int RankOf(MegaCrit.Sts2.Core.Models.MonsterModel? monster)
     {
         try
         {
+            if (monster == null) return 95;                          // 不是怪（影子玩家生物等）：比原版怪还靠后
             if (monster is not CharBossMonster boss) return 90;      // 原版怪物：最后
             string key = "";
             try { key = boss.Def?.Key ?? ""; } catch { key = ""; }

@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1756 / 2026-12-30：①巨石战的伤害预览补上「原始力量」打巨石给的那 1 点力量（用户：「巨石战的伤害预览似乎没有提前计算因为其特殊效果打巨石会获得的力量」）—— `BossDamagePredictor.StrengthGainOfPlanned` 新增 `PrimalForceRockStrengthOf`（只有带 `BossPrimalForcePower` 的 Boss 打 `GIANT_ROCK` 才算，报 1 点），`BossScriptPlanner` 的 `inTurnStrength` 同步补一笔 ⇒ 规划期/重算期/打完撤回三处同一把尺子；②斗蛐蛐里放血战第 2 回合「时候未到 → 肉盾」改成看她这一边有几只（`ArenaAllyCount > 1` 就按多人算，`ArenaAllySwapApplies` 只放血战那条 `NotYet → Tank`）」";
+    public const string Tag = "v0.2.1757 / 2026-12-30：斗蛐蛐里「敌方有放血战就优先攻击他」真正生效 —— 对面 `DuelSlot` 可以是一队（它自己有 `SpawnSquadAsync` / 同队召唤物），以前 `FocusTargetOf` / `CricketDuelCompat.OpponentOf` 直接拿 slot 里排第一的那只 ⇒ 敌方有放血战时也可能一直在打旁边那只；现在统一按集火优先级（`ArenaCompat.PickPriorityTarget`，放血战最优先，非怪物最后）挑，日志 `斗蛐蛐集火：… 对面有 N 只 ⇒ 按优先级挑 …`";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
