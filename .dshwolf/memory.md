@@ -14525,3 +14525,8 @@ Chronological action log.
 | 2026-12-30 00:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changenote-full-archive.md` | ok | 0 |
 | 2026-12-30 00:11 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changenote-full-archive.md` | ok | 0 |
 | 2026-12-30 00:12 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/workshop-upload-charbosses.md` | ok | 0 |
+| 2026-12-30 00:24 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/h_find.py` | ok | 0 |
+| 2026-12-30 00:24 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/.tmp/h_own.py` | ok | 0 |
+| 2026-12-30 00:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-30 00:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BossRats.cs` | ok | 0 |
+| 2026-12-30 00:25 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Core/BuildInfo.cs` | ok | 0 |

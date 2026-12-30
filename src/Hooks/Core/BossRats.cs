@@ -252,6 +252,15 @@ internal static class BossRats
                 if (added != null)
                 {
                     try { HookRatDeath(added); } catch { /* 忽略 */ }
+                    // ★ v0.2.1767：敌方身份的新同伴同样当场发「无瑕 / 宠物球护盾」（见 AddRatAsync 里的说明）。
+                    try
+                    {
+                        if (added.GetPower<Powers.PetDebuffImmunityPower>() == null)
+                            await PowerCmd.Apply<Powers.PetDebuffImmunityPower>(new ThrowingPlayerChoiceContext(), added, 1m, added, null, false);
+                        if (added.GetPower<Powers.PetOrbGuardPower>() == null)
+                            await PowerCmd.Apply<Powers.PetOrbGuardPower>(new ThrowingPlayerChoiceContext(), added, 1m, added, null, false);
+                    }
+                    catch { /* 忽略 */ }
                     MoveNodeToEnemySide(added, 3 + _summoned++);
                     EnforceRatFacing(added);
                     Log($"呼唤同伴：新双尾鼠以**敌方**身份加入（血量 {SafeHp(added)}）");
@@ -433,8 +442,25 @@ internal static class BossRats
             if (pet == null) return null;
 
             try { HookRatDeath(pet); } catch { /* 忽略 */ }
-            try { await PowerCmd.Apply<DieForYouPower>(ctx ?? new ThrowingPlayerChoiceContext(), pet, 1m, null, null); }
+            var ratCtx = ctx ?? new ThrowingPlayerChoiceContext();
+            try { await PowerCmd.Apply<DieForYouPower>(ratCtx, pet, 1m, null, null); }
             catch (Exception e) { Log("「为你而死」发放失败: " + e.Message); }
+
+            // ★★★ v0.2.1767（玩家反馈 2026-12-30 23:56「黑球机导致联机不同步」）：
+            //   原版状态转储里唯一的差异就是**一只双尾鼠**少了「无瑕」`PET_DEBUFF_IMMUNITY_POWER`
+            //   与「宠物球护盾」`PET_ORB_GUARD_POWER`（一端 3 个 power、另一端只有 1 个）。
+            //   这两个 power 以前只由「战斗开始（await 着发）」与「玩家回合开始（`PetsDebuffStripPatch`
+            //   里 fire-and-forget 补发）」两处扫场发放 ⇒ **中途被召出来的鼠**（黑球机的「群起攻之」
+            //   是在她的回合里补召的）只能等下一次补发，而不等它完成 ⇒ 一端赶在校验前到账、另一端没赶上。
+            //   现在和「为你而死」同一笔 await 着发（已有就跳过）⇒ 两端必然同时到账。
+            try
+            {
+                if (pet.GetPower<Powers.PetDebuffImmunityPower>() == null)
+                    await PowerCmd.Apply<Powers.PetDebuffImmunityPower>(ratCtx, pet, 1m, pet, null, false);
+                if (pet.GetPower<Powers.PetOrbGuardPower>() == null)
+                    await PowerCmd.Apply<Powers.PetOrbGuardPower>(ratCtx, pet, 1m, pet, null, false);
+            }
+            catch (Exception e) { Log("双尾鼠「无瑕 / 宠物球护盾」发放失败: " + e.Message); }
 
             try
             {

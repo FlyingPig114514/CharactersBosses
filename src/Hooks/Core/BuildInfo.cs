@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1766 / 2026-12-31：修「一进房间就有客机不同步、他那边的 Boss 是永世沙漏（AEONGLASS）而不是 4 只角色 Boss」—— `BossConfig.SharePoolForGameplay` 的客人端兜底以前**先按「开」算**，理由「房主真关着时客人早就跟随了」恰恰在**房主数据还没到**时失效：那时「共用匹配池=开」会按种子抽一次「要不要保留原版 Boss」⇒ 一半概率把第 3 幕第二场的原版 `AEONGLASS` 留下来，而房主是「关」⇒ 客人打原版、房主打角色 Boss。默认值改成「关」（没收到房主设置时一律替换成角色 Boss，不抽签保留原版）";
+    public const string Tag = "v0.2.1767 / 2026-12-31：修「黑球机联机不同步」（玩家反馈 23:56）—— 原版状态转储里唯一差异是**一只双尾鼠**少了「无瑕」`PET_DEBUFF_IMMUNITY_POWER` + 「宠物球护盾」`PET_ORB_GUARD_POWER`（一端 3 个 power、另一端 1 个）；这两个 power 以前只靠「战斗开始（await）」与「玩家回合开始（fire-and-forget 补发）」扫场发 ⇒ 黑球机在**她的回合里**补召的鼠赶不上、两端不同时到账。现在 `BossRats.AddRatAsync` 里和「为你而死」同一笔 await 着发，「呼唤同伴」的敌方同伴也一样";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

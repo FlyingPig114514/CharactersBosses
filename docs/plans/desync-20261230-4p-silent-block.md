@@ -197,3 +197,27 @@ f2(房主) 最后一次会话 22:46:46 → Impl115 / 游戏版本 0.1.0+5b7e59a�
 
 顺带核对：`NeverReplaceForGameplay` / `Asc10Act3OneEachForGameplay` 的客人端兜底本来就返回 false，
 `IsMapEnabledForGameplay` 的客人端兜底走「原版地图默认开」⇒ 都不产生「保留原版 Boss」的抽签，只有这一处有。
+
+## 9. v0.2.1767：黑球机（故障机器人 · 群起攻之）联机不同步 —— 双尾鼠少「无瑕 / 宠物球护盾」
+
+玩家反馈（2026-12-30 23:56）：「黑球机导致联机不同步」（没有主机日志，只给了
+`godot (18).log` + `mod_log (4).txt` + 他的报告包）。**客人端**自己的 `godot (18).log` 里就有
+原版 `StateDivergenceMessage`（checksum 322，`After player turn start`）的 LOCAL / REMOTE 状态转储，
+两端生物段只差一处：
+
+```
+双尾鼠 MONSTER.TWO_TAILED_RAT 22/22
+  本地(客人)： 3 个 power = [为你而死, PET_DEBUFF_IMMUNITY_POWER, PET_ORB_GUARD_POWER]
+  远端(主机)： 1 个 power = [为你而死]        ← 另外两只鼠两端都只有 1 个
+```
+
+即「无瑕」与「宠物球护盾」这两个 power **一端有、一端没有**。
+成因和 v0.2.1763（亡灵 Boss 的奥斯提少「无瑕」）**完全同一类**：这两个 power 以前只由
+「战斗开始（`BossHookBridge.FireCombatStart` → `PetsDebuffGuard.GrantAsync` / `PetOrbGuard.GrantAsync`，await 着发）」
+与「玩家回合开始（`PetsDebuffStripPatch`，**fire-and-forget 补发**）」两处扫场发放；
+而黑球机的双尾鼠里有一批是**她的回合里**才补召的（「群起攻之」/「呼唤同伴」）⇒ 赶不上第一处，
+只能等下一次补发，而不等它完成 ⇒ 一端在校验前到账、另一端没赶上。
+
+修法：`BossRats.AddRatAsync` 里**和「为你而死」同一笔 await 着发**这两个 power（已有就跳过）；
+「呼唤同伴」里以**敌方**身份加入的新同伴（`BossRats.cs` 那条 `CreatureCmd.Add<TwoTailedRat>`）
+也当场发一遍。扫场补发那两处保留当兜底。
