@@ -1890,6 +1890,15 @@ public abstract partial class CharBossMonster : MonsterModel
         try { await CharacterBosses.Patches.BossRelicHookBridge.FireSideTurnEnd(this, ctx); }
         catch (Exception e) { Logger.Log("[CharBoss] 回合结束遗物钩子失败: " + e.Message); }
 
+        // ★★★ v0.2.1748（用户 2026-12-30：「欧米伽观在左边时，如水给她格挡的时机过晚了」）：
+        //   斗蛐蛐里**左边（先手）**的 Boss，她自己那些「回合结束」钩子（`BeforeSideTurnEnd` /
+        //   `AfterSideTurnEnd`：如水、奥利哈钢、炸弹……）原版要等到**整轮末尾**（对面也动完）才派发
+        //   ⇒ 一律晚一拍。这里在**她出手结束时**（对面还没动手 = 正常玩家的回合结束时点）先结一次，
+        //   晚的那次派发由 `CricketLeftBossTurnEndPatch` 把她滤掉（不重复触发）。
+        //   正常对局 / 斗兽场 / 右边（后手）在这条里是空操作。
+        try { await CharacterBosses.Patches.CricketLeftBossTurnEndPatch.FireEarlyAsync(this, ctx); }
+        catch (Exception e) { Logger.Log("[CharBoss] 斗蛐蛐回合结束提前结失败: " + e.Message); }
+
         // 「斗篷扣」（CloakClasp，二层「蛇眼猎」的遗物）：回合结束时「每张手牌 → N 点格挡」。
         // 原版挂在 `BeforeSideTurnEnd`，影子玩家收不到那条广播 ⇒ 这里照卡面补一次。
         // ⚠ 必须在**丢掉手牌之前**（`BossPiles.DiscardHand` 在后面），否则手里已经没牌了。

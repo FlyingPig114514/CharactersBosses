@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1747 / 2026-12-30：竞技场里我方 Boss 的群体伤害「剔光同阵营目标时反而不拦」的漏洞（用户：「欧米伽观击败心脏后，欧米伽观自己的欧米伽触发把自己打死了」）—— `ArenaFriendlyFirePatch` 原来是 `if (dropped == 0 || keep.Count == 0) return;`（怕造空表）：对面一死、`HittableEnemies` 只剩她自己时，那一笔 Ω / 炸弹 / 群蛇形态就原样落回她身上；现在允许空表（`CreatureCmd.Damage` 核心重载对空表有显式分支，且此处目标表已定、不影响随机数消耗）";
+    public const string Tag = "v0.2.1748 / 2026-12-30：斗蛐蛐左边（先手）Boss 自己的**「回合结束」钩子**改在**她出手结束时**结（用户：「欧米伽观在左边时，如水给她格挡的时机过晚了」）—— 原版 `Hook.BeforeSideTurnEnd`/`AfterSideTurnEnd` 派发在整轮末尾（对面也动完），左边那位先出手 ⇒ 如水的格挡 / 奥利哈钢的 6 点 / 其它回合结束类效果全晚一拍；现在在 `CharBossMonster` 回合收尾（对面还没动手 = 正常玩家的回合结束时点）把**她自己的**监听者（她的 Power / 影子玩家的遗物 / 她自己的怪物模型）提前跑一遍，晚的那次派发用 `Hook.IterateCombatHookListeners` 后置把她滤掉（不重复触发）；奥利哈钢与斗篷扣仍由各自的桥接/手动结算负责，不提前跑也不滤掉；右边（后手）与正常对局一个字节不改";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
