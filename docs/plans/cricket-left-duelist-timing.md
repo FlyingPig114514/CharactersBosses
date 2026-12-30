@@ -128,6 +128,44 @@ v0.2.1661（`CricketTemporaryDebuffPatch`）**无条件**跳过第一次到期�
   现在 `WatcherModPresence.Probe()` 探到观者程序集就立刻重试一次（`_installing` 重入闸门）。
   实机日志（v0.2.1744，18:14:45）：`神格不退：已挂上…` + `Ω 的 Strike 动画：已挂上 WatcherCardVfx.PlayOmegaStrike`。
 
+## 4.4 v0.2.1747：竞技场友伤拦截「剔光时反而放行」⇒ Ω 打完对手后把自己打死
+
+用户 2026-12-30：「欧米伽观击败心脏后，欧米伽观自己的欧米伽触发把自己打死了」。
+
+链路：对手死后 `HittableEnemies` 退回原版 `Enemies`，里面**只剩她自己**；她的 Ω 在敌方侧回合结束
+`CreatureCmd.Damage(ctx, HittableEnemies, 50, ValueProp(4), Owner)` ⇒ `ArenaFriendlyFirePatch`
+把同阵营目标剔光（`keep.Count == 0`）—— 而它原来的判据是
+`if (dropped == 0 || keep.Count == 0) return;`（当年怕造出空表）⇒ **整条放行** ⇒ 50 点砸回自己。
+
+修法：只在 `dropped == 0` 时放行，其余一律把剔完的列表（**允许为空**）交回去。
+反编译核对 `CreatureCmd.Damage` 核心重载对空表有显式分支（`targetList.Count == 0 → return results`），
+且走到这里目标表已经定死（不再选目标）⇒ 不影响随机数消耗。
+
+残留（未改）：`ColosseumArenaTargetingPatch.HittableEnemies` 在「没有别怪」时仍退回原版 ——
+只影响「对所有敌人施加 debuff」这类非伤害效果（对面已死时会落到她自己身上），
+动它会碰到空/非空随机数铁律，先记着。
+
+## 4.5 v0.2.1748：左边 Boss 自己的「回合结束」钩子在她出手结束时结（如水格挡太晚）
+
+用户 2026-12-30：「欧米伽观在左边时，如水给她格挡的时机过晚了」。
+如水 = `WatcherMod.LikeWaterPower`（反编译）：
+`BeforeSideTurnEnd` 里 `if (side == Owner.Side && Owner.Player != null && IsInStance<Calm>(Owner)) GainBlock(Amount)`。
+与 v0.2.1742 奥利哈钢**同一个根因**（原版把 `BeforeSideTurnEnd` / `AfterSideTurnEnd` 派发在整轮末尾，
+左边那位先出手 ⇒ 晚一拍），这一版做成通用的：
+
+1. `Patches/CricketLeftBossTurnEndPatch.FireEarlyAsync`（由 `CharBossMonster` 回合收尾调用，紧跟奥利哈钢桥接
+   与斗篷扣之后，此时对面还没动手）：把**她自己的**监听者（她的 `PowerModel`、影子玩家的 `RelicModel`、
+   她自己的怪物模型）依次跑 `BeforeSideTurnEndVeryEarly` → `Early` → `BeforeSideTurnEnd` →
+   `AfterSideTurnEnd` → `AfterSideTurnEndLate`，`side = Enemy`、`participants = [她的怪物生物 + 影子生物]`；
+   一轮只跑一次（`FiredEarlyRound` 记回合号）。
+2. 晚的那次派发：`Hook.BeforeSideTurnEnd` / `AfterSideTurnEnd` 前缀改成「包一层」
+   （`_inWrapper` 重入闸门 + 反射 `Invoke` 原方法），期间在
+   `Hook.IterateCombatHookListeners` **后置**上把她自己的监听者滤掉 ⇒ 不重复触发。
+3. 奥利哈钢 / 斗篷扣本来就由 `BossRelicHookBridge.FireSideTurnEnd` /
+   `CloakClaspPlays.RunAtTurnEnd` 在同一时点手动结 ⇒ 这两件遗物**不提前跑也不滤掉**（防止双份）。
+
+只在斗蛐蛐 + `DuelSide.Left` + 我方角色 Boss 生效；右边（后手）/ 斗兽场 / 正常对局一个字节不改。
+
 ## 5. 待用户复测
 
 1. 炼药猎在**左边**：她回合开始时先把上回合格挡清掉，然后坚韧/下一回合格挡**留在她身上**（不再瞬间消失）。
