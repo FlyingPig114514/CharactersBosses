@@ -49,6 +49,9 @@ public sealed class BossOmnisciencePower : PowerModel
     public override bool ShouldPlayVfx => false;
 
     private static int _logs;
+
+    /// <summary>★ v0.2.1775：触发了这次「预见」的玩家（`PureVictim` 拿不到目标时兜底用）。</summary>
+    internal static Player? PendingTarget;
     private static bool _installed;
     private static int _installAttempts;
 
@@ -235,6 +238,11 @@ public sealed class BossOmnisciencePower : PowerModel
             var boss = BossOfShadow(player);
             if (boss == null) return;
             var ctx = new BlockingPlayerChoiceContext();
+            // ★★ v0.2.1775（用户 2026-12-31：「恐惧模式下没有成功给玩家弃牌」）：
+            //   `BossLockOn.PureVictim` 只在**多人**里有锁定目标 —— 单人 / 还没建锁定时它返回 null
+            //   ⇒ 日志里是 `通晓万物（预见）：没有锁定的玩家 ⇒ 这次不弃`（三次，抓的就是这个）。
+            //   这里把「触发了这次预见的玩家」当兜底目标记下，由 `TriggerCoreAsync` 取用。
+            PendingTarget = player;
             MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(TriggerAsync(boss, ctx, "预见"));
         }
         catch { /* 忽略 */ }
@@ -275,6 +283,19 @@ public sealed class BossOmnisciencePower : PowerModel
             if (boss?.Creature == null) return;
             var combat = boss.CombatState;
             var target = BossLockOn.PureVictim(boss, combat);
+            // ★ v0.2.1775：没有锁定目标时（单人 / 锁定还没建）退回「触发这次预见的玩家」；
+            //   再没有就取场上唯一的真人玩家。
+            if (target == null) target = PendingTarget;
+            if (target == null)
+            {
+                try
+                {
+                    var players = BossLockOn.RealPlayers(combat);
+                    if (players != null && players.Count == 1) target = players[0];
+                }
+                catch { /* 忽略 */ }
+            }
+            PendingTarget = null;
 
             // ★ v0.2.1020（方外人 The Outsider 兼容）：他在「旁观」时免疫一切干涉
             //   ⇒ 「通晓万物」对他**整个不结算**（既不弃牌，也不跑预见 2；预见也会动他的抽牌堆顺序）。
