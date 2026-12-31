@@ -14553,3 +14553,6 @@ Chronological action log.
 | 2026-12-31 23:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossOrbDisplay.cs` | error | 0 |
 | 2026-12-31 23:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossOrbDisplay.cs` | ok | 0 |
 | 2026-12-31 23:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossOrbDisplay.cs` | ok | 0 |
+| 2026-12-31 23:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOmnisciencePower.cs` | error | 0 |
+| 2026-12-31 23:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOmnisciencePower.cs` | ok | 0 |
+| 2026-12-31 23:42 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOmnisciencePower.cs` | ok | 0 |

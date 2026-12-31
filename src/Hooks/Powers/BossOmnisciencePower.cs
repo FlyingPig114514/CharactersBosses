@@ -72,8 +72,22 @@ public sealed class BossOmnisciencePower : PowerModel
             var combatHelper = WatcherCards.T("WatcherCombatHelper");
             var scry = combatHelper?.GetMethod("Scry",
                 BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
-            // ★ v0.2.762：恐惧模式**不再**挂「任何预见都算」这条（改成沿用旧普通模式的效果）。
-            if (scry != null) { okAny = true; }
+            // ★★★ v0.2.1773（用户 2026-12-31：「增强预见观，普通模式 = 先见之明触发；
+            //   恐惧模式改为『每当观者预见时，将你抽牌堆中的 1 张随机牌丢弃』」）：
+            //   v0.2.762 曾把这条「任何预见都算」的钩子摘掉（那时两端都改走「她回合开始 + 先见之明」）；
+            //   现在**恐惧模式重新挂上**它（`ScryScopePostfix` 自己只在 `DreadMode.IsActive` 时动手），
+            //   普通模式照旧走「她回合开始 + 身上有先见之明」那条。
+            if (scry != null)
+            {
+                okAny = true;
+                try
+                {
+                    PatchSafe("characterbosses.omni.scry", scry,
+                        new HarmonyMethod(typeof(BossOmnisciencePower)
+                            .GetMethod(nameof(ScryScopePostfix), BindingFlags.Static | BindingFlags.NonPublic)!));
+                }
+                catch (Exception e) { Logger.Log("[CharBoss] 通晓万物：恐惧模式「预见」钩子挂载失败: " + e.Message); }
+            }
             // ② 顺手装上「迂回不自动返手」（预见观的牌里只有她会带迂回）。
             //   ⚠ 必须放在「找不到 WatcherCombatHelper 就 return」**之前**：B 版观者根本没有这个类
             //   ⇒ 以前直接从上面 return，这条永远装不上（用户 2026-11-18：「迂回返手还是没拦住」，
@@ -117,6 +131,9 @@ public sealed class BossOmnisciencePower : PowerModel
             // ★ v0.2.762（用户 2026-11-18）：普通 / 恐惧**都**在「她回合开始 + 身上有先见之明」时触发；
             //   恐惧模式不再走「任何预见都算」那条（改成沿用之前普通模式的效果）。
             if (boss.Creature.GetPower<BossOmnisciencePower>() == null) return;
+            // ★ v0.2.1773：恐惧模式改由「任何预见」那条钩子（`ScryScopePostfix`）触发 ⇒ 这里不再重复结算
+            //   （否则「她回合开始 + 先见之明」和紧接着那次预见的 Scry 会各弃一张 = 一次预见弃两张）。
+            if (DreadMode.IsActive) return;
             if (!HasForesight(boss.Creature)) return;
 
             // 同一个 Boss 回合只结算一次（FireSideTurnStart 理论上只调一次，这里再兜一层）
