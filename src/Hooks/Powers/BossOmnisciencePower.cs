@@ -1,4 +1,4 @@
-#if STS2_111   // 观者 Boss 只在这个构建里
+﻿#if STS2_111   // 观者 Boss 只在这个构建里
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -52,6 +52,9 @@ public sealed class BossOmnisciencePower : PowerModel
 
     /// <summary>★ v0.2.1775：触发了这次「预见」的玩家（`PureVictim` 拿不到目标时兜底用）。</summary>
     internal static Player? PendingTarget;
+
+    /// <summary>★ v0.2.1777：上一次结算的时刻（两个触发源去重）。</summary>
+    private static long _lastTriggerMs;
     private static bool _installed;
     private static int _installAttempts;
 
@@ -136,7 +139,11 @@ public sealed class BossOmnisciencePower : PowerModel
             if (boss.Creature.GetPower<BossOmnisciencePower>() == null) return;
             // ★ v0.2.1773：恐惧模式改由「任何预见」那条钩子（`ScryScopePostfix`）触发 ⇒ 这里不再重复结算
             //   （否则「她回合开始 + 先见之明」和紧接着那次预见的 Scry 会各弃一张 = 一次预见弃两张）。
-            if (DreadMode.IsActive) return;
+            // ★★★ v0.2.1777（用户 2026-12-31：「先见之明似乎没有使她弃牌」）：
+            //   「先见之明」在**她的回合开始**自己跑的那次预见走的不是 `WatcherCombatHelper.Scry`
+            //   ⇒ 恐惧模式的「任何预见」钩子抓不到它 ⇒ 这种预见一张都不弃。
+            //   所以两档都在「她回合开始 + 身上有先见之明」时结算（判据同普通模式）；
+            //   「任何预见」那条钩子照旧管其余的预见，两者在 `TriggerAsync` 里用 250ms 去重防双份。
             if (!HasForesight(boss.Creature)) return;
 
             // 同一个 Boss 回合只结算一次（FireSideTurnStart 理论上只调一次，这里再兜一层）
@@ -266,6 +273,15 @@ public sealed class BossOmnisciencePower : PowerModel
     /// </summary>
     internal static async Task TriggerAsync(Monsters.CharBossMonster boss, PlayerChoiceContext? ctx, string source)
     {
+        // ★ v0.2.1777：两档触发源（「她回合开始 + 先见之明」与「任何预见」钩子）可能同时命中同一件事
+        //   ⇒ 250ms 内只结算一次，避免一次预见弃两张。
+        try
+        {
+            long nowMs = System.Environment.TickCount64;
+            if (nowMs - _lastTriggerMs < 250) return;
+            _lastTriggerMs = nowMs;
+        }
+        catch { /* 忽略 */ }
         bool holdsGate = !DreadMode.IsActive;
         try { await TriggerCoreAsync(boss, ctx, source); }
         catch (Exception e) { Logger.Log("[CharBoss] 通晓万物结算失败（不影响战斗）: " + e.Message); }
