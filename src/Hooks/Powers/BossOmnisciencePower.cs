@@ -296,17 +296,10 @@ public sealed class BossOmnisciencePower : PowerModel
                 return;
             }
 
-            if (!DreadMode.IsActive)
-            {
-                // ★ 普通模式（用户 2026-11-18 的削弱）：改成「**你预见 2**」——对那位玩家跑一次预见 2。
-                int scried;
-                try { scried = await ScryPlayerAsync(ctx, target, 2); }
-                finally { Core.ScryGate.Release(); }
-                if (_logs++ < 12)
-                    Logger.Log($"[CharBoss] 通晓万物（{source}）：{(target.Creature?.Name ?? "该玩家")} 预见 {scried}/2 张");
-                return;
-            }
-
+            // ★★★ v0.2.1774（用户 2026-12-31 截图：`每当观者触发先见之明时，你预见 2 张牌。` + 「描述没改」）：
+            //   普通模式**不再**「你预见 2 张」，改成和恐惧模式一样「从抽牌堆随机弃 1 张」；
+            //   两档的区别只在**触发条件**：普通 = 她回合开始且身上有「先见之明」；恐惧 = 任何「预见」（见 ScryScopePostfix）。
+            Core.ScryGate.Release();      // 现在两档都不弹预见界面 ⇒ 不必占闸门
             // ★★ v0.2.1174（联机不同步）：`Rng.Chaotic` 是**本机随机、不联网** ⇒ 两端挑到的牌不一样，
             //   弃进弃牌堆的牌就不同 ⇒ 状态当场分叉。改成**只由同步状态算**（玩家 NetId + 回合号 + 张数），
             //   两端必然算出同一个下标，也不再消耗任何共享随机数。
