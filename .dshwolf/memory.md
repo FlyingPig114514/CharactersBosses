@@ -14541,3 +14541,6 @@ Chronological action log.
 | 2026-12-30 00:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/changenote-full-archive.md` | ok | 0 |
 | 2026-12-30 00:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/workshop-upload-charbosses.md` | ok | 0 |
 | 2026-12-30 00:41 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/workshop-upload-charbosses.md` | ok | 0 |
+| 2026-12-31 13:58 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/DieForYouPriorityPatch.cs` | ok | 0 |
+| 2026-12-31 13:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zhs/powers.json` | error | 0 |
+| 2026-12-31 13:58 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/content/localization/zhs/powers.json` | ok | 0 |
