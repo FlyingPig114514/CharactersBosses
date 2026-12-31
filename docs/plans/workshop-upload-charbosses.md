@@ -88,7 +88,10 @@ $env:DOTNET_ROLL_FORWARD = "LatestMajor"     # 上传器是 net8.0，本机只�
 
 ## 已发布版本
 
-> ✅ **已上传**：`.dist\CharacterBosses-v0.2.1768.zip`（154 MB）→ 工坊 3830639796，
+> ⏳ **待上传的包**：`.dist\CharacterBosses-v0.2.1771.zip`（154 MB，2026-12-31 打包，**未上传**）。
+> `workshop\changenote.txt` 已准备好本批（v0.2.1769–1771「多个为你而死随从的承伤顺序」+ 上一批压缩成「更早一批」，3744 字节 ≤ 4000）。
+>
+> 上一次发布：`.dist\CharacterBosses-v0.2.1768.zip`（154 MB）→ 工坊 3830639796，
 > 2026-12-31 00:41:18 `Upload finished for workshop item 3830639796 : OK`（上传器报
 > `Successfully uploaded … with id 3830639796!`）。`workshop\changenote.txt` 本批概括
 > v0.2.1735–1768（2917 字节 ≤ 4000），逐版明细在 changenote-full-archive.md 最上面一节。
