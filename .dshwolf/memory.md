@@ -14550,3 +14550,6 @@ Chronological action log.
 | 2026-12-31 20:26 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Powers/BossOstyUndyingPower.cs` | ok | 0 |
 | 2026-12-31 20:28 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
 | 2026-12-31 20:29 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/docs/plans/workshop-upload-charbosses.md` | ok | 0 |
+| 2026-12-31 23:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossOrbDisplay.cs` | error | 0 |
+| 2026-12-31 23:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossOrbDisplay.cs` | ok | 0 |
+| 2026-12-31 23:37 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/UI/BossOrbDisplay.cs` | ok | 0 |

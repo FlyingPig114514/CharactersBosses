@@ -111,6 +111,13 @@ public static partial class BossOrbDisplay
 
                 // AddSlotAnim / AddOrbAnim 造出来的新 NOrb 又是「非本地」的 → 每帧幂等掰回来
                 OrbLocalVisuals.Force(manager);
+
+                // ★★★ v0.2.1772（玩家反馈 2026-12-31 23:28：「联机时敌方故障机器人的充能球不见了」）：
+                //   他的 `mod_log` 里数据明明有 3 颗冰霜球（`球被动明细：3 颗 [FrostOrb=0, FrostOrb=0, FrostOrb=0]`、
+                //   `球被动结算: 3 颗`），屏幕上却一颗都没画 ⇒ **纯表现层**：客机上「敌方」的球队列
+                //   不会自己跑原版那套引导动画（原版只为「本机玩家」的球队列造球节点）
+                //   ⇒ `AddOrbAnim` 一直没人调。这里补一道**保守**的补齐，见 ReconcileIfStale。
+                ReconcileIfStale(boss, manager);
             }
         }
         catch (Exception e)
@@ -188,6 +195,51 @@ public static partial class BossOrbDisplay
             catch { /* 忽略单个节点 */ }
         }
         return filled;
+    }
+
+    private static int _stableCount = -1;
+    private static long _stableSinceMs;
+    private static long _lastReconcileMs;
+    private static int _reconcileLogs;
+
+    /// <summary>
+    /// ★◎ v0.2.1772：**数据有球、屏幕上没画出来 ⇒ 补一颗**（客机上敌方 Boss 的球靠这一条才看得到）。
+    ///
+    /// 为什么要「保守」：`Follow` 上面那段注释说明过，无脑按「数据比已画出来的多」补会把
+    /// 原版正在跑的动画**抢先填掉**最后一个空槽，下一次引导就没空槽 ⇒ 原版会激发掉一个已有球。
+    /// 所以这里的条件是全都要满足：
+    ///   <list type="number">
+    ///     <item>数据球数 **＞** 已画出来的颗数（`NOrb.Model != null` 的槽数）；</item>
+    ///     <item>**还有空槽**（`已填充 ＜ 容量`）—— 有空槽时 `AddOrbAnim` 只填空槽、不会激发已有球；</item>
+    ///     <item>数据球数已经**稳定 0.4 秒**（等原版动画自己跑完，正常情况下它早画出来了 ⇒ 这一条永远不触发）；</item>
+    ///     <item>两次补齐之间至少隔 0.4 秒，一次只补一颗。</item>
+    ///   </list>
+    /// 单人局里原版动画正常画球 ⇒ 第 1 条不成立，这一整段不会做任何事。
+    /// </summary>
+    private static void ReconcileIfStale(CharBossMonster boss, NOrbManager manager)
+    {
+        try
+        {
+            int data = OrbCount(boss);
+            int filled = FilledSlotCount(manager);
+            int cap = CapacityOf(boss);
+            if (data <= filled || filled >= cap) { _stableCount = data; return; }
+
+            long now = System.Environment.TickCount64;
+            if (data != _stableCount) { _stableCount = data; _stableSinceMs = now; return; }   // 球数还在变 ⇒ 等它稳
+            if (now - _stableSinceMs < 400) return;                                          // 稳定不足 0.4 秒
+            if (now - _lastReconcileMs < 400) return;
+            _lastReconcileMs = now;
+
+            manager.AddOrbAnim();                       // 有空槽 ⇒ 只填空槽
+            OrbLocalVisuals.Force(manager);             // 新造的 NOrb 是「非本地」样式，掰回来
+            if (_reconcileLogs++ < 20)
+            {
+                Logger.Log($"[CharBoss] 球位补画：数据 {data} 颗 / 已画 {filled} 颗 / 容量 {cap} ⇒ 补画一颗" +
+                           "（客机上敌方 Boss 的球队列不会自己跑原版引导动画）");
+            }
+        }
+        catch { /* 纯表现，失败不影响战斗 */ }
     }
 
     private static int OrbCount(CharBossMonster boss)
