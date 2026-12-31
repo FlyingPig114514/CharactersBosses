@@ -285,13 +285,21 @@ public sealed class BossOmnisciencePower : PowerModel
             var target = BossLockOn.PureVictim(boss, combat);
             // ★ v0.2.1775：没有锁定目标时（单人 / 锁定还没建）退回「触发这次预见的玩家」；
             //   再没有就取场上唯一的真人玩家。
-            if (target == null) target = PendingTarget;
             if (target == null)
             {
+                // ★★★ v0.2.1776（用户 2026-12-31：「还是不弃牌」—— 日志里弃的其实是 `预见观 抽牌堆里的 X`，
+                //   也就是**她自己（影子玩家）**的抽牌堆！）：`FirstPlayerIn(__args)` 传回来的那个 Player
+                //   可能就是她的影子玩家 ⇒ `PendingTarget` 只有在它确实是**真人玩家**时才采纳。
                 try
                 {
                     var players = BossLockOn.RealPlayers(combat);
-                    if (players != null && players.Count == 1) target = players[0];
+                    if (players != null && players.Count > 0)
+                    {
+                        bool okPending = false;
+                        if (PendingTarget != null)
+                            foreach (var pl in players) if (ReferenceEquals(pl, PendingTarget)) { okPending = true; break; }
+                        target = okPending ? PendingTarget : (players.Count == 1 ? players[0] : null);
+                    }
                 }
                 catch { /* 忽略 */ }
             }
