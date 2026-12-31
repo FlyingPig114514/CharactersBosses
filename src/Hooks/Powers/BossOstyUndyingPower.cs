@@ -132,15 +132,52 @@ public sealed class BossOstyUndyingPower : PowerModel
     /// </summary>
     private static int _handingOverflow;
 
+    /// <summary>
+    /// ★★★ v0.2.1771（用户 2026-12-31 追问「昨天的疑似刀扇小刀打养手骨导致的不同步……是不是她特殊效果导致的」）：
+    /// **溢出补伤改成「排队」—— 以前是「正在补的时候再来一笔就整笔丢掉」。**
+    ///
+    /// 旧写法：`if (Interlocked.CompareExchange(ref _handingOverflow, 1, 0) != 0) return;`
+    /// ⇒ 第一笔溢出的 `CreatureCmd.Damage` 还没结算完（`ContinueWith` 里才解锁）时，
+    ///   同一帧里来的**第二笔、第三笔溢出会被直接丢弃**（不掉血、不报错）。
+    ///   **刀扇让小刀打全体、多段小刀**正好能在一帧里对奥斯提打出好几笔 ⇒ 丢不丢、丢几笔
+    ///   **完全取决于那一端当帧的时序** ⇒ 一端多一笔伤害、另一端少一笔 ⇒ 联机分叉。
+    /// 现在：闸门占用时把这一笔**入队**，等上一笔结算完（`ContinueWith`）再依次补上。
+    /// （这一条本身是确定的：两端都会把每一笔溢出补齐。）
+    /// </summary>
+    private static readonly Queue<(Creature Owner, decimal Amount, Creature? Dealer, CardModel? CardSource)> OverflowQueue = new();
+
     /// <summary>把「奥斯提吃不下」的那部分转给她（只在真实伤害里调用，见 <see cref="CapToLeaveOne"/>）。</summary>
     private static void HandOverflowToOwner(Creature osty, decimal allowed, decimal overflow, ValueProp props,
                                             Creature? dealer, CardModel? cardSource)
     {
-        // 重入闸门：补的这一笔自己绝不再补（异步期间一直保持）
-        if (System.Threading.Interlocked.CompareExchange(ref _handingOverflow, 1, 0) != 0) return;
         var owner = osty.PetOwner?.Creature;
-        if (owner == null || !owner.IsAlive) { _handingOverflow = 0; return; }
+        if (owner == null || !owner.IsAlive) return;
 
+        try
+        {
+            // 重入闸门：补的这一笔自己绝不再补（异步期间一直保持）
+            if (System.Threading.Interlocked.CompareExchange(ref _handingOverflow, 1, 0) != 0)
+            {
+                OverflowQueue.Enqueue((owner, overflow, dealer, cardSource));   // ★ 排队，不再丢掉
+                Logger.Log($"[CharBoss] 不死：又有一笔 {overflow:0.##} 点溢出（上一笔还在结算）⇒ 排队，等它结完接着补" +
+                           $"（队列 {OverflowQueue.Count} 笔）");
+                return;
+            }
+            SendOverflow(owner, overflow, dealer, cardSource);
+            Logger.Log($"[CharBoss] 不死：这一击按「奥斯提只吃到剩 1 血」拆开 ⇒ 奥斯提吃 {allowed}、" +
+                       $"溢出 {overflow} 点改由亡灵契约师承担（她 {owner.CurrentHp} 血；用 Unpowered 结算，" +
+                       "不会被「为你而死」再转走、也不会被倍率放大）");
+        }
+        catch (Exception e)
+        {
+            _handingOverflow = 0;
+            Logger.Log("[CharBoss] 不死：补溢出失败（按原版丢弃）: " + e.Message);
+        }
+    }
+
+    /// <summary>真打一笔溢出（闸门由调用方持有；结算完在连续体里解锁 / 继续排队的下一笔）。</summary>
+    private static void SendOverflow(Creature owner, decimal overflow, Creature? dealer, CardModel? cardSource)
+    {
         try
         {
             var ctx = new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext();
@@ -152,18 +189,34 @@ public sealed class BossOstyUndyingPower : PowerModel
                 ctx, owner, overflow, ValueProp.Unpowered, dealer, cardSource, null);
             _ = task.ContinueWith(t =>
             {
-                _handingOverflow = 0;                      // 这一笔结算完才解锁
                 var ex = t.Exception?.GetBaseException();
                 if (ex != null) Logger.Log("[CharBoss] 不死：补溢出伤害异常: " + ex);
+                DrainOverflowQueue();                      // 结算完才解锁 / 接着补排队的
             }, System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously);
-            Logger.Log($"[CharBoss] 不死：这一击按「奥斯提只吃到剩 1 血」拆开 ⇒ 奥斯提吃 {allowed}、" +
-                       $"溢出 {overflow} 点改由亡灵契约师承担（她 {owner.CurrentHp} 血；用 Unpowered 结算，" +
-                       "不会被「为你而死」再转走、也不会被倍率放大）");
         }
         catch (Exception e)
         {
             _handingOverflow = 0;
             Logger.Log("[CharBoss] 不死：补溢出失败（按原版丢弃）: " + e.Message);
+        }
+    }
+
+    private static void DrainOverflowQueue()
+    {
+        try
+        {
+            while (true)
+            {
+                if (OverflowQueue.Count == 0) { _handingOverflow = 0; return; }
+                var item = OverflowQueue.Dequeue();
+                if (item.Owner == null || !item.Owner.IsAlive) continue;   // 她已经没了 ⇒ 这一笔作废
+                SendOverflow(item.Owner, item.Amount, item.Dealer, item.CardSource);
+                return;                                                    // 闸门继续占着，等这一笔结完
+            }
+        }
+        catch
+        {
+            _handingOverflow = 0;
         }
     }
 
