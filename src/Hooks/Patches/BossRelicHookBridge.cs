@@ -450,25 +450,27 @@ public static class BossRelicSuppressChandelierPatch
     }
 }
 
-#if STS2_111
+// ★ v0.2.1784：这条补丁以前包在 `#if STS2_111` 里（只有 0.111 编译），主线 0.115 完全没有 ⇒
+/// 灯笼被算了两次。111/113/115 的 `Lantern.AfterSideTurnStart` 签名完全一致，所以三个目标都编译。
 /// <summary>
-/// 压掉原版「灯笼」给**观者那只**影子玩家的 +1（用户 2026-11-16 第 1 条）。
+/// 压掉原版「灯笼」给我们影子玩家的 +1（用户 2026-11-16 第 1 条）。
 ///
 /// 反编译 `Relics.Lantern.AfterSideTurnStart`：
 /// <code>
 /// if (participants.Contains(Owner.Creature) &amp;&amp; Owner.PlayerCombatState.TurnNumber &lt;= 1)
 ///     await PlayerCmd.GainEnergy(1, Owner);
 /// </code>
-/// 它是在**她回合开始之后**才到账的，而剧本计划早在**玩家回合**就排完了（那时只有 2 费）
-/// ⇒ 面板显示「只打打击」、实际她打完打击又用补打通道打出了警惕。
-/// 现在这笔由 `PrepareTurn` 的预算统一给（规划期就能看到 3 费），这里把原版这条压掉以免双份。
+/// 她那份「第 1 回合 +1」由 `PrepareTurn` 的预算统一给（`CharBossMonster.Turn.cs` 里那段 `entry == "LANTERN"`
+/// 就从这里来，规划期就能看到），原版这条再来一次就是**双份**。
 ///
-/// ⚠ 只压**观者**（BossDevotionPower 未安装时不生效）—— 其它 32 只 Boss 的能量账一个字节都不动。
-///
-/// ★★★ v0.2.1283（用户 2026-12-15：「把带刺手甲换成贤者之石，**在贤者之石后面加上灯笼**」）：
-///   **华丽猎也带上灯笼了**。她的能量同样是 `PrepareTurn` 里那张写死的预算（`pcs.Energy` 被直接赋值）
-///   ⇒ 和观者同一个坑：预算里 +1 之后，原版这条钩子还会在她回合开始时再加 1 ⇒ 必须先压掉，
-///   否则第 1 回合会变成 **5 费**（本该 4）。所以判据从「只有观者」扩成「观者 **或** 华丽猎」。
+/// ★★★ v0.2.1784（用户 2026-12-31：「抉择储第一回合选择星位序列后预告 8×12、实际 8×14 = 112」）：
+///   以前这个压制**只对观者 / 华丽猎**生效（旧判据：有 `BossDevotionPower` 或 `GrandFinaleSilentBrain`），
+///   而且在 `#if STS2_111` 里 ⇒ **主线 0.115 那一份根本没有这个补丁**。抉择储带 9 件遗物里就有灯笼
+///   （`ChoiceRegentScript.cs:182`），预算里已经 +1，原版钩子在她回合开始又 +1 ⇒ 第 1 回合真实能量
+///   是 4（预算 3）。所以 3 张 1 费牌打完还剩 1 ⇒ 星位序列 ×3 后 X=7（翻倍 14 段 = 112），
+///   而意图只按预算 3 算 ⇒ X=6（12 段 = 96）。
+///   现在：三个目标都编译这条补丁（111/113/115 的签名一致），且判据放宽成「**凡是我们自己的 Boss**」
+///   —— `Turn.cs` 的预算对每只 Boss 都会数灯笼，所以原版这一笔一律不能再来。
 /// </summary>
 [HarmonyPatch(typeof(Lantern), nameof(Lantern.AfterSideTurnStart))]
 public static class BossRelicSuppressLanternForWatcherPatch
@@ -476,25 +478,11 @@ public static class BossRelicSuppressLanternForWatcherPatch
     [HarmonyPrefix]
     public static bool Prefix(Lantern __instance, ref Task __result)
     {
-        if (!BossRelicHookBridge.IsOwnedByOurBoss(__instance)) return true;
-        bool budgeted = false;
-        try
-        {
-            budgeted = __instance.Owner?.Creature?.GetPower<Powers.BossDevotionPower>() != null;
-            if (!budgeted)
-            {
-                budgeted = CharacterBosses.Core.GrandFinaleSilentScript.IsGrandFinale(
-                    __instance.Owner?.Creature?.Monster as Monsters.CharBossMonster);
-            }
-        }
-        catch { budgeted = false; }
-        if (!budgeted) return true;
-
+        if (!BossRelicHookBridge.IsOurBossRelicPublic(__instance)) return true;
         __result = Task.CompletedTask;   // ⚠ 必须给：目标返回 Task，留 null 会让调用方 await null 崩
         return false;
     }
 }
-#endif
 
 /// <summary>压掉原版的「佩尔之泪」——由 <see cref="BossHookBridge.PaelsTearsBonus"/> 在
 /// `PrepareTurn` 里按卡面加进本回合预算。

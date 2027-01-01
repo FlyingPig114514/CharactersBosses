@@ -1440,6 +1440,10 @@ public abstract partial class CharBossMonster : MonsterModel
             else await turnStartTask;
         }
         Logger.Log("[CharBoss] 步骤：回合开始钩子完成");
+        // ★ v0.2.1784：回合开始钩子跑完之后她的真实能量（灯笼 / 吊灯这类遗物钩子会再加一次 ——
+        //   与 `PrepareTurn` 预算对比就能看出"是不是被算了两次"）。
+        try { Logger.Log($"[CharBoss] 回合开始后真实能量={Shadow?.PlayerCombatState?.Energy} 星={Shadow?.PlayerCombatState?.Stars}"); }
+        catch { /* 只是探针 */ }
 
         // 「情感芯片」（EmotionChip）：她上一回合掉过血 ⇒ 本回合开始触发所有充能球的被动
         // （原版那条按「上一个玩家回合」判历史，对影子玩家从不成立，所以自己记账，见 Core/EmotionChipPlays）。
@@ -3422,10 +3426,12 @@ public abstract partial class CharBossMonster : MonsterModel
         //   从抽牌堆/弃牌堆被自动打出的牌全都不花她的能量 ⇒ 不扣能量、也不往战斗历史里记
         //   `EnergySpentEntry`（骨妹的「预借时间」正是读这条历史，之前把轰击也算进去了）。
         bool autoPlayedFromPile = false;
+        string pileName = "?";
         try
         {
             var pileObj = play.Card?.Pile;
             var pileType = pileObj?.Type ?? MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand;
+            pileName = pileObj == null ? "null" : pileType.ToString();
             // ★★★ v0.2.1782（用户 2026-12-31：「抉择储第一回合选择天际钻头显示 8×12、实际 8×16…
             //   那三张牌都确实是 1 费」）：日志实证 `done CHILD_OF_THE_STARS / VENERATE` 打完
             //   `energy=` 还是 3（**这 1 费没扣**），只有 `ROYALTIES` 从 3 掉到 2 ⇒ 出牌时这两张被当成
@@ -3450,6 +3456,17 @@ public abstract partial class CharBossMonster : MonsterModel
             if (Core.BossScriptPlanner.IsXCost(play.Card)) spendEnergy = Math.Max(spendEnergy, Math.Max(0, pcs.Energy));
         }
         catch { /* 读不到就按规划值扣 */ }
+        // ★ v0.2.1784：一行「能量结算」探针 —— 段数/余费对不上时（用户 2026-12-31 的抉择储天际钻头）
+        //   必须能一眼看出是「哪张牌没扣费」还是「回合开始能量本来就多 1 点」。
+        if (true)
+        {
+            try
+            {
+                Logger.Log($"[CharBoss] 能量结算 {play.Card.Id.Entry}：牌堆={pileName} 剧本费={play.Cost} " +
+                           $"实扣={spendEnergy} 免扣(消耗堆)={fromExhaust} 扣前={pcs.Energy}");
+            }
+            catch { /* 只是探针 */ }
+        }
         if (!fromExhaust && spendEnergy > 0)
         {
             pcs.LoseEnergy(spendEnergy);

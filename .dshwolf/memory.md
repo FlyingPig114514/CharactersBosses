@@ -14577,3 +14577,11 @@ Chronological action log.
 | 2027-01-01 18:14 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
 | 2027-01-01 18:14 | edit | `src/Hooks/Monsters/CharBossMonster.Turn.cs` | ok | 0 |
 | 2027-01-01 18:14 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2027-01-01 18:19 | edit | `src/Hooks/Patches/BossRelicHookBridge.cs` | ok | 0 |
+| 2027-01-01 18:19 | edit | `src/Hooks/Patches/BossRelicHookBridge.cs` | ok | 0 |
+| 2027-01-01 18:20 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2027-01-01 18:20 | edit | `src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
+| 2027-01-01 18:20 | edit | `src/Hooks/Core/BossScriptPlanner.cs` | ok | 0 |
+| 2027-01-01 18:20 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
+| 2027-01-01 18:20 | edit | `src/Hooks/Patches/BossRelicHookBridge.cs` | ok | 0 |
+| 2027-01-01 18:21 | write | `.tmp/write-regent-sec8.py` | ok | 0 |

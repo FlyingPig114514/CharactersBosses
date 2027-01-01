@@ -70,12 +70,13 @@ public static class BossScriptPlanner
         //     [14:45:21] 回合中又拿到资源 → 按剧本补打： [SEVERANCE,DEFEND_NECROBINDER]（余费 3）   ← 3 是**没扣过**的总能量
         //   修法：补打时把「本回合已经花掉的能量」从预算里扣掉（`spentThisTurn`，由
         //   `CharBossMonster.ScriptEnergySpent` 逐张累加）。真正中途到账的能量照样算得进来。
-        // ★★★ v0.2.1783（用户 2026-12-31：「抉择储第一回合选星位序列，预告 8×12 实际 8×14」）：
-        //   `PlayOne` 末尾那句 `pcs.LoseEnergy` 是**真扣**，`pcs.Energy` 里已经不含这笔了
-        //   ⇒ 再减一遍 `spentThisTurn` 就是**双重扣费**（`docs`/`Turn.cs:372` 那条 v0.2.1729 早就
-        //   为「结转能量」修过一模一样的错）。实测：3 张 1 费牌打完 `pcs.Energy` 还有 1（灯笼 +1 那个），
-        //   记账也是 3 ⇒ 算出来 0，于是星位序列 +6 只算到 6（12 段），实际 X=7（14 段）。
-        //   现在只减「记了账但没真扣掉」的那部分（`paidThisTurn` = `ScriptEnergyPaid`）。
+        // ★★★ v0.2.1783：`PlayOne` 末尾那句 `pcs.LoseEnergy` 是**真扣**，`pcs.Energy` 里已经不含这笔了
+        //   ⇒ 再减一遍 `spentThisTurn` 就是**双重扣费**（`CharBossMonster.Turn.cs` 里 v0.2.1729
+        //   为「结转能量」修过一模一样的错）。现在只减「记了账但没真扣掉」的那部分
+        //   （`paidThisTurn` = `ScriptEnergyPaid`）。
+        //   ⚠ 2026-12-31 更正：这一条**不是**「抉择储第一回合天际钻头段数不符」的根因 ——
+        //   真正的根因是灯笼被算了两次（见 `BossRelicSuppressLanternForWatcherPatch` 的 v0.2.1784 注释）；
+        //   本行是顺带修掉的口径不一致。
         int energy = Math.Max(0, pcs.Energy
             - Math.Max(0, Math.Max(0, spentThisTurn) - Math.Max(0, paidThisTurn)));
         // ★ 2026-11-14（用户「塔罗愚」）：「第九回合的费用应该够打虚空形态吧，有 2 张皇帝，
