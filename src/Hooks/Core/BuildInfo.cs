@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1784 / 2026-12-31：修灯笼被算两次（用户 2026-12-31：抉择储第 1 回合「预告 8×12、实际 8×14=112」）—— `PrepareTurn` 预算里已经按 LANTERN +1，而原版 `Lantern.AfterSideTurnStart` 的压制只对观者/华丽猎生效、且包在 `#if STS2_111` 里（主线 0.115 没有）⇒ 灯笼第二次 +1；现在三个目标都编译这条压制，判据放宽成「凡是我们自己的 Boss」。另加两行只读探针：`能量结算 <牌>：牌堆/剧本费/实扣/免扣/扣前`、`回合开始后真实能量=`";
+    public const string Tag = "v0.2.1785 / 2026-12-31：修 X 费牌段数预览高估（用户 2026-12-31：抉择储第 13 回合天际钻头看着 8×2、实际 8×1）—— `BladesGrowth` 算 X 费牌的 X 时把 `pcs.Energy`（整回合预算，还没减去排在它前面那张 1 费崇拜）当成出手那一刻的余费；现在改成「计划成本 + 预算之外多到账的能量」（新增 `CharBossMonster.TurnStartEnergyBudget`，`PrepareTurn` 写 `pcs.Energy` 的那一刻记账）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

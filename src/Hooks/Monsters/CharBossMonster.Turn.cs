@@ -655,6 +655,7 @@ public abstract partial class CharBossMonster
                 Logger.Log("[CharBoss] 存费闸门判定失败（按清零处理）: " + e.Message);
             }
             pcs.Energy = carry + Math.Max(0, energy) + plasma + charged + delayed;
+            TurnStartEnergyBudget = pcs.Energy;   // ★ v0.2.1785：X 费牌预览要用（见字段注释）
             if (carry > 0)
             {
                 Logger.Log($"[CharBoss] 能量保留（冰淇淋/同类遗物）：上回合剩 {carry} 点 ⇒ " +

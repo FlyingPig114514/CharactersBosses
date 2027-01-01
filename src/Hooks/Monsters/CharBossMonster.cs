@@ -2203,6 +2203,19 @@ public abstract partial class CharBossMonster : MonsterModel
     internal int ScriptEnergyPaid;
 
     /// <summary>
+    /// **本回合 `PrepareTurn` 写进 `pcs.Energy` 的那份预算**（v0.2.1785）。
+    ///
+    /// 用来算「她这一回合中途额外拿到的能量」= `pcs.Energy − 本字段`。
+    /// 起因（用户 2026-12-31：「第 13 回合天际钻头预览 2 段、实际 1 段」）：`BladesGrowth.RecomputeAll`
+    /// 在**玩家回合**（`planTime`）里把 X 费牌的段数算成 `max(计划成本, 当前真实能量)`，
+    /// 而此时的 `pcs.Energy` 是**整回合预算**（还没减去排在它前面那几张牌的费用）
+    /// ⇒ 第 13 回合预算 2、崇拜要花 1、钻头实际只剩 1（1 段），预览却按 2 算成 2 段。
+    /// 现在规划期改成 `计划成本 + max(0, 真实能量 − 预算)`：中间真的多到账的能量照样算得进来，
+    /// 但「本该由前面那些牌花掉的」不再被当成钻头的 X。
+    /// </summary>
+    internal int TurnStartEnergyBudget;
+
+    /// <summary>
     /// **把「翻侧计数」的减号交给 <paramref name="playTask"/> 的完成时刻**（v0.2.1190）。
     ///
     /// 起因：`PlayOne` 里那 5 秒兜底 `Task.WhenAny(playTask, Task.Delay(5000))` 用的是**墙钟** ——

@@ -475,9 +475,24 @@ public static class BladesGrowth
                         //   原来这会儿只认**规划期算死的 `play.Cost`** ⇒ 玩家回合中途她多拿到的能量
                         //   （预借时间 / 鬼火 …）不会让预览里的段数变大。
                         //   现在规划期取「计划成本」与「当前真实能量」的**较大者** ⇒ 中途加能量，段数当场跟着涨。
-                        int energyNow = planTime
-                            ? Math.Max(Math.Max(0, play.Cost), Math.Max(0, liveEnergy))
-                            : Math.Max(0, liveEnergy);
+                        int energyNow;
+                        // ★★★ v0.2.1785（用户 2026-12-31：「第 13 回合天际钻头预览 2 段、实际 1 段
+                        //   （只剩 1 费且 1<4）」）：`liveEnergy` 是**整回合预算**（这里 2），
+                        //   还没减去排在它前面那张 1 费牌（崇拜）⇒ 拿它当 X 就把 1 段算成 2 段。
+                        //   现在用「计划成本 + 预算之外多到账的能量」：中途真到账的能量照样算得进来，
+                        //   但「本该由前面那些牌花掉的」不再被当成这张 X 费牌的 X。
+                        //   `TurnStartEnergyBudget` 没写过（=0）的老路径退回旧口径，行为不变。
+                        int budget = Math.Max(0, boss.TurnStartEnergyBudget);
+                        if (budget > 0)
+                        {
+                            energyNow = Math.Max(0, play.Cost) + Math.Max(0, liveEnergy - budget);
+                        }
+                        else
+                        {
+                            energyNow = planTime
+                                ? Math.Max(Math.Max(0, play.Cost), Math.Max(0, liveEnergy))
+                                : Math.Max(0, liveEnergy);
+                        }
                         xHits = Math.Max(0, energyNow - 1);
                     }
                     else

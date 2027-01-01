@@ -246,3 +246,24 @@ T2 大爆炸/辉光/收集光辉 各 +1 ⇒ 3 … T5 累积到 7，付 6 ⇒ 1
 4. v0.2.1784 同时加了两行只读探针（下次余费对不上能一眼定位）：
    `能量结算 <牌>：牌堆=… 剧本费=… 实扣=… 免扣(消耗堆)=… 扣前=…`、
    `回合开始后真实能量=… 星=…`。
+
+## 9. X 费牌段数预览高估（用户 2026-12-31，v0.2.1785）
+
+现象：**第 13 回合**天际钻头预览 8×2，实际只打 1 段（该回合预算 2 费，崇拜先花 1 费，钻头出手时只剩 1，且 1<4 不翻倍）。
+
+日志实证（v0.2.1784，18:23:44 那次规划）：
+`
+存费闸门：… ⇒ 结转 0 点 → 本回合 2 点
+剧本第 13 回合: 打 [VENERATE,STARDUST,HEAVENLY_DRILL] 跳过 [DEFEND_REGENT(费/星不够 费 1>0)] 余费=0
+天际钻头：X=2 ⇒ 意图段数 1 → 2          ← 规划器算的 cost=1 是对的
+…
+PLAY HEAVENLY_DRILL (cost 1) … 能量结算 HEAVENLY_DRILL：剧本费=1 实扣=1 扣前=1   ← 实际 X=1
+`
+根因在 BladesGrowth.RecomputeAll 的 X 费牌分支：它把 X 取成 max(计划成本, pcs.Energy)，
+而 pcs.Energy 是**整回合预算**（2），还没减去排在前面那张 1 费崇拜 ⇒ 1 段被画成 2 段。
+（IntentGraphCompat 的图能量账一直是对的：HEAVENLY_DRILL(费1→余0 X=1)。）
+
+修法：PrepareTurn 写 pcs.Energy 时记一份 CharBossMonster.TurnStartEnergyBudget；
+BladesGrowth 改成 X = 计划成本 + max(0, 当前真实能量 − 本回合预算) ——
+中途真到账的能量（预借时间 / 鬼火）照样算得进来，但「本该由前面那些牌花掉的」不再算成这张牌的 X。
+TurnStartEnergyBudget 为 0 的老路径退回旧口径。
