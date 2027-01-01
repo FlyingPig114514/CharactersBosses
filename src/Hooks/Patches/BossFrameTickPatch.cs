@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -819,6 +819,33 @@ public static class BossFrameTick
     private static long _segMark;
     private static int _segLogs;
 
+    /// <summary>
+    /// ★ v0.2.1788（手机玩家 2026-12-31「卡成PPT」）：4Hz 慢车道内部的**子段计时**。
+    /// 那份日志里每一帧慢帧拆解都是 `慢车道 ≈330ms`（`avg=122.778ms max=1688.074ms`），
+    /// 但「慢车道」这一整段里塞了十来件事（薄荷/随机预测/收卡面/形态朝向/补球主/写意图/锁均衡/说明框…）
+    /// ⇒ 光知道是慢车道没用。这里给每一件事各记一个毫秒数，只有 ≥0.5ms 才出现在拆解行里（`慢-xxx 12.3`）。
+    /// </summary>
+    private static readonly System.Collections.Generic.List<string> _slowParts = new();
+    private static long _slowMark;
+
+    private static void SlowStart()
+    {
+        try { _slowMark = (long)Time.GetTicksUsec(); } catch { _slowMark = 0; }
+    }
+
+    /// <summary>记下「上一件慢车道活儿」的耗时并重新起表。</summary>
+    private static void SlowStep(string name)
+    {
+        try
+        {
+            long t = (long)Time.GetTicksUsec();
+            double ms = _slowMark > 0 ? (t - _slowMark) / 1000.0 : 0.0;
+            _slowMark = t;
+            if (ms >= 0.5) _slowParts.Add(name + ms.ToString("0.0"));
+        }
+        catch { /* 纯诊断 */ }
+    }
+
     /// <summary>切一段：把「上一段到此」的耗时累加进第 i 段。</summary>
     private static void Seg(int i)
     {
@@ -845,6 +872,12 @@ public static class BossFrameTick
             {
                 if (_segMs[i] < 0.05) continue;
                 sb.Append(' ').Append(SegNames[i]).Append(_segMs[i].ToString("0.0"));
+            }
+            // ★ v0.2.1788：慢车道里逐件事的毫秒数（见 _slowParts 的注释）。
+            if (_slowParts.Count > 0)
+            {
+                sb.Append(" | 慢-");
+                sb.Append(string.Join(" 慢-", _slowParts));
             }
             Logger.Log(sb.ToString());
         }
@@ -874,7 +907,7 @@ public static class BossFrameTick
             ulong _tickStartUsec = Time.GetTicksUsec();   // 本帧预算基准（2026-11-20）
 
             // 慢帧分段计时的起点（v0.2.835）
-            try { System.Array.Clear(_segMs, 0, _segMs.Length); _segMark = (long)now; } catch { /* 忽略 */ }
+            try { System.Array.Clear(_segMs, 0, _segMs.Length); _segMark = (long)now; _slowParts.Clear(); } catch { /* 忽略 */ }
 
             // ①⓪⓪ 出牌队列卡死看门狗（用户 2026-10-30：「杀个小怪怎么卡死了」，日志停在死亡那一行、
             //   之后连帧回调都没有 ⇒ 主线程卡住）。我们不猜原因，只在有卡面滞留在
@@ -1307,6 +1340,7 @@ public static class BossFrameTick
             // ───────────────── 4Hz 慢车道（纯显示纠正 + 重活） ─────────────────
             if (now - _lastSlowUsec < (SixBossFight() ? SlowIntervalUsec6 : SlowIntervalUsec)) return;
             _lastSlowUsec = now;
+            SlowStart();   // ★ v0.2.1788：慢车道子段计时起点
 
             // ★ v0.2.410（用户 2026-11-05：「充能球被动还是没有被薄荷尖塔识别」）：
             //   薄荷尖塔（MintySpire2）**比我们晚加载** ⇒ `BuildInfo.LogOnce` 那一刻它的类型还不在
@@ -1314,15 +1348,19 @@ public static class BossFrameTick
             //   之后永远没有「已给她补上」那一行）。这里放到 4Hz 慢车道里持续重试
             //   （`TryInstall` 内部只在「程序集数量变了」时才真的扫类型，装好之后立刻早退，开销可忽略）。
             try { Core.MintySpireDamagePreviewCompat.TryInstall(); } catch { /* 忽略 */ }
+            SlowStep("薄荷");
             // ★ v0.2.1246（用户 2026-12-14）：「随机数预测」（RandomForeseer）的伤害预览兼容 ——
             //   同一个理由（它可能比我们晚加载），同一个 4Hz 慢车道重试；装好后立刻早退，开销可忽略。
             try { RandomForeseerDamagePreviewCompat.TryInstall(); } catch { /* 忽略 */ }
+            SlowStep("随机预测");
             // ★ v0.2.1267（用户 2026-12-15）：「AI 顾问（SpireAdvisor）词表别名」——同一个理由
             //   （它可能比我们晚加载），同一个 4Hz 慢车道重试；装好后立刻早退，开销可忽略。
             try { SpireAdvisorVocabAliasPatch.TryInstall(); } catch { /* 忽略 */ }
+            SlowStep("顾问词表");
             // ★ v0.2.1272（用户 2026-12-15）：「AI 顾问不要把敌方奥斯提当可选目标」—— 同一个理由（它可能晚加载），
             //   同一个 4Hz 慢车道重试；装好后立刻早退，开销可忽略。
             try { SpireAdvisorUnselectablePetPatch.TryInstall(); } catch { /* 忽略 */ }
+            SlowStep("顾问宠物");
 #if STS2_111
             // 「许愿」固定选「永生不死」：观者模组可能比我们晚加载 ⇒ 放慢车道里重试（幂等）
             try { Core.WatcherRuntimePatches.TryInstall(); } catch { /* 忽略 */ }
@@ -1370,12 +1408,15 @@ public static class BossFrameTick
             //   仆从是战斗中陆续召出来的，`PositionEnemies` 只在进战斗/重排时跑一次 ⇒
             //   后召出来的那只没被摆过，就和前一只重叠。这里放慢车道兜一次（纯坐标，不改状态）。
             try { BossEnemySpreadPatch.PlaceMinions(); } catch { /* 忽略 */ }
+            SlowStep("随从摆位");
             // ★★★ v0.2.1658（用户 2026-12-26：「储君的轰击怎么会打自己的瓦皮」）：**斗蛐蛐里把被对面
             //   「收编」走的我方宠物搬回主人那一边**（幂等、只在对局里动手，见 Core.CricketDuelCompat）。
             try { Core.CricketDuelCompat.EnsurePetsOnOwnerSide(); } catch { /* 忽略 */ }
+            SlowStep("蛐蛐宠物");
 // ★ v0.2.1673（用户 2026-12-26：「能不能让火箭和碾碎爪夹击彩虹机？」）：竞技场里帝皇蟹的
 //   两只钳子要真的夹击对面 —— 把「被夹击」(`SurroundedPower`) 贴给异阵营（幂等、只在竞技场动手）。
 try { ArenaKaiserCrabSurround.EnsureAll(); } catch { /* 忽略 */ }
+            SlowStep("蟹夹击");
 
             // ★ v0.2.412：开信刀的「真实技能牌计数」诊断（值变了才打一行）——
             //   用户说「全息影像不应该标注打 5」，这一行能直接告诉我们她遗物里的计数器到底走到几。
@@ -1386,11 +1427,13 @@ try { ArenaKaiserCrabSurround.EnsureAll(); } catch { /* 忽略 */ }
 
             // 2b. 多 Boss 同场：把坐标各记一次（只记录，不改行为；内部有 HashSet，只记一次）
             LogBossPositionsOnce(everyBoss);
+            SlowStep("位置记录");
 
             // 原版「出牌队列」会把**怪物打出**的牌当成「远程玩家出牌」挂成一张卡面，而且没人收走
             // ⇒ 一张大卡永久吊在屏幕中上方（用户 2026-10-29：「奇巧猎的打击停在了空中」）。
             // 这里在慢车道兜一次（出牌那一刻还会立刻扫一遍，见 CharBossMonster.PlayOne）。
             try { StrayBossCardQueuePatch.Reap(); } catch { /* 单次失败不影响其它 */ }
+            SlowStep("收残留卡面");
 
             // 形态特效（群蛇/恶魔/回响/死神/虚空…）：她立绘是靠翻 Body 镜像的，而形态特效挂在独立的 FormVfxHolder 上
             // ⇒ 不继承镜像（默认朝右、背对玩家）。这里 4Hz 兜一次，重建/重置后也能翻回来。
@@ -1398,6 +1441,7 @@ try { ArenaKaiserCrabSurround.EnsureAll(); } catch { /* 忽略 */ }
             {
                 try { FormVfxFacingPatch.EnsureFacing(each); } catch { /* 单只失败不影响其它 */ }
             }
+            SlowStep("形态朝向");
 
             // ★★ v0.2.898：**给她的充能球补回主人**（`OrbModel.Owner` 为空时 `EvokeVal`/原版 `Evoke`
             //   会在 `Owner.Creature` 上空引用；玩家 2026-11-22 的崩溃日志里这条 canary 出现了 63 次）。
@@ -1406,6 +1450,7 @@ try { ArenaKaiserCrabSurround.EnsureAll(); } catch { /* 忽略 */ }
             {
                 try { Core.OrbOwnerRepair.Sweep(each); } catch { /* 单只失败不影响其它 */ }
             }
+            SlowStep("补球主");
 
             // 「这一手算不算攻击」对第三方永远可见（用户 2026-10-26：眼部攻击上不了虚弱、别的 mod 同类牌也出问题）。
             // 反编译：`GoForTheEyes` 问的是 `Target.Monster.IntendsToAttack`
@@ -1417,14 +1462,17 @@ try { ArenaKaiserCrabSurround.EnsureAll(); } catch { /* 忽略 */ }
             {
                 try { each.PublishVanillaIntents(); } catch { /* 单只失败不影响其它 */ }
             }
+            SlowStep("写意图");
 
             // 多人「跟踪锁定」的均衡分配：**不需要每帧**（锁定关系只在开战与死亡时变），
             // 挪到慢车道省掉每帧那两次小 List 分配。
             try { CharacterBosses.Core.BossLockOn.Rebalance(everyBoss); } catch { /* 忽略 */ }
+            SlowStep("锁均衡");
 
             // 2c. 多 Boss：位置错开改由 `PositionEnemies` 的 postfix 处理（见文件末尾 BossEnemySpreadPatch），
             //     每帧硬写会被原版布局拉回去；每只各自挂特殊效果框的逻辑保留（多人时全部不挂）。
             EnsureSpecialUiForAll(everyBoss);
+            SlowStep("说明框");
 
             Seg(6);   // 4Hz 慢车道段结束
 

@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1787 / 2026-12-31：修「养手骨（亡灵·不死）」联机不同步（玩家反馈 + 两份 RitsuLib divergence 报告）—— `BossOstyUndyingPower` 的不死溢出改成只认 0.115 的 `DamagePreviewTiming.None`（不再依赖本地调用栈启发式 `RealDamageGate.Inside`：房主 depth>0 补了溢出、客人 depth==0 不补）；并且**奥斯提只剩 1 血时不再从钩子里补溢出**（那一击本来就由「改派给亡灵契约师本人」那条路承担，以前会同一击吃两遍）";
+    public const string Tag = "v0.2.1788 / 2026-12-31：手机端「卡成 PPT」定位探针 —— 慢帧拆解行里加「慢车道子段」（`| 慢-薄荷 慢-随从摆位 慢-收残留卡面 慢-写意图 …`）：玩家（哲哲）日志里每一帧 `慢帧拆解 ≈330ms = … 慢车道 330`、`avg=122.778ms max=1688ms`，但慢车道里塞了十几件事，下一份日志就能直接看出是哪一件";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
