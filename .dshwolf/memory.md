@@ -14634,3 +14634,5 @@ Chronological action log.
 | 2027-01-01 23:22 | edit | `src/Hooks/Core/BossConfig.cs` | ok | 0 |
 | 2027-01-01 23:22 | edit | `src/Hooks/Core/BuildInfo.cs` | ok | 0 |
 | 2027-01-01 23:22 | write | `.tmp/commit-msg-1792.txt` | ok | 0 |
+| 2027-01-01 23:36 | write | `workshop/changenote.txt` | ok | 0 |
+| 2027-01-01 23:40 | write | `.tmp/update-publish-doc.py` | ok | 0 |
