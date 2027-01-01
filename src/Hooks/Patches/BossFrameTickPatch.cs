@@ -828,6 +828,27 @@ public static class BossFrameTick
     private static readonly System.Collections.Generic.List<string> _slowParts = new();
     private static long _slowMark;
 
+    /// <summary>
+    /// ★★★ v0.2.1791（手机玩家 2026-12-31「还是 PPT，而且退出战斗后依旧保持 PPT」）：
+    /// 慢车道里那 8 件观者/崩坠/斗蛐蛐的「安装重试」改成 **2 秒一次**。
+    ///
+    /// 手机日志实证（v0.2.1790，一层「故障 1 号」带 3 只双尾鼠，场上一个仆从都没有）：
+    /// <code>
+    /// 慢帧拆解 372.1ms = … 慢车道343.1 … | 慢-随机预测1.1 慢-顾问词表0.8 慢-顾问宠物0.7 **慢-随从摆位339.8**
+    /// </code>
+    /// —— 那段 `随从摆位` 的名字是**错怪**了：`#if STS2_111` 这一整块（观者运行期补丁 / Ω 机制 /
+    /// 斗蛐蛐 / 崩坠藏品 / 神格特效 / 角色类型刷新）正好夹在「顾问宠物」与「随从摆位」两个计时点之间，
+    /// 而 **115 目标同时定义了 `STS2_111`**（见 csproj）⇒ 手机上这块真的在跑。
+    /// 其中 `WatcherRuntimePatches.TryInstall` / `WatcherOmegaMechanics.TryInstall` 都是
+    /// 「**全部** Install 都成功才 `_tried = true`」⇒ 只要有一条永远装不上（版本对不上之类），
+    /// 它就每 0.25 秒把整套反射 + Harmony 尝试重跑一遍（手机上 ~345ms/次 ⇒ 4Hz 掉帧 = PPT）。
+    /// 这些都是「重试到装上为止」的幂等活儿 ⇒ 2 秒一次完全够（而且装上后本来就会立刻早退）。
+    /// </summary>
+    private static ulong _lastWatcherRetryUsec;
+    private static ulong _watcherRetryIntervalUsec = 2_000_000;      // 2 秒；实测很贵就自动退到 10 秒
+    private const ulong WatcherRetrySlowIntervalUsec = 10_000_000;
+    private static int _watcherBackoffLogs;
+
     private static void SlowStart()
     {
         try { _slowMark = (long)Time.GetTicksUsec(); } catch { _slowMark = 0; }
@@ -1362,47 +1383,69 @@ public static class BossFrameTick
             try { SpireAdvisorUnselectablePetPatch.TryInstall(); } catch { /* 忽略 */ }
             SlowStep("顾问宠物");
 #if STS2_111
-            // 「许愿」固定选「永生不死」：观者模组可能比我们晚加载 ⇒ 放慢车道里重试（幂等）
-            try { Core.WatcherRuntimePatches.TryInstall(); } catch { /* 忽略 */ }
-        // ★ v0.2.936：神格特效的兜底清理（生物死了 / 离场时把眼睛与紫雾收掉）
-        try { Core.WatcherDivinityVfx.StopIfDead(); } catch { /* 忽略 */ }
-        // ★ v0.2.927：收藏家（崩坠）兼容的安装也放慢车道重试（它自己 2 秒限流、没装崩坠就不锁死）
-        try { Core.DownfallCollectibleCompat.TryInstall(); } catch { /* 忽略 */ }
-            // Ω观的三处接管（欧米伽隔回合触发 / 点穴可被格挡 / 不惧妖邪进平静）：同样幂等、同样要重试
-            try { Core.WatcherOmegaMechanics.TryInstall(); } catch { /* 忽略 */ }
-            // ★★ v0.2.1653（用户 2026-12-26：「你试着进行一下适配」）：**斗蛐蛐（CricketFight）**——
-            //   把我们钉死了设计的档位 Boss 登记进它的选怪列表（幂等；没装它 / 已登记就立刻早退）。
-            //   放慢车道的理由同上：它可能比我们晚加载。
-            try { Core.CricketDuelCompat.TryInstall(); } catch { /* 忽略 */ }
-            // ★ v0.2.1690（用户 2026-12-26：「储君被击晕了一下，然后魂缚锁链消失了」）：斗蛐蛐的
-            //   `QueenBindingPatch.OnAttackAsync` 会在我们 Boss 出手后扣锁链层数、末层 Stun + `PowerCmd.Remove`
-            //   ⇒ 锁链整个消失（锁/不锁表跟着失效）。装上就把那条前掉（幂等；没装斗蛐蛐就不做）。
-            try { CricketSoulboundKeepChainsPatch.InstallIfNeeded(); } catch { /* 忽略 */ }
-            // ★ v0.2.1697：自查一次「藏品标记名有没有进网络的 SavedProperty 表」（进不去就宁可不写标记，
-            //   否则联机校验和会抛异常 —— 用户截图那次「思维抽取打出后卡在手牌里」就是它）。
-            try { CollectibleCopyMarker.LogNetIdCheck(); } catch { /* 忽略 */ }
-            // ★ v0.2.686（用户实测：「怎么tm是愚者，这是观者boss」）：
-            //   `BossDefs.Watcher.CharacterType` 是**愚者占位**，靠 `RefreshWatcherCharacterType()` 在运行期换成
-            //   真正的观者角色；而那个函数只在 `BossDefValidator` 里**跑一次** —— 那一跑常常**早于**观者 mod
-            //   的程序集加载（`WatcherModPresence` 那时返回 null）⇒ 占位符原地保留、之后永不重试，
-            //   于是立绘走 `res://scenes/creature_visuals/fool.tscn`（日志里那行
-            //   `WATCHER_DIVINITY 立绘用角色模型的 VisualsPath：…/fool.tscn（⚠ 与缺省路径不同）` 就是它）。
-            //   两个函数都是幂等且「只在值真的变了时打日志」⇒ 放慢车道里一直重试到解析成功为止。
-            try
+            // ★★★ v0.2.1791（手机「卡成PPT」根因）：整块加 2 秒闸门，并给每一件各自一个计时点，
+            //   下次日志里 `慢-观者补丁 / 慢-Ω机制 / 慢-观者角色 …` 会直接点名是哪一件。
+            if (now - _lastWatcherRetryUsec >= _watcherRetryIntervalUsec)
             {
-                if (Core.BossDefs.Watcher.CharacterType == Core.BossDefs.PlaceholderCharacterType)
+                _lastWatcherRetryUsec = now;
+                long watcherBlockStartUsec = (long)Time.GetTicksUsec();
+                // 「许愿」固定选「永生不死」：观者模组可能比我们晚加载 ⇒ 放慢车道里重试（幂等）
+                try { Core.WatcherRuntimePatches.TryInstall(); } catch { /* 忽略 */ }
+                SlowStep("观者补丁");
+                // ★ v0.2.936：神格特效的兜底清理（生物死了 / 离场时把眼睛与紫雾收掉）
+                try { Core.WatcherDivinityVfx.StopIfDead(); } catch { /* 忽略 */ }
+                SlowStep("神格特效");
+                // ★ v0.2.927：收藏家（崩坠）兼容的安装也放慢车道重试（它自己 2 秒限流、没装崩坠就不锁死）
+                try { Core.DownfallCollectibleCompat.TryInstall(); } catch { /* 忽略 */ }
+                SlowStep("崩坠藏品");
+                // Ω观的三处接管（欧米伽隔回合触发 / 点穴可被格挡 / 不惧妖邪进平静）：同样幂等、同样要重试
+                try { Core.WatcherOmegaMechanics.TryInstall(); } catch { /* 忽略 */ }
+                SlowStep("Ω机制");
+                // ★★ v0.2.1653（用户 2026-12-26：「你试着进行一下适配」）：**斗蛐蛐（CricketFight）**——
+                //   把我们钉死了设计的档位 Boss 登记进它的选怪列表（幂等；没装它 / 已登记就立刻早退）。
+                try { Core.CricketDuelCompat.TryInstall(); } catch { /* 忽略 */ }
+                // ★ v0.2.1690（用户 2026-12-26：「储君被击晕了一下，然后魂缚锁链消失了」）：斗蛐蛐的
+                //   `QueenBindingPatch.OnAttackAsync` 会在我们 Boss 出手后扣锁链层数、末层 Stun + `PowerCmd.Remove`
+                //   ⇒ 锁链整个消失（锁/不锁表跟着失效）。装上就把那条前掉（幂等；没装斗蛐蛐就不做）。
+                try { CricketSoulboundKeepChainsPatch.InstallIfNeeded(); } catch { /* 忽略 */ }
+                // ★ v0.2.1697：自查一次「藏品标记名有没有进网络的 SavedProperty 表」（进不去就宁可不写标记，
+                //   否则联机校验和会抛异常 —— 用户截图那次「思维抽取打出后卡在手牌里」就是它）。
+                try { CollectibleCopyMarker.LogNetIdCheck(); } catch { /* 忽略 */ }
+                SlowStep("斗蛐蛐");
+                // ★ v0.2.686（用户实测：「怎么tm是愚者，这是观者boss」）：
+                //   `BossDefs.Watcher.CharacterType` 是**愚者占位**，靠 `RefreshWatcherCharacterType()` 在运行期换成
+                //   真正的观者角色；只在 `BossDefValidator` 里跑一次，而那一跑常常**早于**观者 mod 的程序集加载
+                //   ⇒ 占位符原地保留、之后永不重试（立绘走 creature_visuals/fool.tscn）。
+                //   两个函数都是幂等且「只在值真的变了时打日志」⇒ 慢车道里一直重试到解析成功为止。
+                try
                 {
-                    Core.BossDefs.RefreshWatcherCharacterType();
+                    if (Core.BossDefs.Watcher.CharacterType == Core.BossDefs.PlaceholderCharacterType)
+                    {
+                        Core.BossDefs.RefreshWatcherCharacterType();
+                    }
+                    // ★ v0.2.1396：**进阶 9 的手摇鼓**要单独重试（角色类型先被别处解析掉时上面那个 if 不进）
+                    Core.BossDefs.RefreshWatcherExtras();
                 }
-                // ★ v0.2.1396：**进阶 9 的手摇鼓**要单独重试（不再挂在上面那个 if 里面）——
-                //   实机日志（10:53:25）实证：`BossDefValidator` 那一跑**早于观者模组加载**
-                //   （`观者引用层：暂未发现观者模组`），而 16 秒后 `使用 3747526116（Boninall）` 才解析出来。
-                //   以前只有「角色类型还是占位」那条分支会重试；一旦角色类型先被别处解析掉，
-                //   手摇鼓那一行就**永远不会被加进 `AscensionRelicsByAct`** ⇒ 进阶 9 白白少一件遗物。
-                //   这里无条件重试（它自己幂等、只在真的加上那一行时打一条日志，不刷屏）。
-                Core.BossDefs.RefreshWatcherExtras();
+                catch { /* 忽略 */ }
+                SlowStep("观者角色");
+
+                // ★ v0.2.1791：这一整块要是仍然很贵（手机上实测 ~345ms），就把重试间隔自动退到 10 秒，
+                //   免得「一条永远装不上的补丁」每 2 秒卡一次。日志只打前 3 次。
+                try
+                {
+                    long cost = (long)Time.GetTicksUsec() - watcherBlockStartUsec;
+                    if (cost > 50_000 && _watcherRetryIntervalUsec < WatcherRetrySlowIntervalUsec)
+                    {
+                        _watcherRetryIntervalUsec = WatcherRetrySlowIntervalUsec;
+                        if (_watcherBackoffLogs++ < 3)
+                        {
+                            Logger.Log($"[CharBoss] 观者/兼容安装重试这一块要 {cost / 1000.0:0.0}ms ⇒ " +
+                                       "重试间隔从 2 秒退到 10 秒（这些本来就是重试到装上为止的幂等活儿）");
+                        }
+                    }
+                }
+                catch { /* 纯优化 */ }
             }
-            catch { /* 忽略 */ }
 #endif
             // ★ 2026-11-05（用户：「召唤的 2 个仆从叠一起了，让它们分开」）：
             //   仆从是战斗中陆续召出来的，`PositionEnemies` 只在进战斗/重排时跑一次 ⇒
