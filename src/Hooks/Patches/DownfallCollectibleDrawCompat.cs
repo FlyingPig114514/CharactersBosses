@@ -79,6 +79,10 @@ internal static class DownfallCollectibleDrawCompat
                     //   ⇒ 按**牌名 entry** 认（日志里就是 `WATCHER_DEUS_EX_MACHINA`），不再只比类名。
                     if (!string.Equals(entry, "WATCHER_DEUS_EX_MACHINA", StringComparison.Ordinal)
                         && n.IndexOf("DeusExMachina", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    // ★ v0.2.1780（用户 2026-12-31：「你这是不再限制它在收藏堆了吗？…我们只是做这一个特殊兼容，
+                    //   而不是要改这张牌的效果」）：**必须仍然是「藏品份」**才补 —— 只修「收藏堆检索取出不走抽牌」
+                    //   这一个场景，玩家牌组里/别的来源的机械降神照原版走。
+                    try { if (!Core.DownfallCollectibleCompat.IsOurCollectible(entry)) continue; } catch { continue; }
                     var ctx = new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext();
                     MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(FixAsync(card, ctx, player!));
                     if (_logs++ < 8)
@@ -219,6 +223,7 @@ internal static class DownfallCollectibleDrawCompat
         try { en = card.Id.Entry; } catch { en = ""; }
         if (!string.Equals(en, "WATCHER_DEUS_EX_MACHINA", StringComparison.Ordinal)
             && n.IndexOf("DeusExMachina", StringComparison.OrdinalIgnoreCase) < 0) return;   // 只特判这一张
+        try { if (!Core.DownfallCollectibleCompat.IsOurCollectible(en)) return; } catch { return; }   // ★ v0.2.1780：仍限定「藏品份」
         if (!Done.Add(card)) return;                                                // 幂等：一张牌只补一次
 
         var m = card.GetType().GetMethod("AfterCardDrawn",
