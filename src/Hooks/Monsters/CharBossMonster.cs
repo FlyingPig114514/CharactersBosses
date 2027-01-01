@@ -3426,8 +3426,14 @@ public abstract partial class CharBossMonster : MonsterModel
         {
             var pileObj = play.Card?.Pile;
             var pileType = pileObj?.Type ?? MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand;
-            autoPlayedFromPile = pileType != MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand
-                                 && pileType != MegaCrit.Sts2.Core.Entities.Cards.PileType.Play;
+            // ★★★ v0.2.1782（用户 2026-12-31：「抉择储第一回合选择天际钻头显示 8×12、实际 8×16…
+            //   那三张牌都确实是 1 费」）：日志实证 `done CHILD_OF_THE_STARS / VENERATE` 打完
+            //   `energy=` 还是 3（**这 1 费没扣**），只有 `ROYALTIES` 从 3 掉到 2 ⇒ 出牌时这两张被当成
+            //   「不是从手牌/出牌堆打出的」⇒ 命中了下面 `fromExhaust` 的**免费**分支（免扣能量）。
+            //   免扣的本意只有一条：**消耗牌堆复燃**（`PileType.Exhaust`）打出的牌不花能量。
+            //   现在收窄成只认 Exhaust —— 其它来源（手牌 / 出牌堆 / 选择里被摆出来打 / 别的）一律照费用扣。
+            //   （用 ToString 比较，避免这个枚举在 0.111/0.113/0.115 里名字有出入而编译不过。）
+            autoPlayedFromPile = string.Equals(pileType.ToString(), "Exhaust", StringComparison.Ordinal);
         }
         catch { autoPlayedFromPile = false; }
         bool fromExhaust = autoPlayedFromPile;   // 变量名沿用，语义已推广

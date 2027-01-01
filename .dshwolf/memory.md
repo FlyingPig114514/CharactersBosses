@@ -14570,3 +14570,4 @@ Chronological action log.
 | 2027-01-01 16:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/DownfallCollectibleDrawCompat.cs` | error | 0 |
 | 2027-01-01 16:38 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Patches/DownfallCollectibleDrawCompat.cs` | ok | 0 |
 | 2027-01-01 16:49 | write | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/workshop/changenote.txt` | ok | 0 |
+| 2027-01-01 18:10 | edit | `D:/Sts2ModProject/Downfall Expansion Vanilla Characters as Bosses/src/Hooks/Monsters/CharBossMonster.cs` | ok | 0 |
