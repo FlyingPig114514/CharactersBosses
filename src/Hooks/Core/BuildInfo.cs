@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1789 / 2026-12-31：加强「抉择储」—— 特殊效果「指导」新增一句：他的震荡波同样会施加脆弱（普通+恐惧都生效）—— 牌本身不动，`PlayOne` / 「抉择」补打两条入口都在打完震荡波之后按牌面 `Power` 变量（未升级 3 / 升级 5）给所有真人玩家补 `FrailPower`；16 语言 `REGENT_BOSS.guide(_dread)` 文案各加一句";
+    public const string Tag = "v0.2.1790 / 2026-12-31：把 14 种语言的「通晓万物」文案补齐（`BOSS_OMNISCIENCE_POWER.description` 普通=触发先见之明弃 1 张 / `description_dread` 恐惧=每次预见弃 1 张，v0.2.1774 起两档都是弃 1 张）；zht 顺手从简体改成繁体";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

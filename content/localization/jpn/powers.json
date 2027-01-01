@@ -158,7 +158,7 @@
     "BOSS_ESTABLISHMENT_POWER.title":  "確立",
     "BOSS_ESTABLISHMENT_POWER.description":  "あなたのターン終了時、手札のコストが3未満の保留されたカード1枚をランダムに選び、そのコストをこの戦闘中1増やす。コストが増えたカード1枚につき、ウォッチャーは筋力を1失う。",
     "BOSS_ESTABLISHMENT_POWER.description_dread":  "あなたのターン終了時、あなたが保留したカードのうちコストが3未満のものすべてのコストをこの戦闘中1増やす。",
-    "BOSS_OMNISCIENCE_POWER.title":  "全知",     "BOSS_OMNISCIENCE_POWER.description": "Whenever the Watcher triggers [gold]Foresight[/gold], discard a random card from your draw pile.",     "BOSS_OMNISCIENCE_POWER.description_dread": "Whenever the Watcher triggers [gold]Foresight[/gold], discard a random card from your draw pile.",
+    "BOSS_OMNISCIENCE_POWER.title":  "全知",     "BOSS_OMNISCIENCE_POWER.description": "観者が[gold]先見の明[/gold]を発動するたび、あなたの山札からランダムなカードを1枚捨てる。",     "BOSS_OMNISCIENCE_POWER.description_dread": "観者が[gold]占術[/gold]するたび、あなたの山札からランダムなカードを1枚捨てる。",
 "BOSS_TEMPERANCE_POWER.title": "Temperance",
 "BOSS_TEMPERANCE_POWER.description": "Whenever the Watcher plays 12 cards, she forcibly ends her own turn, and at the start of the players' next turn she and her other allies gain 2 Strength.\nWarning: the Watcher starts her infinite loop on turn 12.",
 "BOSS_TEMPERANCE_POWER.description_dread": "Whenever the Watcher plays 12 cards, she forcibly ends her own turn, and at the start of the players' next turn she and her other allies gain 2 Strength. In addition, [gold]Time Warp[/gold] counts your cards: every 12 cards you play, the Watcher forcibly ends your turn.\nWarning: the Watcher starts her infinite loop on turn 12.",
