@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1785 / 2026-12-31：修 X 费牌段数预览高估（用户 2026-12-31：抉择储第 13 回合天际钻头看着 8×2、实际 8×1）—— `BladesGrowth` 算 X 费牌的 X 时把 `pcs.Energy`（整回合预算，还没减去排在它前面那张 1 费崇拜）当成出手那一刻的余费；现在改成「计划成本 + 预算之外多到账的能量」（新增 `CharBossMonster.TurnStartEnergyBudget`，`PrepareTurn` 写 `pcs.Energy` 的那一刻记账）";
+    public const string Tag = "v0.2.1786 / 2026-12-31：震荡波的意图只留「策略」（用户 2026-12-31 截图：它只会上 debuff，却多一个强化）—— `BossIntentBuilder.NoBuffIntentCards` 里点名 `SHOCKWAVE`（它那个普通的 `DynamicVar(\"Power\")` 会被自动判定当成自我增益；策略那条来自 `ForceDebuffCards`）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——

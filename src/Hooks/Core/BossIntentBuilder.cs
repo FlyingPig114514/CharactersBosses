@@ -2281,6 +2281,11 @@ public static class BossIntentBuilder
         //   它是纯攻击牌，点名排除（和迂回同款）。
         "WATCHER_FLURRY_OF_BLOWS",
         "WATCHER-FLURRY_OF_BLOWS",
+        // ★ v0.2.1786（用户 2026-12-31 截图：「震荡波应该只有策略这一个意图，它只会上 debuff」）：
+        //   震荡波只给所有敌人上虚弱 + 易伤（反编译：`DynamicVars["Power"]` + `PowerCmd.Apply<WeakPower/VulnerablePower>`），
+        //   一个「对自己有利」的效果都没有，但它那个普通 `DynamicVar("Power")` 会被自动判定当成自我增益
+        //   ⇒ 意图变成 `[强化 + 策略]`。它已经在 `ForceDebuffCards` 里（保证有策略），这里再禁掉强化。
+        "SHOCKWAVE",
     };
 
     /// <summary>
