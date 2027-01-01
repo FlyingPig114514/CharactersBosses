@@ -267,3 +267,24 @@ PLAY HEAVENLY_DRILL (cost 1) … 能量结算 HEAVENLY_DRILL：剧本费=1 实�
 BladesGrowth 改成 X = 计划成本 + max(0, 当前真实能量 − 本回合预算) ——
 中途真到账的能量（预借时间 / 鬼火）照样算得进来，但「本该由前面那些牌花掉的」不再算成这张牌的 X。
 TurnStartEnergyBudget 为 0 的老路径退回旧口径。
+
+
+## 10. 加强：震荡波同样会施加脆弱（用户 2026-12-31，v0.2.1789）
+
+用户原话：「加强抉择储，在其特殊效果中加一句：他的震荡波同样会施加脆弱。（普通和恐惧都有）
+即，升级前的也会给予玩家 3 层脆弱，升级后的则为 5 层」。
+
+- 落地：**牌本身一个字都没改**（口径：只做特殊兼容）。原版 `Shockwave.OnPlay` 只施加 虚弱 + 易伤，
+  数值都取自 `DynamicVars["Power"]`（未升级 3 / 升级 5）⇒ 打完这张牌之后，用同一个数值
+  对**所有真人玩家**（`BossLockOn.RealPlayers`）补一条 `FrailPower`。
+- 两条入口（缺一不可）：
+  1. 剧本里她自己打出的那张（第 12 / 13 回合）⇒ `CharBossMonster.PlayOne` 末尾
+     `ApplyShockwaveFrailAsync`（同一个 await 链里，和「眼部攻击 buff」同款位置）。
+  2. 「抉择，抉择」让玩家挑出来的那张（第 1 / 5 回合）⇒ 原版 `DecisionsDecisions.OnPlay`
+     自己 `CardCmd.AutoPlay` 三次、**不经过 `PlayOne`** ⇒ 由
+     `RunChoiceFollowUpsAsync` 第 ③ 步 `ApplyChosenShockwaveFrailAsync` 补，
+     按 `(Boss, 回合)` 去重（恐惧模式挑两张也只补一次），层数从 `AllCards` 里那张震荡波读
+     （三次打完它已经在弃牌堆，只看手牌会拿到 null、退回缺省 3）。
+- 文案：16 语言 `monsters.json` 的 `REGENT_BOSS.guide` / `REGENT_BOSS.guide_dread` 各加一句
+  （zhs：`他的[gold]震荡波[/gold]同样会施加[gold]脆弱[/gold]。`）。
+- ⚠ 意图没变：震荡波本来就是「策略」，脆弱也是减益 ⇒ 不需要加意图格。
