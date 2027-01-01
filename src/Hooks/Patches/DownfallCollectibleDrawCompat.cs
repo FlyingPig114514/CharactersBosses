@@ -47,8 +47,51 @@ internal static class DownfallCollectibleDrawCompat
     /// <summary>已经补触发过的牌实例（幂等账本；引用相等即可，牌实例每场都是新的）。</summary>
     private static readonly HashSet<CardModel> Done = new();
 
+    private static long _lastSweepMs;
+
+    /// <summary>
+    /// ★★★ v0.2.1778（用户 2026-12-31：「我本机复现了一下，你自己看日志」+ 截图）：
+    ///   日志实证：`已挂上 2 个 DrawFromCustomPile 补丁` 但**一次都没触发**（取机械降神时没有「补跑」那行）
+    ///   ⇒ 这一版崩坠的「收藏堆检索取出」不走 `DrawFromCustomPile`。
+    ///   所以加**兜底**：不管补丁有没有挂上，每 200ms 扫一遍真人的手牌，看到「藏品份的机械将神」就补跑它自己的
+    ///   `AfterCardDrawn`（给 2 张奇迹 + 消耗自己；`Done` 集合按牌实例去重，一张只补一次）。
+    /// </summary>
+    private static void SweepHands()
+    {
+        try
+        {
+            long now = System.Environment.TickCount64;
+            if (now - _lastSweepMs < 200) return;
+            _lastSweepMs = now;
+
+            var combat = MegaCrit.Sts2.Core.Combat.CombatManager.Instance?.DebugOnlyGetState();
+            if (combat == null) return;
+            foreach (var player in combat.Players)
+            {
+                var hand = player?.PlayerCombatState?.Hand?.Cards;
+                if (hand == null) continue;
+                foreach (var card in hand)
+                {
+                    if (card == null || Done.Contains(card)) continue;
+                    string n;
+                    try { n = card.GetType().Name; } catch { continue; }
+                    if (!string.Equals(n, "DeusExMachina", StringComparison.Ordinal)) continue;
+                    try { if (!Core.DownfallCollectibleCompat.IsOurCollectible(card.Id.Entry)) continue; }
+                    catch { continue; }
+                    var ctx = new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext();
+                    MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(FixAsync(card, ctx, player!));
+                    if (_logs++ < 8)
+                        Logger.Log($"[CharBoss] 收藏家藏品·机械将神：手牌里发现藏品份的 {card.Id.Entry} ⇒ " +
+                                   "补跑它自己的 AfterCardDrawn（2 张奇迹）");
+                }
+            }
+        }
+        catch { /* 纯兜底，失败不影响战斗 */ }
+    }
+
     internal static void TryInstall()
     {
+        try { SweepHands(); } catch { /* 忽略 */ }
         if (_installed) return;
         try
         {
