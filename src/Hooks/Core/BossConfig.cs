@@ -469,6 +469,9 @@ public static class BossConfig
     private static Data Load()
     {
         Data data;
+        // ★ v0.2.1792：这一次是不是**首次运行**（配置文件原本不在，也没有可迁移的旧文件）——
+        //   只用来在手机端把「Boss 战背景」默认关掉一次（见下面那段）。
+        bool freshInstall = false;
         try
         {
             var path = FilePath;
@@ -485,6 +488,7 @@ public static class BossConfig
             else
             {
                 data = new Data();
+                freshInstall = true;
             }
         }
         catch (Exception e)
@@ -557,6 +561,21 @@ public static class BossConfig
         catch (Exception e)
         {
             Logger.Log("[CharBoss] 配置：补齐地图清单失败: " + e.Message);
+        }
+
+        // ★★★ v0.2.1792（用户 2026-12-31：「在模组首次运行时，若是在手机上运行，将 boss 战背景那个设置
+        //   改为关闭（之后启动就不再改）」）：
+        //   动态背景（Vantom 五套 + 愚者花海）在手机上太吃性能 —— A7 那个开关本来就是为了这个才加的
+        //   （v0.2.1726 的工坊留言：「能不能给 boss 战背景加个开关，现在一进 boss 就开始卡」）。
+        //   所以**首次运行 + 本机是手机** ⇒ 默认把它关掉，并且**只做这一次**：
+        //   判据是「配置文件原本不存在」（上面那个 `freshInstall`）⇒ 之后不管玩家把它开回来还是怎样，
+        //   配置文件已经在盘上，这段永远不会再进（想开回来去「模组配置 → A7」打开即可）。
+        if (freshInstall && LogLoudness.IsMobile && data.BossBattleBackground)
+        {
+            data.BossBattleBackground = false;
+            _dirty = true;
+            Logger.Log("[CharBoss] 手机端首次运行 ⇒ 「A7 · Boss 战背景」默认改成**关**" +
+                       "（每场 Boss 战用原版背景；想开回来去「模组配置 → A7」打开，之后启动不会再自动改）");
         }
 
         // 第一次跑（或装了新地图模组）⇒ **立刻把补齐后的默认值落盘**。

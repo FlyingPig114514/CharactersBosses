@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1791 / 2026-12-31：修手机端「卡成PPT」（`慢帧拆解 … 慢-随从摆位 ≈345ms` 其实错怪了摆位 —— `#if STS2_111` 那一整块观者/Ω/斗蛐蛐/崩坠的「安装重试」夹在两个计时点之间，而 115 目标也定义了 STS2_111；`WatcherRuntimePatches/OmegaMechanics.TryInstall` 要「全部 Install 都成功」才锁死，有一条永远装不上就每 0.25 秒重跑整套反射+Harmony）：整块加 2 秒闸门（实测仍 >50ms 就自动退到 10 秒）+ 每件各自一个 `慢-…` 计时点";
+    public const string Tag = "v0.2.1792 / 2026-12-31：手机端**首次运行**时把「A7 · Boss 战背景」默认改成关（`BossConfig.Load` 里判「配置文件原本不存在」+ `LogLoudness.IsMobile`；只做这一次，之后启动不再改，玩家可在「模组配置 → A7」随时开回来）";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
