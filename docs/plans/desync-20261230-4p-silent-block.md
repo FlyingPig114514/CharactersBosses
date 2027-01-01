@@ -302,3 +302,27 @@ f2(房主) 最后一次会话 22:46:46 → Impl115 / 游戏版本 0.1.0+5b7e59a�
 - **华丽猎 / 根除骨「结算异常」**：日志里没找到对应的异常行（`失败 / 异常 / Exception` 只有别的模组的启动期报错）。
 - **「不同步崩了重开之后被动弃牌摸牌不生效（第 2 回合起）」**：同样没有日志证据；怀疑是重开读档后
   `CharBossMonster` 的逐回合记账字段（`ScriptEnergySpent` / `BlocksVanillaDraw` 一类）没恢复。
+
+
+## 12. 手机端卡成 PPT（玩家「哲哲」，2026-12-31 → v0.2.1788 探针 / v0.2.1791 修复）
+
+玩家原话：「卡成PPT了」「关了背景之后依旧卡成PPT」「而且退出战斗后依旧保持PPT」。
+日志（`sts2-logs-7305903510271952282.zip`，v0.2.1790，一层「故障 1 号」+ 3 只双尾鼠）：
+```
+慢帧拆解 372.1ms = 前置10.9 指纹4.7 慢车道343.1 手牌栏0.4 … | 慢-随机预测1.1 慢-顾问词表0.8 慢-顾问宠物0.7 慢-随从摆位339.8
+帧回调耗时(每120帧): avg=122.778ms max=1688.074ms
+```
+1. **v0.2.1788**：慢帧拆解行加了「慢车道子段」（`SlowStart/SlowStep`，≥0.5ms 才打名字）⇒ 一次就定位到 `慢-随从摆位 ≈345ms`。
+2. **v0.2.1791（真因）**：`随从摆位` 是**错怪**。
+   - `#if STS2_111` 那一整块（`WatcherRuntimePatches.TryInstall` / `WatcherDivinityVfx.StopIfDead` /
+     `DownfallCollectibleCompat.TryInstall` / `WatcherOmegaMechanics.TryInstall` / `CricketDuelCompat.TryInstall` /
+     `CricketSoulboundKeepChainsPatch.InstallIfNeeded` / `CollectibleCopyMarker.LogNetIdCheck` /
+     `RefreshWatcherCharacterType|Extras`）正好夹在「顾问宠物」与「随从摆位」两个计时点之间，
+     而 **115 目标同时定义了 `STS2_111`**（csproj：`STS2_111;STS2_113;STS2_115`）⇒ 手机上这块真的在跑。
+   - `WatcherRuntimePatches.TryInstall` / `WatcherOmegaMechanics.TryInstall` 都是
+     **「全部 Install 都成功才 `_tried = true`」** ⇒ 只要有一条永远装不上（观者 mod 版本对不上等），
+     就每 0.25 秒把整套反射 + Harmony 尝试重跑一遍（手机上 ~345ms/次 ⇒ 4Hz 恒定掉帧 = PPT；
+     而且 `BossHandUi.CurrentBoss` 战后不清 ⇒ 出了战斗还在跑 ⇒「退出战斗后依旧保持PPT」）。
+   - 修法：整块加 **2 秒闸门**，并且这一块实测仍 >50ms 时**自动退到 10 秒**（打一行日志）；
+     每一件各自一个 `SlowStep`（`慢-观者补丁 / 慢-神格特效 / 慢-崩坠藏品 / 慢-Ω机制 / 慢-斗蛐蛐 / 慢-观者角色`），
+     下次日志直接点名是哪一件在烧时间。
