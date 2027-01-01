@@ -1768,14 +1768,14 @@ public abstract partial class CharBossMonster : MonsterModel
                 // ★ v0.2.532：把「本回合已经花掉的能量」扣掉再重算 —— `CardCmd.AutoPlay` 不扣费，
                 //   而已经打出去的牌又「不在手牌」⇒ 不扣的话它们的费用等于被退还，
                 //   第一回合就会凭空多打出「切断」+「防御」（玩家 2026-11-09 报的就是这个）。
-                var extra = Core.BossScriptPlanner.Plan(this, pcs, scriptedTurn, TurnNumber, ScriptEnergySpent);
+                var extra = Core.BossScriptPlanner.Plan(this, pcs, scriptedTurn, TurnNumber, ScriptEnergySpent, ScriptEnergyPaid);
                 if (extra.Count > 0)
                 {
                     Logger.Log($"[CharBoss] 回合中又拿到资源 → 按剧本补打" +
                                $"{(act3Turn3 ? "（三层第 3 回合：没费的牌有费就打）" : string.Empty)}： " +
                                $"[{string.Join(",", extra.ConvertAll(x => x.Card.Id.Entry))}]" +
-                               $"（当前能量 {pcs.Energy} − 本回合已花 {ScriptEnergySpent} = " +
-                               $"{Math.Max(0, pcs.Energy - ScriptEnergySpent)}）");
+                               $"（当前能量 {pcs.Energy} − 记账未实扣 {Math.Max(0, ScriptEnergySpent - ScriptEnergyPaid)} = " +
+                               $"{Math.Max(0, pcs.Energy - Math.Max(0, ScriptEnergySpent - ScriptEnergyPaid))}）");
                     // ★ 2026-11-15（用户：「观者进入神格后意图预览仍然没有重算」）：补打的这几张必须**并进 Plan**，
                     //   否则 `RefreshPlannedIntents` 只是拿旧 Plan 重算一遍，意图里还是原来那几张。
                     try { foreach (var planned in extra) if (!Plan.Contains(planned)) Plan.Add(planned); }

@@ -906,12 +906,12 @@ public abstract partial class CharBossMonster
 
             // `ScriptEnergySpent` = 本回合（她的回合）已经花掉的能量；玩家回合里它刚被清零过，
             // 万一这次调用发生在她的回合中途，扣掉已花的部分才是正确预算（与补打通道同一口径）。
-            var fresh = BossScriptPlanner.Plan(this, pcs, turn, TurnNumber, ScriptEnergySpent);
+            var fresh = BossScriptPlanner.Plan(this, pcs, turn, TurnNumber, ScriptEnergySpent, ScriptEnergyPaid);
             Plan.Clear();
             Plan.AddRange(fresh);
             Logger.Log($"[CharBoss] {why} ⇒ 按当前能量 {pcs.Energy} 整块重规划第 {TurnNumber} 回合：" +
                        $"{Plan.Count} 张 [{string.Join(",", Plan.ConvertAll(p => p.Card.Id.Entry))}]" +
-                       $"（已花 {ScriptEnergySpent}）");
+                       $"（记账 {ScriptEnergySpent}/实扣 {ScriptEnergyPaid}）");
 
             try { BladesGrowth.RecomputeAll(this, Plan); } catch { /* 纯显示 */ }
             PublishVanillaIntents();
@@ -938,7 +938,7 @@ public abstract partial class CharBossMonster
 
             var turn = Def.ScriptForAct(ActIndex)?.TurnAt(TurnNumber);
             List<PlannedPlay> fresh;
-            if (turn != null) fresh = BossScriptPlanner.Plan(this, pcs, turn, TurnNumber, ScriptEnergySpent);
+            if (turn != null) fresh = BossScriptPlanner.Plan(this, pcs, turn, TurnNumber, ScriptEnergySpent, ScriptEnergyPaid);
             else if (GrandFinaleSilentBrain.Matches(this)) fresh = GrandFinaleSilentBrain.Plan(this, pcs, Def);
             else fresh = BossPlanner.Plan(this, pcs, Def);
 

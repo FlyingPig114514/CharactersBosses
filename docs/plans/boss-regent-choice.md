@@ -218,3 +218,19 @@ T2 大爆炸/辉光/收集光辉 各 +1 ⇒ 3 … T5 累积到 7，付 6 ⇒ 1
    若想改成显示「选它之后的总段数」，把 `AddDrillGainIntent` 里的 `DrillGainHits` 换成 `DrillTotalHits` 即可。
 2. **能力面板**：`BossInfoTable["REGENT_CHOICE"]` 仍是占位数据，等用户给正式那几行。
 
+
+
+## 8. 天际钻头段数不符（用户 2026-12-31，v0.2.1782 + v0.2.1783）
+
+现象：第 1 回合玩家替她选**星位序列**后，预告 8×12=96，实际 8×16=128（v0.2.1782 之后仍 8×14=112）。
+
+1. **v0.2.1782**：PlayOne 的「免扣能量」判据收窄成**只有消耗牌堆复燃**（PileType.Exhaust）。
+   日志实证 done VENERATE: energy=3（没扣）、done ROYALTIES: energy=2（扣了）——
+   原来 pileType != Hand && pileType != Play 把「选择里被摆出来打出」的牌也算成免费。
+2. **v0.2.1783**：BossScriptPlanner.Plan 的余费公式 pcs.Energy - spentThisTurn 是**双重扣费**
+   （PlayOne 已经 pcs.LoseEnergy 真扣过；与 Turn.cs 里 v0.2.1729 修过的「结转能量」同一个错）。
+   第 1 回合有灯笼 +1 ⇒ 3 张 1 费牌打完真实余 1，但算成 0 ⇒ 星位序列 +6 只加到 6（12 段），
+   实际 X=7（14 段 = 8×14 = 112）。现在只减「记账未实扣」那部分（新增 paidThisTurn 参数 = ScriptEnergyPaid，
+   三处调用一起传）。
+   修好后的正确链路：能量 4（3+灯笼）−1−1−1 = 1 ⇒ 星位序列 ×3 +6 ⇒ **X=7，X≥4 翻倍 ⇒ 14 段 = 112**，
+   预告与实际一致。

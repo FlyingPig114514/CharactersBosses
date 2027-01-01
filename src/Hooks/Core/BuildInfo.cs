@@ -18,7 +18,7 @@ namespace CharacterBosses.Core;
 public static class BuildInfo
 {
     /// <summary>构建指纹（日志/数据表里用）。每次改动都要 +0.0.1 并写一句 —— **只写这一句**（见下面的 v0.2.1339 口径）。</summary>
-    public const string Tag = "v0.2.1782 / 2026-12-31：多个「为你而死」的随从同时在场时**按固定优先级承伤**（用户截图：一只滴血的老鼠死了、剩下伤害全打到玩家身上）—— 新增 Patches/DieForYouPriorityPatch（`DieForYouPower.ModifyUnblockedDamageTarget` 后置，从同一主人名下活着且带`DieForYouPower`的宠物里按「瓦皮＞双倍鼠＞奥斯提＞其它」挑一只）；黑球机特殊效果「群起攻之」说明里加一行警告：承伤优先级 瓦皮＞格挡＞双尾鼠＞奥斯提＞其它拥有为你而死的宠物＞玩家（zhs）。⚠「一只死了/快死了 ⇒ 溢出转给下一只」的连锁还没做";
+    public const string Tag = "v0.2.1783 / 2026-12-31：修「抉择储」第一回合选星位序列后天际钻头段数不符（预告 8×12、实际 8×14）—— 规划器算余费时把已经真扣过的能量又减了一遍（灯笼 +1 那点）：`BossScriptPlanner.Plan` 现在只减「记账未实扣」的部分（新增 `paidThisTurn` 参数，三处调用传 `ScriptEnergyPaid`）；同时 v0.2.1782 起自动打出的非消耗牌一律照费用扣能量";
 
     // ★★ v0.2.1339 口径（用户 2026-12-17 定）：
     //   `Tag` **只写本版这一句**（「版本号 / 日期（一句话）」），**不要**再把上一版的正文接在后面 ——
