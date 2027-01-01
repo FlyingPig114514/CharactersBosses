@@ -247,3 +247,58 @@ f2(房主) 最后一次会话 22:46:46 → Impl115 / 游戏版本 0.1.0+5b7e59a�
 ⇒ 意图/面板数字最多晚 0.2 秒，换来「一发小刀不再把 4 只 Boss 的整块重算挤在同一帧」。
 （这两处都是**纯显示**重算；它们原本被放在帧回调里每帧跑，属于之前记录的「帧回调里改状态」风险面，
 节流后每帧做的事更少，对上一次 23:47 那类「只在一端多算了一笔」也只会更安全。）
+
+
+## 11. 玩家反馈批量排查（2026-12-31 夜，玩家 `bug反馈压缩.zip` + `CharacterBosses_logs_20261230-31.zip`）
+
+两位玩家（群主「飞猪」= 房主；W1LD1CECA7 = 客人）交上来的包里有 **6 份 RitsuLib `state-divergence-report.txt`**
+与两个版本的 mod_log：**0.2.1734**（12-30）与 **0.2.1768**（12-31）。玩家的抱怨 4 条：
+①养手骨直接不同步 ②抉择储导致队友手里有自己的牌 ③华丽猎 / 根除骨结算异常 ④不同步崩了之后重开，被动弃牌摸牌不生效（第 2 回合起）。
+
+### 11.1 养手骨 = 三份报告，一个根因（已修，v0.2.1787）
+
+| 报告 | 版本 | 阵容 | 差异 |
+|---|---|---|---|
+| 12-30 22:14（房主，4 人局） | 0.2.1734 | 亡灵/故障/储君/铁甲 | `creatures[9].powers`：房主多一条 `PET_DEBUFF_IMMUNITY`（**无瑕**）⇒ v0.2.1763 已修 |
+| 12-31 19:32（客人） | 0.2.1768 | `NECROBINDER_OSTY` + `DEFECT_EVENT` | `creatures[3].currentHp` 房主 500 / 客人 504；combatHistory #156 房主多一条 `SILENT dealt 4 damage to NECROBINDER_BOSS` |
+| 12-31 20:23（客人） | 0.2.1768 | `NECROBINDER_OSTY` + `IRONCLAD_VULN` | `creatures[2].currentHp` 房主 469 / 客人 474；#147 房主多一条 `REGENT dealt 5 damage to NECROBINDER_BOSS` |
+
+两份 0.2.1768 的日志对齐后（房主钟 ~4 秒快）**逐行同构，只差一条**：
+
+```
+房主 19:32:37  效果追踪 HP  OSTY −4（HP 5/12）
+               效果追踪 HP  NECROBINDER_BOSS −0（HP 504/546）
+               效果追踪 HP  NECROBINDER_BOSS −4（HP 504/546）     ← 只有房主有
+               不死：…奥斯提吃 0、溢出 4 点改由亡灵契约师承担
+客人 19:32:33  效果追踪 HP  OSTY −4（HP 5/12）
+               效果追踪 HP  NECROBINDER_BOSS −0（HP 504/546）
+
+房主 20:23:08  效果追踪 HP  NECROBINDER_BOSS −1（475/546）
+               效果追踪 HP  NECROBINDER_BOSS −5（474/546）        ← 只有房主有
+               不死：…奥斯提吃 7、溢出 5.0 点改由亡灵契约师承担
+客人 20:23:04  效果追踪 HP  NECROBINDER_BOSS −1（475/546）
+```
+
+⇒ **根因：`BossOstyUndyingPower` 的「不死溢出」只在房主那一端补了伤害。**
+两处不对称，都在 v0.2.1787 修掉：
+
+1. `CapToLeaveOne` 里「是不是真伤害」的第二道判据是 `RealDamageGate.Inside`
+   （`CreatureCmd.Damage` 的**本地**前缀深度计数）—— 联机两端入栈路径不同 ⇒ 房主 `depth > 0` 补了、
+   客人 `depth == 0` 没补。0.115 上官方已经把 `DamagePreviewTiming` 当显式入参传进来
+   （`CreatureCmd.Damage` → `GetDamageResults(..., None)`，预览走 `Immediate` / `Poison`）
+   ⇒ **只认这一个判据**，那段启发式只在 0.113 及以下保留。
+2. **`allowed == 0`（奥斯提只剩 1 血）时不再从钩子补溢出**：那一击本来就由
+   `RedirectWhenOneHpPatch`（`DieForYouPower.ModifyUnblockedDamageTarget` 后置，把目标改回亡灵契约师本人）
+   承担 —— 它只是「改算出来的数字」，两端必然一致。以前这里又补一次 `CreatureCmd.Damage`
+   ⇒ 同一击 Osty 吃 4、亡灵契约师再吃 4（19:32 那份报告）。
+
+### 11.2 其余三条（证据不足，等新版本日志）
+
+- **抉择储「队友手里有自己的牌」**：这四份 mod_log 里一条 `指导：…` 都没有（那几局没遇到抉择储，
+  或者日志已经轮转），没有可对齐的证据。代码层面已经按知识恶魔那套「锁定的玩家选、其它端等」
+  写好了（`ChoiceRegentPickPatch`），**但 `ChoiceRegent.Picks` 是本机记账** ——
+  如果被锁定的玩家在**另一台机器**上选，另一端 `EntryAllowed` 会拿到「没挑过」⇒
+  第 1 回合那张「只有选了星位序列才打出的天际钻头」会在两端打出不同的结果。这一条下次复现要抓日志。
+- **华丽猎 / 根除骨「结算异常」**：日志里没找到对应的异常行（`失败 / 异常 / Exception` 只有别的模组的启动期报错）。
+- **「不同步崩了重开之后被动弃牌摸牌不生效（第 2 回合起）」**：同样没有日志证据；怀疑是重开读档后
+  `CharBossMonster` 的逐回合记账字段（`ScriptEnergySpent` / `BlocksVanillaDraw` 一类）没恢复。

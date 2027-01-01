@@ -96,6 +96,15 @@ public sealed class BossOstyUndyingPower : PowerModel
             decimal allowed = Math.Max(0, hp - 1);
             if (amount <= allowed) return amount;
 
+            // ★★★ v0.2.1787（玩家 2026-12-31 联机反馈「养手骨会直接不同步」，两份 divergence 报告实证）：
+            //   **`allowed == 0`（奥斯提已经只剩 1 血）时不再从这里补溢出。**
+            //   这种「它一点都吃不下」的情况本来就由 <see cref="RedirectWhenOneHpPatch"/> 负责
+            //   （把这一击的目标改回亡灵契约师本人）—— 那只是「改算出来的数字」，两端一定一致。
+            //   以前这里**又**补一次 `CreatureCmd.Damage` ⇒ 同一击里 Osty 吃 4、亡灵契约师再吃 4：
+            //   房主日志 `HP OSTY −4（5/12）` → `HP NECROBINDER_BOSS −4（504）` + 不死溢出，
+            //   客人只有 `HP OSTY −4`；状态转储里 creatures[3].currentHp 房主 500 / 客人 504。
+            if (allowed <= 0) return allowed;
+
             // ⚠ 预览/试算：只截断，绝不补伤害
 #if STS2_115
             // ★★ 0.115 起的**权威判据**（`docs\plans\game-115-diff.md` §3 P0-①）：
@@ -108,10 +117,16 @@ public sealed class BossOstyUndyingPower : PowerModel
             //   ⚠ 这比原来的启发式更严（原来是「只要不在 `CreatureCmd.Damage` 里就当预览」，而一次**真伤害内部**
             //     也可能嵌套算预览 —— 那时 `Depth > 0` 会误判成真伤害并补伤害）；真伤害时的行为**没有变化**。
             if (timing != DamagePreviewTiming.None) return allowed;
-#endif
-            // 兜底（两个目标都保留）：万一有预览路径传了 `None`，或 `Depth` 计数泄漏，
-            // 这里仍然要求「确实在一次 `CreatureCmd.Damage` 里」才允许补伤害。**宁可少补，绝不凭空掉血。**
+            // ★★★ v0.2.1787：0.115 上**不再要求** `RealDamageGate.Inside`。
+            //   它是「本地调用栈」启发式（`CreatureCmd.Damage` 的前缀计数），而**联机时两端走的入栈路径
+            //   并不一样**：玩家 2026-12-31 的两份 divergence 报告里，房主 `depth > 0` ⇒ 补了溢出
+            //   （`HP NECROBINDER_BOSS −5` + `不死…溢出 5.0`），客人 `depth == 0` ⇒ 没补 ⇒
+            //   creatures[2].currentHp 房主 469 / 客人 474。`timing == None` 是**官方显式入参**，
+            //   两端必然一致 ⇒ 只认它。
+#else
+            // 兜底（0.113 及以前没有 timing 入参，只能靠它）：要求「确实在一次 `CreatureCmd.Damage` 里」。
             if (!RealDamageGate.Inside) return allowed;
+#endif
 
             decimal overflow = amount - allowed;
             HandOverflowToOwner(target, allowed, overflow, props, dealer, cardSource);
