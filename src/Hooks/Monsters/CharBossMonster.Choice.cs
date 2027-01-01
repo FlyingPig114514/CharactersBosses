@@ -46,6 +46,10 @@ public abstract partial class CharBossMonster
             if (SafeEntryOf(justPlayed) != "DECISIONS_DECISIONS") return;
             if (!ChoiceRegent.IsChoiceBoss(this)) return;
 
+            // ★ v0.2.1789：特殊效果「指导」新增「她的震荡波同样会施加脆弱」——
+            //   抉择挑出来的那张是原版 `DecisionsDecisions.OnPlay` 自己重打 3 次（不走 `PlayOne`）
+            //   ⇒ 由下面第 ③ 步补（那时这一手已经结算完，玩家身上的虚弱 / 易伤都上过了）。
+
             // ★ v0.2.642（用户：「第一回合第二次选择星位序列他没有出天际钻头」）：
             //   **顺序必须是「先打完第二张抉择，再补打点名牌」**。
             //   以前是先 `PlayChoiceGatedCardsAsync` 再打第二次抉择 ⇒ 那一瞬间 `AllPicksFor` 里
@@ -64,6 +68,10 @@ public abstract partial class CharBossMonster
 
             // ② 再把「只有挑了那张才打得出的牌」按剧本补打（第 1 回合的天际钻头）
             await PlayChoiceGatedCardsAsync(ctx, pcs);
+
+            // ③ ★ v0.2.1789：玩家挑中的若是「震荡波」，补上特殊效果新增的那几层「脆弱」
+            //    （原版那 3 次重打只给 虚弱 + 易伤，而且不经过 `PlayOne`）。
+            await ApplyChosenShockwaveFrailAsync(ctx);
         }
         catch (Exception e)
         {
@@ -201,6 +209,74 @@ public abstract partial class CharBossMonster
             Plan.Remove(play);
             DrawBlockEntry = previousBlock;
         }
+    }
+
+    /// <summary>
+    /// ★★★ v0.2.1789（用户 2026-12-31：「加强抉择储：**他的震荡波同样会施加脆弱**（普通和恐惧都有）——
+    /// 即升级前的也会给予玩家 3 层脆弱，升级后则为 5 层」）：
+    ///   特殊效果「指导」新增一句。原版「震荡波」`Shockwave.OnPlay` 只施加 虚弱 + 易伤
+    ///   （反编译 0.115：`PowerCmd.Apply&lt;WeakPower&gt;` / `Apply&lt;VulnerablePower&gt;`，数值都取自
+    ///   `DynamicVars["Power"]`，未升级 3 / 升级 5）—— 用户口径是「只做特殊兼容，不改成牌本身的效果」
+    ///   ⇒ 不改牌，**牌打完之后**用同一个 `Power` 数值对**所有真人玩家**补一条 `FrailPower`（脆弱）。
+    ///   两条入口都要：
+    ///     · 剧本里她自己打出的那张（第 12 / 13 回合）—— `PlayOne` 末尾直接 await 本方法；
+    ///     · 「抉择，抉择」让玩家挑出来的那张（第 1 / 5 回合，原版 `DecisionsDecisions.OnPlay` 里
+    ///       自己 `CardCmd.AutoPlay` 三次，**不经过 `PlayOne`**）—— 由 `RunChoiceFollowUpsAsync` 补，
+    ///       并按 (Boss, 回合) 去重，恐惧模式挑两张也只补一次。
+    /// </summary>
+    internal async Task ApplyShockwaveFrailAsync(PlayerChoiceContext ctx, CardModel? card, string why)
+    {
+        try
+        {
+            if (card == null || Creature == null || Creature.IsDead) return;
+            if (SafeEntryOf(card) != "SHOCKWAVE") return;
+
+            int frail = 3;
+            try
+            {
+                var vars = card.DynamicVars;
+                if (vars != null && vars.TryGetValue("Power", out var pv) && pv != null)
+                    frail = Math.Max(1, pv.IntValue);       // 未升级 3 / 升级 5（和虚弱、易伤同源）
+            }
+            catch { frail = 3; }
+
+            int hit = 0;
+            foreach (var real in Core.BossLockOn.RealPlayers(CombatState))
+            {
+                var victim = real?.Creature;
+                if (victim == null || victim.IsDead) continue;
+                await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.FrailPower>(
+                    ctx, victim, frail, Creature, card);
+                hit++;
+            }
+            Logger.Log($"[CharBoss] 指导：震荡波额外施加 {frail} 层脆弱（{hit} 名真人玩家；{why}）");
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 指导：震荡波补脆弱失败: " + e.Message); }
+    }
+
+    /// <summary>「抉择」挑出来的那张震荡波的脆弱只补一次（恐惧模式一回合挑两张 ⇒ 每挑一张只看一次）。</summary>
+    private static readonly HashSet<(CharBossMonster Boss, int Turn)> ChoiceShockwaveFrailDone = new();
+
+    private async Task ApplyChosenShockwaveFrailAsync(PlayerChoiceContext ctx)
+    {
+        try
+        {
+            if (!ChoiceRegent.IsChoiceBoss(this)) return;
+            int turn = TurnNumber;
+            var picks = ChoiceRegent.AllPicksFor(this, turn);
+            if (picks.Count == 0) return;
+            if (!picks.Contains(typeof(MegaCrit.Sts2.Core.Models.Cards.Shockwave))) return;
+            if (ChoiceShockwaveFrailDone.Count > 256) ChoiceShockwaveFrailDone.Clear();
+            if (!ChoiceShockwaveFrailDone.Add((this, turn))) return;
+
+            // ⚠ 三张已经被原版 `CardCmd.AutoPlay` 打完了（此刻在弃牌堆 / 消耗堆）⇒ 得看**全部牌**，
+            //   只看手牌会拿到 null（那样层数就退回缺省 3，进阶 9 的升级版会少 2 层）。
+            CardModel? sample = null;
+            try { sample = Shadow?.PlayerCombatState?.AllCards?.FirstOrDefault(c => SafeEntryOf(c) == "SHOCKWAVE"); }
+            catch { sample = null; }
+            await ApplyShockwaveFrailAsync(ctx, sample, $"玩家在「抉择，抉择」里挑了震荡波（第 {turn} 回合）");
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 指导：抉择挑的震荡波补脆弱失败: " + e.Message); }
     }
 
     /// <summary>她手里第一张「是这种牌」的实例（按模型 id 的 entry 比，升级版也算）。</summary>

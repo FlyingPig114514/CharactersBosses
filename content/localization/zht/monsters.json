@@ -194,7 +194,7 @@
     "SILENT_BOSS.suppression":  "壓制\n靜默獵手將在第9回合首次打出[gold]華麗收場[/gold]。\n每當靜默獵手打出[gold]華麗收場[/gold]時，將1張[gold]虛空[/gold]放入所有玩家的抽牌堆頂部。",
     "NECROBINDER_BOSS.void_call":  "虛空之喚\n亡靈契約師首次打出[gold]女妖之嚎[/gold]時，所有玩家的所有卡牌獲得[gold]虛無[/gold]，直到亡靈契約師死亡。",
     "NECROBINDER_BOSS.devour_life":  "吞噬生命\n每當亡靈契約師給予負面效果時，她獲得[gold]4[/gold]點格擋。\n她的[gold]招架盾[/gold]改為在她回合開始時按她當下的格擋結算。\n警告：「血肉戲法」與「招架盾」屬於無來源傷害，帶有「為你而死」的寵物不會替你承受該傷害。 「瓦皮的忠誠」的寵物同樣不會替你承受該傷害。",
-    "REGENT_BOSS.guide":  "指導\n每當儲君打出[gold]決擇，決擇[/gold]時，由你替他選擇要被重複打出的那張牌。\n多人時由被他鎖定的那位玩家選擇，選完之後他才會繼續打出後面的牌。",
+    "REGENT_BOSS.guide":  "指導\n每當儲君打出[gold]決擇，決擇[/gold]時，由你替他選擇要被重複打出的那張牌。\n多人時由被他鎖定的那位玩家選擇，選完之後他才會繼續打出後面的牌。\n他的[gold]震盪波[/gold]同樣會施加[gold]脆弱[/gold]。",
     "NECROBINDER_FLESH_BOSS.name":  "血肉骨",
     "NECROBINDER_FLESH_BOSS.title":  "血肉骨",
     "NECROBINDER_FLESH_BOSS.moves.CHARBOSS_PLAY.title":  "出牌",
@@ -210,7 +210,7 @@
 每當靜默獵手洗牌時，將[gold]1[/gold]張[gold]蛇咬[/gold]洗入她自己的抽牌堆。
 每當你洗牌時，將[gold]3[/gold]張[gold]蛇咬[/gold]洗入你自己的抽牌堆。",
     "SILENT_BOSS.suppression_dread":  "壓制\n靜默獵手將在第9回合首次打出[gold]華麗收場[/gold]。\n每當靜默獵手打出[gold]華麗收場[/gold]時，將1張[gold]虛空[/gold]放入所有玩家的抽牌堆頂部。\n每當靜默獵手打出[gold]華麗收場[/gold]時，給予所有玩家[gold]1[/gold]層[gold]昏鳴[/gold]：下回合只能打出1張牌。\n恐懼模式：她第6回合的[gold]尖嘯[/gold]已換成[gold]精準[/gold]+。",
-    "REGENT_BOSS.guide_dread":  "指導\n每當儲君打出[gold]抉擇，抉擇[/gold]時，由你替他選擇要被重複打出的牌。\n你選完第1張後他會再打一次[gold]抉擇，抉擇[/gold]（不再抽牌），讓你從剩下的技能牌裡再挑1張，同樣被重複打出。\n多人時由被他鎖定的那位玩家選擇，選完之後他才會繼續打出後面的牌。",
+    "REGENT_BOSS.guide_dread":  "指導\n每當儲君打出[gold]抉擇，抉擇[/gold]時，由你替他選擇要被重複打出的牌。\n你選完第1張後他會再打一次[gold]抉擇，抉擇[/gold]（不再抽牌），讓你從剩下的技能牌裡再挑1張，同樣被重複打出。\n多人時由被他鎖定的那位玩家選擇，選完之後他才會繼續打出後面的牌。\n他的[gold]震盪波[/gold]同樣會施加[gold]脆弱[/gold]。",
     "SILENT_BOSS.special_dread":  "袖里乾坤\n每回合你首次打出耗能不低於[gold]2[/gold]的卡牌時，將[gold]4[/gold]張小刀加入靜默獵手的手牌。",
     "NECROBINDER_BOSS.devour_life_dread":  "吞噬生命
 每當亡靈契約師給予負面效果時，她獲得[gold]6[/gold]點格擋。

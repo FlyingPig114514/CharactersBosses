@@ -3396,6 +3396,17 @@ public abstract partial class CharBossMonster : MonsterModel
         }
         catch (Exception e) { Logger.Log("[CharBoss] 眼部攻击 buff 结算失败: " + e.Message); }
 
+        // ★★★ v0.2.1789（用户 2026-12-31：「加强抉择储：他的震荡波同样会施加脆弱（普通和恐惧都有）」）：
+        //   特殊效果「指导」新增一句 —— 剧本里她自己打出的那张震荡波（第 12 / 13 回合）打完，
+        //   按牌面 `Power` 变量（未升级 3 / 升级 5）给所有真人玩家补一层 `FrailPower`。
+        //   （「抉择」挑出来的那张走 `RunChoiceFollowUpsAsync` 第 ③ 步，见 CharBossMonster.Choice.cs。）
+        try
+        {
+            if (SafeEntryOf(play.Card) == "SHOCKWAVE" && Core.ChoiceRegent.IsChoiceBoss(this))
+                await ApplyShockwaveFrailAsync(ctx, play.Card, "剧本里打出的震荡波");
+        }
+        catch (Exception e) { Logger.Log("[CharBoss] 指导：震荡波补脆弱失败: " + e.Message); }
+
         // ★ v0.2.338（用户 2026-11-03 的三层「事件机」）：两个「剧本点名」的效果要在**牌打完之后**补结算
         //   —— 它们都要动她的手牌/抽牌堆，而 `CardCmd.AutoPlay` 已经返回、原版那半已经被拦掉了：
         //   · 「万物一心」：原版 Filter 被关（BossAllForOneFilterPatch）⇒ 按剧本名单搬回 0 费攻击牌，
