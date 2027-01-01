@@ -73,11 +73,12 @@ internal static class DownfallCollectibleDrawCompat
                 foreach (var card in hand)
                 {
                     if (card == null || Done.Contains(card)) continue;
-                    string n;
-                    try { n = card.GetType().Name; } catch { continue; }
-                    if (!string.Equals(n, "DeusExMachina", StringComparison.Ordinal)) continue;
-                    try { if (!Core.DownfallCollectibleCompat.IsOurCollectible(card.Id.Entry)) continue; }
-                    catch { continue; }
+                    string n = "", entry = "";
+                    try { n = card.GetType().Name; entry = card.Id.Entry; } catch { continue; }
+                    // ★ v0.2.1779：B 版观者的类名是 `WatcherMod.WatcherDeusExMachina`（不是 `DeusExMachina`）
+                    //   ⇒ 按**牌名 entry** 认（日志里就是 `WATCHER_DEUS_EX_MACHINA`），不再只比类名。
+                    if (!string.Equals(entry, "WATCHER_DEUS_EX_MACHINA", StringComparison.Ordinal)
+                        && n.IndexOf("DeusExMachina", StringComparison.OrdinalIgnoreCase) < 0) continue;
                     var ctx = new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext();
                     MegaCrit.Sts2.Core.Helpers.TaskHelper.RunSafely(FixAsync(card, ctx, player!));
                     if (_logs++ < 8)
@@ -214,7 +215,10 @@ internal static class DownfallCollectibleDrawCompat
         if (card == null) return;
         string n;
         try { n = card.GetType().Name; } catch { return; }
-        if (!string.Equals(n, "DeusExMachina", StringComparison.Ordinal)) return;   // 只特判这一张
+        string en = "";
+        try { en = card.Id.Entry; } catch { en = ""; }
+        if (!string.Equals(en, "WATCHER_DEUS_EX_MACHINA", StringComparison.Ordinal)
+            && n.IndexOf("DeusExMachina", StringComparison.OrdinalIgnoreCase) < 0) return;   // 只特判这一张
         if (!Done.Add(card)) return;                                                // 幂等：一张牌只补一次
 
         var m = card.GetType().GetMethod("AfterCardDrawn",
